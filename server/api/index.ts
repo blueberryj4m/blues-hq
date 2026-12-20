@@ -202,6 +202,7 @@ async function feed(me: Me, srv: string) {
     sent: mine.data || [],
     myPicks: Object.fromEntries((picks.data || []).filter(p => p.username === me.username).map(p => [p.event, p.choice])),
     codes: await codesOut(me),
+    auto: await autoOut(me.srvs),
   };
   if (isLead(me)) {
     const pn: Record<string, string> = {};
@@ -540,6 +541,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'logout': await db.from('sessions').delete().eq('token_hash', u8ToHex(await sha(String(b.tok)))); return { ok: true };
     case 'feed': return await feed(me, srv);
     case 'code': return await codeOp(me, srv, b);
+    case 'hook': return await hookOp(me, b);
     case 'live': return await live(me, srv);
     case 'post': {
       const rogueOnly = !isLead(me) && b.kind === 'rogue' && srv === '376' && (me.jobs['376'] || []).includes('rogue');
@@ -557,6 +559,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       // Blue, 21 Dec: "make sure ... it comes up that a new edition of ROGUE has been posted"
       const ptitle = kind === 'official' ? '🎮 Last Asylum news' + (title ? ': ' + title : '') : kind === 'rogue' ? '💋 New edition of ROGUE' + (title ? ': ' + title : '') : kind === 'recap' ? '🗞️ New server recap' + (title ? ': ' + title : '') : (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name));
       const sent = await push(kind === 'recap' ? { topic: 'leader', srvs: target === 'all' ? SRVS : [target] } : { topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: ptitle, body: body.slice(0, 180), url: SITE + (kind === 'recap' ? '#lead' : '#notices'), tag: 'post-' + data.id });
+      if (kind === 'blue' || kind === 'leader' || kind === 'news') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body); } catch (e) { console.error('dPost', e); } }
       return { id: data.id, sent };
     }
     case 'unpost': {
@@ -807,6 +810,101 @@ async function handle(b: Record<string, unknown>, ip: string) {
 }
 
 // Scheduled pushes: pg_cron calls this every 5 minutes with the shared tick secret, and every minute with fast: true (members' timers only).
+// ---------- Discord webhooks (Blue, 21 Dec) ----------
+// "add big updates to the den and prsm discord server channels (daily at most) - channels are called blues hq updates.
+//  also would it be possible to automate certain announcements on discord? and then whatever is automated will say so on the app too"
+// Blue pastes each channel's webhook link into Blue's HQ (king only). Links stay in table hooks and never go back to any phone.
+// 'ann' = an announcements channel: the reminder kinds she ticks are posted as they go out. 'upd' = "blues hq updates":
+// new rows of doc (all, appnews) are posted together, once a day at most, from 03:00 UTC.
+const HOOK_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
+const DTOP = ['events', 'duel', 'reset', 'rem', 'posts'];
+type Hook = { srv: string; k: string; url: string; topics: string[]; last: number; err: string | null; posted_at: string | null };
+let HOOKS: Hook[] | null = null, HOOKS_AT = 0, DC_ON = false;
+// Blue, 21 Dec: "dont send updates yet bc i havent fully launched it": nothing posts until she taps Start posting (app_kv dc_on)
+async function hooks(): Promise<Hook[]> {
+  if (HOOKS && Date.now() - HOOKS_AT < 60e3) return DC_ON ? HOOKS : [];
+  const [{ data }, { data: on }] = await Promise.all([db.from('hooks').select('srv, k, url, topics, last, err, posted_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle()]);
+  HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; return DC_ON ? HOOKS : [];
+}
+const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
+async function dpost(h: Hook, text: string) {
+  let err: string | null = null;
+  try {
+    const r = await fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: text.slice(0, 1990), allowed_mentions: { parse: [] } }) });
+    if (!r.ok) err = String(r.status);
+    await r.body?.cancel();
+  } catch { err = 'net'; }
+  if (err !== h.err) { h.err = err; await db.from('hooks').update({ err }).eq('srv', h.srv).eq('k', h.k); }
+  return !err;
+}
+const dmsg = (title: string, body: string) => `**${title.replace(/\*/g, '')}**${body ? '\n' + body : ''}\n-# 🤖 Posted automatically by Blue’s HQ · <${SITE}>`;
+async function dItem(it: Item) {
+  const m = /^(ev|duel|reset|rem)-/.exec(it.key); if (!m || it.users || it.pick) return;
+  const t = m[1] === 'ev' ? 'events' : m[1];
+  for (const h of (await hooks()).filter(h => h.k === 'ann' && (it.srvs || []).includes(h.srv) && (h.topics || []).includes(t) && !hookDead(h))) await dpost(h, dmsg(it.title, it.body));
+}
+async function dPost(srvs: string[], title: string, body: string) {
+  for (const h of (await hooks()).filter(h => h.k === 'ann' && srvs.includes(h.srv) && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)));
+}
+async function dUpdates(now: number) {
+  if (new Date(now).getUTCHours() < 3) return;
+  const hs = (await hooks()).filter(h => h.k === 'upd' && !hookDead(h) && (!h.posted_at || now - Date.parse(h.posted_at) > 20 * 3600e3));
+  if (!hs.length) return;
+  const { data } = await db.from('docs').select('v').eq('srv', 'all').eq('k', 'appnews').maybeSingle();
+  const rows = ((((data || {}) as J).v || {}).rows || []) as { at: number; t: string }[];
+  for (const h of hs) {
+    const fresh = rows.filter(r => r && r.at > (h.last || 0) && r.t).sort((a, b) => a.at - b.at).slice(-12);
+    if (!fresh.length) continue;
+    if (await dpost(h, `🆕 **What’s new in Blue’s HQ**\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`)) {
+      const last = Math.max(...fresh.map(r => r.at)), at = new Date(now).toISOString();
+      await db.from('hooks').update({ last, posted_at: at }).eq('srv', h.srv).eq('k', h.k); h.last = last; h.posted_at = at;
+    }
+  }
+}
+async function autoOut(srvs: string[]) {
+  const o: Record<string, string[]> = {};
+  for (const h of await hooks()) if (h.k === 'ann' && srvs.includes(h.srv) && !hookDead(h) && (h.topics || []).length) o[h.srv] = h.topics;
+  return o;
+}
+async function hookOp(me: Me, b: J) {
+  if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up Discord.');
+  const a = String(b.a || 'get');
+  if (a === 'get') {
+    const [{ data }, { data: on }] = await Promise.all([db.from('hooks').select('srv, k, topics, err, posted_at, updated_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle()]);
+    return { rows: data || [], topics: DTOP, live: !!on && on.v === '1' };
+  }
+  if (a === 'live') {
+    const { error } = await db.from('app_kv').upsert({ k: 'dc_on', v: b.on ? '1' : '0' });
+    if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+    HOOKS = null; return { ok: true, live: !!b.on };
+  }
+  const srv = String(b.srv || ''), k = String(b.k || '');
+  if (!SRVS.includes(srv) || !['ann', 'upd'].includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
+  HOOKS = null;
+  const { data: cur } = await db.from('hooks').select('srv, k, url, topics, last, err, posted_at').eq('srv', srv).eq('k', k).maybeSingle();
+  if (a === 'set') {
+    const url = String(b.url || '').trim(), topics = (Array.isArray(b.topics) ? b.topics as unknown[] : []).map(String).filter((t: string) => DTOP.includes(t));
+    if (url && !HOOK_RE.test(url)) throw new Fail(400, 'That isn’t a Discord webhook link. In Discord: Edit Channel → Integrations → Webhooks → Copy Webhook URL.');
+    if (!url && !cur) throw new Fail(400, 'Paste the webhook link first.');
+    const row: J = { srv, k, updated_at: new Date().toISOString() };
+    if (k === 'ann') row.topics = topics;
+    if (url) { row.url = url; row.err = null; }
+    // a new "updates" link starts from now, so it doesn't post the whole history
+    if (url && k === 'upd' && !cur) row.last = 0; // the first post after launch carries the latest updates (up to 12)
+    const { error } = cur ? await db.from('hooks').update(row).eq('srv', srv).eq('k', k) : await db.from('hooks').insert(row);
+    if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+    return { ok: true };
+  }
+  if (!cur) throw new Fail(404, 'That channel isn’t set up yet.');
+  if (a === 'del') { await db.from('hooks').delete().eq('srv', srv).eq('k', k); return { ok: true }; }
+  if (a === 'test') {
+    const ok = await dpost(cur as Hook, `✅ **Blue’s HQ is connected to this channel.** ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`);
+    return { ok, err: ok ? null : (cur as Hook).err };
+  }
+  throw new Fail(400, 'Unknown action.');
+}
+
 async function tick(b: Record<string, unknown>) {
   const { data } = await db.from('app_kv').select('v').eq('k', 'tick_secret').maybeSingle();
   if (!data || typeof b.secret !== 'string' || !sameStr(b.secret, String(data.v))) throw new Fail(403, 'no');
@@ -823,6 +921,7 @@ async function tick(b: Record<string, unknown>) {
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
   const sent = await sendItems(items);
+  try { await dUpdates(now); } catch (e) { console.error('dUpdates', e); }
   if (new Date(now).getUTCMinutes() < 5) { // tidy up once an hour
     await db.from('login_attempts').delete().lt('at', new Date(now - 864e5).toISOString());
     await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());
@@ -846,6 +945,7 @@ async function sendItems(items: Item[]) {
     }
     const n = await push({ topic: it.topic, srvs: it.srvs, users }, { title: it.title, body: it.body, url: it.url, tag: it.key });
     await db.from('push_log').update({ n }).eq('key', it.key); sent += n;
+    try { await dItem(it); } catch (e) { console.error('dItem', e); }
   }
   return sent;
 }

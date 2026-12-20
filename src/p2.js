@@ -48,7 +48,7 @@ async function loadLive(srv) {
     applyLive(srv); render();
   } catch {}
 }
-const slimFeed = b => ({ srv: b.srv, week: b.week, posts: b.posts, sent: b.sent, myPicks: b.myPicks, picks: b.picks, inbox: b.inbox, docs: b.docs, duty: b.duty, sugg: b.sugg, rem: b.rem, codes: b.codes });
+const slimFeed = b => ({ srv: b.srv, week: b.week, posts: b.posts, sent: b.sent, myPicks: b.myPicks, picks: b.picks, inbox: b.inbox, docs: b.docs, duty: b.duty, sugg: b.sugg, rem: b.rem, codes: b.codes, auto: b.auto });
 async function applyBoot(b) {
   FS[b.srv] = slimFeed(b); fAt = Date.now();
   if (!S || S.u !== b.me.u || (b.keys && S.built !== b.keys.built)) { const keep = S && S.u === b.me.u ? null : 1; S = await unlock2(b.me, b.keys); startSession(S); if (keep) tab = 'notices'; }

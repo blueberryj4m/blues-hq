@@ -8,7 +8,7 @@ const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
 const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
-const DB = { schedSay: [], ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1, codes: [{ c: 'TESTCODE1', r: '100 Diamonds, 5m Speedup ×12' }, { c: 'TESTCODE2' }], cmarks: {}, shots: [],
+const DB = { hooks: [], dtests: [], schedSay: [], ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1, codes: [{ c: 'TESTCODE1', r: '100 Diamonds, 5m Speedup ×12' }, { c: 'TESTCODE2' }], cmarks: {}, shots: [],
   guides: [{ id: 'seed1', title: 'Cheese Thief basics', emoji: '🧀', ev: ['Cheese Thief'], srv: 'all', img: 'guides/canyon.webp', thumb: 'guides/canyon-t.webp', w: 1024, h: 1536, by_user: 'blue', by_name: 'Blue', at: '2026-12-20T00:00:00Z' },
     { id: 'p402', title: 'PRSM only guide', emoji: '📗', ev: [], srv: '402', img: 'guides/crystal.webp', thumb: 'guides/crystal-t.webp', w: 1024, h: 1536, by_user: 'ojisan', by_name: 'Ojisan', at: '2026-12-20T00:00:00Z' }] };
 const sday = () => new Date(Date.now() - 72e5).toISOString().slice(0, 10);
@@ -43,7 +43,8 @@ function codesOut(me) { const live = DB.codes.filter(r => !r.gone), n = {}, mine
 function feed(me, srv) {
   const out = { me, srv, week: wk(), posts: DB.posts.filter(p => !p.del && (p.srv === srv || p.srv === 'all')).map(p => ({ ...p, by: mem[p.author].n, mine: p.author === me.u })).reverse(),
     sent: DB.box.filter(b => b.u === me.u).map(b => ({ id: b.id, kind: b.kind, subject: b.subject, status: b.status, reply: b.reply, created_at: b.at })).reverse(),
-    myPicks: Object.fromEntries(DB.picks.filter(p => p.u === me.u && p.srv === srv).map(p => [p.event, p.choice])), codes: codesOut(me) };
+    myPicks: Object.fromEntries(DB.picks.filter(p => p.u === me.u && p.srv === srv).map(p => [p.event, p.choice])), codes: codesOut(me),
+    auto: !DB.dclive ? {} : Object.fromEntries(DB.hooks.filter(h => h.k === 'ann' && me.srvs.includes(h.srv) && h.topics.length).map(h => [h.srv, h.topics])) };
   if (lead(me)) {
     out.picks = DB.picks.filter(p => p.srv === srv).map(p => ({ event: p.event, who: mem[p.u].n, choice: p.choice }));
     out.inbox = DB.box.filter(r => me.role === 'king' || (!r.lead && r.srv === srv)).map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank' ? { id: r.id, kind: r.kind, who: mem[r.u].n, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.at, aboutLeader: r.lead, full: true } : { id: r.id, kind: r.kind, status: r.status, at: r.at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false }).reverse();
@@ -58,6 +59,14 @@ function handle(b) {
   switch (b.op) {
     case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead')); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
     case 'logout': delete DB.ses[b.tok]; return { ok: true };
+    case 'hook': { if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up Discord.');
+      if (b.a === 'get') return { rows: DB.hooks.map(({ url, ...r }) => r), live: !!DB.dclive };
+      if (b.a === 'live') { DB.dclive = !!b.on; return { ok: true, live: DB.dclive }; }
+      let r = DB.hooks.find(h => h.srv === b.srv && h.k === b.k);
+      if (b.a === 'set') { if (b.url && !/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]{20,}$/.test(b.url)) throw new Fail(400, 'That isn’t a Discord webhook link.'); if (!r) { if (!b.url) throw new Fail(400, 'Paste the webhook link first.'); r = { srv: b.srv, k: b.k, topics: [], err: null }; DB.hooks.push(r); } if (b.url) r.url = b.url; if (b.k === 'ann') r.topics = b.topics || []; return { ok: true }; }
+      if (!r) throw new Fail(404, 'That channel isn’t set up yet.');
+      if (b.a === 'test') { DB.dtests.push(b.k); return { ok: true }; }
+      if (b.a === 'del') { DB.hooks = DB.hooks.filter(h => h !== r); return { ok: true }; } }
     case 'code': { const c = String(b.c || '');
       if (b.a === 'mark') { if (b.m) DB.cmarks[c + '|' + me.u] = b.m; else delete DB.cmarks[c + '|' + me.u]; return { codes: codesOut(me) }; }
       if (b.a === 'shot') { if (!/^data:image\//.test(String(b.img))) throw new Fail(400, 'Pick a picture first.'); DB.shots.push({ c, u: me.u }); return { ok: true }; }
@@ -140,7 +149,7 @@ async function phone(name, ua) {
     catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
   });
   const p = await ctx.newPage();
-  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 40[39]|Estimating resolution/.test(m.text()) && errs.push(name + ': ' + m.text()));
+  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 40[039]|Estimating resolution/.test(m.text()) && errs.push(name + ': ' + m.text()));
   p.on('pageerror', e => errs.push(name + ': ' + e.message));
   await p.goto(url);
   return { ctx, p };
@@ -653,6 +662,32 @@ await p.click('[data-gtab="ext"]'); await p.waitForSelector('#xguides .xg', { ti
   ok(await noSide(p), 'External guides fits 320 px'); await p.screenshot({ path: shots + '/xguides.png' }); }
 await p.click('[data-gtab="bc"]'); await p.waitForTimeout(200);
 ok(/Blue’s Clues guides/.test(await txt(p)), 'switching back shows Blue’s Clues again');
+await ctx.close();
+
+// 10) Blue, 21 Dec: Discord automation (webhooks) and 🤖 notes in the app
+({ ctx, p } = await phone('discord'));
+await login(p, 'blue', mem['blue'].pin); await close(p);
+await tabTo(p, 'lead'); await close(p);
+ok(await p.isVisible('.dcc') && !(await p.isVisible('#dcu-ann')), 'Blue sees a folded 🤖 Discord automation card in Leaders');
+await p.click('[data-dcopen]'); await p.waitForSelector('#dcu-ann', { timeout: 8000 });
+await p.fill('#dcu-ann', 'https://example.com/not-a-hook'); await p.click('[data-dcset="ann"]'); await p.waitForTimeout(300);
+ok(/isn’t a Discord webhook link/.test(await p.textContent('.dcc')), 'a wrong link is refused');
+await p.check('[data-dct="events"]'); await p.check('[data-dct="posts"]');
+await p.fill('#dcu-ann', 'https://discord.com/api/webhooks/123456789012/abcdefghijklmnopqrstuvwxyz_TEST'); await p.click('[data-dcset="ann"]:not([data-dconly])'); await p.waitForTimeout(500);
+ok(/Connected/.test(await p.textContent('.dcc')) && !/abcdefghijklmnop/.test(await p.content()), 'saving a webhook shows Connected and never shows the link again');
+await p.click('[data-dctest="ann"]'); await p.waitForTimeout(300);
+ok(/Test sent/.test(await p.textContent('.dcc')) && DB.dtests.includes('ann'), 'Send a test works');
+ok(/Paused/.test(await p.textContent('.dcc')) && !DB.dclive, 'Discord posting starts paused (Blue: not launched yet)');
+await p.click('[data-dclive="1"]'); await p.waitForTimeout(400); ok(DB.dclive && /Posting is on/.test(await p.textContent('.dcc')), '▶️ Start posting turns it on');
+await p.click('[data-dclive="0"]'); await p.waitForTimeout(400); ok(!DB.dclive && /Paused/.test(await p.textContent('.dcc')), '⏸️ Pause posting turns it off again');
+await p.click('[data-dclive="1"]'); await p.waitForTimeout(400);
+ok(await noSide(p), 'Discord card fits 320 px'); await (await p.$('.dcc')).screenshot({ path: shots + '/discord-card.png' });
+await ctx.close();
+({ ctx, p } = await phone('discord2'));
+await login(p, 'blue', mem['blue'].pin); await close(p);
+await tabTo(p, 'events'); ok(/post by themselves in our Discord/.test(await txt(p)), 'Events says event reminders post in Discord by themselves');
+await tabTo(p, 'lead'); await close(p); await p.click('[data-lsub="duty"]').catch(() => {}); await p.waitForTimeout(300);
+ok(/Posting by itself in .*Discord/.test(await txt(p)) && /event reminders 10 min before/.test(await txt(p)), 'leaders’ duties say what posts by itself');
 await ctx.close();
 
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }

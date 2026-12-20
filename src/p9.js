@@ -152,3 +152,65 @@ ${d.groups.map(g => `<details class="xg"><summary>${esc(g.e)} ${esc(g.n)} <small
     return sw + (GTAB === 'ext' ? extView() : GV0());
   }; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gtab]'); if (!b) return; e.preventDefault(); GTAB = b.dataset.gtab === 'ext' ? 'ext' : 'bc'; render(); });
+
+// ---------- 🤖 Discord automation (Blue, 21 Dec) ----------
+// "add big updates to the den and prsm discord server channels (daily at most) - channels are called blues hq updates.
+//  also would it be possible to automate certain announcements on discord? and then whatever is automated will say so on the app too"
+// Blue (king only) pastes a webhook link per channel; the server posts by itself (server op 'hook', table hooks).
+// Links never come back to the phone. feed.auto = { srv: [kinds that post by themselves] } drives the 🤖 notes.
+let DCH = null, DCLIVE = false, dcBusy = false, dcMsg = '', dcOpen = false, dcDel = '';
+const alOf = s => s === '376' ? 'DEN' : s === '402' ? 'PRSM' : s;
+const DTL = [['events', '📅 Event reminders, 10 min before'], ['duel', '⚔️ Duel (League) plan after reset'], ['reset', '⏰ 30 min before reset'], ['rem', '🔔 Leaders’ scheduled reminders'], ['posts', '📣 Announcements posted in the app']];
+const AUL = { events: 'event reminders 10 min before', duel: 'the Duel plan after reset', reset: 'the 30-minute reset warning', rem: 'leaders’ scheduled reminders', posts: 'announcements posted in the app' };
+const autoOn = () => { const f = FS[SET.srv] || {}; return ((f.auto || {})[SET.srv]) || []; };
+function dcLoad() {
+  if (dcBusy) return; dcBusy = true;
+  api('hook', { a: 'get' }).then(r => { DCH = r.rows || []; DCLIVE = !!r.live; }).catch(e => { dcMsg = e.message || 'Couldn’t load the Discord settings.'; }).finally(() => { dcBusy = false; render(); });
+}
+function discordCard() {
+  if (!ONLINE || !S || S.role !== 'king') return '';
+  const s = SET.srv, al = alOf(s);
+  if (dcOpen && !DCH && !dcBusy) setTimeout(dcLoad, 0);
+  const row = k => (DCH || []).find(r => r.srv === s && r.k === k);
+  const st = r => !r ? '<span class="muted">Not set up</span>' : r.err ? `<span class="err">⚠️ Last post failed (${esc(r.err)})${/^(401|404)$/.test(r.err) ? '. The webhook was deleted in Discord: paste a new link.' : ''}</span>` : '<span class="okm">✅ Connected</span>';
+  const ch = (k, name, what) => { const r = row(k);
+    return `<div class="dch"><p class="small" style="margin:0 0 6px"><b>${name}</b> · ${st(r)}<br><span class="muted">${what}</span></p>
+<div class="dcf"><input type="url" id="dcu-${k}" placeholder="${r ? 'Paste a new link to replace it' : 'Paste the webhook link'}" autocomplete="off" spellcheck="false" aria-label="${name} webhook link"><button class="btn sm" data-dcset="${k}">Save</button></div>
+${k === 'ann' ? `<p class="small" style="margin:8px 0 4px">Post these by themselves:</p><div class="tg">${DTL.map(([t, l]) => `<label class="kp"><input type="checkbox" data-dct="${t}"${r && (r.topics || []).includes(t) ? ' checked' : ''}> ${l}</label>`).join('')}</div>` : ''}
+${r ? `<div class="dcb">${k === 'ann' ? '<button class="btn sm" data-dcset="ann" data-dconly>Save what posts</button>' : ''}<button class="btn alt sm" data-dctest="${k}">Send a test</button><button class="btn alt sm" data-dcdel="${k}">${dcDel === k ? 'Tap again to remove' : 'Remove'}</button></div>` : ''}</div>`; };
+  return `<details class="card dcc"${dcOpen ? ' open' : ''}><summary data-dcopen><b>🤖 Discord automation</b><span class="small muted">${al}</span></summary>
+${dcMsg ? `<p class="small tmsg">${esc(dcMsg)}</p>` : ''}
+<p class="small" style="margin:8px 0">Blue’s HQ can post in ${al}’s Discord by itself, with no Claude needed. Each channel needs its own webhook link. Only you can set them, and the links never show in the app.</p>
+<details class="small dch"><summary>How to get a webhook link</summary><ol class="alo">
+<li>In ${al}’s Discord, open the channel’s ⚙️ <b>Edit Channel</b> → <b>Integrations</b> → <b>Webhooks</b>. You need the Manage Webhooks permission.</li>
+<li>Tap <b>New Webhook</b>, name it <b>Blue’s HQ</b>, then <b>Copy Webhook URL</b>.</li>
+<li>Paste it here, tap Save, then Send a test. Keep the link private: anyone who has it can post in that channel.</li></ol></details>
+${DCH ? `<div class="dch"><p class="small" style="margin:0 0 6px">${DCLIVE ? '<span class="okm">▶️ Posting is on</span> for both alliances.' : '<b>⏸️ Paused:</b> nothing posts in Discord until you turn it on (Send a test still works). Turn it on when you launch.'}</p><button class="btn sm${DCLIVE ? ' alt' : ''}" data-dclive="${DCLIVE ? 0 : 1}">${DCLIVE ? '⏸️ Pause posting' : '▶️ Start posting'}</button></div>` + ch('ann', '📢 Announcements channel', 'The reminders you tick post here as they go out, marked 🤖 automatic. Leaders and members see in the app what posts by itself.') + ch('upd', '🆕 blues hq updates', 'Big Blue’s HQ updates, once a day at most.') : `<p class="small muted">${dcBusy ? 'Loading…' : ''}</p>`}
+</details>`;
+}
+async function dcDo(body, ok) {
+  try { const r = await api('hook', Object.assign({ srv: SET.srv }, body)); dcMsg = typeof ok === 'function' ? ok(r) : ok; DCH = null; dcLoad(); }
+  catch (e) { dcMsg = e.message || 'That didn’t work. Try again.'; render(); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dcopen],[data-dcset],[data-dctest],[data-dcdel],[data-dclive]'); if (!b) return;
+  e.preventDefault();
+  if ('dcopen' in b.dataset) { dcOpen = !dcOpen; dcMsg = ''; render(); return; }
+  if (b.dataset.dcset) {
+    const k = b.dataset.dcset, inp = document.getElementById('dcu-' + k), url = 'dconly' in b.dataset ? '' : ((inp && inp.value) || '').trim();
+    const topics = [...document.querySelectorAll('[data-dct]:checked')].map(x => x.dataset.dct);
+    if (!url && !('dconly' in b.dataset)) { dcMsg = 'Paste the webhook link first.'; render(); return; }
+    dcDel = ''; dcDo({ a: 'set', k, url, topics }, url ? '✓ Saved. Tap Send a test to check it.' : '✓ Saved what posts by itself.'); return;
+  }
+  if (b.dataset.dclive) { const on = b.dataset.dclive === '1'; dcDel = ''; dcDo({ a: 'live', on }, on ? '✓ Posting is on. Blue’s HQ now posts in Discord by itself.' : '✓ Paused. Nothing posts in Discord now.'); return; }
+  if (b.dataset.dctest) { dcDel = ''; dcDo({ a: 'test', k: b.dataset.dctest }, r => r.ok ? '✓ Test sent. Check the channel in Discord.' : `The test didn’t go through${r.err ? ` (${r.err})` : ''}. Check the link, or paste a new one.`); return; }
+  if (b.dataset.dcdel) { const k = b.dataset.dcdel; if (dcDel !== k) { dcDel = k; render(); return; } dcDel = ''; dcDo({ a: 'del', k }, '✓ Removed. Nothing posts in that channel now.'); }
+});
+// what posts by itself shows in the app too
+{ const DV0 = dutyView;
+  dutyView = function () { const a = autoOn().map(t => AUL[t]).filter(Boolean);
+    return (a.length ? `<section class="card dcn"><p class="small" style="margin:0">🤖 <b>Posting by itself in ${alOf(SET.srv)}’s Discord:</b> ${a.join(', ')}. No need to post these by hand.</p></section>` : '') + DV0(); }; }
+{ const EV0 = eventsView;
+  eventsView = function () { return (autoOn().includes('events') ? '<section class="card dcn"><p class="small" style="margin:0">🤖 Event reminders also post by themselves in our Discord, 10 minutes before.</p></section>' : '') + EV0(); }; }
+{ const CC0 = composerCard;
+  composerCard = function () { const h = CC0(); return h && autoOn().includes('posts') ? h.replace('</summary>', '</summary><p class="small muted" style="margin:8px 0 0">🤖 What you post here also goes to the alliance Discord by itself.</p>') : h; }; }
