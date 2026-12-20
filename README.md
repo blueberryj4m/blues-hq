@@ -3,8 +3,8 @@
 The alliance app for DEN (376) and PRSM (402): notices, today’s plan, events, caravan, Elixir and each member’s own account, behind a username + PIN login. Installable as a Home Screen app, with phone notifications.
 
 ## Layout
-- `src/`: the app’s code (`app.js`, `p1.js`, and `p2.js` for the online parts: login, notices, mailbox, picks, notifications, roles), styles (`extra.css`) and `assemble.py`, which builds `index.html` from the shared HQ look and timing code plus these files.
-- `site/`: static files served next to `index.html`: service worker, manifest, icons and art.
+- `src/`: the app’s code (`app.js`, `p1.js`, `p2.js` for the online parts: login, notices, mailbox, picks, notifications, roles, leaders’ tools, and `p3.js` for the leaders’ duty board and the Guides tab), styles (`extra.css`) and `assemble.py`, which builds `index.html` from the shared HQ look and timing code plus these files.
+- `site/`: static files served next to `index.html`: service worker, manifest, icons, art, the Blue’s Clues guide images (`guides/`), the leaders’ Caravan/Elixir pages (`lead-<srv>.html`, from `build/leadpage.py`) and Posts (`hq.html`, from `build/hqpage.py`).
 - `build/`: the daily data build. `build.mjs` makes the sealed `data.js` (it only opens with keys the server gives a logged-in member); `daily.py` wraps it with safety checks; `pull.js` reads the tracker’s member lists.
 - `server/api/`: the server (a Supabase Edge Function) for logins, posts, the mailbox, picks, roles and notifications. Its data tables are locked so only this function can read them.
 - `t/`: Playwright checks at phone sizes (`test.mjs`, `live.mjs` against a stand-in server) and the Home Screen app checks (`pwa.mjs`).

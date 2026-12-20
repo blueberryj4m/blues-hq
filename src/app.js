@@ -57,7 +57,7 @@ async function unlock(u, raw) {
 }
 function startSession(s) { if (!DEV.tut) tut = 0;
   S = s; if (!S.srvs.includes(SET.srv)) SET.srv = S.srvs[0]; saveDev();
-  if (!['notices', 'today', 'me', 'events', 'alliance'].includes(tab) && !(tab === 'lead' && isLead()) && !(tab === 'logins' && canLogins())) tab = 'notices';
+  if (!['notices', 'today', 'me', 'events', 'guides', 'alliance'].includes(tab) && !(tab === 'lead' && isLead()) && !(tab === 'logins' && canLogins())) tab = 'notices';
 }
 const isLead = () => S && (S.role === 'leader' || S.role === 'king');
 async function doLogin(u, pin, keep) {
@@ -93,7 +93,7 @@ function header() {
   $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>${esc(cfg.al)} · server ${SET.srv}</span></div></div>
 <div class="hbtns">${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}<button class="hb" id="help" aria-label="Help and tour">?</button></div></div>
 <div class="who">${avatarOf() ? `<img class="wav" src="${avatarOf()}" alt="" width="40" height="40">` : ''}<div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button></div>`;
-  $('#nav').innerHTML = tabs.map(([k, e, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
+  $('#nav').className = 'bnav' + (tabs.length > 7 ? ' n8' : ''); $('#nav').innerHTML = tabs.map(([k, e, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
 }
 function stamp() {
   if (!APP) return '';
@@ -169,8 +169,8 @@ function upCard(c) {
   const out = [];
   for (let i = 0; i < 2; i++) { const k = add(c.k, i); for (const r of events(c.cfg, k).rows) { const ms = at(k, r.h) - now(); if (ms > 0) out.push({ k, r, ms }); } const ph = pickH(c.cfg), ms = at(k, ph) - now(); if (ms > 0) out.push({ k, r: { h: ph, e: '🐪', n: 'Caravan coachman picked' }, ms }); }
   out.sort((a, b) => a.ms - b.ms);
-  const ev = c.ev.tags.map(t => `<span class="chip">${t.e} ${esc(t.n)}${t.note ? ` · ${esc(t.note)}` : ''}</span>`).join('');
-  return `<section class="card"><h2>Up next</h2>${ev ? `<div class="chips" style="margin:0 0 8px">${ev}</div>` : ''}<ul class="ev">${out.slice(0, 4).map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b>${x.r.note ? ` <span class="muted small">${esc(x.r.note)}</span>` : ''}</span><span class="cd">in ${inTxt(x.ms)}</span></li>`).join('') || '<li class="muted">Nothing timed coming up.</li>'}</ul>
+  const ev = c.ev.tags.map(t => `<span class="chip">${t.e} ${esc(t.n)}${t.note ? ` · ${esc(t.note)}` : ''}</span>${gChip(t.n)}`).join('');
+  return `<section class="card"><h2>Up next</h2>${ev ? `<div class="chips" style="margin:0 0 8px">${ev}</div>` : ''}<ul class="ev">${out.slice(0, 4).map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b>${x.r.note ? ` <span class="muted small">${esc(x.r.note)}</span>` : ''} ${gChip(x.r.n)}</span><span class="cd">in ${inTxt(x.ms)}</span></li>`).join('') || '<li class="muted">Nothing timed coming up.</li>'}</ul>
 <p class="note">${c.d ? '👹 Demon Blight: 10 attacks today' : '👹 No Demon Blight on Sundays'} · full week in Events</p></section>`;
 }
 
@@ -198,8 +198,8 @@ function eventsView() {
 <div class="chips"><span class="chip">🌅 Daily reset ${hx(0)}</span><span class="chip">👹 Demon Blight · 10 attacks, not Sundays</span><span class="chip">🐪 Coachman picked ${cfg.pickEnd ? `${hx(pickH(cfg))}–${hx(pickH(cfg) + 0.25)}` : hx(pickH(cfg))}</span></div></section>`;
   const m = myAcc(), mine = new Set((m && m.car && m.car.days) || []);
   return head + `<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const k = add(w0, i), e = events(cfg, k), d = dow(k), eg = myEli(m, k);
-    const tags = e.tags.map(g => `<span class="chip">${g.e} ${esc(g.n)}${g.note ? ` · ${esc(g.note)}` : ''}</span>`).join('') + (mine.has(k) ? '<span class="chip srvc">🐪 You’re coachman</span>' : '') + (eg && eg.date === k ? `<span class="chip srvc">🧪 You: Team ${esc(eg.team)}</span>` : '');
-    return `<div class="day${k === t ? ' today' : ''}${k < t ? ' past' : ''}"><h3>${DF[d]} <span>${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]} · ${AD[d].theme}${k === t ? ' · today' : ''}</span></h3>${tags ? `<div class="chips" style="margin:4px 0 6px">${tags}</div>` : ''}<ul class="ev">${[...e.rows, { h: pickH(cfg), e: '🐪', n: 'Caravan coachman picked', note: cfg.pickEnd ? `until ${tx(k, pickH(cfg) + 0.25)}` : '' }].sort((a, b) => a.h - b.h).map(r => `<li>${tp(k, r.h)}<span>${r.e} ${esc(r.n)}${r.note ? ` <span class="muted small">${esc(r.note)}</span>` : ''}</span><span>${at(k, r.h) > now() ? `<button class="ib" data-ics="${k}|${r.h}|${esc(r.e + ' ' + r.n)}" aria-label="Add ${esc(r.n)} to my calendar">📅</button>` : ''}</span></li>`).join('')}</ul>
+    const tags = e.tags.map(g => `<span class="chip">${g.e} ${esc(g.n)}${g.note ? ` · ${esc(g.note)}` : ''}</span>${gChip(g.n)}`).join('') + (mine.has(k) ? '<span class="chip srvc">🐪 You’re coachman</span>' : '') + (eg && eg.date === k ? `<span class="chip srvc">🧪 You: Team ${esc(eg.team)}</span>` : '');
+    return `<div class="day${k === t ? ' today' : ''}${k < t ? ' past' : ''}"><h3>${DF[d]} <span>${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]} · ${AD[d].theme}${k === t ? ' · today' : ''}</span></h3>${tags ? `<div class="chips" style="margin:4px 0 6px">${tags}</div>` : ''}<ul class="ev">${[...e.rows, { h: pickH(cfg), e: '🐪', n: 'Caravan coachman picked', note: cfg.pickEnd ? `until ${tx(k, pickH(cfg) + 0.25)}` : '' }].sort((a, b) => a.h - b.h).map(r => `<li>${tp(k, r.h)}<span>${r.e} ${esc(r.n)}${r.note ? ` <span class="muted small">${esc(r.note)}</span>` : ''} ${gChip(r.n)}</span><span>${at(k, r.h) > now() ? `<button class="ib" data-ics="${k}|${r.h}|${esc(r.e + ' ' + r.n)}" aria-label="Add ${esc(r.n)} to my calendar">📅</button>` : ''}</span></li>`).join('')}</ul>
 <p class="sbl">⚔️ SB: ${SB[d].map(r => `${SBN[r][0]} ${r}${AD[d].match.includes(r) ? '✨' : ''}`).join(' · ')}</p></div>`; }).join('')}</div>`;
 }
 
@@ -274,6 +274,7 @@ function render() {
       else if (tab === 'today') html += statusCard(c) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + checklistCard(c) + sbCard(c);
       else if (tab === 'me') html += meView();
       else if (tab === 'events') html += eventsView();
+      else if (tab === 'guides') html += guidesView();
       else if (tab === 'alliance') html += allianceView() + (ONLINE ? rolesCard2() : rolesCard()) + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '') + tipCard();
       else if (tab === 'lead' && isLead()) html += (ONLINE ? myRoleCard2() : myRoleCard()) + leadView();
       else if (tab === 'logins' && canLogins()) html += loginsView();

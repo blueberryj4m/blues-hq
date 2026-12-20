@@ -3,7 +3,7 @@ const BRAND = 'Blue’s HQ';
 const VANNA = 'https://claude.ai/artifact/Q6QYXg3saAvvGMQZgK5Smc';
 const TIP_URL = 'https://ko-fi.com/blueberryjam'; // Blue's tip page (e.g. Ko-fi) once she has one
 const tipCard = () => `<details class="card tipc"><summary class="small">💙 Help keep Blue’s HQ running</summary><p class="small" style="margin:8px 0">Blue’s HQ is made with love and will always be free 💙 If it’s helped you and you’d like to give back, tips go towards keeping it running. Never expected, always appreciated.</p>${TIP_URL ? `<a class="btn alt sm" href="${TIP_URL}" target="_blank" rel="noopener">Tip on Ko-fi</a>` : '<p class="small" style="margin:0;opacity:.7">Tip link coming soon.</p>'}</details>`;
-const NAV = [['notices', '📣', 'Notices'], ['today', '☀️', 'Today'], ['events', '📅', 'Events'], ['alliance', '🛡️', 'Alliance'], ['me', '👤', 'Me']];
+const NAV = [['notices', '📣', 'Notices'], ['today', '☀️', 'Today'], ['events', '📅', 'Events'], ['guides', '📘', 'Guides'], ['alliance', '🛡️', 'Alliance'], ['me', '👤', 'Me']];
 // Blue's roles (plan doc, 20 Dec). Shown on "Who does what" and on each leader's own page.
 const ROLE_INFO = {
   'Diplomat': ['Main contact for other alliances', 'Tracks plunders and attacks, and follows up', 'Keeps up with server news and politics', 'Leads city talks with the God of War', 'Keeps the list of peace deals and truces current'],

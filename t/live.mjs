@@ -136,6 +136,15 @@ await p.click('[data-av="rat"]'); await p.waitForTimeout(300);
 ok(await p.isVisible('.who .wav'), 'picked an avatar and it shows in the header');
 await p.screenshot({ path: shots + '/m-me.png', fullPage: true });
 ok(await noSide(p), 'member Me fits 320 px');
+ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b => b.scrollWidth <= b.clientWidth + 1) && document.getElementById('nav').scrollWidth <= document.getElementById('nav').clientWidth + 1), 'member bottom bar fits 320 px');
+await tabTo(p, 'guides');
+ok((await p.$$('.gcard')).length === 10, 'Guides shows the 10 Blue’s Clues guides');
+ok(await noSide(p), 'Guides fits 320 px');
+await p.click('.gcard'); for (let i = 0; i < 20 && !(await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.complete && g.naturalWidth); })); i++) await p.waitForTimeout(200);
+ok(await p.isVisible('#gov') && await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.naturalWidth > 500); }), 'a guide opens full size');
+await p.screenshot({ path: shots + '/m-guide.png' });
+await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes');
+await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
 await tabTo(p, 'today');
 const tipBtn = await p.$('.ck .ti'); if (tipBtn) { await tipBtn.click(); await p.waitForTimeout(150); const ah = await p.$('[data-askhelp]'); ok(!!ah, 'checklist tip has Ask for help'); if (ah) { await ah.click(); await p.waitForTimeout(300); ok((await p.inputValue('#mbs')).startsWith('Help with:'), 'Ask for help opens the Mailbox ready to send'); } }
 await p.reload(); await p.waitForSelector('#nav button', { timeout: 15000 });
@@ -153,6 +162,7 @@ await p.click('[data-pck="news"]'); await p.fill('#pct', 'S404 truce'); await p.
 ok(/Server news/.test(await txt(p)), 'server news section shows');
 await p.screenshot({ path: shots + '/b-notices.png', fullPage: true });
 ok(await noSide(p), 'Blue Notices fits 320 px');
+ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b => b.scrollWidth <= b.clientWidth + 1) && document.getElementById('nav').scrollWidth <= document.getElementById('nav').clientWidth + 1), 'Blue bottom bar fits 320 px');
 await tabTo(p, 'lead');
 ok(/Today’s duties/.test(await txt(p)), 'Leaders opens on Today’s duties');
 await p.click('[data-dopen="car"]'); await p.waitForTimeout(200); await p.click('[data-dset="car|mine"]'); await p.waitForTimeout(400);
