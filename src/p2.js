@@ -184,7 +184,7 @@ function notifCard() {
 }
 
 // ---------- account: avatar, username, PIN ----------
-const AVS = [['blue', 'Blue'], ['cheer', 'Blue cheering'], ['rat', 'Blue’s rat']];
+const AVS = [['blue', 'Blue'], ['cheer', 'Blue cheering'], ['rat', 'Sir Cheddar']];
 const avatarOf = () => S && S.prefs && SPK[S.prefs.avatar] ? SPK[S.prefs.avatar][0] : '';
 function accountCard() {
   const av = (S.prefs && S.prefs.avatar) || '';

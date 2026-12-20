@@ -157,9 +157,9 @@ function myRoleCard() {
 }
 
 // ---------- tutorial and help ----------
-const SPK = { blue: ['art/blue.webp', 'Blue'], rat: ['art/rat.webp', 'Blue’s rat'], cheer: ['art/blue-cheer.webp', 'Blue'] };
+const SPK = { blue: ['art/blue.webp', 'Blue'], rat: ['art/rat.webp', 'Sir Cheddar'], cheer: ['art/blue-cheer.webp', 'Blue'] };
 const TUT = [
-  ['blue', 'Welcome to Blue’s HQ!', 'Hi, I’m Blue! This is our alliance’s home base. My rat and I will show you around. Everything here is for your own account and alliance.'],
+  ['blue', 'Welcome to Blue’s HQ!', 'Hi, I’m Blue! This is our alliance’s home base. Sir Cheddar, my royal rat, will show you around. Everything here is for your own account and alliance.'],
   ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
   ['blue', '☀️ Today', 'The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.'],
   ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],

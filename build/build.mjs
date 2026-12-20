@@ -66,6 +66,7 @@ const newPin = used => { for (;;) { const p = String(C.getRandomValues(new Uint3
 
 // ---------- HQ's member maths (same rules as Blue's HQ › Alliance › Who needs help) ----------
 const FLAG_DEF = { cap: 10, full: true, mixed: true, weak: true, stars: 0, drop: 10, act: 0 };
+const SKCAP = { 0: 1, 4: 6, 5: 8, 6: 10, 7: 15, 8: 20, 9: 25, 10: 30 }; // skill cap by stars (game-mechanics.md; 1–3★ unconfirmed, left out)
 const fm = n => n == null ? '–' : Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(n) >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
 const nf = n => Number(n).toLocaleString('en-AU');
 function members(r, flags) {
@@ -78,12 +79,17 @@ function members(r, flags) {
   list.forEach(m => {
     m.flags = [];
     if (!m.main) { m.flags.push({ k: 'none', t: 'No squad data yet', msg: '' }); return; }
-    const [, , sold, load, heroes, troops] = m.main, cap = 5 * m.sanc;
-    if (f.cap) { const low = heroes.filter(h => h[1] <= cap - f.cap); if (low.length) m.flags.push({ k: 'cap', w: low.length >= 3 ? 2 : 1, t: `${low.length} main-squad hero${low.length > 1 ? 'es' : ''} ${f.cap}+ levels under the cap (${cap})`, msg: `${low.length <= 2 ? low.map(h => `${hn(h[0])} (lv ${h[1]})`).join(' and ') + (low.length > 1 ? ' are' : ' is') : low.length + ' of your main squad heroes are'} well under your hero level cap of ${cap}, so levelling them up is an easy win` }); }
-    if (f.stars) { const low = heroes.filter(h => Math.floor(h[2] / 5) < f.stars); if (low.length) m.flags.push({ k: 'stars', w: 1, t: `${low.length} hero${low.length > 1 ? 'es' : ''} under ${f.stars}★`, msg: `${low.map(h => `${hn(h[0])} (${Math.floor(h[2] / 5)}★)`).join(', ')} could use more stars, so put shards into your main squad first` }); }
-    if (f.full && load && sold < load * 0.9) m.flags.push({ k: 'full', w: 2, t: `Main squad ${nf(sold)}/${nf(load)} troops when last seen`, msg: `your main squad was at ${nf(sold)} of ${nf(load)} troops when last seen, so keep it topped up for rallies` });
-    if (f.mixed && troops.length > 1) m.flags.push({ k: 'mixed', w: 1, t: `Mixed troops (${troops.map(t => 'T' + t[0]).join(' + ')})`, msg: `your main squad mixes ${troops.map(t => 'T' + t[0]).join(' and ')} troops, so try to keep it to your best tier` });
-    if (f.weak && med && m.mainPow / m.might < med * 0.8) m.flags.push({ k: 'weak', w: 3, t: 'Main squad weak for their might', msg: `your main squad (${fm(m.mainPow)}) is a bit low for ${fm(m.might)} might, so focus upgrades on those 5 heroes first: levels, stars and gear` });
+    const [, , sold, load, heroes, troops] = m.main, cap = 5 * m.sanc, st = h => Math.floor(h[2] / 5);
+    // weak = main squad power / might is 20%+ under the alliance's middle player. It only ranks people; the tips below say what to do.
+    const weak = !!(f.weak && med && m.mainPow / m.might < med * 0.8);
+    if (weak) m.flags.push({ k: 'weak', w: 3, t: `Main squad ${fm(m.mainPow)}, low for ${fm(m.might)} might`, msg: '' });
+    const gap = weak ? Math.min(5, f.cap || 5) : f.cap;
+    if (gap) { const low = heroes.filter(h => h[1] <= cap - gap).sort((a, b) => a[1] - b[1]); if (low.length) m.flags.push({ k: 'cap', w: low.length >= 3 ? 2 : 1, t: `${low.length} main-squad hero${low.length > 1 ? 'es' : ''} ${gap}+ levels under the cap (${cap})`, msg: `level up ${low.slice(0, 3).map(h => `${hn(h[0])} (Lv ${h[1]} → ${cap})`).join(', ')}${low.length > 3 ? ` and ${low.length - 3} more` : ''}, since your hero level cap is ${cap}` }); }
+    const top = Math.max(...heroes.map(st)), lowS = heroes.filter(h => st(h) < 10).sort((a, b) => a[2] - b[2])[0];
+    if (lowS && (weak || (f.stars && st(lowS) < f.stars) || top - st(lowS) >= 2)) { const s1 = st(lowS); m.flags.push({ k: 'stars', w: 1, t: `${hn(lowS[0])} only ${s1}★`, msg: `star up ${hn(lowS[0])} next whenever you get ${hn(lowS[0])} shards (${s1}★, the lowest in your main squad)${SKCAP[s1] && SKCAP[s1 + 1] ? `: ${s1 + 1}★ lifts the skill cap from Lv ${SKCAP[s1]} to Lv ${SKCAP[s1 + 1]}` : ''}` }); }
+    if (f.full && load && sold < load * 0.9) m.flags.push({ k: 'full', w: 2, t: `Main squad ${nf(sold)}/${nf(load)} troops when last seen`, msg: `top up your main squad’s troops before rallies (it had ${nf(sold)} of ${nf(load)} when last seen)` });
+    if (f.mixed && troops.length > 1) { const best = Math.max(...troops.map(t => t[0])); m.flags.push({ k: 'mixed', w: 1, t: `Mixed troops (${troops.map(t => 'T' + t[0]).join(' + ')})`, msg: `fill your main squad with T${best} only (it mixes ${troops.map(t => 'T' + t[0]).join(' and ')})` }); }
+    if (weak && !m.flags.some(x => x.msg)) m.flags.push({ k: 'gear', w: 1, t: 'Heroes maxed: gap is gear, skills or Raven', msg: 'your main heroes are at max level and stars, so the gap is gear, skills or Raven (the tracker can’t see those). Gear first: your DPS heroes’ swords, then their gauntlets' });
     if (f.drop && m.d7 != null && m.d7 < 0 && -m.d7 / m.might * 100 > f.drop) m.flags.push({ k: 'drop', w: 1, t: `Might down ${Math.round(-m.d7 / m.might * 100)}% in 7 days`, msg: 'drop' });
     if (f.act && m.act != null && m.act < f.act) m.flags.push({ k: 'act', w: 1, t: `Weekly activity ${m.act}`, msg: 'your weekly activity is looking a bit low, so try to get your dailies in' });
   });
@@ -93,7 +99,7 @@ function members(r, flags) {
   return list;
 }
 const dmText = (m, s) => {
-  const den = s === '376', weak = m.flags.some(f => f.k === 'weak'), tips = m.flags.filter(f => f.msg && f.k !== 'drop' && !(weak && (f.k === 'cap' || f.k === 'stars'))).sort((a, b) => b.w - a.w).slice(0, 2), drop = m.flags.some(f => f.k === 'drop');
+  const den = s === '376', tips = m.flags.filter(f => f.msg && f.k !== 'drop').sort((a, b) => b.w - a.w).slice(0, 2), drop = m.flags.some(f => f.k === 'drop');
   if (!tips.length && !drop) return '';
   const bits = [`Hey ${m.name}!`];
   if (tips.length) bits.push('Quick tip from me 🩵', ...tips.map((f, i) => (i ? 'Also ' + f.msg : f.msg.charAt(0).toUpperCase() + f.msg.slice(1)) + '.'));
@@ -101,7 +107,7 @@ const dmText = (m, s) => {
   if (tips.length) bits.push(den ? 'You’ve got this 🩵' : 'You’ve got this!');
   return bits.join(' ').replace(/\s+/g, ' ').trim();
 };
-const myTips = m => { const weak = m.flags.some(f => f.k === 'weak'); return m.flags.filter(f => f.msg && f.k !== 'drop' && !(weak && (f.k === 'cap' || f.k === 'stars'))).sort((a, b) => b.w - a.w).map(f => f.msg.charAt(0).toUpperCase() + f.msg.slice(1) + '.'); };
+const myTips = m => { return m.flags.filter(f => f.msg && f.k !== 'drop').sort((a, b) => b.w - a.w).map(f => f.msg.charAt(0).toUpperCase() + f.msg.slice(1) + '.'); };
 const isLeadRank = r => /^R[45]\b/.test(String(r || ''));
 
 // ---------- leadership pages: caravan + Elixir ----------
