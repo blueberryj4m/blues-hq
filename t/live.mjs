@@ -1,0 +1,181 @@
+// End-to-end check of the live (v2) site against a stand-in for the Supabase api (same rules, in memory).
+// node live.mjs <site dir> <members.sql> <master.key> <shots dir>
+import { chromium } from 'playwright';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createHmac, randomBytes } from 'node:crypto';
+const [dir, sqlF, keyF, shots] = process.argv.slice(2);
+fs.mkdirSync(shots, { recursive: true });
+const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
+const derive = l => createHmac('sha256', M).update(l).digest('base64');
+const mem = {};
+for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
+const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], id: 1 };
+const wk = () => { const t = new Date(Date.now() - 72e5), d = (t.getUTCDay() + 6) % 7; return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - d)).toISOString().slice(0, 10); };
+function withRoles(m) {
+  const me = { u: m.u, n: m.n, role: m.role, srvs: m.srvs, own: !m.pin, jobs: {}, council: [], prefs: m.prefs };
+  for (const s of m.srvs) { const v = (DB.docs[s] && DB.docs[s].roles && DB.docs[s].roles.v) || null; if (!v) continue; me.jobs[s] = Object.keys(v.who || {}).filter(id => v.who[id].includes(m.u)); if ((v.council || []).includes(m.u)) me.council.push(s); }
+  if (me.role === 'member' && me.council.length) me.role = 'leader';
+  return me;
+}
+const lead = me => me.role === 'leader' || me.role === 'king';
+class Fail extends Error { constructor(c, m) { super(m); this.code = c; } }
+function feed(me, srv) {
+  const out = { me, srv, week: wk(), posts: DB.posts.filter(p => !p.del && (p.srv === srv || p.srv === 'all')).map(p => ({ ...p, by: mem[p.author].n, mine: p.author === me.u })).reverse(),
+    sent: DB.box.filter(b => b.u === me.u).map(b => ({ id: b.id, kind: b.kind, subject: b.subject, status: b.status, reply: b.reply, created_at: b.at })).reverse(),
+    myPicks: Object.fromEntries(DB.picks.filter(p => p.u === me.u && p.srv === srv).map(p => [p.event, p.choice])) };
+  if (lead(me)) {
+    out.picks = DB.picks.filter(p => p.srv === srv).map(p => ({ event: p.event, who: mem[p.u].n, choice: p.choice }));
+    out.inbox = DB.box.filter(r => me.role === 'king' || (!r.lead && r.srv === srv)).map(r => me.role === 'king' || r.kind === 'help' ? { id: r.id, kind: r.kind, who: mem[r.u].n, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.at, aboutLeader: r.lead, full: true } : { id: r.id, kind: r.kind, status: r.status, at: r.at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false }).reverse();
+  }
+  return out;
+}
+function handle(b) {
+  if (b.op === 'login') { const m = Object.values(mem).find(x => x.u === b.u || x.login === b.u); if (!m || m.pin !== b.pin) throw new Fail(403, 'That username and PIN don’t match. Check them against the message you got, or ask a leader.'); const tok = randomBytes(24).toString('base64url'); DB.ses[tok] = m.u; return { tok, me: withRoles(m) }; }
+  if (b.op === 'vapid') return { key: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', topics: [] };
+  const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
+  const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0];
+  switch (b.op) {
+    case 'boot': { const o = feed(me, srv); o.docs = DB.docs[srv] || {}; if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = []; o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
+    case 'logout': delete DB.ses[b.tok]; return { ok: true };
+    case 'post': { if (!lead(me) && !(b.kind === 'rogue' && (me.jobs['376'] || []).includes('rogue'))) throw new Fail(403, 'Only leaders can post announcements.'); const kind = me.role === 'king' ? (['news', 'rogue'].includes(b.kind) ? b.kind : 'blue') : (['news', 'rogue'].includes(b.kind) ? b.kind : 'leader'); const p = { id: DB.id++, srv: b.srv === 'all' && me.role === 'king' ? 'all' : srv, author: me.u, kind, title: b.title || null, body: b.body, urgent: me.role === 'king' && !!b.urgent, at: new Date().toISOString() }; DB.posts.push(p); return { id: p.id, sent: 0 }; }
+    case 'unpost': { const p = DB.posts.find(x => x.id === b.id); if (!p || (p.author !== me.u && me.role !== 'king')) throw new Fail(403, 'You can only remove your own posts.'); p.del = true; return { ok: true }; }
+    case 'send': { if (!String(b.body || '').trim()) throw new Fail(400, 'Write something first.'); DB.box.push({ id: DB.id++, u: me.u, srv, kind: b.kind, lead: b.kind === 'safehouse' && !!b.aboutLeader, subject: b.subject || null, body: b.body, status: 'new', reply: null, at: new Date().toISOString() }); return { id: DB.id - 1 }; }
+    case 'reply': { const r = DB.box.find(x => x.id === b.id); if (!(me.role === 'king' || (me.role === 'leader' && r.kind === 'help'))) throw new Fail(403, 'Only Blue can answer this one.'); if (b.status) r.status = b.status; if (b.reply !== undefined) r.reply = b.reply; return { ok: true }; }
+    case 'pick': { DB.picks = DB.picks.filter(p => !(p.u === me.u && p.srv === srv && p.event === b.event)); if (b.choice) DB.picks.push({ u: me.u, srv, event: b.event, choice: b.choice }); return { ok: true }; }
+    case 'prefs': { Object.assign(mem[me.u].prefs, b.prefs); return { prefs: mem[me.u].prefs }; }
+    case 'logins': { const all = me.role === 'king', mine = ['376', '402'].filter(s => all || (me.jobs[s] || []).includes('recruiter')); if (!mine.length) throw new Fail(403, 'Only Blue and the Recruiter can see logins.'); return { logins: Object.values(mem).filter(m => all || (m.role !== 'king' && m.srvs.some(x => mine.includes(x)))).map(m => ({ u: m.u, login: m.login, n: m.n, role: m.role, srvs: m.srvs, pin: m.pin, own: false, rank: m.rank, made: '2026-12-01' })) }; }
+    case 'resetpin': { const m = mem[b.u]; m.pin = String(100000 + Math.floor(Math.random() * 9e5)); return { pin: m.pin }; }
+    case 'setname': { if (!/^[a-z0-9]{3,24}$/.test(b.name)) throw new Fail(400, 'Use 3 to 24 letters or numbers.'); mem[me.u].login = b.name; return { ok: true, login: b.name }; }
+    case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
+    case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
+    case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
+    case 'decide': { const s = DB.sugg.find(x => x.id === b.id); s.status = b.ok ? 'ok' : 'no'; return { ok: true }; }
+    case 'sub': case 'unsub': return { ok: true };
+    case 'testpush': return { sent: 1 };
+  }
+  throw new Fail(400, 'Unknown request.');
+}
+
+const ct = f => f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : f.endsWith('.webp') ? 'image/webp' : f.endsWith('.json') ? 'application/json' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html';
+const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': ct(f) }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, r));
+const url = `http://localhost:${srv.address().port}/`;
+const b = await chromium.launch();
+const results = [], errs = [];
+const ok = (c, m) => { results.push((c ? 'ok   ' : 'FAIL ') + m); };
+async function phone(name) {
+  const ctx = await b.newContext({ viewport: { width: 320, height: 720 }, serviceWorkers: 'block' });
+  await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/api', async rt => {
+    const body = JSON.parse(rt.request().postData() || '{}');
+    try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handle(body)) }); }
+    catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
+  });
+  const p = await ctx.newPage();
+  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 403/.test(m.text()) && errs.push(name + ': ' + m.text()));
+  p.on('pageerror', e => errs.push(name + ': ' + e.message));
+  await p.goto(url);
+  return { ctx, p };
+}
+const login = async (p, u, pin) => { await p.fill('#lu', u); await p.fill('#lp', pin); await p.click('#lf button[type=submit]'); await p.waitForSelector('#nav button', { timeout: 15000 }); await p.waitForTimeout(300); };
+const tabTo = async (p, t) => { await p.click(`#nav [data-tab="${t}"]`); await p.waitForTimeout(250); };
+const noSide = async p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+const txt = async p => p.textContent('#main');
+const close = async p => { if (await p.isVisible('.tut')) { await p.click('[data-tut="done"]'); await p.waitForTimeout(150); } };
+
+try {
+// 1) a member
+let { ctx, p } = await phone('member');
+await p.fill('#lu', 'farmiwwwa'); await p.fill('#lp', '000000'); await p.click('#lf button[type=submit]'); await p.waitForSelector('.err');
+ok(/don’t match/.test(await p.textContent('.err')), 'wrong PIN shows a clear message');
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+ok(await p.isVisible('.who b'), 'member logged in, header shows name: ' + (await p.textContent('.who')).replace(/\s+/g, ' ').slice(0, 60));
+ok(!(await p.isVisible('#nav [data-tab="lead"]')), 'member has no Leaders tab');
+ok(!(await p.isVisible('#nav [data-tab="logins"]')), 'member has no Logins tab');
+ok(!(await p.isVisible('#pcf')) && !(await p.isVisible('.pc')), 'member has no post box');
+await p.screenshot({ path: shots + '/m-notices.png', fullPage: true });
+ok(await noSide(p), 'member Notices fits 320 px');
+await tabTo(p, 'me');
+ok(await p.isVisible('#mailbox'), 'Me has the Mailbox');
+await p.click('[data-mbk="idea"]'); await p.fill('#mbs', 'Dark mode please'); await p.fill('#mbb', 'Could the app have a dark mode for night owls?'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(600);
+ok(/✓ Sent/.test(await txt(p)) && /Dark mode please/.test(await txt(p)), 'member sent an idea and sees it listed');
+await p.click('[data-mbk="safehouse"]'); await p.fill('#mbs', 'Spam in chat'); await p.fill('#mbb', 'Someone keeps spamming alliance chat.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
+await p.click('[data-mbk="safehouse"]'); await p.check('[data-mb="lead"]'); await p.fill('#mbs', 'Leader issue'); await p.fill('#mbb', 'A leader was rude to me.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
+ok(await p.isVisible('[data-push="on"]') || /Home Screen|can’t get/.test(await txt(p)), 'Notifications card shows');
+ok(await p.isVisible('#unf') !== null, 'Account card shows');
+await p.click('[data-av="rat"]'); await p.waitForTimeout(300);
+ok(await p.isVisible('.who .wav'), 'picked an avatar and it shows in the header');
+await p.screenshot({ path: shots + '/m-me.png', fullPage: true });
+ok(await noSide(p), 'member Me fits 320 px');
+await tabTo(p, 'today');
+const tipBtn = await p.$('.ck .ti'); if (tipBtn) { await tipBtn.click(); await p.waitForTimeout(150); const ah = await p.$('[data-askhelp]'); ok(!!ah, 'checklist tip has Ask for help'); if (ah) { await ah.click(); await p.waitForTimeout(300); ok((await p.inputValue('#mbs')).startsWith('Help with:'), 'Ask for help opens the Mailbox ready to send'); } }
+await p.reload(); await p.waitForSelector('#nav button', { timeout: 15000 });
+ok(await p.isVisible('.who b'), 'still logged in after reopening');
+await ctx.close();
+
+// 2) Blue
+({ ctx, p } = await phone('blue'));
+await login(p, 'blue', mem['blue'].pin); await close(p);
+ok(/King · R5/.test(await p.textContent('.who')), 'Blue’s header says King · R5');
+ok(await p.isVisible('#nav [data-tab="lead"]') && await p.isVisible('#nav [data-tab="logins"]'), 'Blue has Leaders and Logins');
+await p.click('.pc summary'); await p.fill('#pct', 'Welcome to Blue’s HQ'); await p.fill('#pcb', 'Log in once and you stay logged in. Turn on notifications in Me.'); await p.check('[data-pc="urgent"]'); await p.check('[data-pc="all"]'); await p.click('#pcf button[type=submit]'); await p.waitForTimeout(600);
+ok(/Welcome to Blue’s HQ/.test(await p.textContent('#main section.urgent')), 'Blue posted an urgent notice and it shows first');
+await p.click('[data-pck="news"]'); await p.fill('#pct', 'S404 truce'); await p.fill('#pcb', 'Peace with 404 holds this week.'); await p.click('#pcf button[type=submit]'); await p.waitForTimeout(500);
+ok(/Server news/.test(await txt(p)), 'server news section shows');
+await p.screenshot({ path: shots + '/b-notices.png', fullPage: true });
+ok(await noSide(p), 'Blue Notices fits 320 px');
+await tabTo(p, 'lead');
+const ib = await txt(p);
+ok(/Dark mode please/.test(ib) && /Leader issue/.test(ib) && /about a leader/.test(ib), 'Blue’s Mailbox shows the idea and the leader report');
+await p.click('[data-ibopen]'); await p.fill('.ibf textarea', 'great idea, it’s on the list!'); await p.click('.ibf button[type=submit]'); await p.waitForTimeout(400);
+ok(/Reply sent/.test(await txt(p)), 'Blue replied');
+ok(await p.isVisible('[data-ibai]'), 'Prompt for Claude button on reports');
+await p.screenshot({ path: shots + '/b-inbox.png', fullPage: true });
+await p.click('[data-srv="376"]'); await p.waitForTimeout(600); await p.click('[data-lsub="roles"]'); await p.waitForTimeout(300); await p.click('[data-rledit]'); await p.waitForSelector('[data-rlsave]', { timeout: 8000 });
+await p.check('[data-rlwho="diplomat|harvexter"]'); await p.check('[data-rlwho="recruiter|blankie"]');
+await p.fill('#cq', 'farmi'); await p.waitForTimeout(200); await p.check('[data-rlcouncil="farmiwwwa"]');
+await p.screenshot({ path: shots + '/b-roles-edit.png', fullPage: true });
+ok(await noSide(p), 'roles editor fits 320 px');
+await p.click('[data-rlsave]'); await p.waitForTimeout(500);
+ok(/✓ Saved/.test(await txt(p)), 'roles saved');
+await tabTo(p, 'alliance'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
+await tabTo(p, 'logins'); await p.waitForTimeout(400);
+ok((await p.$$('.lg')).length > 100, 'Logins lists everyone');
+await p.click('[data-reset="akirafarmageddon"]'); await p.waitForTimeout(150); ok(/Tap again/.test(await p.textContent('[data-reset="akirafarmageddon"]')), 'New PIN asks for a second tap'); await p.click('[data-reset="akirafarmageddon"]'); await p.waitForTimeout(400); ok(!/Tap again/.test(await p.textContent('[data-reset="akirafarmageddon"]')), 'second tap resets the PIN');
+await p.screenshot({ path: shots + '/b-logins.png' });
+ok(await noSide(p), 'Logins fits 320 px');
+await ctx.close();
+
+// 3) a leader with a role
+({ ctx, p } = await phone('leader'));
+await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
+ok(/Diplomat/.test(await p.textContent('.who')), 'leader header shows their role: ' + (await p.textContent('.who span')));
+await tabTo(p, 'lead');
+const li = await txt(p);
+ok(!/A leader was rude/.test(li) && !/Leader issue/.test(li), 'leaders never see reports about leaders');
+ok(/Spam in chat/.test(li) && !/keeps spamming/.test(li), 'leaders see only the Safe House topic');
+ok(/Your role: Diplomat/.test(li), 'leader page shows their role');
+await p.click('[data-lsub="roles"]'); await p.waitForTimeout(200); await p.click('details.role:has([data-sgopen="diplomat"]) summary'); await p.click('[data-sgopen="diplomat"]'); await p.fill('#sgn', 'add truce list'); await p.click('.sgf button[type=submit]'); await p.waitForTimeout(500);
+ok(/Sent to Blue/.test(await txt(p)), 'leader sent a role suggestion');
+await p.screenshot({ path: shots + '/l-roles.png', fullPage: true });
+ok(!(await p.isVisible('#nav [data-tab="logins"]')), 'Diplomat has no Logins tab');
+await ctx.close();
+
+// 4) the recruiter sees logins but not Blue's
+({ ctx, p } = await phone('recruiter'));
+await login(p, 'blankie', mem['blankie'].pin); await close(p);
+ok(await p.isVisible('#nav [data-tab="logins"]'), 'Recruiter has Logins');
+await tabTo(p, 'logins'); await p.waitForTimeout(400);
+ok(!(await txt(p)).includes(mem.blue.pin), 'Recruiter can’t see Blue’s PIN');
+await ctx.close();
+
+// 5) the member again: council access, Blue's notice and reply
+({ ctx, p } = await phone('member2'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+ok(/Welcome to Blue’s HQ/.test(await txt(p)), 'member sees Blue’s urgent notice');
+ok(await p.isVisible('#nav [data-tab="lead"]'), 'Council member got the Leaders tab');
+await tabTo(p, 'me'); ok(/it’s on the list/.test(await txt(p)), 'member sees Blue’s reply');
+await ctx.close();
+
+} catch (e) { results.push('CRASH ' + e.message.split('\n')[0]); }
+await b.close(); srv.close();
+console.log(results.join('\n'));
+console.log(errs.length ? 'PAGE ERRORS:\n' + errs.slice(0, 20).join('\n') : 'no page errors');

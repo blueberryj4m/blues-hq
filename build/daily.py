@@ -6,6 +6,11 @@
 import hashlib, json, os, shutil, subprocess, sys
 
 ROOT = '/mnt/project-files/alliance-app'
+if sys.argv[1:2] == ['--synced']:
+    # run after members-pending.sql went into Supabase without an error
+    shutil.copy(os.path.join(ROOT, 'private/members-next.json'), os.path.join(ROOT, 'private/members-synced.json'))
+    open(os.path.join(ROOT, 'private/members-pending.sql'), 'w').close()
+    sys.exit('SYNCED')
 ind, hl = sys.argv[1:3]
 lp = os.path.join(ind, 'lists.json')
 if hl != '-':
@@ -26,6 +31,8 @@ shutil.copy(os.path.join(ROOT, 'private/logins.json'), os.path.join(ind, 'logins
 for f in ('roles.json', 'notes.json'):
     if os.path.exists(os.path.join(ROOT, 'config', f)):
         shutil.copy(os.path.join(ROOT, 'config', f), os.path.join(ind, f))
+if os.path.exists(os.path.join(ROOT, 'private/members-synced.json')):
+    shutil.copy(os.path.join(ROOT, 'private/members-synced.json'), os.path.join(ind, 'members-synced.json'))
 if os.path.exists(os.path.join(ROOT, 'private/hist.json')):
     shutil.copy(os.path.join(ROOT, 'private/hist.json'), os.path.join(ind, 'hist.json'))
 out = os.path.join(ind, 'out')
@@ -44,6 +51,15 @@ shutil.copy(os.path.join(out, 'logins.json'), os.path.join(ROOT, 'private/logins
 shutil.copy(os.path.join(out, 'hist.json'), os.path.join(ROOT, 'private/hist.json'))
 shutil.copy(os.path.join(out, 'data.js'), os.path.join(ROOT, 'dist/data.js'))
 print('DATA_SHA256', hashlib.sha256(open(os.path.join(ROOT, 'dist/data.js'), 'rb').read()).hexdigest())
+# Blue's HQ on GitHub: sealed site data + version file, and the members rows Supabase needs
+if os.path.exists(os.path.join(out, 'site/data.js')):
+    os.makedirs(os.path.join(ROOT, 'site-dist'), exist_ok=True)
+    for f in ('data.js', 'ver.json'):
+        shutil.copy(os.path.join(out, 'site', f), os.path.join(ROOT, 'site-dist', f))
+    shutil.copy(os.path.join(out, 'members.sql'), os.path.join(ROOT, 'private/members-pending.sql'))
+    shutil.copy(os.path.join(out, 'members-synced.json'), os.path.join(ROOT, 'private/members-next.json'))
+    print('SITE_SHA256', hashlib.sha256(open(os.path.join(ROOT, 'site-dist/data.js'), 'rb').read()).hexdigest())
+    print('PUSHES', rep.get('pushes', 0), 'MEMBER_ROWS', rep.get('memberRows', 0))
 print('NEW', ', '.join(rep['made']) or '-')
 print('LEFT', ', '.join(rep['left']) or '-')
 print('BACK', ', '.join(rep['back']) or '-')

@@ -1,8 +1,8 @@
 // ---------- Blue's HQ, phase 1: Notices, speedup rounds, minister helper, checklist, calendar, roles, tutorial ----------
 const BRAND = 'Blue’s HQ';
 const VANNA = 'https://claude.ai/artifact/Q6QYXg3saAvvGMQZgK5Smc';
-const TIP_URL = ''; // Blue's tip page (e.g. Ko-fi) once she has one
-const tipCard = () => `<details class="card tipc"><summary class="small">💙 Help keep Blue’s HQ running</summary><p class="small" style="margin:8px 0">Blue’s HQ is made with love and will always be free 💙 If it’s helped you and you’d like to give back, tips go towards keeping it running. Never expected, always appreciated.</p>${TIP_URL ? `<a class="btn alt sm" href="${TIP_URL}" target="_blank" rel="noopener">Chip in</a>` : '<p class="small" style="margin:0;opacity:.7">Tip link coming soon.</p>'}</details>`;
+const TIP_URL = 'https://ko-fi.com/blueberryjam'; // Blue's tip page (e.g. Ko-fi) once she has one
+const tipCard = () => `<details class="card tipc"><summary class="small">💙 Help keep Blue’s HQ running</summary><p class="small" style="margin:8px 0">Blue’s HQ is made with love and will always be free 💙 If it’s helped you and you’d like to give back, tips go towards keeping it running. Never expected, always appreciated.</p>${TIP_URL ? `<a class="btn alt sm" href="${TIP_URL}" target="_blank" rel="noopener">Tip on Ko-fi</a>` : '<p class="small" style="margin:0;opacity:.7">Tip link coming soon.</p>'}</details>`;
 const NAV = [['notices', '📣', 'Notices'], ['today', '☀️', 'Today'], ['events', '📅', 'Events'], ['alliance', '🛡️', 'Alliance'], ['me', '👤', 'Me']];
 // Blue's roles (plan doc, 20 Dec). Shown on "Who does what" and on each leader's own page.
 const ROLE_INFO = {
@@ -18,7 +18,7 @@ const ROLE_INFO = {
 };
 const ROLE_E = { 'Diplomat': '🕊️', 'Recruiter': '🤝', 'Goddess': '🌸', 'God of War': '⚔️', 'Shapeshifter': '🦊', 'Manager': '📋', 'Progress Tracker': '📈', 'Guide': '📚', 'Council': '🪶' };
 const rankOf = r => (String(r || '').match(/^R\d/) || [r || ''])[0];
-function titleTxt(m) { if (!m) return ''; if (S && S.role === 'king') return 'King · R5'; return m.title ? `${m.title} · ${rankOf(m.rank)}` : rankOf(m.rank); }
+function titleTxt(m) { if (ONLINE) return title2(m); if (!m) return ''; if (S && S.role === 'king') return 'King · R5'; return m.title ? `${m.title} · ${rankOf(m.rank)}` : rankOf(m.rank); }
 
 // ---------- device ticks and settings ----------
 const tick = (k, id) => !!(DEV.ticks && DEV.ticks.k === k && DEV.ticks.t[SET.srv + ':' + id]);
@@ -91,7 +91,7 @@ function checklistCard(c) {
   const jobs = dayJobs(c, { den: c.srv === '376' });
   const grp = CK_GROUPS.map(([g, label]) => { const xs = items.filter(x => x.g === g); if (!xs.length) return '';
     return `<div class="lbl">${label}</div>${xs.map(x => { const on = tick(c.k, x.id), show = all || openTip === x.id;
-      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb"><span class="ckt">${esc(x.name)}</span>${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
+      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb"><span class="ckt">${esc(x.name)}</span>${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
   return `<section class="card"><h2>✅ Today’s checklist <small>${done} of ${items.length} done</small></h2>
 ${jobs.length ? `<ul class="plain jobs">${jobs.map(j => `<li>${esc(j)}</li>`).join('')}</ul>` : ''}${grp}
 <label class="kp" style="margin-top:10px"><input type="checkbox" data-tipson ${all ? 'checked' : ''}> Always show tips</label>
@@ -126,6 +126,7 @@ function noticesView(c) {
   const duel = `<section class="card hero mini"><div class="eyebrow">Alliance Duel · ${DF[c.d]}</div><div class="theme">${esc(c.ad.theme)}</div><div class="muted small">${esc(c.ad.sub)}</div>${c.ad.doNow.length ? `<p class="small" style="margin:8px 0 0">${c.ad.doNow[0]}</p>` : ''}<button class="btn alt sm" data-tab="today" style="margin-top:10px">Today’s full plan</button></section>`;
   const you = m ? youCard(c) : '';
   const empty = !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '';
+  if (ONLINE) { const top = postsTop(); return (net ? `<div class="banner">You’re offline, so this is your saved copy. <button class="lk" data-refresh>Try again</button></div>` : '') + top + blue + installCard() + (!top && !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '') + you + cheeseCard(c) + soonHtml + duel + postsMore() + composerCard(); }
   return blue + installCard() + empty + you + soonHtml + duel;
 }
 
@@ -164,9 +165,10 @@ const TUT = [
   ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],
   ['blue', '🛡️ Alliance', 'The caravan, Elixir teams, and who does what in leadership.'],
   ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
+  ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
   ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
 ];
-const CHANGES = [{ v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'Who does what in leadership', 'This tour'] }];
+const CHANGES = [{ v: 'Live', date: '2026-12-21', items: ['Log in once and stay logged in', 'Posts from Blue and the leaders on Notices', 'Server news, plus ROGUE for DEN', 'Pick your Cheese Thief', 'Mailbox: ideas, help, Safe House, guides', 'Phone notifications you choose', 'Change your username, PIN and picture', 'Roles set by Blue'] }, { v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'Who does what in leadership', 'This tour'] }];
 function tutView() {
   if (tut < 0) return '';
   const [who, h, p] = TUT[tut], last = tut === TUT.length - 1, [img, name] = SPK[who];

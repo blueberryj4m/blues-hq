@@ -7,7 +7,9 @@
 // Never deletes a login: players who left get `left` and drop out of data.js; they keep their PIN if they come back.
 import fs from 'node:fs';
 import path from 'node:path';
-import { webcrypto as C } from 'node:crypto';
+import { webcrypto as C, createHmac } from 'node:crypto';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 
 const [inDir, outDir] = process.argv.slice(2);
 const NOW = (() => { const i = process.argv.indexOf('--now'); return i > 0 ? +process.argv[i + 1] : Date.now(); })();
@@ -165,6 +167,49 @@ function mergeList(srv, r) {
   return { heroes: r.heroes, at: L.at, power: L.power ?? r.power, count: members.length, squadsAt: r.at, members };
 }
 
+// ---------- push plan: what to send when, for the next ~36 hours (the server's tick sends them) ----------
+function hqCalendar() {
+  const hq = fs.existsSync(path.join(inDir, 'hq.html')) ? fs.readFileSync(path.join(inDir, 'hq.html'), 'utf8') : '';
+  const a = hq.indexOf('const esc = '), b = hq.indexOf("// ---------- Blue's daily list ----------");
+  if (a < 0 || b < a) return null;
+  const ctx = { window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console };
+  vm.createContext(ctx);
+  vm.runInContext(hq.slice(a, b) + '\n;globalThis.__HQ = { SRV, SB, SBN, AD, SAVE, events, rounds, at, add, dow, wk, pickH, cheeseDay, hm, setNoKvk: f => { globalThis.noKvk = f; } };', ctx, { timeout: 5000 });
+  return ctx.__HQ;
+}
+function pushPlan(userOf) {
+  const H = hqCalendar(); if (!H) return [];
+  const items = [], from = NOW, to = NOW + 36 * 3600e3, wkOf = k => { const d = (new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7; return addD(k, -d); };
+  H.setNoKvk(c => { const o = AL[c.srv] && AL[c.srv].opp; return !!(o && o.noKvk && H.wk(o.day) === H.wk(c.k)); });
+  const add = (it) => { if (it.at > from && it.at <= to) items.push(it); };
+  const min = 60e3;
+  for (let i = 0; i < 3; i++) {
+    const k = addD(sDay(NOW), i), d = H.dow(k), ad = H.AD[d], nx = H.AD[(d + 1) % 7];
+    const keep = H.SAVE.filter(([, ds]) => ds.includes((d + 1) % 7) && !ds.includes(d)).map(([n]) => n.toLowerCase()).slice(0, 3);
+    add({ key: `duel-${k}`, at: H.at(k, 0).getTime() + 10 * min, topic: 'duel', srvs: Object.keys(SRVS),
+      title: d === 0 ? '🗓️ No Alliance Duel today' : `⚔️ ${ad.n}: ${ad.theme}`,
+      body: `${ad.sub}${(d + 1) % 7 ? ` Tomorrow is ${nx.theme}${keep.length ? `, so hold your ${keep.join(', ')}` : ''}.` : ''}`.slice(0, 200) });
+    add({ key: `reset-${k}`, at: H.at(k, 24).getTime() - 30 * min, topic: 'reset', srvs: Object.keys(SRVS), title: '⏰ Reset in 30 minutes', body: 'Finish your arena, donate to alliance tech and send gatherers out before the day ends.' });
+    for (const s of Object.keys(SRVS)) {
+      const cfg = H.SRV[s], ev = H.events(cfg, k), al = SRVS[s].al;
+      for (const r of ev.rows) {
+        add({ key: `ev-${s}-${k}-${r.n}`, at: H.at(k, r.h).getTime() - 10 * min, topic: 'events', srvs: [s], title: `${r.e} ${r.n} in 10 minutes`, body: `${al}: ${r.n} starts at ${H.hm(r.h)} server time.${r.note ? ' ' + r.note.charAt(0).toUpperCase() + r.note.slice(1) + '.' : ''}` });
+        const m = /^Cheese Thief (\d)$/.exec(r.n);
+        if (m) add({ key: `cheese-${s}-${k}-${m[1]}`, at: H.at(k, r.h).getTime() - 15 * min, topic: 'cheese', srvs: [s], pick: { srv: s, event: 'cheese', week: wkOf(k), choices: ['c' + m[1], 'both'] }, title: `🧀 Your Cheese Thief ${m[1]} in 15 minutes`, body: `You picked this one. It starts at ${H.hm(r.h)} server time.` });
+      }
+      // caravan turns and Elixir games, per player
+      const pick = H.pickH(cfg);
+      for (const [key, me] of Object.entries(ME)) {
+        if (!key.startsWith(s + ':') || !userOf[key]) continue;
+        if ((me.car && me.car.days || []).includes(k)) add({ key: `car-${s}-${k}-${userOf[key]}`, at: H.at(k, pick).getTime() - 15 * min, topic: 'caravan', srvs: [s], users: [userOf[key]], title: '🚚 Your caravan turn today', body: `${al}: the coachman is picked at ${H.hm(pick)} server time. Be online to drive it.` });
+        for (const g of me.eli || []) if (g.date === k && /^\d\d?:\d\d$/.test(g.time || '')) { const [hh, mm] = g.time.split(':').map(Number);
+          add({ key: `eli-${s}-${k}-${g.team}-${userOf[key]}`, at: H.at(k, hh + mm / 60).getTime() - 30 * min, topic: 'elixir', srvs: [s], users: [userOf[key]], title: `🧪 Elixir Scramble at ${g.time}`, body: g.sub ? `You’re a sub for team ${g.team}. Be ready in case you’re needed.` : `You’re on team ${g.team}${g.spots && g.spots.length ? ` at ${g.spots.map(x => x[2]).join(', ')}` : ''}.` }); }
+      }
+    }
+  }
+  return items.sort((x, y) => x.at - y.at);
+}
+
 // ---------- build ----------
 const logins = unwrap(rd('logins.json', true)) || { v: 1, users: {} };
 logins.users = logins.users || {};
@@ -235,6 +280,37 @@ fs.mkdirSync(outDir, { recursive: true });
 const asc = s => s.replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 fs.writeFileSync(path.join(outDir, 'data.js'), '/* Alliance app data: built ' + new Date(NOW).toISOString() + '. Locked per login; nothing readable without a PIN. */\nwindow.APPDATA = ' + JSON.stringify(out) + ';\n');
 fs.writeFileSync(path.join(outDir, 'logins.json'), asc(JSON.stringify(logins)));
+// ---------- v2: Blue's HQ on GitHub (public site). Sealed with keys the server makes from the master secret after login. ----------
+const MASTER_FILE = process.env.BLUES_MASTER || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'private', 'master.key');
+if (fs.existsSync(MASTER_FILE)) {
+  const M = Buffer.from(fs.readFileSync(MASTER_FILE, 'utf8').trim(), 'base64');
+  const dkey = label => rawKey(new Uint8Array(createHmac('sha256', M).update(label).digest()));
+  const site = { v: 2, built: NOW, cal, at: out.at, al: {}, ld: {}, me: {}, sched: '' };
+  for (const s of Object.keys(SRVS)) { site.al[s] = await seal(await dkey(`al|${s}|${NOW}`), AL[s]); site.ld[s] = await seal(await dkey(`ld|${s}|${NOW}`), LEAD[s]); }
+  const userOf = {};
+  for (const [u, x] of live) {
+    const me = {}; for (const [s, uid] of x.acc) { me[s] = ME[s + ':' + uid] || null; userOf[s + ':' + uid] = u; }
+    site.me[await lookupId(u)] = await seal(await dkey(`me|${u}|${NOW}`), { u, n: x.name, me });
+  }
+  const items = pushPlan(userOf);
+  site.sched = await seal(await dkey(`sched|${NOW}`), { items });
+  fs.mkdirSync(path.join(outDir, 'site'), { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'site', 'data.js'), '/* Blue’s HQ data: built ' + new Date(NOW).toISOString() + '. Sealed; it opens only after you log in. */\nwindow.APPDATA = ' + JSON.stringify(site) + ';\n');
+  fs.writeFileSync(path.join(outDir, 'site', 'ver.json'), JSON.stringify({ built: NOW }));
+  report.pushes = items.length;
+  // members table changes for Supabase (only rows that changed since the last sync)
+  const rows = live.map(([u, x]) => ({ u, name: x.name, role: roleOf(x), srvs: roleOf(x) === 'king' ? Object.keys(SRVS) : [...new Set(x.acc.map(a => a[0]))], rank: (x.acc || []).map(a => (ME[a[0] + ':' + a[1]] || {}).rank || '').filter(Boolean).join('/') || null, made: x.made || null, pin: x.pin, active: true }))
+    .concat(Object.entries(logins.users).filter(([, x]) => x.left).map(([u, x]) => ({ u, name: x.name, role: roleOf(x), srvs: [...new Set((x.acc || []).map(a => a[0]))], rank: null, made: x.made || null, pin: x.pin, active: false })));
+  const prevF = path.join(inDir, 'members-synced.json'), prev = fs.existsSync(prevF) ? JSON.parse(fs.readFileSync(prevF, 'utf8')) : {};
+  const key = r => JSON.stringify([r.name, r.role, r.srvs, r.rank, r.made, r.active]);
+  const changed = rows.filter(r => prev[r.u] !== key(r));
+  const q = v => v == null ? 'null' : "'" + String(v).replace(/'/g, "''") + "'";
+  const sql = changed.length ? `insert into public.members (username,name,role,srvs,active,pin,rank,made) values\n${changed.map(r => `(${q(r.u)},${q(r.name)},${q(r.role)},'{${r.srvs.join(',')}}',${r.active},${q(r.pin)},${q(r.rank)},${q(r.made)})`).join(',\n')}\non conflict (username) do update set name=excluded.name, role=excluded.role, srvs=excluded.srvs, active=excluded.active, rank=excluded.rank, made=excluded.made, updated_at=now();\n` : '';
+  fs.writeFileSync(path.join(outDir, 'members.sql'), sql);
+  fs.writeFileSync(path.join(outDir, 'members-synced.json'), JSON.stringify(Object.fromEntries(rows.map(r => [r.u, key(r)]))));
+  report.memberRows = changed.length;
+}
+
 fs.writeFileSync(path.join(outDir, 'hist.json'), JSON.stringify(HIST));
 fs.writeFileSync(path.join(outDir, 'report.json'), asc(JSON.stringify(report, null, 1)));
 console.log(JSON.stringify({ users: report.users, roles: report.roles, made: report.made.length, left: report.left.length, back: report.back.length, renamed: report.renamed.length, counts: report.counts, bytes: fs.statSync(path.join(outDir, 'data.js')).size }));

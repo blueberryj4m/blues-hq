@@ -1,0 +1,479 @@
+// Blue's HQ api: one Edge Function for logins, the send box, announcements, picks and push notifications.
+// Every table is RLS-locked; this function is the only door in. Deploy with verify_jwt = false (it checks its own sessions).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import * as webpush from 'jsr:@negrel/webpush@0.5.0';
+
+const SB_URL = Deno.env.get('SUPABASE_URL')!;
+const SB_KEY = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return ''; } })() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const db = createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const SITE = 'https://blueberryj4m.github.io/blues-hq/';
+const OK_ORIGIN = /^(https:\/\/blueberryj4m\.github\.io|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const te = new TextEncoder();
+
+// ---------- small helpers ----------
+const b64u = (u8: Uint8Array) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64 = (u8: Uint8Array) => btoa(String.fromCharCode(...u8));
+const hexToU8 = (h: string): Uint8Array<ArrayBuffer> => Uint8Array.from((h.replace(/^\\x/, '').match(/../g) || []).map(x => parseInt(x, 16)));
+const u8ToHex = (u8: Uint8Array) => '\\x' + [...u8].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)));
+async function pbkdf2(pin: string, salt: Uint8Array<ArrayBuffer>, iter: number) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, 256));
+}
+function same(a: Uint8Array, b: Uint8Array) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; }
+const sameStr = (a: string, b: string) => same(te.encode(a), te.encode(b));
+const clean = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
+const SRVS = ['376', '402'];
+class Fail extends Error { constructor(public code: number, msg: string) { super(msg); } }
+// Server time is UTC-2; weeks run Monday to Sunday in server time.
+function weekKey(d = new Date()) {
+  const t = new Date(d.getTime() - 2 * 3600e3); const day = (t.getUTCDay() + 6) % 7;
+  const mon = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - day));
+  return mon.toISOString().slice(0, 10);
+}
+
+// ---------- sessions ----------
+type Me = { username: string; name: string; role: string; srvs: string[]; own: boolean; jobs: Record<string, string[]>; council: string[]; prefs: Record<string, unknown> };
+async function auth(tok: unknown): Promise<Me> {
+  if (typeof tok !== 'string' || tok.length < 20) throw new Fail(401, 'login');
+  const th = u8ToHex(await sha(tok));
+  const { data } = await db.from('sessions').select('username, last_seen, members!inner(name, role, srvs, active, pin, prefs)').eq('token_hash', th).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const m = data && (data as any).members;
+  if (!data || !m || !m.active) throw new Fail(401, 'login');
+  if (Date.now() - new Date(data.last_seen).getTime() > 6 * 3600e3) await db.from('sessions').update({ last_seen: new Date().toISOString() }).eq('token_hash', th);
+  return await withRoles({ username: data.username, name: m.name, role: m.role, srvs: m.srvs, own: !m.pin, jobs: {}, council: [], prefs: m.prefs || {} });
+}
+// Blue's roles doc (per alliance) adds Council members to the leaders and names each leader's jobs.
+async function withRoles(me: Me): Promise<Me> {
+  const { data } = await db.from('docs').select('srv, v').eq('k', 'roles').in('srv', me.srvs);
+  for (const d of data || []) {
+    const v = d.v || {}, who = v.who || {};
+    me.jobs[d.srv] = Object.keys(who).filter(id => (who[id] || []).includes(me.username));
+    if ((v.council || []).includes(me.username)) me.council.push(d.srv);
+  }
+  if (me.role === 'member' && me.council.length) me.role = 'leader';
+  return me;
+}
+const isLead = (me: Me) => me.role === 'leader' || me.role === 'king';
+const meOut = (me: Me) => ({ u: me.username, n: me.name, role: me.role, srvs: me.srvs, own: me.own, jobs: me.jobs, council: me.council, prefs: me.prefs });
+const canLogins = (me: Me, srv: string) => me.role === 'king' || (me.role === 'leader' && (me.jobs[srv] || []).includes('recruiter'));
+
+async function tooMany(k: string, mins: number, max: number) {
+  const since = new Date(Date.now() - mins * 60e3).toISOString();
+  const { count } = await db.from('login_attempts').select('id', { count: 'exact', head: true }).eq('k', k).eq('ok', false).gte('at', since);
+  return (count || 0) >= max;
+}
+async function login(b: Record<string, unknown>, ip: string) {
+  const u = clean(b.u, 40).toLowerCase(), pin = clean(b.pin, 40);
+  if (!u || !pin) throw new Fail(400, 'Enter your username and PIN.');
+  if (await tooMany('u:' + u, 15, 8) || (ip && await tooMany('ip:' + ip, 15, 40))) throw new Fail(429, 'Too many tries. Wait 15 minutes, or ask a leader for your login.');
+  const uq = u.replace(/["\\,()]/g, '');
+  const { data: rows } = await db.from('members').select('*').or(`username.eq."${uq}",login_name.eq."${uq}"`).eq('active', true).limit(1);
+  const m = rows && rows[0];
+  const ok = !!m && (m.pin_hash ? same(await pbkdf2(pin, hexToU8(m.pin_salt), m.pin_iter), hexToU8(m.pin_hash)) : !!m.pin && sameStr(pin, m.pin));
+  await db.from('login_attempts').insert([{ k: 'u:' + u, ok }, ...(ip ? [{ k: 'ip:' + ip, ok }] : [])]);
+  if (!m || !ok) throw new Fail(403, 'That username and PIN don’t match. Check them against the message you got, or ask a leader.');
+  const upd: Record<string, unknown> = {};
+  if (!m.pin_hash) { const salt = crypto.getRandomValues(new Uint8Array(16)); upd.pin_salt = u8ToHex(salt); upd.pin_hash = u8ToHex(await pbkdf2(pin, salt, 100000)); upd.pin_iter = 100000; }
+  if (Object.keys(upd).length) await db.from('members').update(upd).eq('username', m.username);
+  const tok = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  await db.from('sessions').insert({ token_hash: u8ToHex(await sha(tok)), username: m.username, device: clean(b.dev, 80) || null });
+  const me = await auth(tok);
+  return { tok, me: meOut(me) };
+}
+
+// ---------- push ----------
+let APPSERVER: webpush.ApplicationServer | null = null, VAPID_PUB = '';
+async function appServer() {
+  if (APPSERVER) return APPSERVER;
+  const { data } = await db.from('app_kv').select('v').eq('k', 'vapid').maybeSingle();
+  let exported = data?.v as webpush.ExportedVapidKeys | undefined;
+  if (!exported) {
+    exported = await webpush.exportVapidKeys(await webpush.generateVapidKeys({ extractable: true }));
+    const { error } = await db.from('app_kv').insert({ k: 'vapid', v: exported });
+    if (error) { const again = await db.from('app_kv').select('v').eq('k', 'vapid').single(); exported = again.data!.v; }
+  }
+  const keys = await webpush.importVapidKeys(exported!, { extractable: false });
+  VAPID_PUB = await webpush.exportApplicationServerKey(keys);
+  APPSERVER = await webpush.ApplicationServer.new({ contactInformation: SITE, vapidKeys: keys });
+  return APPSERVER;
+}
+type Msg = { title: string; body: string; url?: string; tag?: string };
+async function push(where: { topic?: string; srvs?: string[]; users?: string[] }, msg: Msg) {
+  if (where.users && !where.users.length) return 0;
+  const as = await appServer();
+  let q = db.from('push_subs').select('endpoint, p256dh, auth, username');
+  if (where.topic) q = q.contains('topics', [where.topic]);
+  if (where.srvs) q = q.overlaps('srvs', where.srvs);
+  if (where.users) q = q.in('username', where.users);
+  const { data: subs } = await q;
+  let sent = 0;
+  await Promise.all((subs || []).map(async s => {
+    try {
+      await as.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }).pushTextMessage(JSON.stringify({ ...msg, url: msg.url || SITE }), { ttl: 6 * 3600 });
+      sent++; await db.from('push_subs').update({ last_ok: new Date().toISOString(), fails: 0 }).eq('endpoint', s.endpoint);
+    } catch (e) {
+      const st = (e as { response?: Response }).response?.status;
+      if (st === 404 || st === 410) await db.from('push_subs').delete().eq('endpoint', s.endpoint);
+      else await db.from('push_subs').update({ fails: 1 }).eq('endpoint', s.endpoint);
+    }
+  }));
+  return sent;
+}
+const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset'];
+
+// ---------- feed ----------
+async function feed(me: Me, srv: string) {
+  if (!me.srvs.includes(srv)) srv = me.srvs[0];
+  const now = new Date().toISOString(), wk = weekKey();
+  const posts = await db.from('posts').select('id, srv, kind, title, body, urgent, created_at, expires_at, author').in('srv', [srv, 'all']).eq('deleted', false)
+    .or(`expires_at.is.null,expires_at.gt.${now}`).order('created_at', { ascending: false }).limit(30);
+  const names: Record<string, string> = {};
+  const authors = [...new Set((posts.data || []).map(p => p.author))];
+  if (authors.length) { const r = await db.from('members').select('username, name').in('username', authors); (r.data || []).forEach(x => { names[x.username] = x.name; }); }
+  const mine = await db.from('sendbox').select('id, kind, subject, status, reply, created_at').eq('username', me.username).order('created_at', { ascending: false }).limit(20);
+  const picks = await db.from('picks').select('event, username, choice').eq('srv', srv).eq('week', wk);
+  const out: Record<string, unknown> = {
+    me: meOut(me), srv, week: wk,
+    posts: (posts.data || []).map(p => ({ id: p.id, kind: p.kind, title: p.title, body: p.body, urgent: p.urgent, at: p.created_at, until: p.expires_at, by: names[p.author] || p.author, mine: p.author === me.username })),
+    sent: mine.data || [],
+    myPicks: Object.fromEntries((picks.data || []).filter(p => p.username === me.username).map(p => [p.event, p.choice])),
+  };
+  if (isLead(me)) {
+    const pn: Record<string, string> = {};
+    const pu = [...new Set((picks.data || []).map(p => p.username))];
+    if (pu.length) { const r = await db.from('members').select('username, name').in('username', pu); (r.data || []).forEach(x => { pn[x.username] = x.name; }); }
+    out.picks = (picks.data || []).map(p => ({ event: p.event, who: pn[p.username] || p.username, choice: p.choice }));
+    const ib = await db.from('sendbox').select('id, username, srv, kind, about_leader, subject, body, status, reply, created_at').order('created_at', { ascending: false }).limit(100);
+    const rows = (ib.data || []).filter(r => me.role === 'king' || (!r.about_leader && (!r.srv || r.srv === srv)));
+    const un: Record<string, string> = {};
+    const uu = [...new Set(rows.map(r => r.username))];
+    if (uu.length) { const r = await db.from('members').select('username, name').in('username', uu); (r.data || []).forEach(x => { un[x.username] = x.name; }); }
+    // Leaders see help requests in full; for everything else only the type, status and date. Reports about leaders only reach Blue.
+    out.inbox = rows.map(r => me.role === 'king' || r.kind === 'help'
+      ? { id: r.id, kind: r.kind, who: un[r.username] || r.username, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.created_at, aboutLeader: r.about_leader, full: true }
+      : { id: r.id, kind: r.kind, status: r.status, at: r.created_at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false });
+  }
+  return out;
+}
+
+
+// ---------- data keys ----------
+// The public data.js is sealed with keys made from a master secret that only this function and Blue's build hold.
+// A member gets the keys for their own alliances (plus the leader key if they lead) after logging in.
+let MASTER: CryptoKey | null = null;
+const unb64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function derive(label: string) {
+  if (!MASTER) {
+    const { data } = await db.from('app_kv').select('v').eq('k', 'master').single();
+    MASTER = await crypto.subtle.importKey('raw', unb64(String(data!.v)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  }
+  return new Uint8Array(await crypto.subtle.sign('HMAC', MASTER, te.encode(label)));
+}
+async function keys(me: Me, built: unknown) {
+  const bt = Math.floor(Number(built));
+  if (!bt || bt < 1.7e12 || bt > Date.now() + 864e5) throw new Fail(400, 'Bad data version.');
+  const out = { built: bt, ak: {} as Record<string, string>, lk: {} as Record<string, string>, mk: b64(await derive(`me|${me.username}|${bt}`)) };
+  for (const s of me.srvs) { out.ak[s] = b64(await derive(`al|${s}|${bt}`)); if (isLead(me)) out.lk[s] = b64(await derive(`ld|${s}|${bt}`)); }
+  return out;
+}
+async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
+  const [iv, ct] = sealed.split('.').map(unb64);
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)));
+}
+
+// ---------- shared docs (roles, caravan, elixir, research...) ----------
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes)$/, DOC_ALL = /^(roles|caravan|elixir|research)$/;
+async function docs(me: Me, srv: string) {
+  const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv);
+  return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
+}
+async function putDoc(me: Me, srv: string, k: string, v: unknown, rev: unknown) {
+  if (!(DOC_KING.test(k) ? me.role === 'king' : DOC_LEAD.test(k) && isLead(me))) throw new Fail(403, k === 'roles' ? 'Only Blue can change roles. Send a suggestion instead.' : 'Only leaders can change this.');
+  if (JSON.stringify(v ?? null).length > 200000) throw new Fail(400, 'That’s too big to save.');
+  const { data: cur } = await db.from('docs').select('rev, v').eq('srv', srv).eq('k', k).maybeSingle();
+  if (cur && rev !== undefined && Number(rev) !== cur.rev) throw new Fail(409, 'Someone else just saved this. It has been reloaded, so check and try again.');
+  const nr = (cur?.rev || 0) + 1, at = new Date().toISOString();
+  if (cur) { const { error } = await db.from('docs').update({ v, rev: nr, updated_by: me.username, updated_at: at }).eq('srv', srv).eq('k', k).eq('rev', cur.rev); if (error) throw new Fail(500, 'Couldn’t save that. Try again.'); }
+  else { const { error } = await db.from('docs').insert({ srv, k, v, rev: nr, updated_by: me.username, updated_at: at }); if (error) throw new Fail(409, 'Someone else just saved this. Try again.'); }
+  await db.from('doc_log').insert({ srv, k, v, by: me.username });
+  return { rev: nr, at };
+}
+
+// ---------- leaders' duty board: who's on what today (history only for Blue) ----------
+async function duty(me: Me, srv: string, day: string) {
+  const { data } = await db.from('duty').select('task, username, state, helping, note, at').eq('srv', srv).eq('day', day);
+  const names = await nameMap((data || []).map(r => r.username));
+  return (data || []).map(r => ({ ...r, who: names[r.username] || r.username }));
+}
+async function nameMap(us: string[]) {
+  const out: Record<string, string> = {}, uu = [...new Set(us)].filter(Boolean);
+  if (uu.length) { const r = await db.from('members').select('username, name').in('username', uu); (r.data || []).forEach(x => { out[x.username] = x.name; }); }
+  return out;
+}
+const serverDay = (ms = Date.now()) => new Date(ms - 2 * 3600e3).toISOString().slice(0, 10);
+
+// ---------- scheduled pushes from the build (sealed in the public data.js) ----------
+type Item = { key: string; at: number; topic: string; srvs?: string[]; users?: string[]; pick?: { srv: string; event: string; week: string; choices: string[] }; title: string; body: string; url?: string };
+let SCHED: { built: number; items: Item[] } | null = null, SCHED_CHECK = 0;
+async function siteSched() {
+  if (SCHED && Date.now() - SCHED_CHECK < 20 * 60e3) return SCHED.items;
+  SCHED_CHECK = Date.now();
+  try {
+    const ver = await (await fetch(SITE + 'ver.json?t=' + Date.now())).json();
+    if (!SCHED || SCHED.built !== ver.built) {
+      const txt = await (await fetch(SITE + 'data.js?b=' + ver.built)).text();
+      const app = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+      SCHED = { built: app.built, items: app.sched ? (await openSealed(await derive(`sched|${app.built}`), app.sched)).items || [] : [] };
+    }
+  } catch (e) { console.error('sched', e); }
+  return SCHED ? SCHED.items : [];
+}
+
+// ---------- ops ----------
+async function handle(b: Record<string, unknown>, ip: string) {
+  const op = String(b.op || '');
+  if (op === 'ping') return { ok: true, at: new Date().toISOString() };
+  if (op === 'login') return await login(b, ip);
+  if (op === 'vapid') { await appServer(); return { key: VAPID_PUB, topics: TOPICS }; }
+  if (op === 'tick') return await tick(b);
+  const me = await auth(b.tok);
+  const srv = SRVS.includes(String(b.srv)) ? String(b.srv) : me.srvs[0];
+  switch (op) {
+    case 'me': return { me: meOut(me) };
+    case 'logout': await db.from('sessions').delete().eq('token_hash', u8ToHex(await sha(String(b.tok)))); return { ok: true };
+    case 'feed': return await feed(me, srv);
+    case 'post': {
+      const rogueOnly = !isLead(me) && b.kind === 'rogue' && srv === '376' && (me.jobs['376'] || []).includes('rogue');
+      if (!isLead(me) && !rogueOnly) throw new Fail(403, 'Only leaders can post announcements.');
+      if (b.kind === 'rogue' && srv !== '376') throw new Fail(400, 'ROGUE is for DEN.');
+      const target = b.srv === 'all' && me.role === 'king' ? 'all' : srv;
+      if (target !== 'all' && !me.srvs.includes(target)) throw new Fail(403, 'Not your alliance.');
+      const body = clean(b.body, 2000), title = clean(b.title, 120);
+      if (!body) throw new Fail(400, 'Write something first.');
+      const urgent = me.role === 'king' && !!b.urgent, days = Math.min(30, Math.max(0, Number(b.days) || 0));
+      const kind = me.role === 'king' ? (b.kind === 'news' || b.kind === 'rogue' ? b.kind : 'blue') : (b.kind === 'news' || b.kind === 'rogue' ? b.kind : 'leader');
+      const { data, error } = await db.from('posts').insert({ srv: target, author: me.username, kind, title: title || null, body, urgent, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null }).select('id').single();
+      if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+      const sent = await push({ topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name)), body: body.slice(0, 180), tag: 'post-' + data.id });
+      return { id: data.id, sent };
+    }
+    case 'unpost': {
+      const { data } = await db.from('posts').select('author').eq('id', Number(b.id)).maybeSingle();
+      if (!data || (data.author !== me.username && me.role !== 'king')) throw new Fail(403, 'You can only remove your own posts.');
+      await db.from('posts').update({ deleted: true }).eq('id', Number(b.id)); return { ok: true };
+    }
+    case 'send': {
+      const kind = ['idea', 'help', 'safehouse', 'guide'].includes(String(b.kind)) ? String(b.kind) : 'idea';
+      const body = clean(b.body, 4000), subject = clean(b.subject, 140);
+      if (!body) throw new Fail(400, 'Write something first.');
+      const since = new Date(Date.now() - 864e5).toISOString();
+      const { count } = await db.from('sendbox').select('id', { count: 'exact', head: true }).eq('username', me.username).gte('created_at', since);
+      if ((count || 0) >= 15) throw new Fail(429, 'That’s a lot for one day. Try again tomorrow, or message Blue in game.');
+      const aboutLeader = kind === 'safehouse' && !!b.aboutLeader;
+      const { data } = await db.from('sendbox').insert({ username: me.username, srv, kind, about_leader: aboutLeader, subject: subject || null, body }).select('id').single();
+      const label = { idea: '💡 New idea', help: '🙋 Help request', safehouse: '🏠 Safe House', guide: '📘 Guide sent in' }[kind]!;
+      const { data: kings } = await db.from('members').select('username').eq('role', 'king');
+      await push({ topic: 'inbox', users: (kings || []).map(k => k.username) }, { title: label, body: kind === 'safehouse' ? 'Someone sent a private report. Open Blue’s HQ to read it.' : `${me.name}: ${subject || body.slice(0, 120)}`, tag: 'send-' + data!.id });
+      if (kind === 'help') await push({ topic: 'leader', srvs: [srv] }, { title: '🙋 ' + me.name + ' needs help', body: subject || body.slice(0, 120), tag: 'send-' + data!.id });
+      return { id: data!.id };
+    }
+    case 'reply': {
+      const { data: r } = await db.from('sendbox').select('*').eq('id', Number(b.id)).maybeSingle();
+      if (!r) throw new Fail(404, 'Not found.');
+      if (!(me.role === 'king' || (me.role === 'leader' && r.kind === 'help' && me.srvs.includes(r.srv)))) throw new Fail(403, 'Only Blue can answer this one.');
+      const status = ['new', 'seen', 'working', 'done'].includes(String(b.status)) ? String(b.status) : r.status;
+      const reply = b.reply === undefined ? r.reply : clean(b.reply, 2000) || null;
+      await db.from('sendbox').update({ status, reply, updated_at: new Date().toISOString() }).eq('id', r.id);
+      if (reply && reply !== r.reply) await push({ users: [r.username] }, { title: '📮 Reply from ' + (me.role === 'king' ? 'Blue' : me.name), body: reply.slice(0, 160), tag: 'send-' + r.id });
+      return { ok: true };
+    }
+    case 'pick': {
+      const event = clean(b.event, 20), choice = clean(b.choice, 40);
+      if (!/^(cheese|elixir|caravan)$/.test(event)) throw new Fail(400, 'Unknown event.');
+      if (!choice) await db.from('picks').delete().match({ srv, event, week: weekKey(), username: me.username });
+      else await db.from('picks').upsert({ srv, event, week: weekKey(), username: me.username, choice, at: new Date().toISOString() });
+      return { ok: true };
+    }
+    case 'sub': {
+      // deno-lint-ignore no-explicit-any
+      const s = b.sub as any;
+      if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys?.p256dh || !s.keys?.auth) throw new Fail(400, 'Bad subscription.');
+      const topics = (Array.isArray(b.topics) ? b.topics : []).map(String).filter(t => TOPICS.includes(t));
+      await db.from('push_subs').upsert({ endpoint: s.endpoint, username: me.username, p256dh: s.keys.p256dh, auth: s.keys.auth, topics, srvs: me.srvs, fails: 0 });
+      return { ok: true, topics };
+    }
+    case 'unsub': await db.from('push_subs').delete().eq('endpoint', String(b.endpoint)).eq('username', me.username); return { ok: true };
+    case 'testpush': return { sent: await push({ users: [me.username] }, { title: '🔔 Notifications are on', body: 'This is how Blue’s HQ will reach you. You can change what you get in Me → Notifications.', tag: 'test' }) };
+    case 'setpin': {
+      const { data: m } = await db.from('members').select('*').eq('username', me.username).single();
+      const old = clean(b.old, 40), nw = clean(b.pin, 40);
+      const okOld = m.pin_hash ? same(await pbkdf2(old, hexToU8(m.pin_salt), m.pin_iter), hexToU8(m.pin_hash)) : !!m.pin && sameStr(old, m.pin);
+      if (!okOld) throw new Fail(403, 'Your current PIN isn’t right.');
+      if (!/^\d{6,12}$/.test(nw)) throw new Fail(400, 'Your new PIN needs 6 to 12 numbers.');
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      await db.from('members').update({ pin: null, pin_salt: u8ToHex(salt), pin_hash: u8ToHex(await pbkdf2(nw, salt, 100000)), pin_iter: 100000, updated_at: new Date().toISOString() }).eq('username', me.username);
+      await db.from('sessions').delete().eq('username', me.username).neq('token_hash', u8ToHex(await sha(String(b.tok))));
+      return { ok: true };
+    }
+    case 'setname': {
+      const nm = clean(b.name, 24).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!/^[a-z0-9]{3,24}$/.test(nm)) throw new Fail(400, 'Use 3 to 24 letters or numbers.');
+      const { data: taken } = await db.from('members').select('username').or(`username.eq."${nm}",login_name.eq."${nm}"`).neq('username', me.username).limit(1);
+      if (taken && taken.length) throw new Fail(409, 'That username is taken.');
+      await db.from('members').update({ login_name: nm === me.username ? null : nm, updated_at: new Date().toISOString() }).eq('username', me.username);
+      return { ok: true, login: nm };
+    }
+    case 'logins': {
+      const all = me.role === 'king', mine = SRVS.filter(x => canLogins(me, x));
+      if (!mine.length) throw new Fail(403, 'Only Blue and the Recruiter can see logins.');
+      const { data } = await db.from('members').select('username, login_name, name, role, srvs, active, pin, rank, made, created_at').eq('active', true).order('created_at');
+      return { logins: (data || []).filter(m => all || (m.role !== 'king' && m.srvs.some((x: string) => mine.includes(x)))).map(m => ({ u: m.username, login: m.login_name, n: m.name, role: m.role, srvs: m.srvs, pin: m.pin, own: !m.pin, rank: m.rank, made: m.made || String(m.created_at).slice(0, 10) })) };
+    }
+    case 'resetpin': {
+      const { data: m } = await db.from('members').select('username, srvs, role').eq('username', clean(b.u, 40)).maybeSingle();
+      if (!m || !(me.role === 'king' || (m.role !== 'king' && m.srvs.some((x: string) => canLogins(me, x))))) throw new Fail(403, 'You can’t reset this login.');
+      const pin = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      await db.from('members').update({ pin, pin_hash: null, pin_salt: null, updated_at: new Date().toISOString() }).eq('username', m.username);
+      await db.from('sessions').delete().eq('username', m.username);
+      return { pin };
+    }
+    case 'keys': return await keys(me, b.built);
+    case 'prefs': {
+      const p = (b.prefs && typeof b.prefs === 'object' ? b.prefs : {}) as Record<string, unknown>, keep: Record<string, unknown> = { ...me.prefs };
+      if (typeof p.avatar === 'string') keep.avatar = clean(p.avatar, 20);
+      if (typeof p.lang === 'string' && /^(en|ru|es|ja)$/.test(p.lang)) keep.lang = p.lang;
+      if (Array.isArray(p.tips)) keep.tips = p.tips.map(x => clean(x, 30)).slice(0, 100);
+      if (Array.isArray(p.seen)) keep.seen = p.seen.map(x => clean(x, 30)).slice(0, 50);
+      await db.from('members').update({ prefs: keep }).eq('username', me.username);
+      return { prefs: keep };
+    }
+    case 'boot': {
+      const out = await feed(me, srv);
+      out.docs = await docs(me, srv);
+      if (b.built) out.keys = await keys(me, b.built);
+      if (isLead(me)) {
+        out.duty = await duty(me, srv, serverDay());
+        const sg = await db.from('suggestions').select('id, srv, k, v, note, by, status, created_at').eq('srv', srv).eq('status', 'new').order('created_at', { ascending: false }).limit(50);
+        const nm = await nameMap((sg.data || []).map(x => x.by));
+        out.sugg = (sg.data || []).filter(x => me.role === 'king' || x.by === me.username).map(x => ({ ...x, who: nm[x.by] || x.by }));
+        const rm = await db.from('reminders').select('id, at, topic, title, body, by').eq('srv', srv).gt('at', new Date().toISOString()).order('at').limit(30);
+        out.rem = rm.data || [];
+      }
+      return out;
+    }
+    case 'put': return await putDoc(me, srv, clean(b.k, 20), b.v, b.rev);
+    case 'duty': {
+      if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+      return { duty: await duty(me, srv, /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay()) };
+    }
+    case 'dutyset': {
+      if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+      const day = /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay(), task = clean(b.task, 60), state = String(b.state || '');
+      if (!task) throw new Fail(400, 'Which job?');
+      if (!state) await db.from('duty').delete().match({ srv, day, task, username: me.username });
+      else {
+        if (!/^(mine|done)$/.test(state)) throw new Fail(400, 'Bad state.');
+        const { data: others } = await db.from('duty').select('username').match({ srv, day, task }).neq('username', me.username);
+        await db.from('duty').upsert({ srv, day, task, username: me.username, state, helping: !!(others && others.length), note: clean(b.note, 200) || null, at: new Date().toISOString() });
+        if (state === 'done') await db.from('duty').update({ state: 'done' }).match({ srv, day, task });
+      }
+      return { duty: await duty(me, srv, day) };
+    }
+    case 'dutyhist': {
+      if (me.role !== 'king') throw new Fail(403, 'Only Blue can see the history.');
+      const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+      const { data } = await db.from('duty').select('srv, day, task, username, state, helping, note, at').gte('day', since).order('day', { ascending: false }).limit(2000);
+      const nm = await nameMap((data || []).map(r => r.username));
+      return { rows: (data || []).map(r => ({ ...r, who: nm[r.username] || r.username })) };
+    }
+    case 'suggest': {
+      if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+      const v = { role: clean(b.role, 30), name: clean(b.name, 40), duties: (Array.isArray(b.duties) ? b.duties : []).map(x => clean(x, 240)).filter(Boolean).slice(0, 20), del: !!b.del };
+      if (!v.role && !v.name) throw new Fail(400, 'Which role?');
+      const { data } = await db.from('suggestions').insert({ srv, k: 'roles', v, note: clean(b.note, 500) || null, by: me.username }).select('id').single();
+      const { data: kings } = await db.from('members').select('username').eq('role', 'king');
+      await push({ topic: 'inbox', users: (kings || []).map(k => k.username) }, { title: '✏️ Role suggestion', body: `${me.name} suggested a change to ${v.name || v.role}.`, tag: 'sugg-' + data!.id });
+      return { id: data!.id };
+    }
+    case 'decide': {
+      if (me.role !== 'king') throw new Fail(403, 'Only Blue can sign off.');
+      const { data: sg } = await db.from('suggestions').select('*').eq('id', Number(b.id)).maybeSingle();
+      if (!sg || sg.status !== 'new') throw new Fail(404, 'That suggestion is already done.');
+      if (b.ok && !b.applied) {
+        const { data: cur } = await db.from('docs').select('v, rev').eq('srv', sg.srv).eq('k', 'roles').maybeSingle();
+        const v = cur?.v || { defs: [], who: {}, council: [] }, s2 = sg.v;
+        const i = (v.defs || []).findIndex((d: { id: string }) => d.id === s2.role);
+        if (s2.del) { if (i >= 0) v.defs.splice(i, 1); }
+        else if (i >= 0) { if (s2.name) v.defs[i].name = s2.name; if (s2.duties.length) v.defs[i].duties = s2.duties; }
+        else v.defs.push({ id: (s2.name || 'role').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'role' + sg.id, name: s2.name || s2.role, duties: s2.duties });
+        await putDoc(me, sg.srv, 'roles', v, cur ? cur.rev : undefined);
+      }
+      await db.from('suggestions').update({ status: b.ok ? 'ok' : 'no' }).eq('id', sg.id);
+      return { ok: true };
+    }
+    case 'remind': {
+      if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+      const t = Date.parse(String(b.at)), title = clean(b.title, 100), body = clean(b.body, 300);
+      const topic = ['events', 'news', 'cheese', 'caravan', 'elixir', 'duel'].includes(String(b.topic)) || (b.topic === 'urgent' && me.role === 'king') ? String(b.topic) : 'events';
+      if (!title) throw new Fail(400, 'Give the reminder a title.');
+      if (!(t > Date.now() + 60e3 && t < Date.now() + 14 * 864e5)) throw new Fail(400, 'Pick a time in the next two weeks.');
+      const { data } = await db.from('reminders').insert({ srv, at: new Date(t).toISOString(), topic, title, body: body || null, by: me.username }).select('id').single();
+      return { id: data!.id };
+    }
+    case 'unremind': {
+      const { data } = await db.from('reminders').select('by').eq('id', Number(b.id)).maybeSingle();
+      if (!data || (data.by !== me.username && me.role !== 'king')) throw new Fail(403, 'You can only remove your own reminders.');
+      await db.from('reminders').delete().eq('id', Number(b.id)); return { ok: true };
+    }
+  }
+  throw new Fail(400, 'Unknown request.');
+}
+
+// Scheduled pushes: pg_cron calls this every 5 minutes with the shared tick secret.
+async function tick(b: Record<string, unknown>) {
+  const { data } = await db.from('app_kv').select('v').eq('k', 'tick_secret').maybeSingle();
+  if (!data || typeof b.secret !== 'string' || !sameStr(b.secret, String(data.v))) throw new Fail(403, 'no');
+  const now = Date.now(), from = now - 15 * 60e3;
+  const items = (await siteSched()).filter(i => i.at <= now && i.at > from);
+  const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
+  for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
+  let sent = 0;
+  for (const it of items) {
+    const { error } = await db.from('push_log').insert({ key: it.key });
+    if (error) continue; // already sent
+    let users = it.users;
+    if (it.pick) {
+      const { data: pk } = await db.from('picks').select('username, choice').eq('srv', it.pick.srv).eq('event', it.pick.event).eq('week', it.pick.week);
+      users = (pk || []).filter(p => it.pick!.choices.includes(p.choice)).map(p => p.username);
+    }
+    const n = await push({ topic: it.topic, srvs: it.srvs, users }, { title: it.title, body: it.body, url: it.url, tag: it.key });
+    await db.from('push_log').update({ n }).eq('key', it.key); sent += n;
+  }
+  if (new Date(now).getUTCMinutes() < 5) { // tidy up once an hour
+    await db.from('login_attempts').delete().lt('at', new Date(now - 864e5).toISOString());
+    await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());
+    await db.from('sessions').delete().lt('last_seen', new Date(now - 120 * 864e5).toISOString());
+    await db.from('reminders').delete().lt('at', new Date(now - 2 * 864e5).toISOString());
+  }
+  return { sent, due: items.length };
+}
+
+Deno.serve(async req => {
+  const origin = req.headers.get('origin') || '';
+  const cors: Record<string, string> = { 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, apikey, x-client-info, authorization', 'Vary': 'Origin' };
+  if (OK_ORIGIN.test(origin)) cors['Access-Control-Allow-Origin'] = origin;
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST') return new Response('Blue’s HQ api', { status: 405, headers: cors });
+  const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
+  try {
+    const b = await req.json().catch(() => ({}));
+    return Response.json(await handle(b, ip), { headers: cors });
+  } catch (e) {
+    const code = e instanceof Fail ? e.code : 500;
+    if (!(e instanceof Fail)) console.error(e);
+    return Response.json({ err: e instanceof Fail ? e.message : 'Something went wrong. Try again in a minute.' }, { status: code, headers: cors });
+  }
+});

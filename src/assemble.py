@@ -2,7 +2,7 @@
 # python3 assemble.py <hq.html> <app.js> <extra.css> <out index.html>
 import sys, re
 hq, appjs, extra, out = sys.argv[1:5]
-p1js = sys.argv[5] if len(sys.argv) > 5 else None
+extras = sys.argv[5:]  # p1.js, p2.js ... loaded before app.js
 h = open(hq, encoding='utf-8').read()
 css = re.search(r'<style>(.*?)</style>', h, re.S).group(1)
 css = css.replace("/* VOICE: Blue's own game cockpit: calm, editorial, never naggy", "/* VOICE: the alliance's own game companion: calm, editorial, never naggy")
@@ -20,7 +20,7 @@ shared = re.sub(r", uid: '\d+' \}", " }", shared)
 shared = shared.replace("const CANYON_OFF = window.__CANYON_OFF || {", "const CANYON_OFF = (window.APPDATA && APPDATA.cal && APPDATA.cal.canyonOff) || window.__CANYON_OFF || {")
 shared = shared.replace("const HUNT_ON = {", "const HUNT_ON = (window.APPDATA && APPDATA.cal && APPDATA.cal.huntOn) || {")
 assert 'APPDATA.cal.canyonOff' in shared and 'APPDATA.cal.huntOn' in shared
-js = (open(p1js, encoding='utf-8').read() + '\n' if p1js else '') + open(appjs, encoding='utf-8').read()
+js = ''.join(open(f, encoding='utf-8').read() + '\n' for f in extras) + open(appjs, encoding='utf-8').read()
 x = open(extra, encoding='utf-8').read()
 page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a1e19"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-64.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Blue’s HQ"><meta name="apple-mobile-web-app-status-bar-style" content="default">

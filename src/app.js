@@ -9,7 +9,7 @@ let DEV = store.get(); // this device only: {local, srv, keep: {u, k}}
 const SET = { local: !!DEV.local, srv: DEV.srv || '402', res: {} };
 const saveDev = () => { DEV.local = SET.local; DEV.srv = SET.srv; store.set(DEV); };
 let S = null; // session: {u, n, role, srvs, me, AL, LD, KG}
-let tab = 'notices', lsub = 'help', lq = '', lsort = ['might', -1], lopen = '', kq = '', ksrv = 'all', wsel = 0, msg = '', hall = false, busy = false, lerr = '', copied = '';
+let tab = 'notices', lsub = ONLINE ? 'inbox' : 'help', lq = '', lsort = ['might', -1], lopen = '', kq = '', ksrv = 'all', wsel = 0, msg = '', hall = false, busy = false, lerr = '', copied = '';
 
 // usernames: same rules as the builder (look-alike letters read as Latin, real Cyrillic names by sound)
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'i', є: 'e', ґ: 'g' };
@@ -57,10 +57,11 @@ async function unlock(u, raw) {
 }
 function startSession(s) { if (!DEV.tut) tut = 0;
   S = s; if (!S.srvs.includes(SET.srv)) SET.srv = S.srvs[0]; saveDev();
-  if (!['notices', 'today', 'me', 'events', 'alliance'].includes(tab) && !(tab === 'lead' && isLead()) && !(tab === 'logins' && S.KG)) tab = 'notices';
+  if (!['notices', 'today', 'me', 'events', 'alliance'].includes(tab) && !(tab === 'lead' && isLead()) && !(tab === 'logins' && canLogins())) tab = 'notices';
 }
 const isLead = () => S && (S.role === 'leader' || S.role === 'king');
 async function doLogin(u, pin, keep) {
+  if (ONLINE) return doLogin2(u, pin, keep);
   busy = true; lerr = ''; render();
   try {
     const name = uname(u), raw = await pinBits(name, String(pin).replace(/\D/g, ''));
@@ -70,7 +71,7 @@ async function doLogin(u, pin, keep) {
   } catch (e) { lerr = 'Couldn’t open your login on this browser. Try again, or open the link in another browser.'; }
   finally { busy = false; render(); scrollTo(0, 0); }
 }
-function logout() { S = null; DEV.keep = null; saveDev(); tab = 'notices'; render(); }
+function logout() { if (ONLINE) return logout2(); S = null; DEV.keep = null; saveDev(); tab = 'notices'; render(); }
 
 // ---------- KvK on/off for this week comes from the alliance data (Blue sets it in her HQ's AD opponent notice) ----------
 const oppOf = (srv, k) => { const a = S && S.AL[srv], o = a && a.opp; return o && o.day && wk(o.day) === wk(k) ? o : null; };
@@ -88,10 +89,10 @@ function header() {
   const cfg = SRV[SET.srv];
   document.documentElement.style.setProperty('--srv', cfg.color); document.documentElement.style.setProperty('--srvt', cfg.tint);
   if (!S) { $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>DEN · PRSM</span></div></div></div>`; $('#nav').innerHTML = ''; return; }
-  const m = myAcc(), tabs = NAV.concat(isLead() ? [['lead', '⭐', 'Leaders']] : [], S.KG ? [['logins', '🔑', 'Logins']] : []);
+  const m = myAcc(), tabs = NAV.concat(isLead() ? [['lead', '⭐', 'Leaders']] : [], canLogins() ? [['logins', '🔑', 'Logins']] : []);
   $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>${esc(cfg.al)} · server ${SET.srv}</span></div></div>
 <div class="hbtns">${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}<button class="hb" id="help" aria-label="Help and tour">?</button></div></div>
-<div class="who"><div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button></div>`;
+<div class="who">${avatarOf() ? `<img class="wav" src="${avatarOf()}" alt="" width="40" height="40">` : ''}<div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button></div>`;
   $('#nav').innerHTML = tabs.map(([k, e, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
 }
 function stamp() {
@@ -108,7 +109,7 @@ function loginView() {
 <label>PIN<input id="lp" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required></label>
 <label class="kp"><input type="checkbox" id="lk" ${DEV.keep === null ? '' : 'checked'}> Keep me logged in on this device</label>
 ${lerr ? `<p class="err" role="alert">${esc(lerr)}</p>` : ''}<button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Opening…' : 'Log in'}</button></form>
-<p class="note">Your PIN unlocks only your own info. Lost it? Ask a leader for a new message.</p></section>`;
+<p class="note">${ONLINE ? 'You only need to log in once on each phone. Lost your PIN? Ask Blue or the Recruiter for a new one.' : 'Your PIN unlocks only your own info. Lost it? Ask a leader for a new message.'}</p></section>`;
 }
 
 // ---------- Today ----------
@@ -176,7 +177,7 @@ function upCard(c) {
 // ---------- Me ----------
 function meView() {
   const m = myAcc(), cfg = SRV[SET.srv];
-  if (!m) return `<section class="card"><h2>Me</h2><p class="muted">No tracker data for your ${esc(cfg.al)} account yet.</p></section>`;
+  if (!m) return `<section class="card"><h2>Me</h2><p class="muted">No tracker data for your ${esc(cfg.al)} account yet.</p></section>` + (ONLINE && S ? mailboxCard() + notifCard() + accountCard() + '<section class="card"><button class="btn alt sm" data-logout>Log out</button></section>' : '');
   const sq = m.main;
   const acc = `<section class="card"><h2>${esc(m.name)} <small>${esc(m.rank)} · ${esc(cfg.al)}</small></h2><div class="kgrid">${kt(fm(m.might), 'might')}${kt(m.d7 == null ? '–' : (m.d7 >= 0 ? '+' : '') + fm(m.d7), 'last 7 days')}${kt(m.sanc ?? '–', 'Sanctuary')}${kt('#' + m.rankNo, `of ${m.count} by might`)}${kt(m.act ?? '–', 'activity this week')}${kt(fm(m.kills), 'kills')}${m.don && m.don[1] != null ? kt(nf(m.don[1]), 'tech donated, last day') : ''}</div></section>`;
   const squad = sq ? `<section class="card"><h2>Main squad <small>${fm(sq.pow)} · troops ${nf(sq.sold)}/${nf(sq.load)}</small></h2><div class="heroes">${sq.heroes.map(h => `<div class="hr"><b>${esc(h[0])}</b><span>lv ${h[1]} · ${stars(h[2], h[3])}</span></div>`).join('')}</div>
@@ -186,7 +187,7 @@ function meView() {
   const caravan = `<section class="card"><h2>🐪 Caravan <small>coachman picked ${pickTxt(cfg, t)}${SET.local ? '' : ' server'}</small></h2>${!m.inCar ? '<p class="muted small" style="margin:0">You’re not on the caravan list yet. It picks up new members at the next player-list update.</p>' : `<div class="kgrid">${kt(up.length ? fd(up[0]) : 'not yet', up.length ? 'your next day' : 'next day')}${kt(car.turns, 'turns so far')}${kt(car.ns, 'no-shows')}</div>${past.length ? `<p class="small muted" style="margin:8px 0 0">Drove: ${past.slice(-6).map(fd).join(', ')}</p>` : ''}${up.length ? '<button class="btn alt sm" data-icscar style="margin-top:8px">📅 Add my caravan days to my calendar</button>' : ''}<p class="note">Coachmen rotate fairly: fewest turns first. Can’t make your day? Tell a leader before it’s picked.</p>`}</section>`;
   const eg = (m.eli || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
   const eli = `<section class="card"><h2>🧪 Elixir Scramble</h2>${eg.length ? eg.map(g => `<div class="eg"><b>${fd(g.date)} · Team ${esc(g.team)}${g.time ? ` · ${tx(g.date, +g.time.slice(0, 2) + (+g.time.slice(3) / 60))}` : ''}</b>${g.sub ? ' <span class="chip">sub</span>' : ''}<div class="small">${spotTxt(g)}</div>${g.res ? `<div class="small muted">${g.pts != null ? `You scored ${nf(g.pts)} points` : g.sub ? 'Didn’t need to play' : 'No points recorded'}</div>` : ''}</div>`).join('') : '<p class="muted small" style="margin:0">No games for you in the last two weeks. Sign-ups open Monday: sign up in game and vote in the poll.</p>'}</section>`;
-  return acc + squad + tips + caravan + eli + `<section class="card"><p class="small muted" style="margin:0">Logged in as <b>${esc(S.u)}</b>.</p><button class="btn alt sm" data-logout style="margin-top:8px">Log out</button></section>`;
+  return acc + squad + tips + caravan + eli + (ONLINE ? mailboxCard() + notifCard() + accountCard() : '') + `<section class="card"><p class="small muted" style="margin:0">Logged in as <b>${esc(ONLINE ? (DEV.lastU && uname(DEV.lastU)) || S.u : S.u)}</b>.</p><button class="btn alt sm" data-logout style="margin-top:8px">Log out</button></section>`;
 }
 
 // ---------- Events ----------
@@ -226,11 +227,15 @@ ${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top poin
 // roster rows: [uid, name, rank, might, sanc, act, kills, d7, mainPow, score, flags[], dm, heroes[[name, lv, stars]], troops[[tier, n]], squads[[n, pow]]]
 function leadView() {
   const L = S.LD[SET.srv], cfg = SRV[SET.srv];
+  if (!L && ONLINE && (lsub === 'inbox' || lsub === 'roles')) return (lsub === 'inbox' ? inboxView() : rolesView());
   if (!L) return `<section class="card"><h2>Leaders</h2><p class="muted">No leader data for ${esc(cfg.al)}.</p></section>`;
   const R = L.roster, flagged = R.filter(r => r[10].some(f => f !== 'No squad data yet'));
-  const subs = [['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', 'Caravan']];
+  const nIb = ONLINE ? ((F() && F().inbox) || []).filter(x => x.full && x.status === 'new').length : 0, nSg = ONLINE ? ((F() && F().sugg) || []).length : 0;
+  const subs = (ONLINE ? [['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`]] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', 'Caravan']]);
   let body = '';
-  if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first: weak main squad, then troops, then hero levels and mixed tiers. Each one has a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? `<p class="dmt">${esc(r[11])}</p><div class="pbar"><span class="small muted">In-game DM</span><button class="btn sm" data-copy="dm:${esc(r[0])}">${copied === 'dm:' + r[0] ? 'Copied ✓' : 'Copy'}</button></div>` : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
+  if (ONLINE && lsub === 'inbox') body = inboxView();
+  else if (ONLINE && lsub === 'roles') body = rolesView();
+  else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first: weak main squad, then troops, then hero levels and mixed tiers. Each one has a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? `<p class="dmt">${esc(r[11])}</p><div class="pbar"><span class="small muted">In-game DM</span><button class="btn sm" data-copy="dm:${esc(r[0])}">${copied === 'dm:' + r[0] ? 'Copied ✓' : 'Copy'}</button></div>` : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
   else if (lsub === 'roster') { const q = uname(lq), cols = [['name', 'Member', 1], ['rank', 'Rank', 2], ['might', 'Might', 3], ['sanc', 'Sanct.', 4], ['main', 'Main squad', 8], ['d7', '7 days', 7], ['act', 'Activity', 5]], ix = Object.fromEntries(cols.map(c => [c[0], c[2]]));
     const rows = R.filter(r => !q || uname(r[1]).includes(q)).sort((a, b) => { const i = ix[lsort[0]], va = a[i], vb = b[i]; return (typeof va === 'string' ? va.localeCompare(vb) : (va ?? -1e18) - (vb ?? -1e18)) * lsort[1]; });
     body = `<section class="card"><input type="search" class="srch" id="lq" data-lq placeholder="Search members" value="${esc(lq)}"><div class="scroll" style="margin-top:8px"><table class="rt"><tr>${cols.map(([k, l]) => `<th><button class="th" data-sort="${k}">${l}${lsort[0] === k ? (lsort[1] > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr>${rows.map(r => `<tr class="mrow" data-mopen="${esc(r[0])}"><td><b>${esc(r[1])}</b></td><td>${esc(String(r[2]).replace(/ · .*/, ''))}</td><td class="n">${fm(r[3])}</td><td class="n">${r[4] ?? '–'}</td><td class="n">${fm(r[8])}</td><td class="n ${r[7] < 0 ? 'neg' : ''}">${r[7] == null ? '–' : (r[7] > 0 ? '+' : '') + fm(r[7])}</td><td class="n">${r[5] ?? '–'}</td></tr>${lopen === String(r[0]) ? `<tr><td colspan="7"><div class="det">${r[12].length ? `<div class="sqd"><b>Main squad</b> · ${fm(r[8])}<div class="small">${r[12].map(h => `${esc(h[0])} <span class="muted">lv ${h[1]} · ${h[2]}★</span>`).join(' · ')}</div><div class="small muted">${r[13].map(t => `T${t[0]} × ${nf(t[1])}`).join(' · ')}</div></div>` : ''}<div class="small muted">${r[14].map(q => `Squad ${q[0]} ${fm(q[1])}`).join(' · ')} · kills ${fm(r[6])}${r[2].includes('·') ? ` · ${esc(r[2])}` : ''}</div>${r[10].length ? `<div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>` : ''}</div></td></tr>` : ''}`).join('')}</table></div><p class="note">Tap a member for their squads. Activity = this week’s alliance activity on the tracker.</p></section>`; }
@@ -243,14 +248,15 @@ function leadView() {
 // rows: [username, pin, name, srvs ("376", "402" or "376+402"), role, made, rank]
 const dmLogin = r => `hey ${r[2]}! here’s your login for our alliance app 🩵 ${APP_URL} username: ${r[0]} pin: ${r[1]}`;
 function loginsView() {
-  const rows = S.KG.logins, q = uname(kq), t = today();
+  if (ONLINE && !LG) { loadLG(); return '<section class="card"><p class="muted">Loading logins…</p></section>'; }
+  const rows = ONLINE ? lgRows() : S.KG.logins, q = uname(kq), t = today();
   const list = rows.filter(r => (ksrv === 'all' || r[3].split('+').includes(ksrv)) && (!q || uname(r[2]).includes(q) || r[0].includes(q)));
-  const fresh = r => S.KG.since && r[5] > S.KG.since && r[5] >= add(t, -3);
-  return `<section class="card"><h2>🔑 Logins <small>${rows.length} people · only you see this</small></h2>
-<p class="small muted" style="margin:0 0 8px">Copy gives the in-game DM with the link, username and PIN. PINs stay the same every day. New members get a login at the next daily update (marked new). People who leave lose access but keep their PIN if they come back.</p>
+  const fresh = r => ONLINE ? r[5] >= add(t, -3) : S.KG.since && r[5] > S.KG.since && r[5] >= add(t, -3);
+  return `<section class="card"><h2>🔑 Logins <small>${rows.length} people · ${S.role === 'king' ? 'only you' : 'only you and Blue'} see this</small></h2>
+<p class="small muted" style="margin:0 0 8px">Copy gives the in-game DM with the link, username and PIN. PINs stay the same every day.${ONLINE ? ' “own PIN” means they changed it themselves. Tap New PIN if they forget it.' : ''} New members get a login at the next daily update (marked new). People who leave lose access but keep their PIN if they come back.</p>
 <div class="chips">${[['all', 'All'], ['376', 'DEN'], ['402', 'PRSM']].map(([k, l]) => `<button class="chip gbtn${ksrv === k ? ' on' : ''}" data-ksrv="${k}">${l}</button>`).join('')}<button class="chip gbtn" data-kcopyall>${copied === 'all' ? 'Copied ✓' : 'Copy list'}</button></div>
 <input type="search" class="srch" id="kq" data-kq placeholder="Search names" value="${esc(kq)}" style="margin-top:8px"></section>
-<section class="card"><div class="lgl">${list.map(r => `<div class="lg"><div><b>${esc(r[2])}</b>${fresh(r) ? ' <span class="tag us">new</span>' : ''}<div class="small muted">${r[3].split('+').map(s => SRV[s].al).join(' + ')} · ${esc(r[6] || '')}${r[4] !== 'member' ? ` · ${r[4] === 'king' ? 'you' : 'leader'}` : ''}</div></div><div class="cred"><code>${esc(r[0])}</code><code>${esc(r[1])}</code></div><button class="btn sm" data-copy="lg:${esc(r[0])}" aria-label="Copy login DM for ${esc(r[2])}">${copied === 'lg:' + r[0] ? '✓' : 'Copy'}</button></div>`).join('') || '<p class="muted small">No one matches.</p>'}</div></section>`;
+<section class="card"><div class="lgl">${list.map(r => `<div class="lg"><div><b>${esc(r[2])}</b>${fresh(r) ? ' <span class="tag us">new</span>' : ''}<div class="small muted">${r[3].split('+').map(s => SRV[s].al).join(' + ')} · ${esc(r[6] || '')}${r[4] !== 'member' ? ` · ${r[4] === 'king' ? 'you' : 'leader'}` : ''}</div></div><div class="cred"><code>${esc(r[0])}</code>${r[7] ? '<code class="own">own PIN</code>' : `<code>${esc(r[1])}</code>`}</div><div class="lgb">${r[7] ? '' : `<button class="btn sm" data-copy="lg:${esc(r[0])}" aria-label="Copy login DM for ${esc(r[2])}">${copied === 'lg:' + r[0] ? '✓' : 'Copy'}</button>`}${ONLINE && r[4] !== 'king' ? `<button class="lk" data-reset="${esc(r[8])}">${rpArm === r[8] ? 'Tap again to reset' : 'New PIN'}</button>` : ''}</div></div>`).join('') || '<p class="muted small">No one matches.</p>'}</div></section>`;
 }
 
 // ---------- render + events ----------
@@ -266,9 +272,9 @@ function render() {
       else if (tab === 'today') html += statusCard(c) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + checklistCard(c) + sbCard(c);
       else if (tab === 'me') html += meView();
       else if (tab === 'events') html += eventsView();
-      else if (tab === 'alliance') html += allianceView() + rolesCard() + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '') + tipCard();
-      else if (tab === 'lead' && isLead()) html += myRoleCard() + leadView();
-      else if (tab === 'logins' && S.KG) html += loginsView();
+      else if (tab === 'alliance') html += allianceView() + (ONLINE ? rolesCard2() : rolesCard()) + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '') + tipCard();
+      else if (tab === 'lead' && isLead()) html += (ONLINE ? myRoleCard2() : myRoleCard()) + leadView();
+      else if (tab === 'logins' && canLogins()) html += loginsView();
       html += stamp();
     }
     const y = scrollY, f = document.activeElement && document.activeElement.id, sel = f && document.activeElement.selectionStart;
@@ -280,18 +286,21 @@ function copyText(t, key) {
   const ok = () => { copied = key; render(); setTimeout(() => { if (copied === key) { copied = ''; render(); } }, 2500); };
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok).catch(() => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch { msg = 'Couldn’t copy here. Press and hold the text to copy it.'; render(); } ta.remove(); });
 }
-document.addEventListener('submit', e => { if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
+document.addEventListener('submit', e => { if (ONLINE && onSubmit2(e)) return; if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
 document.addEventListener('input', e => {
+  if (ONLINE && onInput2(e)) return;
   if ('lq' in e.target.dataset) { lq = e.target.value; render(); }
   else if ('mq' in e.target.dataset) { DEV.minQ = e.target.value; saveDev(); render(); }
   else if ('kq' in e.target.dataset) { kq = e.target.value; render(); }
 });
-document.addEventListener('change', e => { if ('tipson' in e.target.dataset) { DEV.tipsOn = e.target.checked; saveDev(); render(); } });
+document.addEventListener('change', e => { if (ONLINE && e.target.type === 'checkbox' && onInput2(e)) return; if ('tipson' in e.target.dataset) { DEV.tipsOn = e.target.checked; saveDev(); render(); } });
 document.addEventListener('click', e => {
+  const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
+  if (b && ONLINE && onClick2(b)) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
-  if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; render(); }
-  else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; render(); scrollTo(0, 0); }
+  if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
+  else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; render(); scrollTo(0, 0); if (ONLINE) refresh2(); }
   else if (b.id === 'tz') { SET.local = !SET.local; saveDev(); render(); }
   else if (b.id === 'help') { tut = 0; render(); }
   else if (b.id === 'inst') { const ev = instEv; instEv = null; if (ev) { ev.prompt(); ev.userChoice.finally(render); } }
@@ -307,17 +316,19 @@ document.addEventListener('click', e => {
   else if ('hall' in b.dataset) { hall = true; render(); }
   else if (b.dataset.ksrv) { ksrv = b.dataset.ksrv; render(); }
   else if ('logout' in b.dataset) logout();
-  else if ('kcopyall' in b.dataset) { const rows = S.KG.logins.filter(r => ksrv === 'all' || r[3].split('+').includes(ksrv)); copyText(rows.map(r => `${r[2]} (${r[3].split('+').map(s => SRV[s].al).join('+')}): ${r[0]} / ${r[1]}`).join('\n'), 'all'); }
+  else if ('kcopyall' in b.dataset) { const rows = (ONLINE ? lgRows() : S.KG.logins).filter(r => (ksrv === 'all' || r[3].split('+').includes(ksrv)) && !r[7]); copyText(rows.map(r => `${r[2]} (${r[3].split('+').map(s => SRV[s].al).join('+')}): ${r[0]} / ${r[1]}`).join('\n'), 'all'); }
   else if (b.dataset.copy) {
     const [kind, id] = b.dataset.copy.split(/:(.*)/s);
     if (kind === 'dm') { const r = S.LD[SET.srv].roster.find(x => String(x[0]) === id); if (r) copyText(r[11], b.dataset.copy); }
-    else if (kind === 'lg') { const r = S.KG.logins.find(x => x[0] === id); if (r) copyText(dmLogin(r), b.dataset.copy); }
+    else if (kind === 'lg') { const r = (ONLINE ? lgRows() : S.KG.logins).find(x => x[0] === id); if (r) copyText(dmLogin(r), b.dataset.copy); }
   }
 });
 let lastDay = today();
-setInterval(() => { if (S && !document.activeElement?.matches('input')) render(); if (today() !== lastDay) { lastDay = today(); } }, 30000);
+setInterval(() => { if (S && !document.activeElement?.matches('input, textarea, select')) render(); if (ONLINE && S && document.visibilityState === 'visible' && Date.now() - fAt > 5 * 60e3) refresh2(); if (today() !== lastDay) { lastDay = today(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (ONLINE && S && document.visibilityState === 'visible') refresh2(); });
 (async () => {
   render();
+  if (ONLINE) { await start2(); return; }
   if (APP && DEV.keep && DEV.keep.u && DEV.keep.k) {
     try { const s = await unlock(DEV.keep.u, ub64(DEV.keep.k)); if (s) startSession(s); else { DEV.keep = null; saveDev(); } } catch { DEV.keep = null; saveDev(); }
     render();
