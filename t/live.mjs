@@ -138,6 +138,20 @@ const tabTo = async (p, t) => { await p.click(`#nav [data-tab="${t}"]`); await p
 const noSide = async p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const txt = async p => p.textContent('#main');
 const close = async p => { if (await p.isVisible('.tut')) { await p.click('[data-tut="done"]'); await p.waitForTimeout(150); } };
+const mainSq = async (p, u) => { // main squad pick (a player, 21 Dec: "My main squad is actually my squad 2")
+  await tabTo(p, 'me');
+  const btns = await p.$$('[data-mainsq]');
+  if (btns.length < 2) { ok(true, `${u} has one squad: no main squad picker`); return; }
+  const on = await p.$eval('[data-mainsq].on', b => +b.dataset.mainsq), other = await p.$eval('[data-mainsq]:not(.on)', b => +b.dataset.mainsq);
+  await p.click(`[data-mainsq="${other}"]`); await p.waitForTimeout(300);
+  const saved = Object.values((mem[u].prefs || {}).main || {}), local = Object.values(JSON.parse(await p.evaluate(() => localStorage.getItem('bhq.main')) || '{}'));
+  ok(new RegExp(`Main squad \\(Squad ${other}\\)`).test(await txt(p)) && saved.includes(other) && local.includes(other), `${u} picks Squad ${other} as their main (was ${on}); saved on the server and the phone`);
+  await p.screenshot({ path: shots + `/${u}-mainsq.png`, fullPage: true });
+  ok(await noSide(p), 'main squad picker fits 320 px');
+  await p.reload(); await p.waitForSelector('#nav button', { timeout: 15000 }); await p.waitForTimeout(500); await close(p); await tabTo(p, 'me');
+  ok(new RegExp(`Main squad \\(Squad ${other}\\)`).test(await txt(p)), 'the main squad pick stays after a reload');
+  await p.click(`[data-mainsq="${on}"]`); await p.waitForTimeout(200);
+};
 
 try {
 // 1) a member
@@ -155,6 +169,7 @@ ok(await p.evaluate(async () => { try { await window.bhqLead.doc('376'); return 
 await p.screenshot({ path: shots + '/m-notices.png', fullPage: true });
 ok(await noSide(p), 'member Notices fits 320 px');
 await tabTo(p, 'me');
+await mainSq(p, 'farmiwwwa');
 ok(await p.isVisible('#mailbox'), 'Me has the Mailbox');
 await p.click('[data-mbk="idea"]'); await p.fill('#mbs', 'Dark mode please'); await p.fill('#mbb', 'Could the app have a dark mode for night owls?'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(600);
 ok(/✓ Sent/.test(await txt(p)) && /Dark mode please/.test(await txt(p)), 'member sent an idea and sees it listed');
@@ -236,6 +251,7 @@ await ctx.close();
 // 2) Blue
 ({ ctx, p } = await phone('blue'));
 await login(p, 'blue', mem['blue'].pin); await close(p);
+await mainSq(p, 'blue'); await tabTo(p, 'notices');
 ok(/King · R5/.test(await p.textContent('.who')), 'Blue’s header says King · R5');
 ok(await p.isVisible('#nav [data-tab="lead"]') && await p.isVisible('#nav [data-tab="logins"]'), 'Blue has Leaders and Logins');
 await p.click('.pc summary'); await p.fill('#pct', 'Welcome to Blue’s HQ'); await p.fill('#pcb', 'Log in once and you stay logged in. Turn on notifications in Me.'); await p.check('[data-pc="urgent"]'); await p.check('[data-pc="all"]'); await p.click('#pcf button[type=submit]'); await p.waitForTimeout(600);

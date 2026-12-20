@@ -242,3 +242,4 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 #gov .gtools .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}#gov .gtools .btn:first-of-type{margin-left:auto}
 #gov .gbody{margin:12px;padding:14px;border-radius:14px;background:#f6efe4;color:#2a1d17;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}#gov .gbody a{color:#6b3a2a}
 #gov .gpn{padding:10px 12px 4px;color:#cbb;font-size:12px}
+.msq{align-items:center;gap:6px;margin:0 0 10px}.msq .small{margin-right:2px}

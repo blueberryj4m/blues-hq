@@ -147,6 +147,10 @@ ${pcMsg ? `<p class="${/^✓/.test(pcMsg) ? 'okm' : 'err'}">${esc(pcMsg)}</p>` :
 <p class="note">Members with announcement alerts on get a notification. ${king ? 'Your posts show as “from Blue”.' : 'Your posts show with your name.'}</p></details>`;
 }
 
+// ---------- main squad pick (Me tab): saved on the server (prefs.main) and on this phone ----------
+function mainPicks() { let l = {}; try { l = JSON.parse(localStorage.getItem('bhq.main') || '{}') || {}; } catch { /* none */ } return { ...l, ...((typeof S !== 'undefined' && S && S.prefs && S.prefs.main) || {}) }; }
+const mainPick = srv => Number(mainPicks()[srv]) || 0;
+
 // ---------- Cheese Thief picks (this week) ----------
 function cheeseDays(c) { const w0 = wk(c.k), out = []; for (let i = 0; i < 7; i++) { const k = add(w0, i); if (k >= c.k && cheeseDay(c.cfg, k)) out.push(k); } return out; }
 const CH = [['c1', '🧀 1st', 16], ['c2', '🧀 2nd', 22], ['both', 'Both'], ['no', 'Not this week']];
@@ -286,6 +290,9 @@ function onClick2(b) {
     if (v === 'on' || v === 'save') { const ts = [...document.querySelectorAll('[data-pt]')].filter(x => x.checked).map(x => x.dataset.pt); await pushSub(ts); pushMsg = v === 'on' ? '✓ Notifications are on. Send yourself a test to check.' : '✓ Saved.'; }
     else if (v === 'test') { const r = await api('testpush'); pushMsg = r.sent ? '✓ Sent. It should pop up in a few seconds.' : 'Nothing was sent. Turn notifications off and on again.'; }
     else if (v === 'off') { await pushOff(); pushMsg = '✓ Turned off on this phone.'; } }, m => { pushMsg = m; }); return true; }
+  if (d.mainsq) { const n = +d.mainsq, mp = { ...mainPicks(), [SET.srv]: n }; try { localStorage.setItem('bhq.main', JSON.stringify(mp)); } catch { /* full */ }
+    if (S) S.prefs = { ...(S.prefs || {}), main: mp }; render();
+    if (ONLINE && S) api('prefs', { prefs: { main: { [SET.srv]: n } } }).catch(() => {}); return true; }
   if ('av' in d) { const v = d.av; S.prefs = { ...(S.prefs || {}), avatar: v }; render(); api('prefs', { prefs: { avatar: v } }).catch(e => { acMsg = e.message; render(); }); return true; }
   if (d.askhelp) { tab = 'me'; mb = { kind: 'help', subject: 'Help with: ' + d.askhelp, body: '', lead: false }; mbMsg = ''; render(); setTimeout(() => { const n = $('#mailbox'); if (n) n.scrollIntoView({ behavior: 'smooth' }); const t = $('#mbb'); if (t) t.focus(); }, 50); return true; }
   if (d.reset) { const u = d.reset; if (rpArm !== u) { rpArm = u; render(); return true; } rpArm = ''; act(async () => { const r = await api('resetpin', { u }); const x = LG.find(y => y.u === u); if (x) { x.pin = r.pin; x.own = false; } }, m => { msg = m; }); return true; }

@@ -21,6 +21,8 @@ const SRVS = { '376': { al: 'DEN', name: 'DEN OF ROGUES', state: 'den-state.json
 const KING = 'blue';
 // Blue's leader roles and her notices (config/roles.json: {"376": {"<uid>": "Diplomat", …}}; config/notes.json: {"all": [{title, text, urgent, date, until}], "376": […]})
 const CONF = rd('roles.json', true) || {}, NOTES = rd('notes.json', true) || {};
+// {srv: {uid: squad no.}}: the squad each player marked as their main in Blue's HQ (Me tab). The daily run reads it from the server.
+const MAINPICK = rd('main-picks.json', true) || {};
 const titleOf = (srv, uid) => String((CONF[srv] || {})[String(uid)] || '');
 
 // ---------- names → usernames ----------
@@ -69,27 +71,34 @@ const FLAG_DEF = { cap: 10, full: true, mixed: true, weak: true, stars: 0, drop:
 const SKCAP = { 0: 1, 4: 6, 5: 8, 6: 10, 7: 15, 8: 20, 9: 25, 10: 30 }; // skill cap by stars (game-mechanics.md; 1–3★ unconfirmed, left out)
 const fm = n => n == null ? '–' : Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(n) >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
 const nf = n => Number(n).toLocaleString('en-AU');
-function members(r, flags) {
+function members(r, flags, picks) {
   const hn = id => (r.heroes && r.heroes[id]) || ('#' + id);
   const list = r.members.map(m => { const [uid, name, rank, might, sanc, act, kills, vip, honor, tech, d7, sq] = m;
-    const full = sq.filter(q => q.length > 4), main = full.find(q => q[0] === 1) || full[0] || null;
-    return { uid: String(uid), name, rank, might, sanc, act, kills, vip, honor, tech, d7, sq, main, mainPow: main ? main[1] : 0 }; });
+    const full = sq.filter(q => q[1] > 0), pk = picks ? Number(picks[String(uid)]) : 0;
+    const main = (pk && full.find(q => q[0] === pk)) || full.find(q => q[0] === 1 && q.length > 4) || full.find(q => q.length > 4) || full[0] || null;
+    return { uid: String(uid), name, rank, might, sanc, act, kills, vip, honor, tech, d7, sq, full, main, mainPow: main ? main[1] : 0 }; });
   const ratios = list.filter(m => m.mainPow && m.might).map(m => m.mainPow / m.might).sort((a, b) => a - b), med = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 0;
   const f = Object.assign({}, FLAG_DEF, flags || {});
-  list.forEach(m => {
-    m.flags = [];
-    if (!m.main) { m.flags.push({ k: 'none', t: 'No squad data yet', msg: '' }); return; }
-    const [, , sold, load, heroes, troops] = m.main, cap = 5 * m.sanc, st = h => Math.floor(h[2] / 5);
+  // a squad's flags, as if it were the main one (each player can pick their main squad in the app)
+  const sqFlags = (m, main) => {
+    const fl = [];
+    if (!main) { fl.push({ k: 'none', t: 'No squad data yet', msg: '' }); return fl; }
+    const [, mainPow, sold, load] = main, heroes = main[4] || [], troops = main[5] || [], cap = 5 * m.sanc, st = h => Math.floor(h[2] / 5);
     // weak = main squad power / might is 20%+ under the alliance's middle player. It only ranks people; the tips below say what to do.
-    const weak = !!(f.weak && med && m.mainPow / m.might < med * 0.8);
-    if (weak) m.flags.push({ k: 'weak', w: 3, t: `Main squad ${fm(m.mainPow)}, low for ${fm(m.might)} might`, msg: '' });
+    const weak = !!(f.weak && med && mainPow / m.might < med * 0.8);
+    if (weak) fl.push({ k: 'weak', w: 3, t: `Main squad ${fm(mainPow)}, low for ${fm(m.might)} might`, msg: '' });
     const gap = weak ? Math.min(5, f.cap || 5) : f.cap;
-    if (gap) { const low = heroes.filter(h => h[1] <= cap - gap).sort((a, b) => a[1] - b[1]); if (low.length) m.flags.push({ k: 'cap', w: low.length >= 3 ? 2 : 1, t: `${low.length} main-squad hero${low.length > 1 ? 'es' : ''} ${gap}+ levels under the cap (${cap})`, msg: `level up ${low.slice(0, 3).map(h => `${hn(h[0])} (Lv ${h[1]} → ${cap})`).join(', ')}${low.length > 3 ? ` and ${low.length - 3} more` : ''}, since your hero level cap is ${cap}` }); }
+    if (gap) { const low = heroes.filter(h => h[1] <= cap - gap).sort((a, b) => a[1] - b[1]); if (low.length) fl.push({ k: 'cap', w: low.length >= 3 ? 2 : 1, t: `${low.length} main-squad hero${low.length > 1 ? 'es' : ''} ${gap}+ levels under the cap (${cap})`, msg: `level up ${low.slice(0, 3).map(h => `${hn(h[0])} (Lv ${h[1]} → ${cap})`).join(', ')}${low.length > 3 ? ` and ${low.length - 3} more` : ''}, since your hero level cap is ${cap}` }); }
     const top = Math.max(...heroes.map(st)), lowS = heroes.filter(h => st(h) < 10).sort((a, b) => a[2] - b[2])[0];
-    if (lowS && (weak || (f.stars && st(lowS) < f.stars) || top - st(lowS) >= 2)) { const s1 = st(lowS); m.flags.push({ k: 'stars', w: 1, t: `${hn(lowS[0])} only ${s1}★`, msg: `star up ${hn(lowS[0])} next whenever you get ${hn(lowS[0])} shards (${s1}★, the lowest in your main squad)${SKCAP[s1] && SKCAP[s1 + 1] ? `: ${s1 + 1}★ lifts the skill cap from Lv ${SKCAP[s1]} to Lv ${SKCAP[s1 + 1]}` : ''}` }); }
-    if (f.full && load && sold < load * 0.9) m.flags.push({ k: 'full', w: 2, t: `Main squad ${nf(sold)}/${nf(load)} troops when last seen`, msg: `top up your main squad’s troops before rallies (it had ${nf(sold)} of ${nf(load)} when last seen)` });
-    if (f.mixed && troops.length > 1) { const best = Math.max(...troops.map(t => t[0])); m.flags.push({ k: 'mixed', w: 1, t: `Mixed troops (${troops.map(t => 'T' + t[0]).join(' + ')})`, msg: `fill your main squad with T${best} only (it mixes ${troops.map(t => 'T' + t[0]).join(' and ')})` }); }
-    if (weak && !m.flags.some(x => x.msg)) m.flags.push({ k: 'gear', w: 1, t: 'Heroes maxed: gap is gear, skills or Raven', msg: 'your main heroes are at max level and stars, so the gap is gear, skills or Raven (the tracker can’t see those). Gear first: your DPS heroes’ swords, then their gauntlets' });
+    if (lowS && (weak || (f.stars && st(lowS) < f.stars) || top - st(lowS) >= 2)) { const s1 = st(lowS); fl.push({ k: 'stars', w: 1, t: `${hn(lowS[0])} only ${s1}★`, msg: `star up ${hn(lowS[0])} next whenever you get ${hn(lowS[0])} shards (${s1}★, the lowest in your main squad)${SKCAP[s1] && SKCAP[s1 + 1] ? `: ${s1 + 1}★ lifts the skill cap from Lv ${SKCAP[s1]} to Lv ${SKCAP[s1 + 1]}` : ''}` }); }
+    if (f.full && load && sold < load * 0.9) fl.push({ k: 'full', w: 2, t: `Main squad ${nf(sold)}/${nf(load)} troops when last seen`, msg: `top up your main squad’s troops before rallies (it had ${nf(sold)} of ${nf(load)} when last seen)` });
+    if (f.mixed && troops.length > 1) { const best = Math.max(...troops.map(t => t[0])); fl.push({ k: 'mixed', w: 1, t: `Mixed troops (${troops.map(t => 'T' + t[0]).join(' + ')})`, msg: `fill your main squad with T${best} only (it mixes ${troops.map(t => 'T' + t[0]).join(' and ')})` }); }
+    if (weak && heroes.length && !fl.some(x => x.msg)) fl.push({ k: 'gear', w: 1, t: 'Heroes maxed: gap is gear, skills or Raven', msg: 'your main heroes are at max level and stars, so the gap is gear, skills or Raven (the tracker can’t see those). Gear first: your DPS heroes’ swords, then their gauntlets' });
+    return fl;
+  };
+  list.forEach(m => {
+    m.flags = sqFlags(m, m.main);
+    if (!m.main) return;
     if (f.drop && m.d7 != null && m.d7 < 0 && -m.d7 / m.might * 100 > f.drop) m.flags.push({ k: 'drop', w: 1, t: `Might down ${Math.round(-m.d7 / m.might * 100)}% in 7 days`, msg: 'drop' });
     if (f.act && m.act != null && m.act < f.act) m.flags.push({ k: 'act', w: 1, t: `Weekly activity ${m.act}`, msg: 'your weekly activity is looking a bit low, so try to get your dailies in' });
   });
@@ -100,6 +109,8 @@ function members(r, flags) {
     if (medAct && m.act != null && m.act < medAct * 0.5) m.flags.push({ k: 'lowact', w: 0.5, t: `Weekly activity ${nf(m.act)} (alliance middle ${nf(medAct)})`, msg: `your weekly activity is ${nf(m.act)}, under half the alliance’s middle player (${nf(medAct)}), so try to get your dailies in each day` });
   });
   list.forEach(m => m.score = m.flags.reduce((p, x) => p + (x.w || 0), 0));
+  const NONSQ = new Set(['drop', 'act', 'tech', 'lowact']);
+  list.forEach(m => { const other = m.flags.filter(x => NONSQ.has(x.k)); m.altFlags = Object.fromEntries(m.full.map(q => [q[0], sqFlags(m, q).concat(other)])); });
   [...list].sort((a, b) => b.might - a.might).forEach((m, i) => m.rankNo = i + 1);
   list.hn = hn;
   return list;
@@ -237,19 +248,21 @@ const AL = {}, LEAD = {}, ME = {}, SEEN = new Set();
 
 for (const [srv, cfg] of Object.entries(SRVS)) {
   const r = mergeList(srv, unwrap(rd(`roster${srv}.json`))), st = rd(cfg.state, true) || (fs.existsSync(path.join(inDir, cfg.state.replace('-state.json', '.html'))) ? stateFromHtml(cfg.state.replace('-state.json', '.html')) : {}), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
-  const list = members(r, null), li = leadInfo(st, today);
+  const list = members(r, null, MAINPICK[srv]), li = leadInfo(st, today);
   const f = posts.fields || {};
   AL[srv] = { srv, al: cfg.al, name: cfg.name, count: r.members.length, power: r.power ?? null, at: r.at, listAt: li.listAt, car: li.car, eli: li.eg,
     opp: f.adopp && f.adopp.day ? { day: f.adopp.day, s: String(f.adopp.s || ''), noKvk: f.adopp.kvk === 'No KvK this week' } : null,
     leaders: list.filter(m => isLeadRank(m.rank) || titleOf(srv, m.uid)).sort((a, b) => b.might - a.might).map(m => [m.name, (String(m.rank).match(/^R\d/) || [m.rank])[0], titleOf(srv, m.uid)]),
     notes: [...(NOTES.all || []), ...(NOTES[srv] || [])].filter(n => n && n.text && (!n.until || n.until >= today)) };
-  LEAD[srv] = { roster: list.map(m => [m.uid, m.name, m.rank, m.might, m.sanc, m.act, m.kills, m.d7, m.mainPow, m.score, m.flags.map(x => x.t), dmText(m, srv), m.main ? m.main[4].map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5)]) : [], m.main ? m.main[5] : [], m.sq.map(q => [q[0], q[1]]), [m.honor ?? null, m.tech ?? null]]),
+  LEAD[srv] = { roster: list.map(m => [m.uid, m.name, m.rank, m.might, m.sanc, m.act, m.kills, m.d7, m.mainPow, m.score, m.flags.map(x => x.t), dmText(m, srv), m.main ? (m.main[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5)]) : [], m.main ? m.main[5] : [], m.sq.map(q => [q[0], q[1]]), [m.honor ?? null, m.tech ?? null]]),
     noShows: li.noShows, turns: li.turns };
   for (const m of list) {
     const pid = li.pidByUid.get(m.uid), cx = pid ? li.per[pid] : null;
     ME[srv + ':' + m.uid] = { srv, name: m.name, rank: m.rank, title: titleOf(srv, m.uid), don: [m.honor ?? null, m.tech ?? null], might: m.might, sanc: m.sanc, act: m.act, kills: m.kills, d7: m.d7, rankNo: m.rankNo, count: list.length,
-      main: m.main ? { pow: m.main[1], sold: m.main[2], load: m.main[3], heroes: m.main[4].map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: m.main[5] } : null,
-      sq: m.sq.map(q => [q[0], q[1]]), tips: myTips(m),
+      main: m.main ? { pow: m.main[1], sold: m.main[2], load: m.main[3], heroes: (m.main[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: m.main[5] || [] } : null,
+      sq: m.sq.map(q => [q[0], q[1]]), tips: myTips(m), mainN: m.main ? m.main[0] : null,
+      // every squad with heroes, with tips as if it were the main one: the app shows the one the player picks (Me tab)
+      mains: Object.fromEntries(m.full.map(q => [q[0], { pow: q[1], sold: q[2], load: q[3], heroes: (q[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: q[5] || [], tips: myTips({ flags: m.altFlags[q[0]] }) }])),
       bb: { uid: String(m.uid), at: r.squadsAt || r.at || null, sq: m.sq.filter(q => q.length > 4).map(q => [q[0], q[4].map(h => [list.hn(h[0]), h[1], h[2]])]) }, // Battle Builder: level and star steps (50 = 10★) per squad
       car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid };
     // logins: one per account, Blue's two accounts share "blue"
