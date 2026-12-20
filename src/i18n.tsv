@@ -213,7 +213,7 @@ e.g. {n} or {n}d {n}h	напр. {n0} или {n1}д {n2}ч	p. ej. {n0} o {n1}d {n
 e.g. UR op	напр. UR операция	p. ej. operación UR	例：URオプス
 👑 Minister: my turn	👑 Министр: моя очередь	👑 Ministro: mi turno	👑 大臣：自分の番
 Each minister holds the post for {n} minutes, so your turn is in about	Каждый министр держит пост {n0} минут, так что ваша очередь примерно через	Cada ministro lo tiene {n0} minutos, así que tu turno llega en unos	大臣は1人{n0}分ずつなので、あなたの番は約
-. To get pinged before a speedup round instead, use ⏰ in 👑 Minister timing.	. Чтобы получить напоминание перед раундом ускорений, используйте ⏰ в 👑 Время министра.	. Para recibir un aviso antes de una ronda de aceleradores, usa ⏰ en 👑 Momento del ministro.	後です。スピードアップラウンド前に通知が欲しい場合は、👑 大臣のタイミングの⏰を使ってください。
+. To get pinged before a speedup round instead, use 🔔 in 👑 Minister timing.	. Чтобы получить напоминание перед раундом ускорений, используйте 🔔 в 👑 Время министра.	. Para recibir un aviso antes de una ronda de aceleradores, usa 🔔 en 👑 Momento del ministro.	後です。スピードアップラウンド前に通知が欲しい場合は、👑 大臣のタイミングの🔔を使ってください。
 What’s it for?	Для чего?	¿Para qué es?	何のタイマー？
 e.g. Shield ends	напр. заканчивается щит	p. ej. termina el escudo	例：シールド終了
 DEN events	События DEN	Eventos de DEN	DENのイベント
@@ -408,7 +408,7 @@ Tech Research: time big research to finish after reset, and save your Raven gear
 Double-dip rounds tomorrow: Technology Research {n}	Раунды двойной выгоды завтра: Technology Research {n0}	Rondas dobles mañana: Technology Research {n0}	明日のダブル得点ラウンド：Technology Research {n0}
 , for construction speed.	, для скорости строительства.	, para velocidad de construcción.	（建設速度アップ）。
 Build Territory round {n} apply at	Раунд Build Territory {n0}: подать заявку в	Ronda Build Territory {n0}: solicita a las	Build Territoryラウンド{n0}：申請時刻
-⏰ Remind me	⏰ Напомнить	⏰ Avísame	⏰ 通知する
+🔔 Remind me	🔔 Напомнить	🔔 Avísame	🔔 通知する
 Build Territory round {d} {n} apply at	Раунд Build Territory {d0} {n0}: подать заявку в	Ronda Build Territory {d0} {n0}: solicita a las	Build Territoryラウンド {d0} {n0}：申請時刻
 in {n}d {n}h	через {n0}д {n1}ч	en {n0}d {n1}h	{n0}日{n1}時間後
 Sign up for Canyon Conquest, everyone who signs up gets rewards	Запишитесь на Canyon Conquest, награды получат все записавшиеся	Inscríbete en Canyon Conquest, todos los inscritos reciben recompensas	Canyon Conquestに申し込む（申し込んだ全員に報酬）
@@ -679,3 +679,13 @@ The caravan, the Elixir teams, 🎁 gift codes to try, and 🏖️ time off so l
 📣 Notices: urgent news and what’s on. ☀️ Today: the duel plan and your checklist. 📅 Events: the week ahead. 🛡️ Alliance: caravan, Elixir and gift codes. 👤 Me: your account, mailbox and notifications.	📣 Объявления: срочные новости и что происходит. ☀️ Сегодня: план дуэли и ваш чек-лист. 📅 События: неделя вперёд. 🛡️ Альянс: караван, Elixir и подарочные коды. 👤 Я: аккаунт, почта и уведомления.	📣 Avisos: noticias urgentes y lo que pasa. ☀️ Hoy: el plan del duelo y tu lista. 📅 Eventos: la semana que viene. 🛡️ Alianza: caravana, Elixir y códigos de regalo. 👤 Yo: tu cuenta, buzón y notificaciones.	📣 お知らせ：緊急ニュースと今やっていること。☀️ 今日：デュエルの計画とチェックリスト。📅 イベント：今週の予定。🛡️ 同盟：キャラバン、Elixir、ギフトコード。👤 自分：アカウント、メールボックス、通知。
 ⚡ Quick tour ({n} steps)	⚡ Быстрый тур ({n} шагов)	⚡ Tour rápido ({n} pasos)	⚡ かんたんツアー（{n}ステップ）
 📖 Full tour ({n} steps)	📖 Полный тур ({n} шагов)	📖 Tour completo ({n} pasos)	📖 くわしいツアー（{n}ステップ）
+⏰ Alarms on silent	⏰ Будильник в беззвучном режиме	⏰ Alarmas en modo silencio	⏰ マナーモードでも鳴るアラーム
+On iPhone and iPad, a ⏰ button can put a real alarm in the Clock app, so it rings even on silent. On Android, tap 📅 next to a timer to add a calendar alert instead.	На iPhone и iPad кнопка ⏰ ставит настоящий будильник в приложении «Часы», и он звонит даже в беззвучном режиме. На Android нажмите 📅 рядом с таймером, чтобы добавить напоминание в календарь.	En iPhone y iPad, un botón ⏰ pone una alarma de verdad en la app Reloj, así suena aunque esté en silencio. En Android, toca 📅 junto a un temporizador para añadir un aviso al calendario.	iPhoneとiPadでは、⏰ボタンで「時計」アプリに本物のアラームを入れられるので、マナーモードでも鳴るよ。Androidではタイマー横の📅でカレンダー通知を追加してね。
+Pings follow your silent switch. Alarms don’t. With the free Blues HQ Alarm shortcut, one tap on ⏰ next to a timer or event puts an alarm in your Clock app.	Уведомления подчиняются беззвучному режиму. Будильник — нет. С бесплатной командой Blues HQ Alarm одно нажатие на ⏰ рядом с таймером или событием ставит будильник в «Часах».	Los avisos respetan el modo silencio. Las alarmas no. Con el atajo gratis Blues HQ Alarm, un toque en ⏰ junto a un temporizador o evento pone una alarma en tu app Reloj.	通知はマナーモードに従うけど、アラームは鳴るよ。無料のショートカット「Blues HQ Alarm」があれば、タイマーやイベント横の⏰をタップするだけで「時計」にアラームが入るよ。
+Blue is finishing the shortcut. The button to get it will show up here.	Blue доделывает команду. Кнопка для неё появится здесь.	Blue está terminando el atajo. El botón para conseguirlo aparecerá aquí.	Blueがショートカットを仕上げ中。入手ボタンはここに出るよ。
+Get the shortcut	Получить команду	Conseguir el atajo	ショートカットを入手
+then tap Add Shortcut.	затем нажмите «Добавить быструю команду».	y luego toca Añadir atajo.	そのあと「ショートカットを追加」をタップ。
+Show ⏰ alarm buttons	Показывать кнопки ⏰	Mostrar los botones ⏰	⏰ボタンを表示
+Test it	Проверить	Probarlo	テストする
+sets an alarm 2 minutes from now. Tap Open if your iPhone asks.	ставит будильник через 2 минуты. Нажмите «Открыть», если iPhone спросит.	pone una alarma dentro de 2 minutos. Toca Abrir si tu iPhone lo pregunta.	2分後にアラームをセットするよ。iPhoneに聞かれたら「開く」をタップ。
+⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.	⏰ появляется для того, что будет в ближайшие 24 часа. Иногда удаляйте старые будильники в «Часах».	⏰ aparece para lo que pasa en las próximas 24 horas. Borra de vez en cuando las alarmas viejas en la app Reloj.	⏰は24時間以内の予定に出るよ。古いアラームはときどき「時計」で消してね。

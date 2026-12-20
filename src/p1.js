@@ -60,7 +60,7 @@ function ministerCard(c) {
   const targets = [];
   if (r) for (let i = 0; i < 2; i++) { const k = add(c.k, i); rounds(k, r).forEach(h => { const s = +at(k, h); if (s + 4 * 3600e3 > now()) targets.push({ k, h, s }); }); }
   const lines = targets.slice(0, 3).map(x => { const apply = x.s - wait * 6e4, late = apply < now();
-    return `<li>${SBN[r][1]} round ${dayTag(c, x.k)}${tx(x.k, x.h)}: ${late ? `<b>apply now</b> <span class="muted small">(the round has started or is too close)</span>` : `apply at <b>${tms(apply)}</b> <span class="cd">in ${inTxt(apply - now())}</span> <button class="chip tmin" data-tmin="${apply}|${esc(SBN[r][1])}" aria-label="Add a timer">⏰ Remind me</button>`}</li>`; }).join('');
+    return `<li>${SBN[r][1]} round ${dayTag(c, x.k)}${tx(x.k, x.h)}: ${late ? `<b>apply now</b> <span class="muted small">(the round has started or is too close)</span>` : `apply at <b>${tms(apply)}</b> <span class="cd">in ${inTxt(apply - now())}</span> <button class="chip tmin" data-tmin="${apply}|${esc(SBN[r][1])}" aria-label="Add a timer">🔔 Remind me</button>${alarmBtn(apply, 'Minister: ' + SBN[r][1], 'chip al')}`}</li>`; }).join('');
   return `<details class="card"><summary><h2 style="display:inline">👑 Minister timing</h2></summary>
 <p class="small" style="margin:8px 0 6px">Today’s pick: <b>${esc(title)}</b>, for ${esc(why)}.</p>
 <label class="mq">People in the queue ahead of you <input id="mq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-mq></label>
@@ -122,7 +122,7 @@ function noticesView(c) {
   const a = myAl(), m = myAcc(), notes = (a && a.notes) || [];
   const blue = notes.map(n => `<section class="card note-b${n.urgent ? ' urgent' : ''}"><div class="eyebrow">${n.urgent ? '❗ Urgent · ' : ''}from Blue${n.date ? ` · ${fd(n.date)}` : ''}</div>${n.title ? `<h2>${esc(n.title)}</h2>` : ''}<p style="margin:0;white-space:pre-line">${esc(n.text)}</p></section>`).join('');
   const soon = soonList(c, 3);
-  const soonHtml = soon.length ? `<section class="card"><h2>⏰ Starting soon</h2><ul class="ev">${soon.map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b></span><span class="cd">${x.ms > 0 ? 'in ' + inTxt(x.ms) : 'now'}</span></li>`).join('')}</ul></section>` : '';
+  const soonHtml = soon.length ? `<section class="card"><h2>⏰ Starting soon</h2><ul class="ev">${soon.map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b></span><span class="cd">${x.ms > 0 ? 'in ' + inTxt(x.ms) : 'now'}${alarmBtn(now() + x.ms, x.r.e + ' ' + x.r.n)}</span></li>`).join('')}</ul></section>` : '';
   const duel = `<section class="card hero mini"><div class="eyebrow">Alliance Duel (League) · ${DF[c.d]}</div><div class="theme">${esc(c.ad.theme)}</div><div class="muted small">${esc(c.ad.sub)}</div>${c.ad.doNow.length ? `<p class="small" style="margin:8px 0 0">${c.ad.doNow[0]}</p>` : ''}<button class="btn alt sm" data-tab="today" style="margin-top:10px">Today’s full plan</button></section>`;
   const you = m ? youCard(c) : '';
   const empty = !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '';

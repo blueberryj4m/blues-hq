@@ -50,7 +50,7 @@ function timersCard() {
   const n = now(), all = tmLocal().filter(t => !CYC_LAB.has(t.label)).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
   const run = all.filter(t => Date.parse(t.ends_at) > n), done = all.filter(t => Date.parse(t.ends_at) <= n);
   const row = t => { const e = Date.parse(t.ends_at), [, ic] = tkOf(t.kind), over = e <= n;
-    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(t.label)}</b><small>${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
+    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(t.label)}</b><small>${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : alarmBtn(e, t.label, 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
   const noPush = tmOnline() && !(DEV.push && DEV.push.on);
   return `<section class="card" id="timers"><h2>⏱️ My timers</h2>
 ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
@@ -92,7 +92,7 @@ function cycCard() {
   const n = now(), ping = tmOnline() && DEV.cycPing !== false, noPush = ping && !(DEV.push && DEV.push.on);
   return `<section class="card" id="cyc"><h2>🔁 Repeating timers <small>tap when you collect</small></h2>${CYM ? `<p class="small tmsg">${esc(CYM)}</p>` : ''}
 ${CYC.map(c => { const last = cyLast(c), next = last + c[2] * 36e5, left = next - n;
-    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
+    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<span>${last && left > 0 ? alarmBtn(next, c[1] + ' ready') : ''}</span><button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
 ${tmOnline() ? `<label class="small cyp"><input type="checkbox" data-cycping${ping ? ' checked' : ''}> 🔔 Ping my phone when each one is ready</label>` : ''}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
 </section>`;
@@ -103,7 +103,7 @@ function tmForm() {
     const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0)));
     return `<div class="tform"><b>${ic} Minister: my turn</b>
 <label class="fl">People in the queue ahead of you <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
-<p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use ⏰ in 👑 Minister timing.</p>
+<p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use 🔔 in 👑 Minister timing.</p>
 ${tmPing()}
 <div class="pbtns"><button class="btn sm" data-tfadd ${q ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
   }

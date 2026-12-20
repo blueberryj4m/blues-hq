@@ -83,3 +83,33 @@ function pollJobs() {
     ({ id: 'poll-' + p.id, role: 'any', e: '🗳️', t: 'Vote: ' + p.t, more: `Poll in ${p.ch || 'Discord'}${p.until ? ', open until ' + new Date(p.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''}. Vote if you can see that channel (some are R4/R5 or R5 only).` }));
 }
 { const DJ0 = dutyJobs; dutyJobs = function (c) { return DJ0(c).concat(pollJobs()); }; }
+
+// ---------- ⏰ Alarms that ring on silent (iPhone Shortcut) ----------
+// Blue, 21 Dec: "is there the option to choose that some notifications make a sound even when my phone is on silent"
+// → "yah add the shortcut thing as an option". Web pings follow the silent switch; a Clock alarm doesn't.
+// The "Blues HQ Alarm" shortcut takes "HH:MM|label" (Split Text by | → Create Alarm). A Clock alarm is a time of day,
+// so ⏰ only shows for things in the next 23.5 h (further out it would ring a day early).
+const ALARM_SC = 'Blues HQ Alarm';
+const ALARM_GET = ''; // Blue's iCloud link for the shortcut, once she has made it
+const hhmm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const alarmUrl = (ms, label) => `shortcuts://run-shortcut?name=${encodeURIComponent(ALARM_SC)}&input=text&text=${encodeURIComponent(hhmm(ms) + '|' + String(label).replace(/\|/g, '/').slice(0, 60))}`;
+function alarmBtn(ms, label, cls = 'al') {
+  if (!DEV.alarm || !IOS) return '';
+  const d = ms - now(); if (!(d > 60e3 && d < 23.5 * 36e5)) return '';
+  return `<a class="${cls}" href="${esc(alarmUrl(ms, label))}" aria-label="Set a phone alarm for ${esc(hhmm(ms))}" title="Alarm at ${esc(hhmm(ms))}">⏰</a>`;
+}
+function alarmCard() {
+  if (!S) return '';
+  if (!IOS) return `<section class="card"><h2>⏰ Alarms on silent</h2><p class="small muted" style="margin:0">On iPhone and iPad, a ⏰ button can put a real alarm in the Clock app, so it rings even on silent. On Android, tap 📅 next to a timer to add a calendar alert instead.</p></section>`;
+  const on = !!DEV.alarm;
+  return `<section class="card" id="alarms"><h2>⏰ Alarms on silent</h2>
+<p class="small" style="margin:0 0 8px">Pings follow your silent switch. Alarms don’t. With the free <b>Blues HQ Alarm</b> shortcut, one tap on ⏰ next to a timer or event puts an alarm in your Clock app.</p>
+<ol class="small alo">
+<li>${ALARM_GET ? `<a class="btn sm" href="${esc(ALARM_GET)}" target="_blank" rel="noopener">Get the shortcut</a> then tap <b>Add Shortcut</b>.` : 'Blue is finishing the shortcut. The button to get it will show up here.'}</li>
+<li><label><input type="checkbox" data-alarmon${on ? ' checked' : ''}> Show ⏰ alarm buttons</label></li>
+${on ? '<li><button class="btn alt sm" data-alarmtest>Test it</button> <span class="muted">sets an alarm 2 minutes from now. Tap <b>Open</b> if your iPhone asks.</span></li>' : ''}
+</ol>
+<p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p></section>`;
+}
+document.addEventListener('change', e => { if (!e.target.dataset || !('alarmon' in e.target.dataset)) return; DEV.alarm = e.target.checked ? 1 : 0; saveDev(); render(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-alarmtest]'); if (!b) return; e.preventDefault(); location.href = alarmUrl(now() + 2 * 6e4, 'Blue’s HQ test'); });

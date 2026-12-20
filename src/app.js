@@ -170,14 +170,14 @@ function upCard(c) {
   for (let i = 0; i < 2; i++) { const k = add(c.k, i); for (const r of events(c.cfg, k).rows) { const ms = at(k, r.h) - now(); if (ms > 0) out.push({ k, r, ms }); } const ph = pickH(c.cfg), ms = at(k, ph) - now(); if (ms > 0) out.push({ k, r: { h: ph, e: '🐪', n: 'Caravan coachman picked' }, ms }); }
   out.sort((a, b) => a.ms - b.ms);
   const ev = c.ev.tags.map(t => `<span class="chip">${t.e} ${esc(t.n)}${t.note ? ` · ${esc(t.note)}` : ''}</span>${gChip(t.n)}`).join('');
-  return `<section class="card"><h2>Up next</h2>${ev ? `<div class="chips" style="margin:0 0 8px">${ev}</div>` : ''}<ul class="ev">${out.slice(0, 4).map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b>${x.r.note ? ` <span class="muted small">${esc(x.r.note)}</span>` : ''} ${gChip(x.r.n)}</span><span class="cd">in ${inTxt(x.ms)}</span></li>`).join('') || '<li class="muted">Nothing timed coming up.</li>'}</ul>
+  return `<section class="card"><h2>Up next</h2>${ev ? `<div class="chips" style="margin:0 0 8px">${ev}</div>` : ''}<ul class="ev">${out.slice(0, 4).map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b>${x.r.note ? ` <span class="muted small">${esc(x.r.note)}</span>` : ''} ${gChip(x.r.n)}</span><span class="cd">in ${inTxt(x.ms)}${alarmBtn(now() + x.ms, x.r.e + ' ' + x.r.n)}</span></li>`).join('') || '<li class="muted">Nothing timed coming up.</li>'}</ul>
 <p class="note">${c.d ? '👹 Demon Blight: 10 attacks today' : '👹 No Demon Blight on Sundays'} · full week in Events</p></section>`;
 }
 
 // ---------- Me ----------
 function meView() {
   const m = myAcc(), cfg = SRV[SET.srv];
-  if (!m) return `<section class="card"><h2>Me</h2><p class="muted">No tracker data for your ${esc(cfg.al)} account yet.</p></section>` + (ONLINE && S ? mailboxCard() + notifCard() + accountCard() + '<section class="card"><button class="btn alt sm" data-logout>Log out</button></section>' : '');
+  if (!m) return `<section class="card"><h2>Me</h2><p class="muted">No tracker data for your ${esc(cfg.al)} account yet.</p></section>` + (ONLINE && S ? mailboxCard() + notifCard() + alarmCard() + accountCard() + '<section class="card"><button class="btn alt sm" data-logout>Log out</button></section>' : '');
   // the player picks which squad is their main (a player, 21 Dec: "My main squad is actually my squad 2"); tips follow it
   const mains = m.mains || {}, mn = mainPick(SET.srv), selN = mains[mn] ? mn : (m.mainN || 1), sq = mains[selN] || m.main, myT = (mains[selN] && mains[selN].tips) || m.tips;
   const nSq = Object.keys(mains).map(Number).sort((a, b) => a - b);
@@ -190,7 +190,7 @@ function meView() {
   const caravan = `<section class="card"><h2>🐪 Caravan <small>coachman picked ${pickTxt(cfg, t)}${SET.local ? '' : ' server'}</small></h2>${!m.inCar ? '<p class="muted small" style="margin:0">You’re not on the caravan list yet. It picks up new members at the next player-list update.</p>' : `<div class="kgrid">${kt(up.length ? fd(up[0]) : 'not yet', up.length ? 'your next day' : 'next day')}${kt(car.turns, 'turns so far')}${kt(car.ns, 'no-shows')}</div>${past.length ? `<p class="small muted" style="margin:8px 0 0">Drove: ${past.slice(-6).map(fd).join(', ')}</p>` : ''}${up.length ? '<button class="btn alt sm" data-icscar style="margin-top:8px">📅 Add my caravan days to my calendar</button>' : ''}<p class="note">Coachmen rotate fairly: fewest turns first. Can’t make your day? Tell a leader before it’s picked.</p>`}</section>`;
   const eg = (m.eli || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
   const eli = `<section class="card"><h2>🧪 Elixir Scramble</h2>${eg.length ? eg.map(g => `<div class="eg"><b>${fd(g.date)} · Team ${esc(g.team)}${g.time ? ` · ${tx(g.date, +g.time.slice(0, 2) + (+g.time.slice(3) / 60))}` : ''}</b>${g.sub ? ' <span class="chip">sub</span>' : ''}<div class="small">${spotTxt(g)}</div>${g.res ? `<div class="small muted">${g.pts != null ? `You scored ${nf(g.pts)} points` : g.sub ? 'Didn’t need to play' : 'No points recorded'}</div>` : ''}</div>`).join('') : '<p class="muted small" style="margin:0">No games for you in the last two weeks. Sign-ups open Monday: sign up in game and vote in the poll.</p>'}</section>`;
-  return acc + squad + tips + caravan + eli + (ONLINE ? mailboxCard() + notifCard() + accountCard() : '') + `<section class="card"><p class="small muted" style="margin:0">Logged in as <b>${esc(ONLINE ? (DEV.lastU && uname(DEV.lastU)) || S.u : S.u)}</b>.</p><button class="btn alt sm" data-logout style="margin-top:8px">Log out</button></section>`;
+  return acc + squad + tips + caravan + eli + (ONLINE ? mailboxCard() + notifCard() + alarmCard() + accountCard() : '') + `<section class="card"><p class="small muted" style="margin:0">Logged in as <b>${esc(ONLINE ? (DEV.lastU && uname(DEV.lastU)) || S.u : S.u)}</b>.</p><button class="btn alt sm" data-logout style="margin-top:8px">Log out</button></section>`;
 }
 
 // ---------- Events ----------

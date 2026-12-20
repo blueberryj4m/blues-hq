@@ -132,8 +132,8 @@ const url = `http://localhost:${srv.address().port}/`;
 const b = await chromium.launch();
 const results = [], errs = [];
 const ok = (c, m) => { results.push((c ? 'ok   ' : 'FAIL ') + m); };
-async function phone(name) {
-  const ctx = await b.newContext({ viewport: { width: 320, height: 720 }, serviceWorkers: 'block' });
+async function phone(name, ua) {
+  const ctx = await b.newContext({ viewport: { width: 320, height: 720 }, serviceWorkers: 'block', ...(ua ? { userAgent: ua } : {}) });
   await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/api', async rt => {
     const body = JSON.parse(rt.request().postData() || '{}');
     try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handle(body)) }); }
@@ -618,6 +618,25 @@ ok(/Server 376 this week/.test(await txt(p)) && /main leadership chat/.test(awai
 await p.click('[data-lsub="duty"]'); await p.waitForTimeout(300);
 ok(/Vote: KvK start time/.test(await txt(p)), 'Discord poll shows on leaders’ duties');
 await tabTo(p, 'alliance'); ok(await p.isVisible('#gcf') || await p.isVisible('.gcadd'), 'leaders can add gift codes');
+await ctx.close();
+
+// 8) Blue, 21 Dec: alarms that ring on silent (iPhone Shortcut) — "yah add the shortcut thing as an option"
+({ ctx, p } = await phone('iphone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+await tabTo(p, 'me');
+ok(await p.isVisible('#alarms') && /Blues HQ Alarm/.test(await p.textContent('#alarms')) && !(await p.isVisible('[data-alarmtest]')), 'iPhone: Me shows ⏰ Alarms on silent, off by default');
+await p.check('[data-alarmon]'); await p.waitForTimeout(250);
+ok(await p.isVisible('[data-alarmtest]') && await noSide(p), 'turning on ⏰ buttons shows Test it, fits 320 px');
+await tabTo(p, 'today'); await p.click('[data-cyc="stam"]'); await p.waitForTimeout(400);
+{ const h = await p.getAttribute('#cyc a.al', 'href').catch(() => '');
+  ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm&input=text&text=\d\d%3A\d\d%7C/.test(h || '') && /Stamina%20ready/.test(h || ''), 'Stamina gets a ⏰ that runs the shortcut with time|label');
+  ok(await noSide(p), 'Today with ⏰ buttons fits 320 px'); await (await p.$('#cyc')).screenshot({ path: shots + '/alarm-cyc.png' }); }
+await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
+ok(!(await p.$('#cyc a.al')), 'turning it off hides the ⏰ buttons');
+await ctx.close();
+({ ctx, p } = await phone('android'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p, 'me');
+ok(/On Android, tap 📅/.test(await txt(p)) && !(await p.$('[data-alarmon]')), 'not iPhone: a note about 📅 instead of the switch');
 await ctx.close();
 
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }
