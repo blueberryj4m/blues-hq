@@ -93,6 +93,12 @@ function members(r, flags) {
     if (f.drop && m.d7 != null && m.d7 < 0 && -m.d7 / m.might * 100 > f.drop) m.flags.push({ k: 'drop', w: 1, t: `Might down ${Math.round(-m.d7 / m.might * 100)}% in 7 days`, msg: 'drop' });
     if (f.act && m.act != null && m.act < f.act) m.flags.push({ k: 'act', w: 1, t: `Weekly activity ${m.act}`, msg: 'your weekly activity is looking a bit low, so try to get your dailies in' });
   });
+  // tips from the player's own stats (not squad): tech donations and weekly activity against the alliance's middle player
+  const acts = list.filter(m => m.act != null).map(m => m.act).sort((a, b) => a - b), medAct = acts.length ? acts[Math.floor(acts.length / 2)] : 0;
+  list.forEach(m => {
+    if (m.tech === 0) m.flags.push({ k: 'tech', w: 0.5, t: 'No tech donated today when last checked', msg: 'donate to alliance tech every day before reset (it showed 0 today when we last checked)' });
+    if (medAct && m.act != null && m.act < medAct * 0.5) m.flags.push({ k: 'lowact', w: 0.5, t: `Weekly activity ${nf(m.act)} (alliance middle ${nf(medAct)})`, msg: `your weekly activity is ${nf(m.act)}, under half the alliance’s middle player (${nf(medAct)}), so try to get your dailies in each day` });
+  });
   list.forEach(m => m.score = m.flags.reduce((p, x) => p + (x.w || 0), 0));
   [...list].sort((a, b) => b.might - a.might).forEach((m, i) => m.rankNo = i + 1);
   list.hn = hn;

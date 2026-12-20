@@ -133,7 +133,7 @@ function youCard(c) {
   else { const nx = car.days.find(k => k > c.k); if (nx) out.push(`<li><span class="yi">🐪</span><span>Your next coachman day: <b>${fd(nx)}</b>.</span></li>`); }
   const g = myEli(m, wk(c.k));
   if (g && g.date >= c.k) out.push(`<li><span class="yi">🧪</span><span><b>Elixir Scramble ${g.date === c.k ? 'today' : fd(g.date)}</b>, Team ${esc(g.team)}${g.time ? ` at ${tx(g.date, +g.time.slice(0, 2) + (+g.time.slice(3) / 60))}` : ''}${g.sub ? ' (sub)' : ''}: ${spotTxt(g)}</span></li>`);
-  if (m.tips && m.tips.length) out.push(`<li><span class="yi">💡</span><span>${m.tips.length} tip${m.tips.length > 1 ? 's' : ''} for your squad <button class="btn alt sm" data-tab="me">See</button></span></li>`);
+  if (m.tips && m.tips.length) out.push(...m.tips.slice(0, 2).map((t, i) => `<li><span class="yi">💡</span><span>${esc(t)}${i === 1 || m.tips.length === 1 ? ` <button class="btn alt sm" data-tab="me">${m.tips.length > 2 ? `All ${m.tips.length} tips` : 'Your squad'}</button>` : ''}</span></li>`));
   return `<section class="card you"><h2>Hi ${esc(m.name)} <small>${esc(m.rank)} · ${esc(SRV[c.srv].al)}</small></h2>${out.length ? `<ul class="yl">${out.join('')}</ul>` : '<p class="muted small" style="margin:0">Nothing just for you today. The duel list below is the plan.</p>'}</section>`;
 }
 function duelCard(c) {
