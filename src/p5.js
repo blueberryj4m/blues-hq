@@ -47,7 +47,7 @@ function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️
 function timersCard() {
   if (!S) return '';
   if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
-  const n = now(), all = tmLocal().slice().sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
+  const n = now(), all = tmLocal().filter(t => !CYC_LAB.has(t.label)).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
   const run = all.filter(t => Date.parse(t.ends_at) > n), done = all.filter(t => Date.parse(t.ends_at) <= n);
   const row = t => { const e = Date.parse(t.ends_at), [, ic] = tkOf(t.kind), over = e <= n;
     return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(t.label)}</b><small>${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
@@ -59,6 +59,41 @@ ${done.length ? `<details class="tdone"><summary class="small muted">${done.leng
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
+${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
+</section>`;
+}
+// ---------- 🔁 Repeating timers (Today tab), the timed buttons from Blue's old HQ ----------
+// Blue, 21 Dec: "i want all my older buttons back pls … just the timed buttons". Tap Collected and it counts down to the next one.
+// Kept per account (alliance) on this phone; with pings on, each one is also a server timer (label "<name> ready") so the phone
+// gets a ping and other devices pick it up. Hours are the ones from her old HQ.
+const CYC = [['stam', '⚡ Stamina', 4, 'twice a day, 4 h apart'], ['tav', '🍺 Tavern free recruit', 58, 'about every 58 h'], ['falc', '🦅 Falcon Quests', 6, 'cash in on Mon, Wed and Fri'],
+  ['sanc', '🏯 Sanctuary rewards', 7, 'idle rewards stop at 7 h'], ['expl', '⛺ Explorer Camp', 7, 'idle rewards stop at 7 h'], ['gens', '🏭 Generators', 7, 'collect resources every 7 h']];
+const cycLab = n => n + ' ready', CYC_LAB = new Set(CYC.map(c => cycLab(c[1])));
+const cyKey = () => `bhq.cyc.${(S && S.u) || ''}.${SET.srv}`;
+let CYM = '';
+function cyGet() { try { return JSON.parse(localStorage.getItem(cyKey()) || '{}') || {}; } catch { return {}; } }
+function cyPut(o) { try { localStorage.setItem(cyKey(), JSON.stringify(o)); } catch {} }
+// when it was last collected: this phone's tap, or a server timer from another device (its end minus the hours)
+function cyLast(c) { let t = cyGet()[c[0]] || 0; for (const x of tmLocal()) if (x.label === cycLab(c[1]) && x.srv === SET.srv) t = Math.max(t, Date.parse(x.ends_at) - c[2] * 36e5); return t; }
+async function cyCollect(id) {
+  const c = CYC.find(x => x[0] === id); if (!c) return;
+  const o = cyGet(); o[id] = now(); cyPut(o); CYM = ''; render();
+  if (!tmOnline() || DEV.cycPing === false) return;
+  const lab = cycLab(c[1]), end = now() + c[2] * 36e5;
+  try {
+    for (const t of tmLocal().filter(x => x.label === lab && x.srv === SET.srv && !x.loc)) { await api('untimer', { id: t.id }).catch(() => {}); TM.list = tmLocal().filter(x => x !== t); }
+    const r = await api('timer', { kind: 'other', label: lab, end: new Date(end).toISOString(), ping: new Date(end).toISOString() });
+    tmLocal().push(r.timer); tmSave();
+  } catch (e) { CYM = e.message || 'Couldn’t set the ping. The timer still counts down here.'; }
+  render();
+}
+function cycCard() {
+  if (!S) return '';
+  const n = now(), ping = tmOnline() && DEV.cycPing !== false, noPush = ping && !(DEV.push && DEV.push.on);
+  return `<section class="card" id="cyc"><h2>🔁 Repeating timers <small>tap when you collect</small></h2>${CYM ? `<p class="small tmsg">${esc(CYM)}</p>` : ''}
+${CYC.map(c => { const last = cyLast(c), next = last + c[2] * 36e5, left = next - n;
+    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
+${tmOnline() ? `<label class="small cyp"><input type="checkbox" data-cycping${ping ? ' checked' : ''}> 🔔 Ping my phone when each one is ready</label>` : ''}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
 </section>`;
 }
@@ -173,6 +208,7 @@ function timerClick(b) {
     tmAdd(k, label.slice(0, 60), end, tmOnline() ? pingOf(k, p, end) : null).then(ok => { if (ok) { if (OCR.found.length > 1) { TF = { kind: TF.kind, ping: TF.ping }; } else { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; } render(); } });
     return true;
   }
+  if (d.cyc) { cyCollect(d.cyc); return true; }
   if (d.tmdel) { tmDel(d.tmdel); return true; }
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }
   if ('tmicsall' in d) { tmIcs(tmLocal().filter(t => Date.parse(t.ends_at) > now())); return true; }
@@ -186,4 +222,7 @@ document.addEventListener('input', e => {
   if (f === 'left' || f === 'q') { const id = e.target.id, pos = e.target.selectionStart; render(); const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   else { const btn = document.querySelector('[data-tfadd]'); if (btn && TF.kind === 'other') btn.disabled = !(TF.note || '').trim() || !parseLeft(TF.left); }
 });
+document.addEventListener('change', e => { if (!e.target.dataset || !('cycping' in e.target.dataset)) return; DEV.cycPing = e.target.checked; saveDev();
+  if (!DEV.cycPing && tmOnline()) for (const t of tmLocal().filter(x => CYC_LAB.has(x.label) && !x.loc && Date.parse(x.ends_at) > now())) tmDel(t.id); // pings off: take the waiting ones away too
+  render(); });
 document.addEventListener('change', e => { if (e.target.dataset && 'tshot' in e.target.dataset && e.target.files && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ocrRead(f); } });

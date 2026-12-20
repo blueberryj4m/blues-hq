@@ -214,3 +214,10 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 :where(#ltool .ltsrv) .chip,:where(#ltool .ltsrv) .chip.on,:where(#ltool .ltsrv) .chip.warn{color:inherit}
 :where(#ltool .ltsrv) td,:where(#ltool .ltsrv) th{border-top:0;vertical-align:middle}
 #ltool #opt details summary.lbl{list-style:none}#ltool #opt details summary.lbl::-webkit-details-marker{display:none}
+
+/* 🔁 Repeating timers (p5) */
+.tmr.cy{grid-template-columns:minmax(0,1fr) auto auto}
+.tmr.cy .due{color:var(--okc);font-weight:600}
+.tmr .cd{font-variant-numeric:tabular-nums}
+.cyp{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:36px}
+.cyp input{width:20px;height:20px;margin:0;accent-color:var(--esp)}

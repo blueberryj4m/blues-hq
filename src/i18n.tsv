@@ -603,3 +603,14 @@ Who’s falling behind, with real steps and a DM ready to send. Roster has every
 📊 Stats and 🏛️ Tech	📊 Статистика и 🏛️ Технологии	📊 Estadísticas y 🏛️ Tecnología	📊 統計と🏛️ 技術
 How the alliance is growing, top donors, and the alliance tech to research next. Tap 🎓 Tour on this tab any time to see this again.	Как растёт альянс, лучшие доноры и какую технологию альянса исследовать дальше. Нажми 🎓 Тур на этой вкладке, чтобы посмотреть это снова.	Cómo crece la alianza, los mayores donantes y la tecnología de alianza que toca investigar. Toca 🎓 Recorrido en esta pestaña cuando quieras verlo otra vez.	同盟の成長、寄付の上位、次に研究する同盟技術。このタブの🎓 ツアーをタップすると、いつでもまた見られます。
 🎓 Tour	🎓 Тур	🎓 Recorrido	🎓 ツアー
+🔁 Repeating timers	🔁 Повторяющиеся таймеры	🔁 Temporizadores repetidos	🔁 繰り返しタイマー
+tap when you collect	нажми, когда соберёшь	toca cuando lo recojas	受け取ったらタップ
+twice a day, {n} h apart	дважды в день, с разницей {n0} ч	dos veces al día, con {n0} h de diferencia	1日2回、{n0}時間あけて
+about every {n} h	примерно каждые {n0} ч	más o menos cada {n0} h	約{n0}時間ごと
+cash in on {d}, {d} and {d}	сдавай в {d0}, {d1} и {d2}	canjéalas el {d0}, {d1} y {d2}	{d0}・{d1}・{d2}に完了させる
+idle rewards stop at {n} h	награды за простой копятся до {n0} ч	las recompensas pasivas se detienen a las {n0} h	放置報酬は{n0}時間で止まります
+collect resources every {n} h	собирай ресурсы каждые {n0} ч	recoge recursos cada {n0} h	{n0}時間ごとに資源を回収
+Ready now	Готово	Listo ya	受け取れます
+Collected	Собрано	Recogido	受け取った
+🔔 Ping my phone when each one is ready	🔔 Уведомлять, когда каждый будет готов	🔔 Avisarme en el móvil cuando cada uno esté listo	🔔 準備ができたらスマホに通知
+Couldn’t set the ping. The timer still counts down here.	Не удалось включить уведомление. Таймер всё равно идёт здесь.	No se pudo poner el aviso. El temporizador sigue contando aquí.	通知を設定できませんでした。タイマーはここで動き続けます。

@@ -159,6 +159,19 @@ const dl = p.waitForEvent('download'); await p.click('#timers [data-tmics]'); co
 ok(/TRIGGER:PT0S/.test(ics) && /TRIGGER:-PT5M/.test(ics) && /SUMMARY:⏱️ /.test(ics), 'calendar file alerts at the end and 5 minutes before' + (/PT0S/.test(ics) ? '' : ' ' + ics.replace(/\r?\n/g, ' | ').slice(0, 400)));
 const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 8000 }); await p.waitForTimeout(400);
 ok(DB.timers.length === nT - 1, 'a timer can be removed');
+// 🔁 Repeating timers: the timed buttons from Blue's old HQ
+ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
+await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
+let c1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.label === '⚡ Stamina ready');
+ok(c1 && c1.ping_at === c1.ends_at && Math.abs(Date.parse(c1.ends_at) - Date.now() - 4 * 36e5) < 15e3, 'Collected on Stamina sets a 4 h ping on the server');
+ok(/[34]h/.test(await p.textContent('#cyc')) && !/Stamina ready/.test(await p.textContent('#timers')), 'Stamina counts down in its own card, not in My timers');
+await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
+ok(DB.timers.filter(t => t.username === 'farmiwwwa' && t.label === '⚡ Stamina ready').length === 1, 'collecting again replaces the ping (no doubles)');
+await p.uncheck('#cyc [data-cycping]'); await p.waitForTimeout(500);
+ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && t.label === '⚡ Stamina ready')) && /[34]h/.test(await p.textContent('#cyc')), 'pings off removes the waiting ping, the countdown stays');
+await p.click('#cyc [data-cyc="tav"]'); await p.waitForTimeout(300);
+ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && /Tavern/.test(t.label))) && /5[78]h|2d/.test(await p.textContent('#cyc')), 'with pings off, Collected only counts down on the phone');
+await p.check('#cyc [data-cycping]'); await p.waitForTimeout(200);
 await p.screenshot({ path: shots + '/m-timers.png', fullPage: true });
 ok(await noSide(p), 'Today with timers fits 320 px');
 await tabTo(p, 'me');

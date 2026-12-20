@@ -275,7 +275,7 @@ function render() {
     else {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
-      else if (tab === 'today') html += statusCard(c) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + checklistCard(c) + sbCard(c);
+      else if (tab === 'today') html += statusCard(c) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + cycCard() + checklistCard(c) + sbCard(c);
       else if (tab === 'me') html += meView();
       else if (tab === 'events') html += eventsView();
       else if (tab === 'guides') html += guidesView();
