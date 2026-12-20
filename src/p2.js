@@ -335,7 +335,7 @@ window.bhqLead = {
   hq: (a, path, v) => api('hq', { srv: SET.srv, a, path, v }),
   who: () => S ? { u: S.u, king: S.role === 'king', srvs: S.srvs || [] } : null,
 };
-const LPART = { caravan: '🐪 Caravan', elixir: '🧪 Elixir', optimizer: '🧮 Optimizer', posts: '📣 Posts' };
+const LPART = { posts: '📣 Posts' }; // Caravan and Elixir are part of the Leaders tab now (p7.js)
 let LOV = null;
 function closeLead() { if (LOV) LOV.hidden = true; document.documentElement.classList.remove('leadopen'); if (ONLINE && S) loadLive(SET.srv); } // leaders' changes show in Blue's HQ straight away
 function openLead(srv, part) {

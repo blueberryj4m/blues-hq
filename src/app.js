@@ -55,7 +55,7 @@ async function unlock(u, raw) {
   if (b.kk && APP.kg) s.KG = await openBox(ub64(b.kk), APP.kg);
   return s;
 }
-function startSession(s) { if (!DEV.tut) tut = 0;
+function startSession(s) { if (!DEV.tut) { tut = 0; tutSet = 'm'; }
   S = s; if (!S.srvs.includes(SET.srv)) SET.srv = S.srvs[0]; saveDev();
   if (!['notices', 'today', 'me', 'events', 'guides', 'alliance'].includes(tab) && !(tab === 'lead' && isLead()) && !(tab === 'logins' && canLogins())) tab = 'notices';
 }
@@ -231,12 +231,13 @@ function leadView() {
   if (!L) return `<section class="card"><h2>Leaders</h2><p class="muted">No leader data for ${esc(cfg.al)}.</p></section>`;
   const R = L.roster, flagged = R.filter(r => r[10].some(f => f !== 'No squad data yet'));
   const nIb = ONLINE ? ((F() && F().inbox) || []).filter(x => x.full && x.status === 'new').length : 0, nSg = ONLINE ? ((F() && F().sugg) || []).length : 0;
-  const subs = (ONLINE ? [['duty', '✅ Today'], ['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`]] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', ONLINE ? 'No-shows' : 'Caravan'], ['stats', '📊 Stats'], ['tech', '🏛️ Tech']]);
+  const subs = (ONLINE ? [['duty', '✅ Today'], ['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`], ['caravan', '🐪 Caravan'], ['elixir', '🧪 Elixir'], ['posts', '📣 Posts']] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`]], ONLINE ? [] : [['car', 'Caravan']], [['stats', '📊 Stats'], ['tech', '🏛️ Tech']]);
   let body = '';
   if (ONLINE && lsub === 'duty') body = dutyView();
   else if (ONLINE && lsub === 'inbox') body = inboxView();
   else if (ONLINE && lsub === 'roles') body = rolesView();
   else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. A main squad counts as low when its power, compared with the player’s might, is 20% or more under the alliance’s middle player. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? `<p class="dmt">${esc(r[11])}</p><div class="pbar"><span class="small muted">In-game DM</span><button class="btn sm" data-copy="dm:${esc(r[0])}">${copied === 'dm:' + r[0] ? 'Copied ✓' : 'Copy'}</button></div>` : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
+  else if (ONLINE && (lsub === 'caravan' || lsub === 'elixir')) body = '<div id="ltslot"></div>'; // p7: the live tools are moved in here
   else if (lsub === 'stats') body = statsView();
   else if (lsub === 'tech') body = techView();
   else if (lsub === 'roster') { const q = uname(lq), cols = [['name', 'Member', 1], ['rank', 'Rank', 2], ['might', 'Might', 3], ['sanc', 'Sanct.', 4], ['main', 'Main squad', 8], ['d7', '7 days', 7], ['act', 'Activity', 5]], ix = Object.fromEntries(cols.map(c => [c[0], c[2]]));
@@ -244,8 +245,8 @@ function leadView() {
     body = `<section class="card"><input type="search" class="srch" id="lq" data-lq placeholder="Search members" value="${esc(lq)}"><div class="scroll" style="margin-top:8px"><table class="rt"><tr>${cols.map(([k, l]) => `<th><button class="th" data-sort="${k}">${l}${lsort[0] === k ? (lsort[1] > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr>${rows.map(r => `<tr class="mrow" data-mopen="${esc(r[0])}"><td><b>${esc(r[1])}</b></td><td>${esc(String(r[2]).replace(/ · .*/, ''))}</td><td class="n">${fm(r[3])}</td><td class="n">${r[4] ?? '–'}</td><td class="n">${fm(r[8])}</td><td class="n ${r[7] < 0 ? 'neg' : ''}">${r[7] == null ? '–' : (r[7] > 0 ? '+' : '') + fm(r[7])}</td><td class="n">${r[5] ?? '–'}</td></tr>${lopen === String(r[0]) ? `<tr><td colspan="7"><div class="det">${r[12].length ? `<div class="sqd"><b>Main squad</b> · ${fm(r[8])}<div class="small">${r[12].map(h => `${esc(h[0])} <span class="muted">lv ${h[1]} · ${h[2]}★</span>`).join(' · ')}</div><div class="small muted">${r[13].map(t => `T${t[0]} × ${nf(t[1])}`).join(' · ')}</div></div>` : ''}<div class="small muted">${r[14].map(q => `Squad ${q[0]} ${fm(q[1])}`).join(' · ')} · kills ${fm(r[6])}${r[2].includes('·') ? ` · ${esc(r[2])}` : ''}</div>${r[10].length ? `<div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>` : ''}</div></td></tr>` : ''}`).join('')}</table></div><p class="note">Tap a member for their squads. Activity = this week’s alliance activity on the tracker.</p></section>`; }
   else if (lsub === 'car') body = `<section class="card"><h2>👻 No-shows</h2>${L.noShows.length ? `<table><tr><th>Player</th><th class="n">Times</th><th class="n">Last</th></tr>${L.noShows.map(x => `<tr><td>${esc(x[0])}</td><td class="n">${x[1]}</td><td class="n">${fd(x[2])}</td></tr>`).join('')}</table>` : '<p class="muted small" style="margin:0">No no-shows recorded.</p>'}</section>
 <section class="card"><h2>Next in line <small>fewest turns first</small></h2><p class="small" style="margin:0">${L.turns.slice(0, 20).map(x => `${esc(x[0])} <span class="muted">(${x[1]})</span>`).join(', ')}</p><p class="note">${ONLINE ? 'Plan, re-pick and mark no-shows in 🐪 Caravan above. Members see changes straight away.' : `Plan, re-pick and mark no-shows on the <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>. Changes show here after the next daily update.`}</p></section>`;
-  const tools = ONLINE ? `<div class="ltools">${[['caravan', '🐪', 'Caravan'], ['elixir', '🧪', 'Elixir'], ['optimizer', '🧮', 'Optimizer'], ['posts', '📣', 'Posts']].map(([k, i, l]) => `<button data-leadopen="${k}"><span>${i}</span>${l}</button>`).join('')}</div>` : '';
-  return `<section class="card"><h2>${esc(cfg.al)} leaders <small>${R.length} members</small></h2><div class="chips">${subs.map(([k, l]) => `<button class="chip gbtn${k === lsub ? ' on' : ''}" data-lsub="${k}">${l}</button>`).join('')}</div>${tools}</section>${body}`;
+  const chip = ([k, l]) => k === 'posts' ? `<button class="chip gbtn" data-leadopen="posts">${l}</button>` : `<button class="chip gbtn${k === lsub ? ' on' : ''}" data-lsub="${k}">${l}</button>`;
+  return `<section class="card"><h2>${esc(cfg.al)} leaders <small>${R.length} members</small></h2><div class="chips">${subs.map(chip).join('')}<button class="chip gbtn" data-ltut>🎓 Tour</button></div>${ONLINE && lsub === 'elixir' ? ltEsubBar() : ''}</section>${body}`;
 }
 
 // ---------- Logins (Blue only) ----------
@@ -284,7 +285,7 @@ function render() {
       html += tipCard() + stamp();
     }
     const y = scrollY, f = document.activeElement && document.activeElement.id, sel = f && document.activeElement.selectionStart;
-    $('#main').innerHTML = html; $('#ov').innerHTML = S ? tutView() : ''; scrollTo(0, y);
+    $('#main').innerHTML = html; if (ONLINE) ltPlace(); $('#ov').innerHTML = S ? tutView() : ''; scrollTo(0, y);
     if (f && $('#' + f)) { const n = $('#' + f); n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} }
     try { i18nApply(); } catch {}
   } catch (e) { $('#main').innerHTML = `<section class="card"><h2>Something went wrong</h2><p class="muted">Close the app and open it again. (${esc(e.message)})</p></section>`; }
@@ -293,33 +294,36 @@ function copyText(t, key) {
   const ok = () => { copied = key; render(); setTimeout(() => { if (copied === key) { copied = ''; render(); } }, 2500); };
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok).catch(() => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch { msg = 'Couldn’t copy here. Press and hold the text to copy it.'; render(); } ta.remove(); });
 }
-document.addEventListener('submit', e => { if (ONLINE && onSubmit2(e)) return; if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
+document.addEventListener('submit', e => { if (ltIn(e)) return; if (ONLINE && onSubmit2(e)) return; if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
 document.addEventListener('input', e => {
+  if (ltIn(e)) return;
   if (ONLINE && (onInput2(e) || onInput3(e))) return;
   if ('lq' in e.target.dataset) { lq = e.target.value; render(); }
   else if ('mq' in e.target.dataset) { DEV.minQ = e.target.value; saveDev(); render(); }
   else if ('kq' in e.target.dataset) { kq = e.target.value; render(); }
 });
-document.addEventListener('change', e => { if (ONLINE && e.target.type === 'checkbox' && onInput2(e)) return; if ('tipson' in e.target.dataset) { DEV.tipsOn = e.target.checked; saveDev(); render(); } });
+document.addEventListener('change', e => { if (ltIn(e)) return; if (ONLINE && e.target.type === 'checkbox' && onInput2(e)) return; if ('tipson' in e.target.dataset) { DEV.tipsOn = e.target.checked; saveDev(); render(); } });
 document.addEventListener('click', e => {
+  if (ltIn(e)) return;
   const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
   if (b && timerClick(b)) return;
   if (b && ONLINE && (onClick2(b) || onClick3(b) || techClick(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
-  else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; render(); scrollTo(0, 0); if (ONLINE) refresh2(); }
+  else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; if (tab === 'lead' && isLead() && !DEV.tutl && tut < 0) { tut = 0; tutSet = 'l'; } render(); scrollTo(0, 0); if (ONLINE) refresh2(); }
   else if (b.id === 'tz') { SET.local = !SET.local; saveDev(); render(); }
-  else if (b.id === 'help') { tut = 0; render(); }
+  else if (b.id === 'help') { tut = 0; tutSet = 'm'; render(); }
   else if (b.id === 'inst') { const ev = instEv; instEv = null; if (ev) { ev.prompt(); ev.userChoice.finally(render); } }
   else if (b.id === 'instx') { DEV.inst = 1; saveDev(); render(); }
-  else if (b.dataset.tut) { const v = b.dataset.tut; tut = v === 'next' ? tut + 1 : v === 'back' ? tut - 1 : -1; if (tut < 0) { DEV.tut = 1; saveDev(); } render(); }
+  else if (b.dataset.tut) { const v = b.dataset.tut; tut = v === 'next' ? tut + 1 : v === 'back' ? tut - 1 : -1; if (tut < 0) { if (tutSet === 'l') DEV.tutl = 1; else DEV.tut = 1; saveDev(); } render(); }
   else if (b.dataset.ck) { const k = today(); setTick(k, b.dataset.ck, !tick(k, b.dataset.ck)); render(); }
   else if (b.dataset.tip) { openTip = openTip === b.dataset.tip ? '' : b.dataset.tip; render(); }
   else if (b.dataset.ics) { const [k, h, n] = b.dataset.ics.split('|'); saveIcs([{ s: at(k, +h), n: `${n} (${SRV[SET.srv].al})` }], 'blues-hq-event'); }
   else if ('icscar' in b.dataset) saveIcs(myCaravanEvs(), 'blues-hq-caravan');
   else if (b.dataset.w) { wsel = +b.dataset.w; render(); }
   else if (b.dataset.lsub) { lsub = b.dataset.lsub; render(); }
+  else if ('ltut' in b.dataset) { tut = 0; tutSet = 'l'; render(); }
   else if (b.dataset.sort) { lsort = lsort[0] === b.dataset.sort ? [lsort[0], -lsort[1]] : [b.dataset.sort, b.dataset.sort === 'name' || b.dataset.sort === 'rank' ? 1 : -1]; render(); }
   else if ('hall' in b.dataset) { hall = true; render(); }
   else if (b.dataset.ksrv) { ksrv = b.dataset.ksrv; render(); }
@@ -332,7 +336,7 @@ document.addEventListener('click', e => {
   }
 });
 let lastDay = today();
-setInterval(() => { if (S && !document.activeElement?.matches('input, textarea, select')) render(); if (ONLINE && S && document.visibilityState === 'visible' && Date.now() - fAt > 5 * 60e3) refresh2(); if (today() !== lastDay) { lastDay = today(); } }, 30000);
+setInterval(() => { if (S && !(ONLINE && ltWanted()) && !document.activeElement?.matches('input, textarea, select')) render(); if (ONLINE && S && document.visibilityState === 'visible' && Date.now() - fAt > 5 * 60e3) refresh2(); if (today() !== lastDay) { lastDay = today(); } }, 30000);
 document.addEventListener('visibilitychange', () => { if (ONLINE && S && document.visibilityState === 'visible') refresh2(); });
 (async () => {
   render();

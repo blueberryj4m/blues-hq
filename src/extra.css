@@ -145,9 +145,6 @@ code.own{color:var(--soft);font-weight:500}
 #leadov .lobar .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}
 #leadov iframe{flex:1;border:0;width:100%;background:var(--bg)}
 html.leadopen,html.leadopen body{overflow:hidden}
-.ltools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}@media (max-width:380px){.ltools{grid-template-columns:repeat(2,1fr)}}
-.ltools button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:600 14px/1.2 inherit;cursor:pointer}
-.ltools button span{font-size:24px}
 .dbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:0 0 10px}.dbar span{display:block;height:100%;background:var(--sage,#6b7f5e);border-radius:99px}
 .djl{display:grid;gap:6px}.dj{border:2px solid var(--line);border-radius:14px;background:#fff}.dj.mine{border-color:var(--srv,#7a2e3a)}.dj.done{opacity:.72}
 .djh{display:flex;align-items:flex-start;gap:10px;width:100%;padding:9px 10px;border:0;background:transparent;text-align:left;color:var(--ink);font:inherit}
@@ -194,3 +191,26 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 .langs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;font-size:14px}
 .langs.lgin{margin-top:12px;justify-content:center}
 .spot>span:last-child{overflow-wrap:anywhere}
+
+/* p7: leaders' Caravan and Elixir, inside the Leaders tab (their own styles come with lead.js, scoped to #ltool) */
+#ltool,#ltool .ltsrv{display:grid;gap:12px}
+#ltool .ltmsg:empty,#ltool .ltbar:empty{display:none}
+#ltool .hbar{position:fixed;left:0;right:0;bottom:calc(59px + env(safe-area-inset-bottom,0px));z-index:5;padding:8px max(4vw,12px);background:rgba(42,30,25,.97);color:var(--cream);border-top:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:600;font-size:14px}
+#ltool .hbar .ok{color:#cfe0c4}
+#ltool .hb{border:0;border-radius:999px;padding:6px 14px;min-height:36px;font:600 14px Jost,system-ui,sans-serif;background:var(--gold);color:var(--esp);cursor:pointer}
+#ltool .hb.alt{background:transparent;color:var(--cream);border:1px solid rgba(255,255,255,.3)}
+#ltool .ltsrv .wrap{max-width:none;margin:0;padding:0}
+#ltool .ltsrv .top{margin:0 0 10px}
+#ltool .ltsrv .th{font-size:clamp(22px,6vw,28px)}
+.ltseg{display:flex;width:100%;margin-top:10px}
+.ltseg button{flex:1;padding:5px 8px;white-space:normal;line-height:1.2}
+/* p7: Blue's HQ's own class names (.top, .row, .stat, .who, .chip...) mean other things in the tools: undo what would leak in.
+   :where() keeps these weaker than the tools' own #car/#eli/#opt rules. */
+:where(#ltool .ltsrv) .top{position:static;z-index:auto;background:none;color:inherit;padding:0}
+:where(#ltool .ltsrv) .row{max-width:none;margin-left:0;margin-right:0}
+:where(#ltool .ltsrv) .stat{display:block}
+:where(#ltool .ltsrv) .who{display:block;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+:where(#ltool .ltsrv) .gh{font-size:inherit;margin:0;color:inherit}
+:where(#ltool .ltsrv) .chip,:where(#ltool .ltsrv) .chip.on,:where(#ltool .ltsrv) .chip.warn{color:inherit}
+:where(#ltool .ltsrv) td,:where(#ltool .ltsrv) th{border-top:0;vertical-align:middle}
+#ltool #opt details summary.lbl{list-style:none}#ltool #opt details summary.lbl::-webkit-details-marker{display:none}

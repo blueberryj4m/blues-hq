@@ -23,7 +23,7 @@ function titleTxt(m) { if (ONLINE) return title2(m); if (!m) return ''; if (S &&
 // ---------- device ticks and settings ----------
 const tick = (k, id) => !!(DEV.ticks && DEV.ticks.k === k && DEV.ticks.t[SET.srv + ':' + id]);
 function setTick(k, id, on) { if (!DEV.ticks || DEV.ticks.k !== k) DEV.ticks = { k, t: {} }; if (on) DEV.ticks.t[SET.srv + ':' + id] = 1; else delete DEV.ticks.t[SET.srv + ':' + id]; saveDev(); }
-let openTip = '', tut = -1;
+let openTip = '', tut = -1, tutSet = 'm'; // tutSet: 'm' the members' tour, 'l' the leaders' tour
 
 // ---------- speedup rounds: every type, now or next, with a planning line ----------
 const ROUND_N = { Build: 'Building', Train: 'Training', Tech: 'Research', Raven: 'Raven', Heroes: 'Heroes' };
@@ -168,11 +168,25 @@ const TUT = [
   ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
   ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
 ];
+// the leaders' tour (Blue, 21 Dec: "can u also add a leader tutorial"): on a leader's first visit to the Leaders tab, and from 🎓 Tour there
+const TUTL = [
+  ['blue', 'Welcome, leader!', 'This tab is where we run the alliance together. It’s shared live: what you change, the other leaders see. Your own role and jobs sit at the top.'],
+  ['rat', '✅ Today', 'Today’s leader jobs and who’s on each one. Tick a job when it’s done. If you do someone else’s, it shows as you helping out, never as them falling behind.'],
+  ['blue', '📮 Mailbox', 'Help requests from members land here for you to answer. Ideas, guides and private Safe House reports go to Blue; you only see their topic.'],
+  ['rat', '🧭 Roles', 'Who does what in leadership. Only Blue changes roles, but you can suggest a change for Blue to sign off.'],
+  ['blue', '🐪 Caravan', 'Plan the coachmen for the week, re-pick if someone’s offline, mark no-shows and save the picture to post. Members see it on their Me and Today tabs straight away.'],
+  ['rat', '🧪 Elixir', 'Team builder: sign-ups, poll votes and the best times, then Team A and B with positions. Games & results: team sheets to post, results and no-shows.'],
+  ['blue', '💾 Saving', 'Changes save for everyone a few seconds after your last tap. The bar at the bottom has Undo and Save now. If two leaders save at once, the app says so and loads the newer one.'],
+  ['rat', '📣 Posts', 'Today’s posts, ready to copy as a notice, a Discord message or a mail. Tick each one when it’s posted so nobody posts it twice.'],
+  ['blue', '🧑‍🏫 Who needs help and Roster', 'Who’s falling behind, with real steps and a DM ready to send. Roster has everyone’s might, squads and activity.'],
+  ['cheer', '📊 Stats and 🏛️ Tech', 'How the alliance is growing, top donors, and the alliance tech to research next. Tap 🎓 Tour on this tab any time to see this again.']
+];
 const CHANGES = [{ v: 'Live', date: '2026-12-21', items: ['Log in once and stay logged in', 'Posts from Blue and the leaders on Notices', 'Server news, plus ROGUE for DEN', 'Pick your Cheese Thief', 'Mailbox: ideas, help, Safe House, guides', 'Phone notifications you choose', 'Change your username, PIN and picture', 'Roles set by Blue'] }, { v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'This tour'] }];
 function tutView() {
   if (tut < 0) return '';
-  const [who, h, p] = TUT[tut], last = tut === TUT.length - 1, [img, name] = SPK[who];
+  const T = tutSet === 'l' ? TUTL : TUT; if (!T[tut]) { tut = -1; return ''; }
+  const [who, h, p] = T[tut], last = tut === T.length - 1, [img, name] = SPK[who];
   return `<div class="tut" role="dialog" aria-modal="true" aria-labelledby="tuth"><div class="tutc"><div class="tutp"><img src="${img}" alt="" width="64" height="64"><b>${esc(name)}</b></div><h2 id="tuth">${esc(h)}</h2><p>${esc(p)}</p>
-${last ? `<details class="small"><summary>What’s new</summary>${CHANGES.map(x => `<p style="margin:6px 0 2px"><b>${esc(x.v)}</b> · ${fd(x.date)}</p><ul class="plain">${x.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
-<div class="tutn"><span class="small muted">${tut + 1} / ${TUT.length}</span><span>${tut ? '<button class="btn alt sm" data-tut="back">Back</button>' : '<button class="btn alt sm" data-tut="done">Skip</button>'}<button class="btn sm" data-tut="${last ? 'done' : 'next'}">${last ? 'Let’s go' : 'Next'}</button></span></div></div></div>`;
+${last && tutSet !== 'l' ? `<details class="small"><summary>What’s new</summary>${CHANGES.map(x => `<p style="margin:6px 0 2px"><b>${esc(x.v)}</b> · ${fd(x.date)}</p><ul class="plain">${x.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
+<div class="tutn"><span class="small muted">${tut + 1} / ${T.length}</span><span>${tut ? '<button class="btn alt sm" data-tut="back">Back</button>' : '<button class="btn alt sm" data-tut="done">Skip</button>'}<button class="btn sm" data-tut="${last ? 'done' : 'next'}">${last ? 'Let’s go' : 'Next'}</button></span></div></div></div>`;
 }
