@@ -9,6 +9,8 @@ const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
 const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], id: 1 };
+for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
+const LEADSAVES = [];
 const wk = () => { const t = new Date(Date.now() - 72e5), d = (t.getUTCDay() + 6) % 7; return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - d)).toISOString().slice(0, 10); };
 function withRoles(m) {
   const me = { u: m.u, n: m.n, role: m.role, srvs: m.srvs, own: !m.pin, jobs: {}, council: [], prefs: m.prefs };
@@ -34,7 +36,7 @@ function handle(b) {
   const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
   const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0];
   switch (b.op) {
-    case 'boot': { const o = feed(me, srv); o.docs = DB.docs[srv] || {}; if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = []; o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
+    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead')); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = []; o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
     case 'logout': delete DB.ses[b.tok]; return { ok: true };
     case 'post': { if (!lead(me) && !(b.kind === 'rogue' && (me.jobs['376'] || []).includes('rogue'))) throw new Fail(403, 'Only leaders can post announcements.'); const kind = me.role === 'king' ? (['news', 'rogue'].includes(b.kind) ? b.kind : 'blue') : (['news', 'rogue'].includes(b.kind) ? b.kind : 'leader'); const p = { id: DB.id++, srv: b.srv === 'all' && me.role === 'king' ? 'all' : srv, author: me.u, kind, title: b.title || null, body: b.body, urgent: me.role === 'king' && !!b.urgent, at: new Date().toISOString() }; DB.posts.push(p); return { id: p.id, sent: 0 }; }
     case 'unpost': { const p = DB.posts.find(x => x.id === b.id); if (!p || (p.author !== me.u && me.role !== 'king')) throw new Fail(403, 'You can only remove your own posts.'); p.del = true; return { ok: true }; }
@@ -46,7 +48,8 @@ function handle(b) {
     case 'resetpin': { const m = mem[b.u]; m.pin = String(100000 + Math.floor(Math.random() * 9e5)); return { pin: m.pin }; }
     case 'setname': { if (!/^[a-z0-9]{3,24}$/.test(b.name)) throw new Fail(400, 'Use 3 to 24 letters or numbers.'); mem[me.u].login = b.name; return { ok: true, login: b.name }; }
     case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
-    case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
+    case 'doc': { if (String(b.srv) !== srv) throw new Fail(403, 'That isn’t your alliance.'); if (b.k === 'lead' && !lead(me)) throw new Fail(403, 'Only leaders can open this.'); const d = (DB.docs[srv] || {})[b.k]; return d ? { v: d.v, rev: d.rev } : { v: null, rev: 0 }; }
+    case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); if (b.k === 'lead' && (!lead(me) || String(b.srv) !== srv)) throw new Fail(403, 'Only that alliance’s leaders can save this.'); if (b.k === 'lead') LEADSAVES.push({ srv, rev: b.rev }); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
     case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
     case 'decide': { const s = DB.sugg.find(x => x.id === b.id); s.status = b.ok ? 'ok' : 'no'; return { ok: true }; }
     case 'sub': case 'unsub': return { ok: true };
@@ -70,7 +73,7 @@ async function phone(name) {
     catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
   });
   const p = await ctx.newPage();
-  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 403/.test(m.text()) && errs.push(name + ': ' + m.text()));
+  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 40[39]/.test(m.text()) && errs.push(name + ': ' + m.text()));
   p.on('pageerror', e => errs.push(name + ': ' + e.message));
   await p.goto(url);
   return { ctx, p };
@@ -91,6 +94,7 @@ ok(await p.isVisible('.who b'), 'member logged in, header shows name: ' + (await
 ok(!(await p.isVisible('#nav [data-tab="lead"]')), 'member has no Leaders tab');
 ok(!(await p.isVisible('#nav [data-tab="logins"]')), 'member has no Logins tab');
 ok(!(await p.isVisible('#pcf')) && !(await p.isVisible('.pc')), 'member has no post box');
+ok(await p.evaluate(async () => { try { await window.bhqLead.doc('376'); return false; } catch (e) { return true; } }), 'a member can’t read the leaders’ record');
 await p.screenshot({ path: shots + '/m-notices.png', fullPage: true });
 ok(await noSide(p), 'member Notices fits 320 px');
 await tabTo(p, 'me');
@@ -137,6 +141,48 @@ ok(await noSide(p), 'roles editor fits 320 px');
 await p.click('[data-rlsave]'); await p.waitForTimeout(500);
 ok(/✓ Saved/.test(await txt(p)), 'roles saved');
 await tabTo(p, 'alliance'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
+// leaders' tools: Caravan, Elixir and Optimizer open inside Blue's HQ and save through the server
+await tabTo(p, 'lead');
+ok(await p.isVisible('[data-leadopen="caravan"]') && await p.isVisible('[data-leadopen="elixir"]') && await p.isVisible('[data-leadopen="optimizer"]'), 'Leaders tab has Caravan, Elixir and Optimizer buttons');
+await p.click('[data-leadopen="caravan"]'); await p.waitForSelector('#leadov iframe');
+let lf = p.frameLocator('#leadov iframe');
+await lf.locator('[data-act="ed"]').first().waitFor({ timeout: 20000 });
+const lt1 = await lf.locator('body').innerText();
+ok(!/Open this from|no leaders’ record/.test(lt1) && /Caravan/.test(lt1), 'DEN caravan opens inside Blue’s HQ with its record');
+await p.screenshot({ path: shots + '/b-lead-caravan.png' });
+ok(await p.evaluate(() => { const f = document.querySelector('#leadov iframe'); return f.contentDocument.documentElement.scrollWidth <= f.clientWidth + 1; }), 'caravan fits 320 px');
+const rev0 = DB.docs['376'].lead.rev;
+if (!(await lf.locator('[data-act="lock"]').count())) await lf.locator('[data-act="ed"]').click(); await lf.locator('[data-act="lock"]').first().click(); await p.waitForTimeout(300);
+await lf.locator('[data-hub-act="save"]').click();
+await p.waitForFunction(r => true, null, { timeout: 100 }).catch(() => {});
+for (let i = 0; i < 30 && DB.docs['376'].lead.rev === rev0; i++) await p.waitForTimeout(200);
+ok(DB.docs['376'].lead.rev === rev0 + 1 && LEADSAVES.at(-1).rev === rev0, 'a caravan change saved to the server with the right version');
+ok(/Saved ✓/.test(await lf.locator('body').innerText()), 'caravan says Saved ✓');
+await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
+ok(!(await p.isVisible('#leadov')), 'Back button closes the tools');
+await p.click('[data-leadopen="elixir"]'); await p.waitForTimeout(600);
+lf = p.frameLocator('#leadov iframe');
+await lf.locator('[data-hub="elixir"]').first().waitFor({ timeout: 20000 });
+ok(/Elixir/.test(await lf.locator('body').innerText()), 'Elixir opens');
+await p.screenshot({ path: shots + '/b-lead-elixir.png' });
+await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
+// someone else saved in between: the next save is refused and the page reloads the newer copy
+DB.docs['376'].lead.rev += 1;
+await p.click('[data-leadopen="caravan"]'); await p.waitForTimeout(400);
+lf = p.frameLocator('#leadov iframe'); await lf.locator('[data-act="ed"]').first().waitFor({ timeout: 20000 });
+DB.docs['376'].lead.rev += 1;
+if (!(await lf.locator('[data-act="lock"]').count())) await lf.locator('[data-act="ed"]').click(); await lf.locator('[data-act="lock"]').first().click(); await p.waitForTimeout(300); await lf.locator('[data-hub-act="save"]').click(); await p.waitForTimeout(800);
+ok(/newer version/.test(await lf.locator('body').innerText()), 'a clash with another leader’s save says so and reloads');
+await p.waitForTimeout(2500);
+await lf.locator('[data-act="ed"]').first().waitFor({ timeout: 20000 });
+await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
+await p.click('[data-srv="402"]'); await p.waitForTimeout(600); await tabTo(p, 'lead');
+await p.click('[data-leadopen="optimizer"]'); await p.waitForTimeout(600);
+lf = p.frameLocator('#leadov iframe'); await lf.locator('[data-hub="optimizer"]').first().waitFor({ timeout: 20000 });
+ok(/PRSM/.test(await lf.locator('body').innerText()), 'switching to PRSM opens PRSM’s optimizer');
+await p.screenshot({ path: shots + '/b-lead-opt.png' });
+await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
+await p.click('[data-srv="376"]'); await p.waitForTimeout(600);
 await tabTo(p, 'logins'); await p.waitForTimeout(400);
 ok((await p.$$('.lg')).length > 100, 'Logins lists everyone');
 await p.click('[data-reset="akirafarmageddon"]'); await p.waitForTimeout(150); ok(/Tap again/.test(await p.textContent('[data-reset="akirafarmageddon"]')), 'New PIN asks for a second tap'); await p.click('[data-reset="akirafarmageddon"]'); await p.waitForTimeout(400); ok(!/Tap again/.test(await p.textContent('[data-reset="akirafarmageddon"]')), 'second tap resets the PIN');

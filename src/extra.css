@@ -138,3 +138,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 code.own{color:var(--soft);font-weight:500}
 .lg{grid-template-columns:minmax(0,1fr) auto auto}
 .hero .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}
+#leadov{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column}
+#leadov[hidden]{display:none}
+#leadov .lobar{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--esp);color:#fff}
+#leadov .lobar b{font-size:15px;font-weight:600}
+#leadov .lobar .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}
+#leadov iframe{flex:1;border:0;width:100%;background:var(--bg)}
+html.leadopen,html.leadopen body{overflow:hidden}
+.ltools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ltools button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:600 14px/1.2 inherit;cursor:pointer}
+.ltools button span{font-size:24px}

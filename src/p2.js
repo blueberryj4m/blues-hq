@@ -304,3 +304,30 @@ function onSubmit2(e) {
   if (f.classList.contains('sgf')) { e.preventDefault(); const id = f.dataset.sgid, d = rolesDoc().defs.find(x => x.id === id); act(async () => { await api('suggest', { role: id, name: d ? d.name : '', duties: $('#sgd').value.split('\n').map(s => s.trim()).filter(Boolean), note: $('#sgn').value }); sgOpen = ''; rlMsg = '✓ Sent to Blue.'; await refresh2(true); }, m => { rlMsg = m; }); return true; }
   return false;
 }
+
+// ---------- Leaders' tools: Caravan, Elixir and Optimizer (the old leadership pages, now run inside Blue's HQ) ----------
+// lead-<srv>.html sits in a full-screen layer on top of the app (so the app's redraws never reload it). Its record is the
+// Supabase doc 'lead' for that alliance; it asks for it and saves it through these helpers, with the doc's rev against clashes.
+window.bhqLead = {
+  canEdit: s => !!S && isLead() && (S.srvs || []).includes(s),
+  doc: s => api('doc', { srv: s, k: 'lead' }),
+  put: async (s, v, rev) => { try { return await api('put', { srv: s, k: 'lead', v, rev }); } catch (e) { if (/someone else/i.test(e.message)) e.conflict = true; throw e; } },
+};
+const LPART = { caravan: '🐪 Caravan', elixir: '🧪 Elixir', optimizer: '🧮 Optimizer' };
+let LOV = null;
+function closeLead() { if (LOV) LOV.hidden = true; document.documentElement.classList.remove('leadopen'); }
+function openLead(srv, part) {
+  if (!LPART[part] || !SRV[srv]) return;
+  if (!LOV) {
+    LOV = document.createElement('div'); LOV.id = 'leadov'; LOV.hidden = true;
+    LOV.innerHTML = '<div class="lobar"><button class="btn alt sm" data-leadclose>← Blue’s HQ</button><b></b></div><iframe title="Leaders’ tools"></iframe>';
+    document.body.append(LOV);
+    LOV.querySelector('[data-leadclose]').addEventListener('click', closeLead);
+  }
+  const fr = LOV.querySelector('iframe'), url = `lead-${srv}.html#${part}`;
+  if (LOV.dataset.srv !== srv) { fr.src = url; LOV.dataset.srv = srv; }
+  else { try { fr.contentWindow.location.hash = part; } catch { fr.src = url; } }
+  LOV.querySelector('b').textContent = `${SRV[srv].al} · ${LPART[part]}`;
+  LOV.hidden = false; document.documentElement.classList.add('leadopen');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-leadopen]'); if (b && ONLINE && isLead()) { e.preventDefault(); openLead(SET.srv, b.dataset.leadopen); } });

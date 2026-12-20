@@ -185,18 +185,22 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 }
 
 // ---------- shared docs (roles, caravan, elixir, research...) ----------
-const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes)$/, DOC_ALL = /^(roles|caravan|elixir|research)$/;
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead)$/, DOC_ALL = /^(roles|caravan|elixir|research)$/;
 async function docs(me: Me, srv: string) {
-  const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv);
+  const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
   return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
 }
 async function putDoc(me: Me, srv: string, k: string, v: unknown, rev: unknown) {
   if (!(DOC_KING.test(k) ? me.role === 'king' : DOC_LEAD.test(k) && isLead(me))) throw new Fail(403, k === 'roles' ? 'Only Blue can change roles. Send a suggestion instead.' : 'Only leaders can change this.');
-  if (JSON.stringify(v ?? null).length > 200000) throw new Fail(400, 'That’s too big to save.');
+  if (JSON.stringify(v ?? null).length > (k === 'lead' ? 1500000 : 200000)) throw new Fail(400, 'That’s too big to save.');
   const { data: cur } = await db.from('docs').select('rev, v').eq('srv', srv).eq('k', k).maybeSingle();
   if (cur && rev !== undefined && Number(rev) !== cur.rev) throw new Fail(409, 'Someone else just saved this. It has been reloaded, so check and try again.');
   const nr = (cur?.rev || 0) + 1, at = new Date().toISOString();
-  if (cur) { const { error } = await db.from('docs').update({ v, rev: nr, updated_by: me.username, updated_at: at }).eq('srv', srv).eq('k', k).eq('rev', cur.rev); if (error) throw new Fail(500, 'Couldn’t save that. Try again.'); }
+  if (cur) {
+    const { data: upd, error } = await db.from('docs').update({ v, rev: nr, updated_by: me.username, updated_at: at }).eq('srv', srv).eq('k', k).eq('rev', cur.rev).select('rev');
+    if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+    if (!upd || !upd.length) throw new Fail(409, 'Someone else just saved this. It has been reloaded, so check and try again.');
+  }
   else { const { error } = await db.from('docs').insert({ srv, k, v, rev: nr, updated_by: me.username, updated_at: at }); if (error) throw new Fail(409, 'Someone else just saved this. Try again.'); }
   await db.from('doc_log').insert({ srv, k, v, by: me.username });
   return { rev: nr, at };
@@ -364,7 +368,17 @@ async function handle(b: Record<string, unknown>, ip: string) {
       }
       return out;
     }
-    case 'put': return await putDoc(me, srv, clean(b.k, 20), b.v, b.rev);
+    case 'put': {
+      if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
+      return await putDoc(me, srv, clean(b.k, 20), b.v, b.rev);
+    }
+    case 'doc': { // one shared doc; 'lead' = caravan, Elixir and optimizer record for the leaders' tools
+      const k = clean(b.k, 20);
+      if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
+      if (k === 'lead' ? !isLead(me) : !(isLead(me) || DOC_ALL.test(k))) throw new Fail(403, 'Leaders only.');
+      const { data } = await db.from('docs').select('v, rev, updated_by, updated_at').eq('srv', srv).eq('k', k).maybeSingle();
+      return data ? { v: data.v, rev: data.rev, by: data.updated_by, at: data.updated_at } : { v: null, rev: 0 };
+    }
     case 'duty': {
       if (!isLead(me)) throw new Fail(403, 'Leaders only.');
       return { duty: await duty(me, srv, /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay()) };
@@ -457,6 +471,7 @@ async function tick(b: Record<string, unknown>) {
     await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());
     await db.from('sessions').delete().lt('last_seen', new Date(now - 120 * 864e5).toISOString());
     await db.from('reminders').delete().lt('at', new Date(now - 2 * 864e5).toISOString());
+    await db.from('doc_log').delete().eq('k', 'lead').lt('at', new Date(now - 21 * 864e5).toISOString());
   }
   return { sent, due: items.length };
 }
