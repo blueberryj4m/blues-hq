@@ -124,7 +124,7 @@ function postHtml(p) {
   const rm = p.mine || (S && S.role === 'king') ? `<button class="lk" data-unpost="${p.id}">Remove</button>` : '';
   const head = p.kind === 'blue' ? 'from Blue' : p.kind === 'news' ? `📰 server news · ${esc(p.by)}` : p.kind === 'rogue' ? `💋 ROGUE · ${esc(p.by)}` : `📣 ${esc(p.by)} · leader`;
   const cls = p.urgent ? 'note-b urgent' : p.kind === 'blue' ? 'note-b' : p.kind === 'rogue' ? 'rogue' : p.kind === 'news' ? 'newsp' : 'leadp';
-  return `<section class="card ${cls}"><div class="eyebrow">${p.urgent ? '❗ Urgent · ' : ''}${head} · ${ago(p.at)}</div>${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<p style="margin:0;white-space:pre-line">${esc(p.body)}</p>${rm ? `<div class="pact">${rm}</div>` : ''}</section>`;
+  return `<section class="card ${cls}"><div class="eyebrow">${p.urgent ? '<span>❗ Urgent</span> · ' : ''}<span>${head}</span> · <span>${ago(p.at)}</span></div>${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<p style="margin:0;white-space:pre-line">${esc(p.body)}</p>${rm ? `<div class="pact">${rm}</div>` : ''}</section>`;
 }
 function postsTop() { const f = F(); if (!f) return ''; return (f.posts || []).filter(p => p.urgent || p.kind === 'blue' || p.kind === 'leader').sort((a, b) => (b.urgent - a.urgent) || (a.at < b.at ? 1 : -1)).map(postHtml).join(''); }
 function postsMore() {
@@ -207,7 +207,7 @@ const AVS = [['blue', 'Blue'], ['cheer', 'Blue cheering'], ['rat', 'Sir Cheddar'
 const avatarOf = () => S && S.prefs && SPK[S.prefs.avatar] ? SPK[S.prefs.avatar][0] : '';
 function accountCard() {
   const av = (S.prefs && S.prefs.avatar) || '';
-  return `<section class="card"><h2>🙂 Your account</h2><div class="lbl">Your picture</div><div class="avs">${AVS.map(([k, l]) => `<button class="av${av === k ? ' on' : ''}" data-av="${k}" aria-pressed="${av === k}" aria-label="${l}"><img src="${SPK[k][0]}" alt="" width="52" height="52"></button>`).join('')}<button class="av none${av ? '' : ' on'}" data-av="" aria-pressed="${!av}">None</button></div>
+  return `<section class="card"><h2>🙂 Your account</h2>${langPicker()}<div class="lbl">Your picture</div><div class="avs">${AVS.map(([k, l]) => `<button class="av${av === k ? ' on' : ''}" data-av="${k}" aria-pressed="${av === k}" aria-label="${l}"><img src="${SPK[k][0]}" alt="" width="52" height="52"></button>`).join('')}<button class="av none${av ? '' : ' on'}" data-av="" aria-pressed="${!av}">None</button></div>
 <details style="margin-top:10px"><summary>Change your username</summary><form id="unf" class="lform" style="margin-top:8px"><label>New username<input id="un1" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required></label><button class="btn sm" type="submit">Save username</button></form></details>
 <details style="margin-top:6px"><summary>Change your PIN</summary><form id="pnf" class="lform" style="margin-top:8px"><label>Current PIN<input id="pn0" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required></label><label>New PIN (6 to 12 numbers)<input id="pn1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label><button class="btn sm" type="submit">Save PIN</button></form></details>
 ${acMsg ? `<p class="${/^✓/.test(acMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(acMsg)}</p>` : ''}

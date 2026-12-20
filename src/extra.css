@@ -190,3 +190,7 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 .tfound{margin:4px 0 6px}
 .shot{cursor:pointer;display:inline-flex;align-items:center}
 .chip.tmin{min-height:28px;padding:2px 9px;font-size:12.5px;margin-left:4px}
+/* 🌐 language picker */
+.langs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;font-size:14px}
+.langs.lgin{margin-top:12px;justify-content:center}
+.spot>span:last-child{overflow-wrap:anywhere}

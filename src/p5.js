@@ -88,7 +88,7 @@ function tmPing() {
   return `<div class="tping small">🔔 Ping me ${[['end', 'when it ends'], ['early', '5 min before'], ['none', 'no ping']].map(([v, t]) => `<button class="chip${p === v ? ' on' : ''}" data-tfp="${v}">${t}</button>`).join('')}</div>`;
 }
 function tmOcrView() {
-  if (OCR.state === 'load') return `<p class="small tmsg">📷 Reading the screenshot… ${OCR.first ? 'The first time takes a little longer while the reader downloads (about 7 MB).' : ''}</p>`;
+  if (OCR.state === 'load') return `<p class="small tmsg">📷 Reading the screenshot… ${OCR.first ? 'The first time takes a little longer while the reader downloads (about 5 MB).' : ''}</p>`;
   if (OCR.msg) return `<p class="small bad">${esc(OCR.msg)}</p>`;
   if (!OCR.found.length) return '';
   return `<div class="tfound small"><b>Found ${OCR.found.length} time${OCR.found.length > 1 ? 's' : ''}.</b> ${OCR.found.length > 1 ? 'Tap the one you want:' : 'Check it matches your screen:'}<div class="pbtns" style="margin-top:4px">${OCR.found.map((f, i) => `<button class="chip${TF && TF.left === f.t ? ' on' : ''}" data-tfo="${i}">${esc(f.t)}${f.ctx ? ` · ${esc(f.ctx)}` : ''}</button>`).join('')}</div></div>`;

@@ -337,6 +337,38 @@ ok(await p.isVisible('#nav [data-tab="lead"]'), 'Council member got the Leaders 
 await tabTo(p, 'me'); ok(/it’s on the list/.test(await txt(p)), 'member sees Blue’s reply');
 await ctx.close();
 
+// 6) languages: picker on the login screen and in Me, Russian and Japanese fit on a phone
+({ ctx, p } = await phone('lang'));
+ok(await p.isVisible('.langs.lgin [data-lang="ru"]'), 'language picker on the login screen');
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+await tabTo(p, 'me');
+await Promise.all([p.waitForNavigation(), p.click('.langs [data-lang="ru"]')]);
+await p.waitForFunction(() => !!window.I18N, null, { timeout: 8000 }); await p.waitForTimeout(400);
+const english = () => p.evaluate(() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) { const e = t.parentElement; if (!e || e.closest('script,style,[translate="no"],#ov') || !e.offsetParent) continue; const v = t.nodeValue.trim(); if (/[A-Za-z]{3,}/.test(v) && !/[А-яぁ-んァ-ン一-龯]/.test(v)) out.push(v.slice(0, 70)); }
+  return [...new Set(out)]; });
+ok(/Сегодня/.test(await p.textContent('#nav')) && /Альянс/.test(await p.textContent('#nav')), 'Russian nav after switching');
+ok(await p.evaluate(() => document.documentElement.lang === 'ru'), 'page language set to ru');
+for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) {
+  await tabTo(p, t); await p.waitForTimeout(150);
+  ok(await noSide(p), `Russian ${t} fits 320 px`);
+  const left = await english(); if (left.length) results.push(`  (ru ${t}: ${left.length} English lines${process.env.I18N_DUMP ? ': ' + left.join(' | ') : ''})`);
+  if (process.env.I18N_DUMP) { const wide = await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.bnav')).slice(-4).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.textContent || '').trim().slice(0, 50))); if (wide.length) results.push(`  (ru ${t} too wide: ${wide.join(' | ')})`); }
+  if (t === 'today') { ok(/Чек-лист на сегодня/.test(await txt(p)) && /Мои таймеры/.test(await txt(p)), 'Russian Today headings'); await p.screenshot({ path: shots + '/ru-today.png', fullPage: true }); }
+}
+ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b => b.scrollWidth <= b.clientWidth + 1)), 'Russian nav labels fit');
+if (process.env.I18N_DUMP) results.push('  (nav: ' + await p.evaluate(() => [...document.querySelectorAll('#nav button')].map(b => b.textContent.trim() + ' ' + b.scrollWidth + '/' + b.clientWidth).join(' | ')) + ')');
+await tabTo(p, 'me');
+if (process.env.I18N_DUMP) results.push('  (ja buttons: ' + await p.locator('.langs [data-lang="ja"]').count() + ' visible ' + await p.locator('.langs [data-lang="ja"]').first().isVisible() + ')');
+await Promise.all([p.waitForNavigation(), p.click('.langs [data-lang="ja"]')]);
+await p.waitForFunction(() => !!window.I18N, null, { timeout: 8000 }); await p.waitForTimeout(400);
+await tabTo(p, 'today'); ok(/今日のチェックリスト/.test(await txt(p)) && await noSide(p), 'Japanese Today shows and fits');
+await p.screenshot({ path: shots + '/ja-today.png', fullPage: true });
+await tabTo(p, 'events'); ok(await noSide(p), 'Japanese events fits 320 px');
+await tabTo(p, 'me'); await Promise.all([p.waitForNavigation(), p.click('.langs [data-lang="en"]')]); await p.waitForTimeout(400);
+ok(/Today/.test(await p.textContent('#nav')), 'back to English');
+await ctx.close();
+
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }
 await b.close(); srv.close();
 console.log(results.join('\n'));

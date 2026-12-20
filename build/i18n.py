@@ -1,0 +1,21 @@
+# Makes site/i18n.js (the ru/es/ja words for Blue's HQ) from src/i18n.tsv.
+# src/i18n.tsv: one line per English key: key<TAB>ru<TAB>es<TAB>ja. Keys use {n} for numbers, {d} for days, {m} for months
+# and {s} for a name; translations put them back as {n0} {n1} …, {d0} …, {m0} … (any order) and {s}. See src/p6.js.
+# Leave a cell empty to keep that line in English. Run: python3 build/i18n.py
+import json, os, re, sys
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+rows = open(os.path.join(root, 'src', 'i18n.tsv'), encoding='utf-8').read().rstrip('\n').split('\n')
+head = rows[0].split('\t'); langs = head[1:]
+D = {L: {} for L in langs}
+for r in rows[1:]:
+    c = r.split('\t'); k = c[0]
+    cnt = {x: k.count('{%s}' % x) for x in 'ndm'}
+    for L, v in zip(langs, c[1:]):
+        if not v: continue
+        for x, i in re.findall(r'\{([ndm])(\d)\}', v):
+            if int(i) >= cnt[x]: sys.exit(f'{L}: {{{x}{i}}} is more than the key has: {k}')
+        if ('{s}' in v) != ('{s}' in k): sys.exit(f'{L}: {{s}} must match the key: {k}')
+        D[L][k] = v
+js = '// Made by build/i18n.py from src/i18n.tsv. Do not edit here.\nwindow.I18N = ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n'
+open(os.path.join(root, 'site', 'i18n.js'), 'w', encoding='utf-8').write(js)
+print('site/i18n.js', {L: len(D[L]) for L in langs}, len(js.encode()), 'bytes')

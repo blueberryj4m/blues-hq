@@ -109,7 +109,7 @@ function loginView() {
 <label>PIN<input id="lp" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required></label>
 <label class="kp"><input type="checkbox" id="lk" ${DEV.keep === null ? '' : 'checked'}> Keep me logged in on this device</label>
 ${lerr ? `<p class="err" role="alert">${esc(lerr)}</p>` : ''}<button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Opening…' : 'Log in'}</button></form>
-<p class="note">${ONLINE ? 'You only need to log in once on each phone. Lost your PIN? Ask Blue or the Recruiter for a new one.' : 'Your PIN unlocks only your own info. Lost it? Ask a leader for a new message.'}</p></section>`;
+<p class="note">${ONLINE ? 'You only need to log in once on each phone. Lost your PIN? Ask Blue or the Recruiter for a new one.' : 'Your PIN unlocks only your own info. Lost it? Ask a leader for a new message.'}</p>${langPicker('lgin')}</section>`;
 }
 
 // ---------- Today ----------
@@ -286,6 +286,7 @@ function render() {
     const y = scrollY, f = document.activeElement && document.activeElement.id, sel = f && document.activeElement.selectionStart;
     $('#main').innerHTML = html; $('#ov').innerHTML = S ? tutView() : ''; scrollTo(0, y);
     if (f && $('#' + f)) { const n = $('#' + f); n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} }
+    try { i18nApply(); } catch {}
   } catch (e) { $('#main').innerHTML = `<section class="card"><h2>Something went wrong</h2><p class="muted">Close the app and open it again. (${esc(e.message)})</p></section>`; }
 }
 function copyText(t, key) {
