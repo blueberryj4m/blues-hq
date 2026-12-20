@@ -44,6 +44,17 @@ async function tmDel(id) {
 }
 function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️ ' + t.label, mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
 
+// ⚡ Quick Covert Ops (Blue, 21 Dec: "automatic alarms for covert ops could be like 1:57 (because most are 2 hrs long) and then also
+// higher lvl ones are 4 hours long"): one tap = a 2 h or 4 h timer with a ping 3 minutes before it ends, and a ⏰ alarm then if alarms are on.
+const QOPS = [2, 4];
+const qLab = h => `Covert Ops ${h} h`, qShow = h => `🕵️ ${h} h op · ${h - 1}:57`;
+function quickOp(h, a) {
+  if (!QOPS.includes(h)) return;
+  const end = now() + h * 36e5, ping = end - 3 * 6e4, lab = qLab(h); // the timer runs to the real end; ping and alarm come at 1:57 / 3:57
+  tmAdd('claim', lab, end, tmOnline() ? ping : null);
+  if (a) a.href = alarmUrl(ping, lab + ': 3 min left'); // the link opens the alarm shortcut once this click is done
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); });
 function timersCard() {
   if (!S) return '';
   if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
@@ -57,6 +68,7 @@ ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
 ${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0 8px">No timers running. Add one so you never miss a claim, a plunder or your minister turn.</p>`}
 ${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
+<div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 3 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
@@ -208,6 +220,7 @@ function timerClick(b) {
     tmAdd(k, label.slice(0, 60), end, tmOnline() ? pingOf(k, p, end) : null).then(ok => { if (ok) { if (OCR.found.length > 1) { TF = { kind: TF.kind, ping: TF.ping }; } else { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; } render(); } });
     return true;
   }
+  if (d.tquick) { quickOp(+d.tquick, null); return true; }
   if (d.cyc) { cyCollect(d.cyc); return true; }
   if (d.tmdel) { tmDel(d.tmdel); return true; }
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }

@@ -297,7 +297,7 @@ function events(cfg, k) {
   if (d === 0) { R(2, '💎', 'Crystal Cluster Valley', 'slot 1 of 4'); R(9, '💎', 'Crystal Cluster Valley', 'slot 2 of 4'); R(18, '💎', 'Crystal Cluster Valley', 'slot 3 of 4'); R(23, '💎', 'Crystal Cluster Valley', 'slot 4 of 4'); G('🧠', 'Quiz of Wisdom'); G('🛠️', 'Gear upgrade event'); }
   if (d === 5) { R(12, '👑', 'Royal City Scramble'); G('🧪', 'Elixir Scramble', 'two of 09:00, 18:00, 23:00'); }
   if (d === 6) { G('💥', 'Raid', 'all day'); const sv = Object.keys(SRV).find(x => SRV[x] === cfg); if (!(sv && noKvk({ srv: sv, k }))) R(12, '⚔️', 'KvK battle'); }
-  if (cheeseDay(cfg, k)) { R(16, '🧀', 'Cheese Thief 1'); if (d === 1) G('🧟', 'No Undead Siege', 'skipped on Mondays'); else R(16.5, '🧟', 'Undead Siege'); R(22, '🧀', 'Cheese Thief 2'); }
+  if (cheeseDay(cfg, k)) { R(16, '🧀', 'Cheese Thief 1'); if (d === 1 || d === 0) G('🧟', 'No Undead Siege', 'skipped on Mondays and Sundays'); else R(16.5, '🧟', 'Undead Siege'); R(22, '🧀', 'Cheese Thief 2'); }
   rows.sort((a, b) => a.h - b.h);
   return { tags, rows, wt: w };
 }
@@ -318,7 +318,7 @@ const TASKS = [
   ['timed', 'techc', 'Collect tech upgrades in the research round', null, c => roundsTxt(c, 'Tech') + (c.d === 2 ? ' · big research should finish tomorrow (tech day)' : c.d === 3 ? ' · tech day: finish big research today' : '')],
   ['timed', 'promote', 'Promote troops in 2 × 2 h batches in the Train Soldiers round', null, c => roundsTxt(c, 'Train')],
   ['timed', 'caravanj', 'Jump on the alliance caravan', null, c => `coachman picked ${pickTxt(c.cfg, c.k)}`],
-  ['timed', 'undead', 'Set Undead Siege', c => c.cheese && c.d !== 1, c => tx(c.k, 16.5)],
+  ['timed', 'undead', 'Set Undead Siege', c => c.cheese && c.d !== 1 && c.d !== 0, c => tx(c.k, 16.5)],
   ['day', 'quests', 'Complete daily quests'],
   ['day', 'car1', 'Send out 2 caravans (first pair)', null, () => 'about 5 h each, in a quiet slot'],
   ['day', 'car2', 'Send out 2 more caravans (second pair)', null, () => 'the next quiet 5 h slot'],
@@ -746,7 +746,7 @@ const dayEvents = (c, all, emo, extra = []) => { const d = c.d, ef = PD(c.srv).f
   const g = {}; c.ev.rows.forEach(r => { (g[r.n] = g[r.n] || { r, hs: [] }).hs.push(r.h); });
   const evs = [...Object.values(g).map(({ r, hs }) => ({ h: hs[0], s: E(r) + (hs.length > 1 ? `${r.n}: pick one slot, ${hs.map(hm).join(', ')}` : `${hm(hs[0])} ${r.n}${r.n === 'Hunt Battle' && r.note !== 'scheduled' ? ' (once a month, if it’s on)' : ''}`) })), ...extra].sort((x, y) => x.h - y.h).map(x => x.s);
   const last = t => (t.n === "Celia's Hunting Day" && d === 2) || ((t.n === 'Pandemic Experience' || t.n === 'Gold Thieves') && d === 5);
-  const allDay = c.ev.tags.filter(t => all || (!/^Shadow Blight|^Elixir Scramble sign-ups/.test(t.n) && !(t.n === 'Canyon Conquest' && t.note === 'sign-ups'))).map(t => E(t) + (/^No Undead/.test(t.n) ? 'No Undead Siege today (it’s skipped on Mondays)' : t.n === 'Elixir Scramble' ? (ef.ta || ef.tb ? `Elixir Scramble: Team A ${ef.ta || '?'}, Team B ${ef.tb || '?'}` : 'Elixir Scramble: your team’s time is in the team mail') : `${t.n.replace("'", '’')}${t.note && t.note !== 'all day' ? ` (${t.note})` : ''}${last(t) ? ' (last day)' : ''}`));
+  const allDay = c.ev.tags.filter(t => all || (!/^Shadow Blight|^Elixir Scramble sign-ups/.test(t.n) && !(t.n === 'Canyon Conquest' && t.note === 'sign-ups'))).map(t => E(t) + (/^No Undead/.test(t.n) ? 'No Undead Siege today (it’s skipped on Mondays and Sundays)' : t.n === 'Elixir Scramble' ? (ef.ta || ef.tb ? `Elixir Scramble: Team A ${ef.ta || '?'}, Team B ${ef.tb || '?'}` : 'Elixir Scramble: your team’s time is in the team mail') : `${t.n.replace("'", '’')}${t.note && t.note !== 'all day' ? ` (${t.note})` : ''}${last(t) ? ' (last day)' : ''}`));
   return [...evs, ...allDay]; };
 // Blue, 16 Dec: "a post so that daily i can put the events in the discord chat as a reminder"
 const DEV_E = ['📅', '🗓️', '📆'];
@@ -807,7 +807,7 @@ const POSTS = [
   { id: 'cheesepoll', ev: '🧀 Cheese Thief poll', when: c => c.d === 1, kinds: ['poll', ...K3], needs: POLL_SET, gen: c => {
     const opts = ['16:00 - Cheese 1!', '22:00 - Cheese 2!', 'I can only join on certain days (leave a comment below)', 'I can’t join any :( I have ticked “join offline”']; // her wording, 14 Dec 14:48
     return { poll: `CHEESE - Which time will you be joining this week?\n\n${opts.map(o => '○ ' + o).join('\n')}`, t: '🧀 Cheese Thief this week', lead: 'Vote in the poll so we know who’s joining which one. The rules are in the main post 🩵', secs: [['Options (server time)', opts]] }; } },
-  { id: 'cheeseus', ev: '🧀🧟 Cheese Thief + Undead Siege', guide: 1, when: c => c.cheese && c.d !== 1, kinds: K3, gen: (c, v) => ({
+  { id: 'cheeseus', ev: '🧀🧟 Cheese Thief + Undead Siege', guide: 1, when: c => c.cheese && c.d !== 1 && c.d !== 0, kinds: K3, gen: (c, v) => ({
     brief: 'Cheese Thief 16:00 and 22:00, Undead Siege 16:30, all server time 🩵', t: '🧀 Cheese Thief + Undead Siege', lead: hi(v, 'Both are on today 🩵', 'Two events today 🩵'),
     secs: [['Times (server)', ['16:00 Cheese Thief 1', '16:30 Undead Siege', '22:00 Cheese Thief 2']], ['Undead Siege', ['Garrison other members: tap their Sanctuary › Reinforce › Garrison › tick Join Defense', 'Bring your troops back between waves to heal']], ['Cheese Thief', ['Same rules as the main post', 'Be there 15 minutes early']]] }) },
   { id: 'blight', ev: '👹 Demon Blight', guide: 1, when: c => c.d !== 0, kinds: K3, gen: (c, v) => ({

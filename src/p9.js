@@ -90,7 +90,7 @@ function pollJobs() {
 // The "Blues HQ Alarm" shortcut takes "HH:MM|label" (Split Text by | → Create Alarm). A Clock alarm is a time of day,
 // so ⏰ only shows for things in the next 23.5 h (further out it would ring a day early).
 const ALARM_SC = 'Blues HQ Alarm';
-const ALARM_GET = ''; // Blue's iCloud link for the shortcut, once she has made it
+const ALARM_GET = 'https://www.icloud.com/shortcuts/78ad88849aeb4346a6356eb443730ca8'; // Blue's shortcut (she tested it, 21 Dec)
 const hhmm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const alarmUrl = (ms, label) => `shortcuts://run-shortcut?name=${encodeURIComponent(ALARM_SC)}&input=text&text=${encodeURIComponent(hhmm(ms) + '|' + String(label).replace(/\|/g, '/').slice(0, 60))}`;
 function alarmBtn(ms, label, cls = 'al') {

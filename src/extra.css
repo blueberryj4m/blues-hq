@@ -179,6 +179,9 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 .tmr.done{opacity:.65}
 .tdone summary{cursor:pointer;margin:6px 0}
 .tkinds{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.tquick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;padding:8px;border-radius:10px;background:rgba(122,140,110,.12)}
+.tquick>.small{flex:1 1 100%;margin:0}
+a.chip.tk{text-decoration:none;color:inherit}
 .tform{margin:10px 0 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.55)}
 .tform .fl{flex-wrap:wrap;margin:6px 0}
 .tform .fl input{flex:1 1 140px;min-width:0;min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
