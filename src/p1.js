@@ -160,14 +160,20 @@ function myRoleCard() {
 const SPK = { blue: ['art/blue.webp', 'Blue'], rat: ['art/rat.webp', 'Sir Cheddar'], cheer: ['art/blue-cheer.webp', 'Blue'] };
 const TUT = [
   ['blue', 'Welcome to Blue’s HQ!', 'Hi, I’m Blue! This is our alliance’s home base. Sir Cheddar, my royal rat, will show you around. Everything here is for your own account and alliance.'],
+  ['rat', '🏠 Put it on your Home Screen', 'iPhone: open this page in Safari, tap Share (the square with the arrow), then Add to Home Screen. Android: tap ⋮ in Chrome, then Add to Home screen or Install app. Then open Blue’s HQ from its icon, like any app.'],
+  ['blue', '🔔 Turn on notifications', 'Open the app from your Home Screen icon, go to 👤 Me → 🔔 Notifications, tap Turn on and press Allow. Then pick what you want: urgent notices, your caravan turn, Cheese Thief and more. On iPhone this only works from the Home Screen icon.'],
   ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
   ['blue', '☀️ Today', 'The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.'],
   ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],
-  ['blue', '🛡️ Alliance', 'The caravan and the Elixir teams.'],
+  ['blue', '🛡️ Alliance', 'The caravan, the Elixir teams, 🎁 gift codes to try, and 🏖️ time off so leaders know when you’re away.'],
   ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
   ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
   ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
 ];
+// the quick tour: the must-dos, then one card for where things are
+const TUTQ = [TUT[0], TUT[1], TUT[2],
+  ['rat', '🗺️ Where things are', '📣 Notices: urgent news and what’s on. ☀️ Today: the duel plan and your checklist. 📅 Events: the week ahead. 🛡️ Alliance: caravan, Elixir and gift codes. 👤 Me: your account, mailbox and notifications.'],
+  TUT[TUT.length - 1]];
 // the leaders' tour (Blue, 21 Dec: "can u also add a leader tutorial"): on a leader's first visit to the Leaders tab, and from 🎓 Tour there
 const TUTL = [
   ['blue', 'Welcome, leader!', 'This tab is where we run the alliance together. It’s shared live: what you change, the other leaders see. Your own role and jobs sit at the top.'],
@@ -184,9 +190,10 @@ const TUTL = [
 const CHANGES = [{ v: 'Live', date: '2026-12-21', items: ['Log in once and stay logged in', 'Posts from Blue and the leaders on Notices', 'Server news, plus ROGUE for DEN', 'Pick your Cheese Thief', 'Mailbox: ideas, help, Safe House, guides', 'Phone notifications you choose', 'Change your username, PIN and picture', 'Roles set by Blue'] }, { v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'This tour'] }];
 function tutView() {
   if (tut < 0) return '';
-  const T = tutSet === 'l' ? TUTL : TUT; if (!T[tut]) { tut = -1; return ''; }
+  const T = tutSet === 'l' ? TUTL : tutSet === 'q' ? TUTQ : TUT; if (!T[tut]) { tut = -1; return ''; }
   const [who, h, p] = T[tut], last = tut === T.length - 1, [img, name] = SPK[who];
   return `<div class="tut" role="dialog" aria-modal="true" aria-labelledby="tuth"><div class="tutc"><div class="tutp"><img src="${img}" alt="" width="64" height="64"><b>${esc(name)}</b></div><h2 id="tuth">${esc(h)}</h2><p>${esc(p)}</p>
+${tut === 0 && tutSet !== 'l' ? `<div class="tutq"><button class="btn sm${tutSet === 'q' ? '' : ' alt'}" data-tutset="q" aria-pressed="${tutSet === 'q'}">⚡ Quick tour (${TUTQ.length} steps)</button><button class="btn sm${tutSet === 'q' ? ' alt' : ''}" data-tutset="m" aria-pressed="${tutSet !== 'q'}">📖 Full tour (${TUT.length} steps)</button></div>` : ''}
 ${last && tutSet !== 'l' ? `<details class="small"><summary>What’s new</summary>${CHANGES.map(x => `<p style="margin:6px 0 2px"><b>${esc(x.v)}</b> · ${fd(x.date)}</p><ul class="plain">${x.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
 <div class="tutn"><span class="small muted">${tut + 1} / ${T.length}</span><span>${tut ? '<button class="btn alt sm" data-tut="back">Back</button>' : '<button class="btn alt sm" data-tut="done">Skip</button>'}<button class="btn sm" data-tut="${last ? 'done' : 'next'}">${last ? 'Let’s go' : 'Next'}</button></span></div></div></div>`;
 }

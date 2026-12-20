@@ -320,6 +320,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'help') { tut = 0; tutSet = 'm'; render(); }
   else if (b.id === 'inst') { const ev = instEv; instEv = null; if (ev) { ev.prompt(); ev.userChoice.finally(render); } }
   else if (b.id === 'instx') { DEV.inst = 1; saveDev(); render(); }
+  else if (b.dataset.tutset) { tutSet = b.dataset.tutset; render(); }
   else if (b.dataset.tut) { const v = b.dataset.tut; tut = v === 'next' ? tut + 1 : v === 'back' ? tut - 1 : -1; if (tut < 0) { if (tutSet === 'l') DEV.tutl = 1; else DEV.tut = 1; saveDev(); } render(); }
   else if (b.dataset.ck) { const k = today(); setTick(k, b.dataset.ck, !tick(k, b.dataset.ck)); render(); }
   else if (b.dataset.tip) { openTip = openTip === b.dataset.tip ? '' : b.dataset.tip; render(); }

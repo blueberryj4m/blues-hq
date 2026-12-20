@@ -249,7 +249,7 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 .schb{margin-left:6px;font-size:13px}.sched-ed{margin:8px 0 4px;padding:10px;border-radius:12px;background:rgba(122,46,58,.06);border:1px dashed rgba(122,46,58,.35)}
 .schr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}.schr:first-of-type{border-top:0}.schr.off .scn{text-decoration:line-through;opacity:.6}
 .scn{flex:1 1 100%;min-width:0}.schr input[type=time]{width:7.2em}.scha{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.scha select,.scha input{flex:1 1 9em;min-width:0}
-.pw{margin:8px 0 0;padding:6px 8px;border-radius:10px;background:rgba(86,104,75,.1)}.kpw summary{cursor:pointer;list-style:none}.kpw summary::-webkit-details-marker{display:none}
+.pw{margin:8px 0 0;padding:6px 8px;border-radius:10px;background:rgba(86,104,75,.1)}.kpw summary{cursor:pointer;list-style:none;gap:6px;flex-wrap:wrap}.kpw summary::-webkit-details-marker{display:none}
 
 .aw{margin:0}.awr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.06)}.awr:first-child{border-top:0}
 .awf{display:grid;gap:8px;margin-top:8px}.awf label{display:grid;gap:4px;font-size:14px}.awf input{min-width:0}
@@ -262,3 +262,5 @@ button.chip{border:0;cursor:pointer;font-family:inherit;min-height:32px}
 .gcup{display:inline-block;margin-top:2px}.gcd .gcc{opacity:.7}.gcadd{margin-top:10px}
 .laf{display:flex;gap:6px;align-items:center;margin-top:6px}.laf input{flex:1;min-width:0}
 .ibimg{display:block;max-width:100%;max-height:420px;border-radius:8px;margin:4px 0}
+
+.tutq{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
