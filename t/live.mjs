@@ -11,6 +11,13 @@ for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|''
 const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], id: 1 };
 for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
 const LEADSAVES = [];
+// hq.html (Blue's old HQ, Posts for leaders): documents by path, same rules as the server's hqCan()
+const HQD = {}; for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `posts${s}.json`); if (fs.existsSync(f)) HQD['posts/' + s] = { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 }; }
+function hqCan(me, p, write) {
+  if (!/^[a-z]+\/[A-Za-z0-9._-]{1,60}$/.test(p)) return false; if (me.role === 'king') return true; if (!['leader', 'king'].includes(me.role)) return false;
+  const m = p.match(/^(posts|minmight)\/(\d{3})$/) || p.match(/^checks\/(\d{3})-\d{4}-\d\d-\d\d$/); if (m) return me.srvs.includes(m[2] || m[1]);
+  if (write) return false; const r = p.match(/^(tags|cities)\/(\d{3})$/) || p.match(/^kvk\/(\d{3})-\d{4}-\d\d-\d\d$/); return p === 'server/data' || (!!r && me.srvs.includes(r[2] || r[1]));
+}
 // members' game ids (members.sql uids) and the build's leadInfo, so the stand-in 'live' answers like the server
 const UIDS = {}; for (const ln of fs.readFileSync(sqlF, 'utf8').split('\n')) { const a = /^\('([^']*)'/.exec(ln), b = /'(\{[^']*\})'::jsonb\)/.exec(ln); if (a && b) UIDS[a[1]] = JSON.parse(b[1]); }
 const BSRC = fs.readFileSync(process.env.BHQ_BUILD || new URL('../build/build.mjs', import.meta.url), 'utf8');
@@ -54,6 +61,12 @@ function handle(b) {
     case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
     case 'live': { if (!me.srvs.includes(String(b.srv))) throw new Fail(403, 'That isn’t your alliance.'); const d = (DB.docs[srv] || {}).lead; if (!d) return { none: true }; const li = LI.leadInfo(d.v, LI.sDay(Date.now())); const uid = (UIDS[me.u] || {})[srv] || '', pid = uid ? li.pidByUid.get(uid) : null, cx = pid ? li.per[pid] : null;
       return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
+    case 'hq': { const a = String(b.a), pa = String(b.path || '');
+      if (a === 'list') { if (me.role !== 'king') throw new Fail(403, 'Only Blue can open this.'); return { items: Object.entries(HQD).filter(([k]) => k.startsWith(pa + '/')).map(([k, d]) => [k.slice(pa.length + 1), d.v]) }; }
+      if (!hqCan(me, pa, a !== 'get')) throw new Fail(403, 'Leaders only.');
+      if (a === 'get') return HQD[pa] ? { exists: true, v: HQD[pa].v, rev: HQD[pa].rev } : { exists: false, rev: 0 };
+      if (a === 'del') { delete HQD[pa]; return { ok: true }; }
+      HQD[pa] = { v: b.v, rev: ((HQD[pa] || {}).rev || 0) + 1 }; return { rev: HQD[pa].rev }; }
     case 'doc': { if (String(b.srv) !== srv) throw new Fail(403, 'That isn’t your alliance.'); if (b.k === 'lead' && !lead(me)) throw new Fail(403, 'Only leaders can open this.'); const d = (DB.docs[srv] || {})[b.k]; return d ? { v: d.v, rev: d.rev } : { v: null, rev: 0 }; }
     case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); if (b.k === 'lead' && (!lead(me) || String(b.srv) !== srv)) throw new Fail(403, 'Only that alliance’s leaders can save this.'); if (b.k === 'lead') LEADSAVES.push({ srv, rev: b.rev }); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
     case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
@@ -190,6 +203,17 @@ await p.click('[data-leadopen="optimizer"]'); await p.waitForTimeout(600);
 lf = p.frameLocator('#leadov iframe'); await lf.locator('[data-hub="optimizer"]').first().waitFor({ timeout: 20000 });
 ok(/PRSM/.test(await lf.locator('body').innerText()), 'switching to PRSM opens PRSM’s optimizer');
 await p.screenshot({ path: shots + '/b-lead-opt.png' });
+await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
+await p.click('[data-leadopen="posts"]'); await p.waitForTimeout(600);
+lf = p.frameLocator('#leadov iframe'); await lf.locator('.sched').first().waitFor({ timeout: 20000 });
+const ptxt = await lf.locator('body').innerText();
+ok(/Today’s posts/.test(ptxt) && /PRSM/.test(ptxt), 'Posts opens PRSM’s posts');
+ok(!(await lf.locator('#tabs').isVisible()) && !(await lf.locator('#srvsw').isVisible()), 'Posts shows only the posts (no HQ tabs)');
+ok(await p.evaluate(() => { const f = document.querySelector('#leadov iframe'); return f.contentDocument.documentElement.scrollWidth <= f.clientWidth + 1; }), 'Posts fits 320 px');
+ok(await lf.locator('textarea[data-pt]').count() > 0, 'Posts shows ready-to-copy posts');
+const tk = lf.locator('[data-tick]').first();
+if (await tk.count()) { await tk.check(); for (let i = 0; i < 20 && !Object.keys(HQD).some(k => k.startsWith('checks/402-')); i++) await p.waitForTimeout(200); ok(Object.keys(HQD).some(k => k.startsWith('checks/402-')), 'ticking a post saves to the server'); }
+await p.screenshot({ path: shots + '/b-lead-posts.png' });
 await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
 await p.click('[data-srv="376"]'); await p.waitForTimeout(600);
 await tabTo(p, 'logins'); await p.waitForTimeout(400);

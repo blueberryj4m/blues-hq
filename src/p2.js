@@ -331,8 +331,11 @@ window.bhqLead = {
   canEdit: s => !!S && isLead() && (S.srvs || []).includes(s),
   doc: s => api('doc', { srv: s, k: 'lead' }),
   put: async (s, v, rev) => { try { return await api('put', { srv: s, k: 'lead', v, rev }); } catch (e) { if (/someone else/i.test(e.message)) e.conflict = true; throw e; } },
+  // hq.html (Blue's old HQ page, Posts tab for leaders): its documents by path
+  hq: (a, path, v) => api('hq', { srv: SET.srv, a, path, v }),
+  who: () => S ? { u: S.u, king: S.role === 'king', srvs: S.srvs || [] } : null,
 };
-const LPART = { caravan: '🐪 Caravan', elixir: '🧪 Elixir', optimizer: '🧮 Optimizer' };
+const LPART = { caravan: '🐪 Caravan', elixir: '🧪 Elixir', optimizer: '🧮 Optimizer', posts: '📣 Posts' };
 let LOV = null;
 function closeLead() { if (LOV) LOV.hidden = true; document.documentElement.classList.remove('leadopen'); if (ONLINE && S) loadLive(SET.srv); } // leaders' changes show in Blue's HQ straight away
 function openLead(srv, part) {
@@ -343,8 +346,8 @@ function openLead(srv, part) {
     document.body.append(LOV);
     LOV.querySelector('[data-leadclose]').addEventListener('click', closeLead);
   }
-  const fr = LOV.querySelector('iframe'), url = `lead-${srv}.html#${part}`;
-  if (LOV.dataset.srv !== srv) { fr.src = url; LOV.dataset.srv = srv; }
+  const posts = part === 'posts', fr = LOV.querySelector('iframe'), url = posts ? `hq.html#posts-${srv}` : `lead-${srv}.html#${part}`, key = posts ? 'posts-' + srv : srv;
+  if (LOV.dataset.srv !== key || posts) { fr.src = url; LOV.dataset.srv = key; }
   else { try { fr.contentWindow.location.hash = part; } catch { fr.src = url; } }
   LOV.querySelector('b').textContent = `${SRV[srv].al} · ${LPART[part]}`;
   LOV.hidden = false; document.documentElement.classList.add('leadopen');

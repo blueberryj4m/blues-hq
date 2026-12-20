@@ -145,6 +145,6 @@ code.own{color:var(--soft);font-weight:500}
 #leadov .lobar .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent}
 #leadov iframe{flex:1;border:0;width:100%;background:var(--bg)}
 html.leadopen,html.leadopen body{overflow:hidden}
-.ltools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ltools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}@media (max-width:380px){.ltools{grid-template-columns:repeat(2,1fr)}}
 .ltools button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:600 14px/1.2 inherit;cursor:pointer}
 .ltools button span{font-size:24px}

@@ -206,6 +206,44 @@ async function putDoc(me: Me, srv: string, k: string, v: unknown, rev: unknown) 
   return { rev: nr, at };
 }
 
+// ---------- Blue's HQ page (her old Claude HQ) running inside Blue's HQ: its docs live in table hq_docs by path ----------
+// Blue (king) can read and write every path. Leaders get the Posts tab for their alliance: posts/<srv>, checks/<srv>-<date>
+// (the shared 'posted' ticks) and minmight/<srv>, and can read server/data, kvk/<srv>-<date>, tags/<srv>, cities/<srv>. Everyone else: nothing.
+const HQ_PATH = /^[a-z]+\/[A-Za-z0-9._-]{1,60}$/;
+function hqCan(me: Me, path: string, write: boolean): boolean {
+  if (!HQ_PATH.test(path)) return false;
+  if (me.role === 'king') return true;
+  if (!isLead(me)) return false;
+  const m = path.match(/^(posts|minmight)\/(\d{3})$/) || path.match(/^checks\/(\d{3})-\d{4}-\d\d-\d\d$/);
+  if (m) return me.srvs.includes(m[2] || m[1]);
+  if (write) return false;
+  const r = path.match(/^(tags|cities)\/(\d{3})$/) || path.match(/^kvk\/(\d{3})-\d{4}-\d\d-\d\d$/); // read only: what the posts quote (KvK plan, alliance tags)
+  return path === 'server/data' || (!!r && me.srvs.includes(r[2] || r[1]));
+}
+async function hqOp(me: Me, b: Record<string, unknown>) {
+  const a = String(b.a || ''), path = String(b.path || '');
+  if (a === 'list') {
+    if (me.role !== 'king' || !/^[a-z]+$/.test(path)) throw new Fail(403, 'Only Blue can open this.');
+    const { data } = await db.from('hq_docs').select('path, v').like('path', path + '/%').limit(500);
+    return { items: (data || []).map(d => [d.path.slice(path.length + 1), d.v]) };
+  }
+  if (!hqCan(me, path, a !== 'get')) throw new Fail(403, 'Leaders only.');
+  if (a === 'get') {
+    const { data } = await db.from('hq_docs').select('v, rev').eq('path', path).maybeSingle();
+    return data ? { exists: true, v: data.v, rev: data.rev } : { exists: false, rev: 0 };
+  }
+  if (a !== 'set' && a !== 'del') throw new Fail(400, 'Unknown action.');
+  const v = a === 'del' ? null : b.v ?? null;
+  if (JSON.stringify(v).length > (me.role === 'king' ? 1500000 : 200000)) throw new Fail(400, 'That’s too big to save.');
+  const { data: cur } = await db.from('hq_docs').select('v, rev').eq('path', path).maybeSingle();
+  if (cur) await db.from('hq_log').insert({ path, v: cur.v, by: me.username });
+  if (a === 'del') { await db.from('hq_docs').delete().eq('path', path); return { ok: true }; }
+  const rev = (cur?.rev || 0) + 1;
+  const { error } = await db.from('hq_docs').upsert({ path, v, rev, updated_by: me.username, updated_at: new Date().toISOString() });
+  if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+  return { rev };
+}
+
 // ---------- leaders' duty board: who's on what today (history only for Blue) ----------
 async function duty(me: Me, srv: string, day: string) {
   const { data } = await db.from('duty').select('task, username, state, helping, note, at').eq('srv', srv).eq('day', day);
@@ -466,6 +504,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const { data } = await db.from('docs').select('v, rev, updated_by, updated_at').eq('srv', srv).eq('k', k).maybeSingle();
       return data ? { v: data.v, rev: data.rev, by: data.updated_by, at: data.updated_at } : { v: null, rev: 0 };
     }
+    case 'hq': return await hqOp(me, b);
     case 'duty': {
       if (!isLead(me)) throw new Fail(403, 'Leaders only.');
       return { duty: await duty(me, srv, /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay()) };
@@ -560,6 +599,7 @@ async function tick(b: Record<string, unknown>) {
     await db.from('sessions').delete().lt('last_seen', new Date(now - 120 * 864e5).toISOString());
     await db.from('reminders').delete().lt('at', new Date(now - 2 * 864e5).toISOString());
     await db.from('doc_log').delete().eq('k', 'lead').lt('at', new Date(now - 21 * 864e5).toISOString());
+    await db.from('hq_log').delete().lt('at', new Date(now - 21 * 864e5).toISOString());
   }
   return { sent, due: items.length };
 }
