@@ -8,7 +8,8 @@ const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
 const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
-const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], id: 1 };
+const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], id: 1 };
+const sday = () => new Date(Date.now() - 72e5).toISOString().slice(0, 10);
 for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
 const LEADSAVES = [];
 // hq.html (Blue's old HQ, Posts for leaders): documents by path, same rules as the server's hqCan()
@@ -47,7 +48,7 @@ function handle(b) {
   const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
   const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0];
   switch (b.op) {
-    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead')); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = []; o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
+    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead')); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
     case 'logout': delete DB.ses[b.tok]; return { ok: true };
     case 'post': { if (!lead(me) && !(b.kind === 'rogue' && (me.jobs['376'] || []).includes('rogue'))) throw new Fail(403, 'Only leaders can post announcements.'); const kind = me.role === 'king' ? (['news', 'rogue'].includes(b.kind) ? b.kind : 'blue') : (['news', 'rogue'].includes(b.kind) ? b.kind : 'leader'); const p = { id: DB.id++, srv: b.srv === 'all' && me.role === 'king' ? 'all' : srv, author: me.u, kind, title: b.title || null, body: b.body, urgent: me.role === 'king' && !!b.urgent, at: new Date().toISOString() }; DB.posts.push(p); return { id: p.id, sent: 0 }; }
     case 'unpost': { const p = DB.posts.find(x => x.id === b.id); if (!p || (p.author !== me.u && me.role !== 'king')) throw new Fail(403, 'You can only remove your own posts.'); p.del = true; return { ok: true }; }
@@ -61,6 +62,11 @@ function handle(b) {
     case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
     case 'live': { if (!me.srvs.includes(String(b.srv))) throw new Fail(403, 'That isn’t your alliance.'); const d = (DB.docs[srv] || {}).lead; if (!d) return { none: true }; const li = LI.leadInfo(d.v, LI.sDay(Date.now())); const uid = (UIDS[me.u] || {})[srv] || '', pid = uid ? li.pidByUid.get(uid) : null, cx = pid ? li.per[pid] : null;
       return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
+    case 'dutyset': { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const day = sday(), task = String(b.task), state = String(b.state || '');
+      DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && r.u === me.u));
+      if (state) { const others = DB.duty.some(r => r.srv === srv && r.day === day && r.task === task); DB.duty.push({ srv, day, task, u: me.u, username: me.u, who: me.n, state, helping: others }); if (state === 'done') DB.duty.forEach(r => { if (r.srv === srv && r.day === day && r.task === task) r.state = 'done'; }); }
+      return { duty: DB.duty.filter(r => r.srv === srv && r.day === day) }; }
+    case 'dutyhist': { if (me.role !== 'king') throw new Fail(403, 'Only Blue can see the history.'); return { rows: DB.duty.slice() }; }
     case 'hq': { const a = String(b.a), pa = String(b.path || '');
       if (a === 'list') { if (me.role !== 'king') throw new Fail(403, 'Only Blue can open this.'); return { items: Object.entries(HQD).filter(([k]) => k.startsWith(pa + '/')).map(([k, d]) => [k.slice(pa.length + 1), d.v]) }; }
       if (!hqCan(me, pa, a !== 'get')) throw new Fail(403, 'Leaders only.');
@@ -148,6 +154,17 @@ ok(/Server news/.test(await txt(p)), 'server news section shows');
 await p.screenshot({ path: shots + '/b-notices.png', fullPage: true });
 ok(await noSide(p), 'Blue Notices fits 320 px');
 await tabTo(p, 'lead');
+ok(/Today’s duties/.test(await txt(p)), 'Leaders opens on Today’s duties');
+await p.click('[data-dopen="car"]'); await p.waitForTimeout(200); await p.click('[data-dset="car|mine"]'); await p.waitForTimeout(400);
+ok(/is on it|helping out/.test(await txt(p)), 'a leader can take a job');
+await p.click('[data-dset="car|done"]'); await p.waitForTimeout(400);
+ok(/1 of \d+ done/.test(await txt(p)), 'marking a job done counts it');
+ok(await noSide(p), 'duties fit 320 px');
+await p.click('[data-dhist]'); await p.waitForTimeout(400);
+ok(/Duty history/.test(await txt(p)) && /Caravan coachman/.test(await txt(p)), 'Blue sees the duty history');
+await p.fill('#dq', 'zzznobody'); await p.waitForTimeout(250); ok(/Nothing found/.test(await txt(p)), 'history search filters');
+await p.screenshot({ path: shots + '/b-duty.png', fullPage: true });
+await p.click('[data-lsub="inbox"]'); await p.waitForTimeout(300);
 const ib = await txt(p);
 ok(/Dark mode please/.test(ib) && /Leader issue/.test(ib) && /about a leader/.test(ib), 'Blue’s Mailbox shows the idea and the leader report');
 await p.click('[data-ibopen]'); await p.fill('.ibf textarea', 'great idea, it’s on the list!'); await p.click('.ibf button[type=submit]'); await p.waitForTimeout(400);
@@ -178,6 +195,7 @@ await lf.locator('[data-hub-act="save"]').click();
 await p.waitForFunction(r => true, null, { timeout: 100 }).catch(() => {});
 for (let i = 0; i < 30 && DB.docs['376'].lead.rev === rev0; i++) await p.waitForTimeout(200);
 ok(DB.docs['376'].lead.rev === rev0 + 1 && LEADSAVES.at(-1).rev === rev0, 'a caravan change saved to the server with the right version');
+await lf.getByText('Saved ✓').first().waitFor({ timeout: 5000 }).catch(() => {});
 ok(/Saved ✓/.test(await lf.locator('body').innerText()), 'caravan says Saved ✓');
 await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
 ok(!(await p.isVisible('#leadov')), 'Back button closes the tools');
@@ -228,6 +246,8 @@ await ctx.close();
 await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
 ok(/Diplomat/.test(await p.textContent('.who')), 'leader header shows their role: ' + (await p.textContent('.who span')));
 await tabTo(p, 'lead');
+ok(/Today’s duties/.test(await txt(p)), 'leaders open on Today’s duties');
+await p.click('[data-lsub="inbox"]'); await p.waitForTimeout(300);
 const li = await txt(p);
 ok(!/A leader was rude/.test(li) && !/Leader issue/.test(li), 'leaders never see reports about leaders');
 ok(/Spam in chat/.test(li) && !/keeps spamming/.test(li), 'leaders see only the Safe House topic');

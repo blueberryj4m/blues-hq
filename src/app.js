@@ -9,7 +9,7 @@ let DEV = store.get(); // this device only: {local, srv, keep: {u, k}}
 const SET = { local: !!DEV.local, srv: DEV.srv || '402', res: {} };
 const saveDev = () => { DEV.local = SET.local; DEV.srv = SET.srv; store.set(DEV); };
 let S = null; // session: {u, n, role, srvs, me, AL, LD, KG}
-let tab = 'notices', lsub = ONLINE ? 'inbox' : 'help', lq = '', lsort = ['might', -1], lopen = '', kq = '', ksrv = 'all', wsel = 0, msg = '', hall = false, busy = false, lerr = '', copied = '';
+let tab = 'notices', lsub = ONLINE ? 'duty' : 'help', lq = '', lsort = ['might', -1], lopen = '', kq = '', ksrv = 'all', wsel = 0, msg = '', hall = false, busy = false, lerr = '', copied = '';
 
 // usernames: same rules as the builder (look-alike letters read as Latin, real Cyrillic names by sound)
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'i', є: 'e', ґ: 'g' };
@@ -227,13 +227,14 @@ ${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top poin
 // roster rows: [uid, name, rank, might, sanc, act, kills, d7, mainPow, score, flags[], dm, heroes[[name, lv, stars]], troops[[tier, n]], squads[[n, pow]]]
 function leadView() {
   const L = S.LD[SET.srv], cfg = SRV[SET.srv];
-  if (!L && ONLINE && (lsub === 'inbox' || lsub === 'roles')) return (lsub === 'inbox' ? inboxView() : rolesView());
+  if (!L && ONLINE && (lsub === 'inbox' || lsub === 'roles' || lsub === 'duty')) return (lsub === 'inbox' ? inboxView() : lsub === 'duty' ? dutyView() : rolesView());
   if (!L) return `<section class="card"><h2>Leaders</h2><p class="muted">No leader data for ${esc(cfg.al)}.</p></section>`;
   const R = L.roster, flagged = R.filter(r => r[10].some(f => f !== 'No squad data yet'));
   const nIb = ONLINE ? ((F() && F().inbox) || []).filter(x => x.full && x.status === 'new').length : 0, nSg = ONLINE ? ((F() && F().sugg) || []).length : 0;
-  const subs = (ONLINE ? [['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`]] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', ONLINE ? 'No-shows' : 'Caravan']]);
+  const subs = (ONLINE ? [['duty', '✅ Today'], ['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`]] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', ONLINE ? 'No-shows' : 'Caravan']]);
   let body = '';
-  if (ONLINE && lsub === 'inbox') body = inboxView();
+  if (ONLINE && lsub === 'duty') body = dutyView();
+  else if (ONLINE && lsub === 'inbox') body = inboxView();
   else if (ONLINE && lsub === 'roles') body = rolesView();
   else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. A main squad counts as low when its power, compared with the player’s might, is 20% or more under the alliance’s middle player. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? `<p class="dmt">${esc(r[11])}</p><div class="pbar"><span class="small muted">In-game DM</span><button class="btn sm" data-copy="dm:${esc(r[0])}">${copied === 'dm:' + r[0] ? 'Copied ✓' : 'Copy'}</button></div>` : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
   else if (lsub === 'roster') { const q = uname(lq), cols = [['name', 'Member', 1], ['rank', 'Rank', 2], ['might', 'Might', 3], ['sanc', 'Sanct.', 4], ['main', 'Main squad', 8], ['d7', '7 days', 7], ['act', 'Activity', 5]], ix = Object.fromEntries(cols.map(c => [c[0], c[2]]));
@@ -289,7 +290,7 @@ function copyText(t, key) {
 }
 document.addEventListener('submit', e => { if (ONLINE && onSubmit2(e)) return; if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
 document.addEventListener('input', e => {
-  if (ONLINE && onInput2(e)) return;
+  if (ONLINE && (onInput2(e) || onInput3(e))) return;
   if ('lq' in e.target.dataset) { lq = e.target.value; render(); }
   else if ('mq' in e.target.dataset) { DEV.minQ = e.target.value; saveDev(); render(); }
   else if ('kq' in e.target.dataset) { kq = e.target.value; render(); }
@@ -298,7 +299,7 @@ document.addEventListener('change', e => { if (ONLINE && e.target.type === 'chec
 document.addEventListener('click', e => {
   const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
-  if (b && ONLINE && onClick2(b)) return;
+  if (b && ONLINE && (onClick2(b) || onClick3(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
   else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; render(); scrollTo(0, 0); if (ONLINE) refresh2(); }
