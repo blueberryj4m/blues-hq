@@ -11,6 +11,10 @@ for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|''
 const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], id: 1 };
 for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
 const LEADSAVES = [];
+// members' game ids (members.sql uids) and the build's leadInfo, so the stand-in 'live' answers like the server
+const UIDS = {}; for (const ln of fs.readFileSync(sqlF, 'utf8').split('\n')) { const a = /^\('([^']*)'/.exec(ln), b = /'(\{[^']*\})'::jsonb\)/.exec(ln); if (a && b) UIDS[a[1]] = JSON.parse(b[1]); }
+const BSRC = fs.readFileSync(process.env.BHQ_BUILD || new URL('../build/build.mjs', import.meta.url), 'utf8');
+const LI = new Function(BSRC.slice(BSRC.indexOf('const ELIB ='), BSRC.indexOf('\n}\n', BSRC.indexOf('function leadInfo(')) + 3) + '; return { leadInfo, sDay };')();
 const wk = () => { const t = new Date(Date.now() - 72e5), d = (t.getUTCDay() + 6) % 7; return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - d)).toISOString().slice(0, 10); };
 function withRoles(m) {
   const me = { u: m.u, n: m.n, role: m.role, srvs: m.srvs, own: !m.pin, jobs: {}, council: [], prefs: m.prefs };
@@ -48,6 +52,8 @@ function handle(b) {
     case 'resetpin': { const m = mem[b.u]; m.pin = String(100000 + Math.floor(Math.random() * 9e5)); return { pin: m.pin }; }
     case 'setname': { if (!/^[a-z0-9]{3,24}$/.test(b.name)) throw new Fail(400, 'Use 3 to 24 letters or numbers.'); mem[me.u].login = b.name; return { ok: true, login: b.name }; }
     case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
+    case 'live': { if (!me.srvs.includes(String(b.srv))) throw new Fail(403, 'That isn’t your alliance.'); const d = (DB.docs[srv] || {}).lead; if (!d) return { none: true }; const li = LI.leadInfo(d.v, LI.sDay(Date.now())); const uid = (UIDS[me.u] || {})[srv] || '', pid = uid ? li.pidByUid.get(uid) : null, cx = pid ? li.per[pid] : null;
+      return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
     case 'doc': { if (String(b.srv) !== srv) throw new Fail(403, 'That isn’t your alliance.'); if (b.k === 'lead' && !lead(me)) throw new Fail(403, 'Only leaders can open this.'); const d = (DB.docs[srv] || {})[b.k]; return d ? { v: d.v, rev: d.rev } : { v: null, rev: 0 }; }
     case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); if (b.k === 'lead' && (!lead(me) || String(b.srv) !== srv)) throw new Fail(403, 'Only that alliance’s leaders can save this.'); if (b.k === 'lead') LEADSAVES.push({ srv, rev: b.rev }); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
     case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
@@ -91,6 +97,8 @@ await p.fill('#lu', 'farmiwwwa'); await p.fill('#lp', '000000'); await p.click('
 ok(/don’t match/.test(await p.textContent('.err')), 'wrong PIN shows a clear message');
 await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
 ok(await p.isVisible('.who b'), 'member logged in, header shows name: ' + (await p.textContent('.who')).replace(/\s+/g, ' ').slice(0, 60));
+await p.waitForTimeout(500);
+await tabTo(p, 'me'); ok(/turns so far/.test(await txt(p)) && !/not on the caravan list/.test(await txt(p)) && await p.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('bhq.live'))['376'].al.car.length; } catch { return false; } }), 'caravan and Elixir arrive live from the leaders’ record'); await tabTo(p, 'notices');
 ok(!(await p.isVisible('#nav [data-tab="lead"]')), 'member has no Leaders tab');
 ok(!(await p.isVisible('#nav [data-tab="logins"]')), 'member has no Logins tab');
 ok(!(await p.isVisible('#pcf')) && !(await p.isVisible('.pc')), 'member has no post box');
@@ -160,6 +168,7 @@ ok(DB.docs['376'].lead.rev === rev0 + 1 && LEADSAVES.at(-1).rev === rev0, 'a car
 ok(/Saved ✓/.test(await lf.locator('body').innerText()), 'caravan says Saved ✓');
 await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
 ok(!(await p.isVisible('#leadov')), 'Back button closes the tools');
+await p.waitForTimeout(500); ok(await p.evaluate(r => { try { return JSON.parse(localStorage.getItem('bhq.live'))['376'].rev === r; } catch { return false; } }, DB.docs['376'].lead.rev), 'closing the tools shows the change in Blue’s HQ straight away');
 await p.click('[data-leadopen="elixir"]'); await p.waitForTimeout(600);
 lf = p.frameLocator('#leadov iframe');
 await lf.locator('[data-hub="elixir"]').first().waitFor({ timeout: 20000 });

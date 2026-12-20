@@ -189,6 +189,8 @@ function hqCalendar() {
   vm.runInContext(hq.slice(a, b) + '\n;globalThis.__HQ = { SRV, SB, SBN, AD, SAVE, events, rounds, at, add, dow, wk, pickH, cheeseDay, hm, setNoKvk: f => { globalThis.noKvk = f; } };', ctx, { timeout: 5000 });
   return ctx.__HQ;
 }
+// Caravan and Elixir live in Supabase now (docs k 'lead'): the server works out members' views and reminders from them.
+const LIVE_LEAD = true;
 function pushPlan(userOf) {
   const H = hqCalendar(); if (!H) return [];
   const items = [], from = NOW, to = NOW + 36 * 3600e3, wkOf = k => { const d = (new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7; return addD(k, -d); };
@@ -213,6 +215,7 @@ function pushPlan(userOf) {
       const pick = H.pickH(cfg);
       for (const [key, me] of Object.entries(ME)) {
         if (!key.startsWith(s + ':') || !userOf[key]) continue;
+        if (LIVE_LEAD) continue;
         if ((me.car && me.car.days || []).includes(k)) add({ key: `car-${s}-${k}-${userOf[key]}`, at: H.at(k, pick).getTime() - 15 * min, topic: 'caravan', srvs: [s], users: [userOf[key]], title: '🚚 Your caravan turn today', body: `${al}: the coachman is picked at ${H.hm(pick)} server time. Be online to drive it.` });
         for (const g of me.eli || []) if (g.date === k && /^\d\d?:\d\d$/.test(g.time || '')) { const [hh, mm] = g.time.split(':').map(Number);
           add({ key: `eli-${s}-${k}-${g.team}-${userOf[key]}`, at: H.at(k, hh + mm / 60).getTime() - 30 * min, topic: 'elixir', srvs: [s], users: [userOf[key]], title: `🧪 Elixir Scramble at ${g.time}`, body: g.sub ? `You’re a sub for team ${g.team}. Be ready in case you’re needed.` : `You’re on team ${g.team}${g.spots && g.spots.length ? ` at ${g.spots.map(x => x[2]).join(', ')}` : ''}.` }); }
@@ -233,7 +236,7 @@ const report = { today, made: [], left: [], back: [], renamed: [], counts: {} };
 const AL = {}, LEAD = {}, ME = {}, SEEN = new Set();
 
 for (const [srv, cfg] of Object.entries(SRVS)) {
-  const r = mergeList(srv, unwrap(rd(`roster${srv}.json`))), st = rd(cfg.state, true) || stateFromHtml(cfg.state.replace('-state.json', '.html')), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
+  const r = mergeList(srv, unwrap(rd(`roster${srv}.json`))), st = rd(cfg.state, true) || (fs.existsSync(path.join(inDir, cfg.state.replace('-state.json', '.html'))) ? stateFromHtml(cfg.state.replace('-state.json', '.html')) : {}), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
   const list = members(r, null), li = leadInfo(st, today);
   const f = posts.fields || {};
   AL[srv] = { srv, al: cfg.al, name: cfg.name, count: r.members.length, power: r.power ?? null, at: r.at, listAt: li.listAt, car: li.car, eli: li.eg,
@@ -311,13 +314,14 @@ if (fs.existsSync(MASTER_FILE)) {
   fs.writeFileSync(path.join(outDir, 'site', 'ver.json'), JSON.stringify({ built: NOW }));
   report.pushes = items.length;
   // members table changes for Supabase (only rows that changed since the last sync)
-  const rows = live.map(([u, x]) => ({ u, name: x.name, role: roleOf(x), srvs: roleOf(x) === 'king' ? Object.keys(SRVS) : [...new Set(x.acc.map(a => a[0]))], rank: (x.acc || []).map(a => (ME[a[0] + ':' + a[1]] || {}).rank || '').filter(Boolean).join('/') || null, made: x.made || null, pin: x.pin, active: true }))
-    .concat(Object.entries(logins.users).filter(([, x]) => x.left).map(([u, x]) => ({ u, name: x.name, role: roleOf(x), srvs: [...new Set((x.acc || []).map(a => a[0]))], rank: null, made: x.made || null, pin: x.pin, active: false })));
+  const uidsOf = x => Object.fromEntries((x.acc || []).map(a => [a[0], String(a[1])]));
+  const rows = live.map(([u, x]) => ({ u, name: x.name, role: roleOf(x), srvs: roleOf(x) === 'king' ? Object.keys(SRVS) : [...new Set(x.acc.map(a => a[0]))], rank: (x.acc || []).map(a => (ME[a[0] + ':' + a[1]] || {}).rank || '').filter(Boolean).join('/') || null, made: x.made || null, pin: x.pin, active: true, uids: uidsOf(x) }))
+    .concat(Object.entries(logins.users).filter(([, x]) => x.left).map(([u, x]) => ({ u, name: x.name, role: roleOf(x), srvs: [...new Set((x.acc || []).map(a => a[0]))], rank: null, made: x.made || null, pin: x.pin, active: false, uids: uidsOf(x) })));
   const prevF = path.join(inDir, 'members-synced.json'), prev = fs.existsSync(prevF) ? JSON.parse(fs.readFileSync(prevF, 'utf8')) : {};
-  const key = r => JSON.stringify([r.name, r.role, r.srvs, r.rank, r.made, r.active]);
+  const key = r => JSON.stringify([r.name, r.role, r.srvs, r.rank, r.made, r.active, r.uids]);
   const changed = rows.filter(r => prev[r.u] !== key(r));
   const q = v => v == null ? 'null' : "'" + String(v).replace(/'/g, "''") + "'";
-  const sql = changed.length ? `insert into public.members (username,name,role,srvs,active,pin,rank,made) values\n${changed.map(r => `(${q(r.u)},${q(r.name)},${q(r.role)},'{${r.srvs.join(',')}}',${r.active},${q(r.pin)},${q(r.rank)},${q(r.made)})`).join(',\n')}\non conflict (username) do update set name=excluded.name, role=excluded.role, srvs=excluded.srvs, active=excluded.active, rank=excluded.rank, made=excluded.made, updated_at=now();\n` : '';
+  const sql = changed.length ? `insert into public.members (username,name,role,srvs,active,pin,rank,made,uids) values\n${changed.map(r => `(${q(r.u)},${q(r.name)},${q(r.role)},'{${r.srvs.join(',')}}',${r.active},${q(r.pin)},${q(r.rank)},${q(r.made)},${q(JSON.stringify(r.uids))}::jsonb)`).join(',\n')}\non conflict (username) do update set name=excluded.name, role=excluded.role, srvs=excluded.srvs, active=excluded.active, rank=excluded.rank, made=excluded.made, uids=excluded.uids, updated_at=now();\n` : '';
   fs.writeFileSync(path.join(outDir, 'members.sql'), sql);
   fs.writeFileSync(path.join(outDir, 'members-synced.json'), JSON.stringify(Object.fromEntries(rows.map(r => [r.u, key(r)]))));
   report.memberRows = changed.length;

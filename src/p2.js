@@ -31,12 +31,31 @@ async function unlock2(me, k) {
   }
   return s;
 }
+// Caravan and Elixir come live from the leaders' saved record (so a leader's change shows straight away); last copy kept for offline
+let LIVE = (() => { try { return JSON.parse(localStorage.getItem('bhq.live') || '{}') || {}; } catch { return {}; } })();
+function applyLive(srv) {
+  const L = LIVE[srv]; if (!S || !L || L.u !== S.u) return;
+  if (L.al && S.AL[srv]) Object.assign(S.AL[srv], L.al);
+  if (L.me && S.me[srv]) Object.assign(S.me[srv], L.me);
+  if (L.lead && S.LD[srv]) Object.assign(S.LD[srv], L.lead);
+}
+async function loadLive(srv) {
+  try {
+    const r = await api('live', { srv });
+    if (!S || r.none) return;
+    LIVE[srv] = { u: S.u, al: r.al, me: r.me, lead: r.lead, rev: r.rev };
+    try { localStorage.setItem('bhq.live', JSON.stringify(LIVE)); } catch {}
+    applyLive(srv); render();
+  } catch {}
+}
 const slimFeed = b => ({ srv: b.srv, week: b.week, posts: b.posts, sent: b.sent, myPicks: b.myPicks, picks: b.picks, inbox: b.inbox, docs: b.docs, duty: b.duty, sugg: b.sugg, rem: b.rem });
 async function applyBoot(b) {
   FS[b.srv] = slimFeed(b); fAt = Date.now();
   if (!S || S.u !== b.me.u || (b.keys && S.built !== b.keys.built)) { const keep = S && S.u === b.me.u ? null : 1; S = await unlock2(b.me, b.keys); startSession(S); if (keep) tab = 'notices'; }
   else Object.assign(S, { role: b.me.role, srvs: b.me.srvs, jobs: b.me.jobs || {}, council: b.me.council || [], prefs: b.me.prefs || {}, own: b.me.own });
   if (DEV.tok) { DEV.c2 = { me: b.me, keys: b.keys || (DEV.c2 && DEV.c2.keys), feed: { [b.srv]: FS[b.srv] } }; saveDev(); }
+  for (const sv of S.srvs) applyLive(sv);
+  loadLive(b.srv);
 }
 async function doLogin2(u, pin, keep) {
   busy = true; lerr = ''; render();
@@ -58,11 +77,11 @@ async function start2() {
   TOK = DEV.tok || (() => { try { return sessionStorage.getItem('bhq.tok') || ''; } catch { return ''; } })();
   if (!TOK) return;
   const c = DEV.c2;
-  if (c && c.me) { S = await unlock2(c.me, c.keys); FS = c.feed || {}; startSession(S); render(); }
+  if (c && c.me) { S = await unlock2(c.me, c.keys); FS = c.feed || {}; startSession(S); for (const sv of S.srvs) applyLive(sv); render(); }
   try { await applyBoot(await api('boot', { built: APP.built })); } catch {}
   render();
 }
-function logout2() { const t = TOK; if (t) api('logout').catch(() => {}); TOK = ''; S = null; DEV.tok = null; DEV.c2 = null; FS = {}; LG = null; saveDev(); try { sessionStorage.removeItem('bhq.tok'); } catch {} tab = 'notices'; render(); }
+function logout2() { LIVE = {}; try { localStorage.removeItem('bhq.live'); } catch {} const t = TOK; if (t) api('logout').catch(() => {}); TOK = ''; S = null; DEV.tok = null; DEV.c2 = null; FS = {}; LG = null; saveDev(); try { sessionStorage.removeItem('bhq.tok'); } catch {} tab = 'notices'; render(); }
 
 // ---------- roles (Blue's own, from the roles doc; in-game titles are ignored) ----------
 const RID = n => n.toLowerCase().replace(/[^a-z]/g, '');
@@ -315,7 +334,7 @@ window.bhqLead = {
 };
 const LPART = { caravan: '🐪 Caravan', elixir: '🧪 Elixir', optimizer: '🧮 Optimizer' };
 let LOV = null;
-function closeLead() { if (LOV) LOV.hidden = true; document.documentElement.classList.remove('leadopen'); }
+function closeLead() { if (LOV) LOV.hidden = true; document.documentElement.classList.remove('leadopen'); if (ONLINE && S) loadLive(SET.srv); } // leaders' changes show in Blue's HQ straight away
 function openLead(srv, part) {
   if (!LPART[part] || !SRV[srv]) return;
   if (!LOV) {

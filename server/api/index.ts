@@ -236,6 +236,92 @@ async function siteSched() {
   return SCHED ? SCHED.items : [];
 }
 
+// ---------- leaders' record (Caravan, Elixir, Optimizer; docs k 'lead'): what members see is worked out live from it ----------
+const PICK: Record<string, number> = { '376': 17, '402': 17.75 }, ALN: Record<string, string> = { '376': 'DEN', '402': 'PRSM' };
+const ELIB: [string, string, string, number][] = [['obs', 'Observatory', '🔭', 1], ['al1', 'Alchemy 1', '⚗️', 1], ['al2', 'Alchemy 2', '⚗️', 1], ['mig', 'Migration Portal', '🌀', 1], ['ht1', 'Healing Tents 1 & 2', '⛺', 1], ['ht2', 'Healing Tents 3 & 4', '⛺', 1], ['hit', 'Enemy Hitters', '💥', 1], ['cas', 'Elixir Castle', '🏰', 2], ['alt', 'Cursed Altar', '💀', 2], ['rel', 'War Relic', '⚔️', 2]];
+const sDay = (ms: number) => new Date(ms - 2 * 3600e3).toISOString().slice(0, 10); // server date (UTC−2)
+const addD = (k: string, n: number) => { const d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const sunday = (k: string) => addD(k, -new Date(k + 'T00:00:00Z').getUTCDay());
+const atS = (k: string, h: number) => Date.parse(k + 'T00:00:00Z') + (h + 2) * 3600e3; // server time -> ms
+// deno-lint-ignore no-explicit-any
+type J = any;
+// same as build.mjs leadInfo (keep the two in step)
+function leadInfo(st: J, today: string) {
+  const P = new Map<string, J>((st.players || []).map((p: J) => [p.id, p]));
+  const nm = (id: string) => (P.get(id) || {}).name || '';
+  const days: Record<string, J> = (st.car && st.car.days) || {};
+  const from = addD(sunday(today), -7), to = addD(sunday(today), 13);
+  const car = Object.keys(days).filter(k => k >= from && k <= to).sort().map(k => { const d = days[k]; return [k, nm(d.c), nm(d.g), (d.ns || []).map(nm).filter(Boolean)]; });
+  const per: Record<string, { turns: number; ns: number; days: string[]; nsDays: string[] }> = {};
+  const P_ = (id: string) => per[id] || (per[id] = { turns: 0, ns: 0, days: [], nsDays: [] });
+  for (const [k, d] of Object.entries(days)) {
+    if (d.c) { const x = P_(d.c); x.days.push(k); if (k < today) x.turns++; }
+    for (const id of d.ns || []) { const x = P_(id); x.ns++; x.nsDays.push(k); if (d.c !== id && k < today) x.turns++; }
+  }
+  const games = ((st.eli && st.eli.games) || []).slice().sort((a: J, b: J) => a.date < b.date ? -1 : 1);
+  const dates = [...new Set(games.map((g: J) => g.date))].slice(-2);
+  const eg = games.filter((g: J) => dates.includes(g.date)).map((g: J) => ({
+    date: g.date, team: g.team, time: g.time || '', res: !!g.res,
+    pos: Object.fromEntries(ELIB.map(([b]) => [b, ((g.pos || {})[b] || []).map(nm)])),
+    su: (g.su || []).map((x: J) => [nm(x.id), x.sub ? 1 : 0]).filter((x: J) => x[0]),
+    pts: (g.pl || []).map((x: J) => [nm(x.id), x.pts]).filter((x: J) => x[0]).sort((a: J, b: J) => b[1] - a[1]),
+    _su: g.su || [], _pos: g.pos || {}, _pl: g.pl || []
+  }));
+  const eliOf = (id: string) => eg.filter((g: J) => g._su.some((x: J) => x.id === id) || Object.values(g._pos).some((a: J) => (a || []).includes(id))).map((g: J) => {
+    const s = g._su.find((x: J) => x.id === id), pl = g._pl.find((x: J) => x.id === id);
+    return { date: g.date, team: g.team, time: g.time, sub: s ? !!s.sub : false, res: g.res, pts: pl ? pl.pts : null, spots: ELIB.filter(([b]) => ((g._pos[b] || []).includes(id))).map(([, n, e, sec]) => [sec, e, n]) };
+  });
+  const pidByUid = new Map<string, string>((st.players || []).filter((p: J) => p.uid && !p.gone).map((p: J) => [String(p.uid), p.id]));
+  const noShows = Object.entries(per).filter(([, x]) => x.ns).map(([id, x]) => [nm(id), x.ns, x.nsDays.sort().pop()]).filter(x => x[0]).sort((a, b) => (b[1] as number) - (a[1] as number));
+  const turns = (st.players || []).filter((p: J) => !p.gone && p.on !== false).map((p: J) => [p.name, (per[p.id] || {}).turns || 0]).sort((a: J, b: J) => a[1] - b[1]);
+  return { car, eg: eg.map(({ _su, _pos, _pl, ...g }: J) => g), per, eliOf, pidByUid, noShows, turns, listAt: st.listAt || '' };
+}
+async function live(me: Me, srv: string) {
+  if (!me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
+  const { data: d } = await db.from('docs').select('v, rev, updated_at').eq('srv', srv).eq('k', 'lead').maybeSingle();
+  if (!d) return { none: true };
+  const li = leadInfo(d.v, sDay(Date.now()));
+  const { data: mr } = await db.from('members').select('uids').eq('username', me.username).maybeSingle();
+  const uid = mr && mr.uids && mr.uids[srv] ? String(mr.uids[srv]) : '';
+  const pid = uid ? li.pidByUid.get(uid) : undefined, cx = pid ? li.per[pid] : null;
+  return {
+    srv, rev: d.rev, at: d.updated_at, al: { listAt: li.listAt, car: li.car, eli: li.eg },
+    me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null,
+    lead: isLead(me) ? { noShows: li.noShows, turns: li.turns } : null,
+  };
+}
+// caravan turns and Elixir games due now, straight from the leaders' records (same keys as the build used, so nothing goes twice)
+async function leadPushes(now: number, from: number) {
+  const items: Item[] = [];
+  const { data: docs } = await db.from('docs').select('srv, v').eq('k', 'lead');
+  if (!docs || !docs.length) return items;
+  const { data: ms } = await db.from('members').select('username, uids').eq('active', true);
+  const userOf = new Map<string, string>();
+  for (const m of ms || []) for (const [s, uid] of Object.entries(m.uids || {})) userOf.set(s + ':' + String(uid), m.username);
+  const due = (it: Item) => { if (it.at <= now && it.at > from) items.push(it); };
+  for (const d of docs) {
+    const s = d.srv, v = d.v || {}, al = ALN[s] || s;
+    const P = new Map<string, J>((v.players || []).map((p: J) => [p.id, p]));
+    const userOfId = (id: string) => { const p = P.get(id); return p && p.uid && !p.gone ? userOf.get(s + ':' + String(p.uid)) : undefined; };
+    const pick = PICK[s] ?? 17, hm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    for (const k of [sDay(now), addD(sDay(now), 1)]) {
+      const day = ((v.car || {}).days || {})[k], u = day && day.c ? userOfId(day.c) : undefined;
+      if (u) due({ key: `car-${s}-${k}-${u}`, at: atS(k, pick) - 15 * 60e3, topic: 'caravan', srvs: [s], users: [u], title: '🚚 Your caravan turn today', body: `${al}: the coachman is picked at ${hm(pick)} server time. Be online to drive it.` });
+      for (const g of ((v.eli || {}).games || []).filter((g: J) => g.date === k && /^\d\d?:\d\d$/.test(g.time || ''))) {
+        const [hh, mm] = g.time.split(':').map(Number), at = atS(k, hh + mm / 60) - 30 * 60e3;
+        if (!(at <= now && at > from)) continue;
+        const ids = new Set<string>([...(g.su || []).map((x: J) => x.id), ...Object.values(g.pos || {}).flat().filter(Boolean) as string[]]);
+        for (const id of ids) {
+          const uu = userOfId(id); if (!uu) continue;
+          const su = (g.su || []).find((x: J) => x.id === id), spots = ELIB.filter(([b]) => (((g.pos || {})[b] || []) as string[]).includes(id)).map(x => x[1]);
+          due({ key: `eli-${s}-${k}-${g.team}-${uu}`, at, topic: 'elixir', srvs: [s], users: [uu], title: `🧪 Elixir Scramble at ${g.time}`, body: su && su.sub ? `You’re a sub for team ${g.team}. Be ready in case you’re needed.` : `You’re on team ${g.team}${spots.length ? ` at ${spots.join(', ')}` : ''}.` });
+        }
+      }
+    }
+  }
+  return items;
+}
+
 // ---------- ops ----------
 async function handle(b: Record<string, unknown>, ip: string) {
   const op = String(b.op || '');
@@ -249,6 +335,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'me': return { me: meOut(me) };
     case 'logout': await db.from('sessions').delete().eq('token_hash', u8ToHex(await sha(String(b.tok)))); return { ok: true };
     case 'feed': return await feed(me, srv);
+    case 'live': return await live(me, srv);
     case 'post': {
       const rogueOnly = !isLead(me) && b.kind === 'rogue' && srv === '376' && (me.jobs['376'] || []).includes('rogue');
       if (!isLead(me) && !rogueOnly) throw new Fail(403, 'Only leaders can post announcements.');
@@ -451,7 +538,8 @@ async function tick(b: Record<string, unknown>) {
   const { data } = await db.from('app_kv').select('v').eq('k', 'tick_secret').maybeSingle();
   if (!data || typeof b.secret !== 'string' || !sameStr(b.secret, String(data.v))) throw new Fail(403, 'no');
   const now = Date.now(), from = now - 15 * 60e3;
-  const items = (await siteSched()).filter(i => i.at <= now && i.at > from);
+  const items = (await siteSched()).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key));
+  try { items.push(...await leadPushes(now, from)); } catch (e) { console.error('leadPushes', e); }
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
   let sent = 0;

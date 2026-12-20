@@ -1,6 +1,6 @@
 # Daily rebuild of the members app's data.js, once the inputs are gathered (see README "Daily update").
 # python3 -I daily.py <inDir> <sha256 of lists.json, or - when the tracker couldn't be reached>
-# inDir holds: roster376.json, roster402.json (HQ db roster/<srv>, db_get lines are fine), den.html, prsm.html (leadership pages),
+# inDir holds: roster376.json, roster402.json (HQ db roster/<srv>, db_get lines are fine), den.html, prsm.html (old leadership pages: optional now),
 # hq.html (Blue's HQ page), posts376.json, posts402.json (HQ db posts/<srv>, optional), lists.json (today's member lists, optional).
 # Writes dist/data.js, private/logins.json (old one kept as private/logins-prev.json) and private/hist.json. Never deletes a login.
 import hashlib, json, os, shutil, subprocess, sys
@@ -24,7 +24,7 @@ if hl != '-':
             sys.exit(f'STOP: lists.json {s} has {len(rows)} rows or rows of the wrong shape (tracker hiccup?). Nothing changed.')
 elif os.path.exists(lp):
     os.remove(lp)
-for f in ('roster376.json', 'roster402.json', 'den.html', 'prsm.html'):
+for f in ('roster376.json', 'roster402.json'):  # leaders' Caravan/Elixir record lives in Supabase now: members get it live from the server
     if not os.path.exists(os.path.join(ind, f)):
         sys.exit(f'STOP: {f} missing from {ind}. Nothing changed.')
 shutil.copy(os.path.join(ROOT, 'private/logins.json'), os.path.join(ind, 'logins.json'))
