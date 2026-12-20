@@ -8,7 +8,7 @@ const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
 const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
-const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1,
+const DB = { schedSay: [], ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1, codes: [{ c: 'TESTCODE1', r: '100 Diamonds, 5m Speedup ×12' }, { c: 'TESTCODE2' }], cmarks: {}, shots: [],
   guides: [{ id: 'seed1', title: 'Cheese Thief basics', emoji: '🧀', ev: ['Cheese Thief'], srv: 'all', img: 'guides/canyon.webp', thumb: 'guides/canyon-t.webp', w: 1024, h: 1536, by_user: 'blue', by_name: 'Blue', at: '2026-12-20T00:00:00Z' },
     { id: 'p402', title: 'PRSM only guide', emoji: '📗', ev: [], srv: '402', img: 'guides/crystal.webp', thumb: 'guides/crystal-t.webp', w: 1024, h: 1536, by_user: 'ojisan', by_name: 'Ojisan', at: '2026-12-20T00:00:00Z' }] };
 const sday = () => new Date(Date.now() - 72e5).toISOString().slice(0, 10);
@@ -37,13 +37,16 @@ const canG = (me, s) => me.role === 'king' || (lead(me) && (s === 'all' ? Object
 const gPicsOf = g => g.pics && g.pics.length ? g.pics : g.img ? [{ p: g.img, t: g.thumb, w: g.w, h: g.h, img: g.img }] : [];
 const gOut = g => { const ps = gPicsOf(g); return { id: g.id, t: g.title, e: g.emoji, ev: g.ev, srv: g.srv, body: g.body || '', pics: ps.map(x => ({ k: x.p, img: x.img, th: x.t, w: x.w, h: x.h })), img: ps[0] ? ps[0].img : '', th: ps[0] ? ps[0].t : '', by: g.by_name, bu: g.by_user, at: g.at }; };
 class Fail extends Error { constructor(c, m) { super(m); this.code = c; } }
+function codesOut(me) { const live = DB.codes.filter(r => !r.gone), n = {}, mine = {};
+  for (const [k, m] of Object.entries(DB.cmarks)) { const [c, u] = k.split('|'); const x = n[c] || (n[c] = [0, 0]); x[m === 'ok' ? 0 : 1]++; if (u === me.u) mine[c] = m; }
+  return { rows: live, n, mine }; }
 function feed(me, srv) {
   const out = { me, srv, week: wk(), posts: DB.posts.filter(p => !p.del && (p.srv === srv || p.srv === 'all')).map(p => ({ ...p, by: mem[p.author].n, mine: p.author === me.u })).reverse(),
     sent: DB.box.filter(b => b.u === me.u).map(b => ({ id: b.id, kind: b.kind, subject: b.subject, status: b.status, reply: b.reply, created_at: b.at })).reverse(),
-    myPicks: Object.fromEntries(DB.picks.filter(p => p.u === me.u && p.srv === srv).map(p => [p.event, p.choice])) };
+    myPicks: Object.fromEntries(DB.picks.filter(p => p.u === me.u && p.srv === srv).map(p => [p.event, p.choice])), codes: codesOut(me) };
   if (lead(me)) {
     out.picks = DB.picks.filter(p => p.srv === srv).map(p => ({ event: p.event, who: mem[p.u].n, choice: p.choice }));
-    out.inbox = DB.box.filter(r => me.role === 'king' || (!r.lead && r.srv === srv)).map(r => me.role === 'king' || r.kind === 'help' ? { id: r.id, kind: r.kind, who: mem[r.u].n, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.at, aboutLeader: r.lead, full: true } : { id: r.id, kind: r.kind, status: r.status, at: r.at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false }).reverse();
+    out.inbox = DB.box.filter(r => me.role === 'king' || (!r.lead && r.srv === srv)).map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank' ? { id: r.id, kind: r.kind, who: mem[r.u].n, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.at, aboutLeader: r.lead, full: true } : { id: r.id, kind: r.kind, status: r.status, at: r.at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false }).reverse();
   }
   return out;
 }
@@ -55,7 +58,16 @@ function handle(b) {
   switch (b.op) {
     case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead')); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
     case 'logout': delete DB.ses[b.tok]; return { ok: true };
-    case 'post': { if (!lead(me) && !(b.kind === 'rogue' && (me.jobs['376'] || []).includes('rogue'))) throw new Fail(403, 'Only leaders can post announcements.'); const kind = me.role === 'king' ? (['news', 'rogue'].includes(b.kind) ? b.kind : 'blue') : (['news', 'rogue'].includes(b.kind) ? b.kind : 'leader'); const p = { id: DB.id++, srv: b.srv === 'all' && me.role === 'king' ? 'all' : srv, author: me.u, kind, title: b.title || null, body: b.body, urgent: me.role === 'king' && !!b.urgent, at: new Date().toISOString() }; DB.posts.push(p); return { id: p.id, sent: 0 }; }
+    case 'code': { const c = String(b.c || '');
+      if (b.a === 'mark') { if (b.m) DB.cmarks[c + '|' + me.u] = b.m; else delete DB.cmarks[c + '|' + me.u]; return { codes: codesOut(me) }; }
+      if (b.a === 'shot') { if (!/^data:image\//.test(String(b.img))) throw new Fail(400, 'Pick a picture first.'); DB.shots.push({ c, u: me.u }); return { ok: true }; }
+      if (b.a === 'set') { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const r = DB.codes.find(x => x.c === c); if (r) Object.assign(r, b.gone != null ? { gone: b.gone } : {}, b.r != null ? { r: b.r } : {}); else DB.codes.unshift({ c, r: b.r || '' }); return { codes: codesOut(me) }; }
+      throw new Fail(400, 'Unknown action.'); }
+    case 'away': { const d = (DB.docs[srv] = DB.docs[srv] || {}); const cur = d.away || { v: { rows: [] }, rev: 0 }; let rows = cur.v.rows.slice();
+      if (b.a === 'add') { if (!b.from || !b.to || b.to < b.from) throw new Fail(400, 'Pick the days you’ll be away.'); rows.push({ id: 'a' + DB.id++, u: me.u, n: mem[me.u].n, from: b.from, to: b.to, note: b.note || '', src: 'app' }); }
+      else if (b.a === 'del') { const r = rows.find(x => x.id === b.id); if (!r || (r.u !== me.u && !lead(me))) throw new Fail(403, 'Only your own.'); rows = rows.filter(x => x !== r); }
+      d.away = { v: { rows }, rev: cur.rev + 1 }; return { rows, rev: d.away.rev }; }
+    case 'post': { if (!lead(me) && !(b.kind === 'rogue' && (me.jobs['376'] || []).includes('rogue'))) throw new Fail(403, 'Only leaders can post announcements.'); const kind = b.kind === 'recap' && lead(me) ? 'recap' : me.role === 'king' ? (['news', 'rogue', 'official'].includes(b.kind) ? b.kind : 'blue') : (['news', 'rogue'].includes(b.kind) ? b.kind : 'leader'); const p = { id: DB.id++, srv: b.srv === 'all' && me.role === 'king' ? 'all' : srv, author: me.u, kind, title: b.title || null, body: b.body, urgent: me.role === 'king' && !!b.urgent, at: new Date().toISOString() }; DB.posts.push(p); return { id: p.id, sent: 0 }; }
     case 'unpost': { const p = DB.posts.find(x => x.id === b.id); if (!p || (p.author !== me.u && me.role !== 'king')) throw new Fail(403, 'You can only remove your own posts.'); p.del = true; return { ok: true }; }
     case 'send': { if (!String(b.body || '').trim()) throw new Fail(400, 'Write something first.'); DB.box.push({ id: DB.id++, u: me.u, srv, kind: b.kind, lead: b.kind === 'safehouse' && !!b.aboutLeader, subject: b.subject || null, body: b.body, status: 'new', reply: null, at: new Date().toISOString() }); return { id: DB.id - 1 }; }
     case 'reply': { const r = DB.box.find(x => x.id === b.id); if (!(me.role === 'king' || (me.role === 'leader' && r.kind === 'help'))) throw new Fail(403, 'Only Blue can answer this one.'); if (b.status) r.status = b.status; if (b.reply !== undefined) r.reply = b.reply; return { ok: true }; }
@@ -79,7 +91,7 @@ function handle(b) {
       if (a === 'del') { delete HQD[pa]; return { ok: true }; }
       HQD[pa] = { v: b.v, rev: ((HQD[pa] || {}).rev || 0) + 1 }; return { rev: HQD[pa].rev }; }
     case 'doc': { if (String(b.srv) !== srv) throw new Fail(403, 'That isn’t your alliance.'); if (b.k === 'lead' && !lead(me)) throw new Fail(403, 'Only leaders can open this.'); const d = (DB.docs[srv] || {})[b.k]; return d ? { v: d.v, rev: d.rev } : { v: null, rev: 0 }; }
-    case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); if (b.k === 'lead' && (!lead(me) || String(b.srv) !== srv)) throw new Fail(403, 'Only that alliance’s leaders can save this.'); if (b.k === 'lead') LEADSAVES.push({ srv, rev: b.rev }); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
+    case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); if (b.k === 'sched' && !(me.role === 'king' || (me.jobs[srv] || []).includes('goddess'))) throw new Fail(403, 'Only Blue and the alliance’s Goddess can change the schedule.'); if (b.k === 'sched' && me.role !== 'king') DB.schedSay.push(b.say); if (b.k === 'lead' && (!lead(me) || String(b.srv) !== srv)) throw new Fail(403, 'Only that alliance’s leaders can save this.'); if (b.k === 'lead') LEADSAVES.push({ srv, rev: b.rev }); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
     case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
     case 'decide': { const s = DB.sugg.find(x => x.id === b.id); s.status = b.ok ? 'ok' : 'no'; return { ok: true }; }
     case 'timers': return { timers: DB.timers.filter(t => t.username === me.u).map(({ username, ...t }) => t) };
@@ -170,6 +182,18 @@ await p.screenshot({ path: shots + '/m-notices.png', fullPage: true });
 ok(await noSide(p), 'member Notices fits 320 px');
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
+{ // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join)
+  await tabTo(p, 'events');
+  if (await p.$('#signups')) {
+    const btn = await p.$('#signups [data-pick]'), [ev, ch] = (await btn.getAttribute('data-pick')).split('|');
+    await btn.click(); for (let i = 0; i < 20 && !DB.picks.some(x => x.event === ev && x.u === 'farmiwwwa'); i++) await p.waitForTimeout(100);
+    ok(DB.picks.some(x => x.event === ev && x.choice === ch && x.u === 'farmiwwwa') && await p.$eval(`#signups [data-pick="${ev}|${ch}"]`, b => b.classList.contains('on')), `member signs up for ${ev} (${ch}) on the Events tab`);
+    await p.screenshot({ path: shots + '/m-signups.png' });
+    ok(await noSide(p), 'sign-ups fit 320 px');
+    ok(!(await p.$('[data-schd]')), 'members can’t change the schedule');
+  } else ok(true, 'no optional events left this week: no sign-up card');
+  await tabTo(p, 'me');
+}
 ok(await p.isVisible('#mailbox'), 'Me has the Mailbox');
 await p.click('[data-mbk="idea"]'); await p.fill('#mbs', 'Dark mode please'); await p.fill('#mbb', 'Could the app have a dark mode for night owls?'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(600);
 ok(/✓ Sent/.test(await txt(p)) && /Dark mode please/.test(await txt(p)), 'member sent an idea and sees it listed');
@@ -456,6 +480,39 @@ ok(!DB.guides.some(g => g.id === 'seed1') && !(await p.isVisible('#gov')) && (aw
 await tabTo(p, 'lead'); ok(true, 'leader tab after guides');
 await ctx.close();
 
+// 3c) the Goddess changes the schedule and Blue is told (Blue, 21 Dec: "goddess should also be able to adjust event schedule if needed, but let me know if they do")
+DB.docs['376'].roles.v.who = { ...DB.docs['376'].roles.v.who, goddess: ['harvexter'] };
+({ ctx, p } = await phone('goddess'));
+await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
+await tabTo(p, 'lead'); await close(p);
+ok(/Only you and Blue can:/.test(await txt(p)) && /Change the event schedule/.test(await txt(p)) && /Add, edit and remove guides/.test(await txt(p)), 'the Goddess’s role cards say what only they (and Blue) can do');
+await tabTo(p, 'events');
+ok(await p.isVisible('.day.today [data-schd]'), 'the Goddess gets ✏️ Change on each day');
+await p.click('.day.today [data-schd]'); await p.waitForTimeout(150);
+await p.selectOption('.sched-ed [data-scha-n]', 'Hunt Battle'); await p.fill('.sched-ed [data-scha-h]', '20:30'); await p.fill('.sched-ed [data-scha-note]', 'bring big squads');
+await p.click('.sched-ed [data-scha]'); for (let i = 0; i < 20 && !(DB.docs['376'].sched); i++) await p.waitForTimeout(100); await p.waitForTimeout(200);
+const SCH = () => ((DB.docs['376'].sched || {}).v || { ch: [] }).ch;
+ok(SCH().some(c => c.op === 'add' && c.n === 'Hunt Battle' && c.h === 20.5 && c.note === 'bring big squads') && /Hunt Battle/.test(await p.textContent('.day.today')) && DB.schedSay.some(x => /Hunt Battle added/.test(x)), 'the Goddess adds Hunt Battle at 20:30; it shows today and Blue gets told');
+const offB = await p.$('.sched-ed [data-scho]');
+if (offB) { const id = await offB.getAttribute('data-scho'), n = id.slice(0, id.lastIndexOf('|')); await offB.click(); await p.waitForTimeout(300);
+  ok(SCH().some(c => c.op === 'off' && c.n === n) && /not on today/.test(await p.textContent('.day.today')), `the Goddess takes ${id} off today`);
+  await p.click(`.sched-ed [data-scho="${id}"]`); await p.waitForTimeout(300);
+  ok(!SCH().some(c => c.op === 'off' && c.n === n), `and puts ${n} back`); }
+const mvB = await p.$('.sched-ed [data-schm]');
+if (mvB) { const id = await mvB.getAttribute('data-schm'), n = id.slice(0, id.lastIndexOf('|')); await p.fill(`.sched-ed [data-scht="${id}"]`, '23:45'); await p.click(`.sched-ed [data-schm="${id}"]`); await p.waitForTimeout(300);
+  const moved = await p.$$eval('.day.today li', ls => ls.filter(l => /moved from/.test(l.textContent)).length);
+  ok(SCH().some(c => c.op === 'move' && c.n === n && c.h === 23.75) && moved === 1, `the Goddess moves only ${id} to 23:45`); }
+await p.screenshot({ path: shots + '/goddess-sched.png', fullPage: true });
+ok(await noSide(p), 'schedule editor fits 320 px');
+await ctx.close();
+({ ctx, p } = await phone('member-sched'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+await tabTo(p, 'events');
+ok(/Hunt Battle/.test(await p.textContent('.day.today')) && !(await p.$('[data-schd]')), 'members see the Goddess’s change and can’t edit');
+if (await p.$('#signups [data-pick="hunt|in"]')) { await p.click('#signups [data-pick="hunt|in"]'); await p.waitForTimeout(300); ok(DB.picks.some(x => x.event === 'hunt' && x.choice === 'in' && x.u === 'farmiwwwa'), 'and can say they’re in for the added Hunt Battle'); }
+await ctx.close();
+DB.docs['376'].roles.v.who = { ...DB.docs['376'].roles.v.who, goddess: [] };
+
 // 4) the recruiter sees logins but not Blue's
 ({ ctx, p } = await phone('recruiter'));
 await login(p, 'blankie', mem['blankie'].pin); await close(p);
@@ -504,6 +561,52 @@ await p.screenshot({ path: shots + '/ja-today.png', fullPage: true });
 await tabTo(p, 'events'); ok(await noSide(p), 'Japanese events fits 320 px');
 await tabTo(p, 'me'); await Promise.all([p.waitForNavigation(), p.click('.langs [data-lang="en"]')]); await p.waitForTimeout(400);
 ok(/Today/.test(await p.textContent('#nav')), 'back to English');
+await ctx.close();
+
+// 7) Blue, 21 Dec: gift codes, time off, language and rank requests, official news, ROGUE banner, recaps and Discord polls for leaders
+DB.posts.push({ id: DB.id++, srv: 'all', author: 'blue', kind: 'official', title: 'Winter update', body: 'New hero and a snow event this week.', urgent: false, at: new Date().toISOString() });
+DB.posts.push({ id: DB.id++, srv: '376', author: 'blue', kind: 'rogue', title: 'Issue 1', body: 'Who wore it best.', urgent: false, at: new Date().toISOString() });
+DB.posts.push({ id: DB.id++, srv: '376', author: 'blue', kind: 'recap', title: 'Server 376 this week', body: 'NATO talks moved to Friday. Next step: reply in leadership chat.', urgent: false, at: new Date().toISOString() });
+({ ctx, p } = await phone('codes'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+ok(/New edition of ROGUE is out/.test(await txt(p)), 'DEN member sees the new ROGUE banner');
+await p.click('[data-rogue]'); await p.waitForTimeout(300); ok(!/New edition of ROGUE is out/.test(await txt(p)), 'ROGUE banner goes after opening it');
+ok(/Official game news/.test(await txt(p)) && /Winter update/.test(await txt(p)), 'official Last Asylum news shows in Notices');
+ok(!/Server 376 this week/.test(await txt(p)), 'members don’t see leaders’ recaps in Notices');
+await tabTo(p, 'today'); ok(/2 gift codes to try/.test(await txt(p)), 'Today nudges about untried gift codes');
+await p.click('[data-gcgo]'); await p.waitForTimeout(400);
+ok(await p.isVisible('#codes') && /TESTCODE1/.test(await p.textContent('#codes')), 'gift codes card on the Alliance tab');
+await p.click('[data-gcm="TESTCODE1|ok"]'); await p.waitForTimeout(300);
+ok(DB.cmarks['TESTCODE1|farmiwwwa'] === 'ok' && /Tried \(1\)/.test(await p.textContent('#codes')), 'tick a code as worked, it moves to Tried');
+await p.setInputFiles('[data-gcshot="TESTCODE2"]', { name: 'r.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+for (let i = 0; i < 20 && !DB.shots.length; i++) await p.waitForTimeout(150);
+ok(DB.shots.some(x => x.c === 'TESTCODE2'), 'send a rewards screenshot for a code');
+ok(!!(await p.$('.gcadd')) === (await p.isVisible('#nav [data-tab="lead"]')), 'only leaders get “Add a code”');
+await p.click('#away [data-awopen]'); await p.waitForTimeout(200);
+await p.fill('#awf [name="note"]', 'holiday'); await p.click('#awf button.pri'); await p.waitForTimeout(300);
+ok(/Away now/.test(await p.textContent('#away')) && /holiday/.test(await p.textContent('#away')), 'add my time off');
+ok(await noSide(p), 'Alliance tab with codes and time off fits 320 px'); await p.screenshot({ path: shots + '/codes-away.png', fullPage: true });
+await p.click('#away [data-awdel]'); await p.waitForTimeout(300); ok(/Nobody has time off/.test(await p.textContent('#away')), 'remove my time off');
+await tabTo(p, 'me'); await p.click('[data-laopen]'); await p.fill('#laf input', 'German'); await p.click('#laf button.btn'); await p.waitForTimeout(300);
+ok(DB.box.some(x => x.kind === 'lang' && /German/.test(x.subject)), 'ask for another language');
+ok(await p.isVisible('[data-mbk="rank"]'), 'mailbox has Rank or leadership');
+await ctx.close();
+// cheese: next one only, with a joining-offline option and no "Both"
+({ ctx, p } = await phone('cheese'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
+await tabTo(p, 'events'); const chb = await p.$$eval('#signups [data-pick^="ch"]', bs => bs.map(b => b.dataset.pick));
+ok(!chb.length || (chb.some(x => x.endsWith('|off')) && !chb.some(x => x.endsWith('|both')) && chb.every(x => /^ch\d{8}\|/.test(x))), `cheese picks are for one day, with joining offline and no Both (${chb.length ? chb[0].split('|')[0] : 'no cheese this week'})`);
+await ctx.close();
+// leaders: recaps page and Discord polls on Today's duties
+DB.docs['376'].polls = { v: { rows: [{ id: 'p1', t: 'KvK start time', ch: '#r4-chat (DEN Discord)', until: new Date(Date.now() + 864e5).toISOString() }] }, rev: 1 };
+({ ctx, p } = await phone('recaps'));
+await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
+await tabTo(p, 'lead'); await close(p);
+await p.click('[data-lsub="recaps"]'); await p.waitForTimeout(300);
+ok(/Server 376 this week/.test(await txt(p)) && /main leadership chat/.test(await txt(p)), 'leaders read recaps in Leaders → Recaps');
+await p.click('[data-lsub="duty"]'); await p.waitForTimeout(300);
+ok(/Vote: KvK start time/.test(await txt(p)), 'Discord poll shows on leaders’ duties');
+await tabTo(p, 'alliance'); ok(await p.isVisible('#gcf') || await p.isVisible('.gcadd'), 'leaders can add gift codes');
 await ctx.close();
 
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }

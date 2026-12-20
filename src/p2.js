@@ -48,7 +48,7 @@ async function loadLive(srv) {
     applyLive(srv); render();
   } catch {}
 }
-const slimFeed = b => ({ srv: b.srv, week: b.week, posts: b.posts, sent: b.sent, myPicks: b.myPicks, picks: b.picks, inbox: b.inbox, docs: b.docs, duty: b.duty, sugg: b.sugg, rem: b.rem });
+const slimFeed = b => ({ srv: b.srv, week: b.week, posts: b.posts, sent: b.sent, myPicks: b.myPicks, picks: b.picks, inbox: b.inbox, docs: b.docs, duty: b.duty, sugg: b.sugg, rem: b.rem, codes: b.codes });
 async function applyBoot(b) {
   FS[b.srv] = slimFeed(b); fAt = Date.now();
   if (!S || S.u !== b.me.u || (b.keys && S.built !== b.keys.built)) { const keep = S && S.u === b.me.u ? null : 1; S = await unlock2(b.me, b.keys); startSession(S); if (keep) tab = 'notices'; }
@@ -109,28 +109,28 @@ function rolesCard2() {
   const r5 = a && a.leaders ? a.leaders.filter(x => x[1] === 'R5').map(x => x[0]) : [];
   const named = new Set(Object.values(R.who).flat().map(nm).concat(R.council.map(nm)));
   const r4 = a && a.leaders ? a.leaders.filter(x => x[1] === 'R4' && !named.has(x[0])).map(x => x[0]) : [];
-  const row = (e, label, names, duties, note) => `<details class="role"><summary><span class="re">${e}</span><b>${esc(label)}</b><span class="rn">${names.length ? names.map(esc).join(', ') : '<i class="muted">not picked yet</i>'}</span></summary>${duties ? `<ul class="plain small">${duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small muted" style="margin:6px 0 0">${note}</p>`}</details>`;
-  return `<section class="card"><h2>🧭 Who does what</h2>${r5.length ? row('👑', 'Leader (R5)', r5, null, 'Runs the alliance.') : ''}${R.defs.map(d => row(roleE(d.name), d.name, (R.who[d.id] || []).map(nm), d.duties)).join('')}${r4.length ? row('🛡️', 'R4', r4, null, 'Leaders without a set role yet.') : ''}${row('🪶', 'Council', R.council.map(nm), ROLE_INFO.Council)}<p class="note">Tap a role to see what they look after. Ask them first for anything in their area.</p></section>`;
+  const row = (e, label, names, duties, note, id) => `<details class="role"><summary><span class="re">${e}</span><b>${esc(label)}</b><span class="rn">${names.length ? names.map(esc).join(', ') : '<i class="muted">not picked yet</i>'}</span></summary>${duties ? `<ul class="plain small">${duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small muted" style="margin:6px 0 0">${note}</p>`}${id ? powersHtml(id, 'they') : ''}</details>`;
+  return `<section class="card"><h2>🧭 Who does what</h2>${r5.length ? row('👑', 'Leader (R5)', r5, null, 'Runs the alliance.') : ''}${R.defs.map(d => row(roleE(d.name), d.name, (R.who[d.id] || []).map(nm), d.duties, '', d.id)).join('')}${r4.length ? row('🛡️', 'R4', r4, null, 'Leaders without a set role yet.') : ''}${row('🪶', 'Council', R.council.map(nm), ROLE_INFO.Council)}<p class="note">Tap a role to see what they look after. Ask them first for anything in their area.</p></section>`;
 }
 function myRoleCard2() {
   const j = myJobs(); if (!j.length && !isCouncil()) return '';
   const list = j.concat(isCouncil() ? [{ name: 'Council', duties: ROLE_INFO.Council }] : []);
-  return list.map(d => `<section class="card you"><h2>${roleE(d.name)} Your role: ${esc(d.name)}</h2><ul class="plain">${d.duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('');
+  return list.map(d => `<section class="card you"><h2>${roleE(d.name)} Your role: ${esc(d.name)}</h2><ul class="plain">${d.duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${powersHtml(d.id, 'you')}</section>`).join('');
 }
 
 // ---------- Notices: posts from Blue, leaders, server news and ROGUE ----------
 const ago = iso => { const m = Math.max(0, (now() - Date.parse(iso)) / 6e4); return m < 60 ? `${Math.round(m) || 1} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 function postHtml(p) {
   const rm = p.mine || (S && S.role === 'king') ? `<button class="lk" data-unpost="${p.id}">Remove</button>` : '';
-  const head = p.kind === 'blue' ? 'from Blue' : p.kind === 'news' ? `📰 server news · ${esc(p.by)}` : p.kind === 'rogue' ? `💋 ROGUE · ${esc(p.by)}` : `📣 ${esc(p.by)} · leader`;
-  const cls = p.urgent ? 'note-b urgent' : p.kind === 'blue' ? 'note-b' : p.kind === 'rogue' ? 'rogue' : p.kind === 'news' ? 'newsp' : 'leadp';
+  const head = p.kind === 'blue' ? 'from Blue' : p.kind === 'news' ? `📰 server news · ${esc(p.by)}` : p.kind === 'official' ? '🎮 official Last Asylum news' : p.kind === 'rogue' ? `💋 ROGUE · ${esc(p.by)}` : `📣 ${esc(p.by)} · leader`;
+  const cls = p.urgent ? 'note-b urgent' : p.kind === 'blue' ? 'note-b' : p.kind === 'rogue' ? 'rogue' : p.kind === 'news' || p.kind === 'official' ? 'newsp' : 'leadp';
   return `<section class="card ${cls}"><div class="eyebrow">${p.urgent ? '<span>❗ Urgent</span> · ' : ''}<span>${head}</span> · <span>${ago(p.at)}</span></div>${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<p style="margin:0;white-space:pre-line">${esc(p.body)}</p>${rm ? `<div class="pact">${rm}</div>` : ''}</section>`;
 }
-function postsTop() { const f = F(); if (!f) return ''; return (f.posts || []).filter(p => p.urgent || p.kind === 'blue' || p.kind === 'leader').sort((a, b) => (b.urgent - a.urgent) || (a.at < b.at ? 1 : -1)).map(postHtml).join(''); }
+function postsTop() { const f = F(); if (!f) return ''; return rogueNew() + (f.posts || []).filter(p => p.urgent || p.kind === 'blue' || p.kind === 'leader').sort((a, b) => (b.urgent - a.urgent) || (a.at < b.at ? 1 : -1)).map(postHtml).join(''); }
 function postsMore() {
   const f = F(); if (!f) return '';
-  const news = (f.posts || []).filter(p => !p.urgent && p.kind === 'news'), rogue = SET.srv === '376' ? (f.posts || []).filter(p => !p.urgent && p.kind === 'rogue') : [];
-  return (news.length ? `<h3 class="sh">📰 Server news</h3>${news.map(postHtml).join('')}` : '') + (rogue.length ? `<h3 class="sh rg">💋 ROGUE <small>by Booms</small></h3>${rogue.map(postHtml).join('')}` : '');
+  const official = officialNews(), news = (f.posts || []).filter(p => !p.urgent && p.kind === 'news'), rogue = SET.srv === '376' ? (f.posts || []).filter(p => !p.urgent && p.kind === 'rogue') : [];
+  return official + (news.length ? `<h3 class="sh">📰 Server news</h3>${news.map(postHtml).join('')}` : '') + (rogue.length ? `<h3 class="sh rg" id="rogue">💋 ROGUE <small>by Booms</small></h3>${rogue.map(postHtml).join('')}` : '');
 }
 function composerCard() {
   if (!canPost()) return '';
@@ -155,6 +155,7 @@ const mainPick = srv => Number(mainPicks()[srv]) || 0;
 function cheeseDays(c) { const w0 = wk(c.k), out = []; for (let i = 0; i < 7; i++) { const k = add(w0, i); if (k >= c.k && cheeseDay(c.cfg, k)) out.push(k); } return out; }
 const CH = [['c1', '🧀 1st', 16], ['c2', '🧀 2nd', 22], ['both', 'Both'], ['no', 'Not this week']];
 function cheeseCard(c) {
+  if (typeof signupCard === 'function') { const r = optRows(c, true).filter(x => x.id === 'cheese'); return r.length ? signupCard(c, true, 'cheese') : ''; }
   const f = F(); if (!f || !cheeseDays(c).length) return '';
   const mine = (f.myPicks || {}).cheese || '', ks = cheeseDays(c);
   let lead = '';
@@ -165,12 +166,13 @@ function cheeseCard(c) {
 }
 
 // ---------- Mailbox (send box) ----------
-const MB_K = { idea: ['💡', 'Idea or feedback', 'Tell Blue what you’d like added or changed in the app or the alliance.'], help: ['🙋', 'Ask for help', 'Your alliance’s leaders see this and can reply here.'], safehouse: ['🏠', 'Safe House', 'For a problem with another player. Leaders only see the topic, never your message. If it’s about a leader, tick the box and only Blue sees it.'], guide: ['📘', 'Send in a guide', 'Paste your guide or a link to it. Blue reviews it before it goes in.'] };
+const MB_K = { idea: ['💡', 'Idea or feedback', 'Tell Blue what you’d like added or changed in the app or the alliance.'], help: ['🙋', 'Ask for help', 'Your alliance’s leaders see this and can reply here.'], safehouse: ['🏠', 'Safe House', 'For a problem with another player. Leaders only see the topic, never your message. If it’s about a leader, tick the box and only Blue sees it.'], guide: ['📘', 'Send in a guide', 'Paste your guide or a link to it. Blue reviews it before it goes in.'], rank: ['🎖️', 'Rank or leadership', 'Ask for a rank change, or say you’d like to help lead. Blue and your alliance’s Recruiter see this and can reply here.'] };
 const ST = { new: 'Sent', seen: 'Read', working: 'Being sorted', done: 'Sorted ✓' };
 function mailboxCard() {
   const f = F(), k = MB_K[mb.kind];
-  const sent = ((f && f.sent) || []).slice(0, 8).map(x => `<div class="mbi"><div><b>${MB_K[x.kind] ? MB_K[x.kind][0] : '✉️'} ${esc(x.subject || MB_K[x.kind][1])}</b><span class="small muted"> · ${ago(x.created_at)}</span></div><span class="chip${x.status === 'done' ? ' okc' : ''}">${ST[x.status] || x.status}</span>${x.reply ? `<p class="rep"><b>${x.kind === 'help' ? 'Reply' : 'Blue'}:</b> ${esc(x.reply)}</p>` : ''}</div>`).join('');
+  const sent = ((f && f.sent) || []).slice(0, 8).map(x => `<div class="mbi"><div><b>${MB_K[x.kind] ? MB_K[x.kind][0] : '✉️'} ${esc(x.subject || MB_K[x.kind][1])}</b><span class="small muted"> · ${ago(x.created_at)}</span></div><span class="chip${x.status === 'done' ? ' okc' : ''}">${ST[x.status] || x.status}</span>${x.reply ? `<p class="rep"><b>${x.kind === 'help' || x.kind === 'rank' ? 'Reply' : 'Blue'}:</b> ${esc(x.reply)}</p>` : ''}</div>`).join('');
   return `<section class="card" id="mailbox"><h2>📮 Mailbox <small>to Blue and the leaders</small></h2>
+<p class="small muted mbup" style="margin:0 0 8px">🛠️ Blue’s HQ is always being updated and changed. Your ideas help decide what comes next.</p>
 <div class="seg wrap" role="group">${Object.entries(MB_K).map(([id, [e, l]]) => `<button class="${mb.kind === id ? 'on' : ''}" data-mbk="${id}">${e} ${l}</button>`).join('')}</div>
 <p class="small muted" style="margin:8px 0">${k[2]}</p>
 <form id="mbf" class="lform"><label>${mb.kind === 'safehouse' ? 'Topic (leaders can see this)' : 'Subject'}<input id="mbs" data-mb="subject" maxlength="140" value="${esc(mb.subject)}"></label>
@@ -181,7 +183,7 @@ ${sent ? `<h3 class="sh">What you’ve sent</h3>${sent}` : ''}</section>`;
 }
 
 // ---------- notifications ----------
-const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset']];
+const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset']];
 const PUSH_DEF = ['urgent', 'news', 'duel', 'caravan', 'cheese', 'elixir'];
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushTopics = () => (DEV.push && DEV.push.topics) || PUSH_DEF.concat(isLead() ? ['leader'] : [], S && S.role === 'king' ? ['inbox'] : []);
@@ -211,7 +213,7 @@ const AVS = [['blue', 'Blue'], ['cheer', 'Blue cheering'], ['rat', 'Sir Cheddar'
 const avatarOf = () => S && S.prefs && SPK[S.prefs.avatar] ? SPK[S.prefs.avatar][0] : '';
 function accountCard() {
   const av = (S.prefs && S.prefs.avatar) || '';
-  return `<section class="card"><h2>🙂 Your account</h2>${langPicker()}<div class="lbl">Your picture</div><div class="avs">${AVS.map(([k, l]) => `<button class="av${av === k ? ' on' : ''}" data-av="${k}" aria-pressed="${av === k}" aria-label="${l}"><img src="${SPK[k][0]}" alt="" width="52" height="52"></button>`).join('')}<button class="av none${av ? '' : ' on'}" data-av="" aria-pressed="${!av}">None</button></div>
+  return `<section class="card"><h2>🙂 Your account</h2>${langPicker()}${langAsk()}<div class="lbl">Your picture</div><div class="avs">${AVS.map(([k, l]) => `<button class="av${av === k ? ' on' : ''}" data-av="${k}" aria-pressed="${av === k}" aria-label="${l}"><img src="${SPK[k][0]}" alt="" width="52" height="52"></button>`).join('')}<button class="av none${av ? '' : ' on'}" data-av="" aria-pressed="${!av}">None</button></div>
 <details style="margin-top:10px"><summary>Change your username</summary><form id="unf" class="lform" style="margin-top:8px"><label>New username<input id="un1" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required></label><button class="btn sm" type="submit">Save username</button></form></details>
 <details style="margin-top:6px"><summary>Change your PIN</summary><form id="pnf" class="lform" style="margin-top:8px"><label>Current PIN<input id="pn0" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required></label><label>New PIN (6 to 12 numbers)<input id="pn1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label><button class="btn sm" type="submit">Save PIN</button></form></details>
 ${acMsg ? `<p class="${/^✓/.test(acMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(acMsg)}</p>` : ''}
@@ -229,10 +231,10 @@ function inboxView() {
   const f = F(), rows = (f && f.inbox) || [], king = S.role === 'king';
   if (!rows.length) return '<section class="card"><p class="muted small" style="margin:0">Nothing in the mailbox yet.</p></section>';
   return `<section class="card"><p class="small muted" style="margin:0">${king ? 'Everything members send. Safe House reports about leaders only ever show here for you.' : 'Help requests from your alliance. Safe House reports only show their topic, and Blue handles them.'}</p></section>` + rows.map(r => {
-    const [e, l] = MB_K[r.kind] || ['✉️', r.kind];
+    const [e, l] = MB_K[r.kind] || ({ lang: ['🌐', 'Language request'], reward: ['🎁', 'Gift code rewards'] })[r.kind] || ['✉️', r.kind];
     if (!r.full) return `<section class="card ib"><div class="eyebrow">${e} ${l} · ${ago(r.at)}</div>${r.subject ? `<p style="margin:0"><b>${esc(r.subject)}</b></p>` : ''}<p class="small muted" style="margin:4px 0 0">${r.kind === 'safehouse' ? 'Private: only Blue reads these.' : 'For Blue.'} Status: ${ST[r.status] || r.status}</p></section>`;
     const open = ibOpen === String(r.id);
-    return `<section class="card ib${r.status === 'new' ? ' nw' : ''}"><div class="eyebrow">${e} ${l}${r.aboutLeader ? ' · about a leader' : ''} · ${esc(r.who)}${r.srv ? ' · ' + SRV[r.srv].al : ''} · ${ago(r.at)}</div>${r.subject ? `<h2>${esc(r.subject)}</h2>` : ''}<p style="margin:0;white-space:pre-line">${esc(r.body)}</p>
+    return `<section class="card ib${r.status === 'new' ? ' nw' : ''}"><div class="eyebrow">${e} ${l}${r.aboutLeader ? ' · about a leader' : ''} · ${esc(r.who)}${r.srv ? ' · ' + SRV[r.srv].al : ''} · ${ago(r.at)}</div>${r.subject ? `<h2>${esc(r.subject)}</h2>` : ''}${r.kind === 'reward' && /^https:\/\/[a-z0-9]+\.supabase\.co\//.test(r.body) ? `<a href="${esc(r.body)}" target="_blank" rel="noopener"><img class="ibimg" src="${esc(r.body)}" alt="Rewards screenshot for ${esc(r.subject || '')}" loading="lazy"></a>` : `<p style="margin:0;white-space:pre-line">${esc(r.body)}</p>`}
 ${r.reply ? `<p class="rep"><b>Reply sent:</b> ${esc(r.reply)}</p>` : ''}
 <div class="chips" style="margin-top:8px">${IB_ST.map(([k, lb]) => `<button class="chip gbtn${r.status === k ? ' on' : ''}" data-ibst="${r.id}|${k}">${lb}</button>`).join('')}<button class="chip gbtn" data-ibopen="${r.id}">${open ? 'Close' : 'Reply'}</button>${king && r.kind !== 'idea' ? `<button class="chip gbtn" data-ibai="${r.id}">${copied === 'ai:' + r.id ? 'Copied ✓' : '📋 Prompt for Claude'}</button>` : ''}</div>
 ${open ? `<form class="lform ibf" data-ibid="${r.id}" style="margin-top:8px"><textarea id="ibr${r.id}" rows="3" maxlength="2000" placeholder="Your reply (they get it in their Mailbox)">${esc(r.reply || '')}</textarea><button class="btn sm" type="submit">Send reply</button></form>` : ''}</section>`;

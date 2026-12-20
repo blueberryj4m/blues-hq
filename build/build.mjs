@@ -220,7 +220,7 @@ function pushPlan(userOf) {
       for (const r of ev.rows) {
         add({ key: `ev-${s}-${k}-${r.n}`, at: H.at(k, r.h).getTime() - 10 * min, topic: 'events', srvs: [s], title: `${r.e} ${r.n} in 10 minutes`, body: `${al}: ${r.n} starts at ${H.hm(r.h)} server time.${r.note ? ' ' + r.note.charAt(0).toUpperCase() + r.note.slice(1) + '.' : ''}` });
         const m = /^Cheese Thief (\d)$/.exec(r.n);
-        if (m) add({ key: `cheese-${s}-${k}-${m[1]}`, at: H.at(k, r.h).getTime() - 15 * min, topic: 'cheese', srvs: [s], pick: { srv: s, event: 'cheese', week: wkOf(k), choices: ['c' + m[1], 'both'] }, title: `🧀 Your Cheese Thief ${m[1]} in 15 minutes`, body: `You picked this one. It starts at ${H.hm(r.h)} server time.` });
+        if (m) add({ key: `cheese-${s}-${k}-${m[1]}`, at: H.at(k, r.h).getTime() - 15 * min, topic: 'cheese', srvs: [s], pick: { srv: s, event: 'ch' + k.replace(/-/g, ''), week: wkOf(k), choices: ['c' + m[1]] }, title: `🧀 Your Cheese Thief ${m[1]} in 15 minutes`, body: `You picked this one. It starts at ${H.hm(r.h)} server time.` });
       }
       // caravan turns and Elixir games, per player
       const pick = H.pickH(cfg);

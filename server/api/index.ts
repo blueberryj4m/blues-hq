@@ -125,6 +125,65 @@ const TIMER_KINDS = ['claim', 'help', 'plunder', 'minister', 'other'];
 const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset'];
 
 // ---------- feed ----------
+// ---- 🎁 Gift codes (Blue, 21 Dec: "a spot for all active gift codes - plus somewhere u can tick the ones you've used ... upload a sc of the rewards")
+// Codes live in docs (srv 'all', k 'codes') {rows:[{c, r, at, src, gone}]}; the refresh adds them from the official Discord.
+// Nobody can check a code outside the game, so members mark ✅ worked / ❌ didn't work (table code_marks) and the counts show on each code.
+type CodeRow = { c: string; r?: string; at?: string; src?: string; gone?: boolean };
+const codeKey = (x: unknown) => String(x || '').trim().slice(0, 40);
+async function codesDoc() {
+  const { data } = await db.from('docs').select('v, rev').eq('srv', 'all').eq('k', 'codes').maybeSingle();
+  return { rows: ((data?.v as J)?.rows || []) as CodeRow[], rev: data?.rev ?? 0 };
+}
+async function codesOut(me: Me) {
+  const d = await codesDoc(), live = d.rows.filter(r => !r.gone);
+  if (!live.length) return { rows: [], n: {}, mine: {} };
+  const { data } = await db.from('code_marks').select('code, username, mark').in('code', live.map(r => r.c));
+  const n: Record<string, [number, number]> = {}, mine: Record<string, string> = {};
+  for (const m of data || []) { const x = n[m.code] || (n[m.code] = [0, 0]); x[m.mark === 'ok' ? 0 : 1]++; if (m.username === me.username) mine[m.code] = m.mark; }
+  return { rows: live, n, mine };
+}
+async function codeOp(me: Me, srv: string, b: J) {
+  const c = codeKey(b.c), d = await codesDoc();
+  if (b.a === 'mark') {
+    if (!d.rows.some(r => r.c === c)) throw new Fail(404, 'That code isn’t on the list any more.');
+    if (b.m === 'ok' || b.m === 'bad') await db.from('code_marks').upsert({ code: c, username: me.username, mark: b.m, at: new Date().toISOString() });
+    else await db.from('code_marks').delete().eq('code', c).eq('username', me.username);
+    return { codes: await codesOut(me) };
+  }
+  if (b.a === 'shot') {
+    // a screenshot of what the code gave; the refresh reads these and writes the rewards into the code's drop-down
+    const row = d.rows.find(r => r.c === c);
+    if (!row) throw new Fail(404, 'That code isn’t on the list any more.');
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const { count } = await db.from('sendbox').select('id', { count: 'exact', head: true }).eq('username', me.username).eq('kind', 'reward').gte('created_at', since);
+    if ((count || 0) >= 10) throw new Fail(429, 'That’s plenty of screenshots for today, thank you!');
+    const img = imgBytes(b.img, 3_500_000), name = `rewards/${c.replace(/[^A-Za-z0-9]/g, '')}-${b64u(crypto.getRandomValues(new Uint8Array(6))).replace(/[-_]/g, 'x')}.${img.ext}`;
+    const { error } = await db.storage.from('guides').upload(name, img.u8, { contentType: img.type, cacheControl: '31536000', upsert: false });
+    if (error) { console.error(error); throw new Fail(500, 'Couldn’t save the picture. Try again.'); }
+    await db.from('sendbox').insert({ username: me.username, srv, kind: 'reward', about_leader: false, subject: c, body: GPUB + name });
+    return { ok: true };
+  }
+  if (b.a === 'set') {
+    // leaders can add a code they've seen, fix its rewards, or take a dead one off the list
+    if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+    if (!/^[A-Za-z0-9]{3,40}$/.test(c)) throw new Fail(400, 'Codes are letters and numbers only.');
+    const rows = d.rows.slice(), i = rows.findIndex(r => r.c === c);
+    const row: CodeRow = i >= 0 ? { ...rows[i] } : { c, at: new Date().toISOString().slice(0, 10), src: me.name };
+    if (typeof b.r === 'string') row.r = clean(b.r, 300);
+    if (typeof b.gone === 'boolean') row.gone = b.gone;
+    if (i >= 0) rows[i] = row; else rows.unshift(row);
+    const v = { rows: rows.slice(0, 80) };
+    const q = d.rev ? db.from('docs').update({ v, rev: d.rev + 1, updated_by: me.username, updated_at: new Date().toISOString() }).eq('srv', 'all').eq('k', 'codes').eq('rev', d.rev).select('rev')
+      : db.from('docs').insert({ srv: 'all', k: 'codes', v, rev: 1, updated_by: me.username }).select('rev');
+    const { data, error } = await q;
+    if (error || !data || !data.length) throw new Fail(409, 'Someone else just changed the codes. Try again.');
+    await db.from('doc_log').insert({ srv: 'all', k: 'codes', v, by: me.username });
+    if (i < 0) await push({ topic: 'news', srvs: SRVS }, { title: '🎁 New gift code', body: `${c}${row.r ? ' · ' + row.r.slice(0, 120) : ''}`, url: SITE + '#codes', tag: 'code-' + c });
+    return { codes: await codesOut(me) };
+  }
+  throw new Fail(400, 'Unknown action.');
+}
+
 async function feed(me: Me, srv: string) {
   if (!me.srvs.includes(srv)) srv = me.srvs[0];
   const now = new Date().toISOString(), wk = weekKey();
@@ -134,12 +193,15 @@ async function feed(me: Me, srv: string) {
   const authors = [...new Set((posts.data || []).map(p => p.author))];
   if (authors.length) { const r = await db.from('members').select('username, name').in('username', authors); (r.data || []).forEach(x => { names[x.username] = x.name; }); }
   const mine = await db.from('sendbox').select('id, kind, subject, status, reply, created_at').eq('username', me.username).order('created_at', { ascending: false }).limit(20);
-  const picks = await db.from('picks').select('event, username, choice').eq('srv', srv).eq('week', wk);
+  const today8 = serverDay().replace(/-/g, '');
+  const pk = await db.from('picks').select('event, username, choice, week').eq('srv', srv).or(`week.eq.${wk},event.like.ch%`);
+  const picks = { data: (pk.data || []).filter(p => /^ch\d{8}$/.test(p.event) ? p.event.slice(2) >= today8 : p.week === wk) };
   const out: Record<string, unknown> = {
     me: meOut(me), srv, week: wk,
-    posts: (posts.data || []).map(p => ({ id: p.id, kind: p.kind, title: p.title, body: p.body, urgent: p.urgent, at: p.created_at, until: p.expires_at, by: names[p.author] || p.author, mine: p.author === me.username })),
+    posts: (posts.data || []).filter(p => p.kind !== 'recap' || isLead(me)).map(p => ({ id: p.id, kind: p.kind, title: p.title, body: p.body, urgent: p.urgent, at: p.created_at, until: p.expires_at, by: names[p.author] || p.author, mine: p.author === me.username })),
     sent: mine.data || [],
     myPicks: Object.fromEntries((picks.data || []).filter(p => p.username === me.username).map(p => [p.event, p.choice])),
+    codes: await codesOut(me),
   };
   if (isLead(me)) {
     const pn: Record<string, string> = {};
@@ -152,7 +214,7 @@ async function feed(me: Me, srv: string) {
     const uu = [...new Set(rows.map(r => r.username))];
     if (uu.length) { const r = await db.from('members').select('username, name').in('username', uu); (r.data || []).forEach(x => { un[x.username] = x.name; }); }
     // Leaders see help requests in full; for everything else only the type, status and date. Reports about leaders only reach Blue.
-    out.inbox = rows.map(r => me.role === 'king' || r.kind === 'help'
+    out.inbox = rows.map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank'
       ? { id: r.id, kind: r.kind, who: un[r.username] || r.username, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.created_at, aboutLeader: r.about_leader, full: true }
       : { id: r.id, kind: r.kind, status: r.status, at: r.created_at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false });
   }
@@ -186,13 +248,15 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 }
 
 // ---------- shared docs (roles, caravan, elixir, research...) ----------
-const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead)$/, DOC_ALL = /^(caravan|elixir|research)$/; // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead)$/, DOC_ALL = /^(caravan|elixir|research|sched|away)$/; // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
 async function docs(me: Me, srv: string) {
   const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
   return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
 }
+const canSched = (me: Me, srv: string) => me.role === 'king' || (isLead(me) && me.srvs.includes(srv) && (me.jobs[srv] || []).includes('goddess'));
 async function putDoc(me: Me, srv: string, k: string, v: unknown, rev: unknown) {
-  if (!(DOC_KING.test(k) ? me.role === 'king' : DOC_LEAD.test(k) && isLead(me))) throw new Fail(403, k === 'roles' ? 'Only Blue can change roles. Send a suggestion instead.' : 'Only leaders can change this.');
+  if (k === 'sched') { if (!canSched(me, srv)) throw new Fail(403, 'Only Blue and the alliance’s Goddess can change the schedule.'); }
+  else if (!(DOC_KING.test(k) ? me.role === 'king' : DOC_LEAD.test(k) && isLead(me))) throw new Fail(403, k === 'roles' ? 'Only Blue can change roles. Send a suggestion instead.' : 'Only leaders can change this.');
   if (JSON.stringify(v ?? null).length > (k === 'lead' ? 1500000 : 200000)) throw new Fail(400, 'That’s too big to save.');
   const { data: cur } = await db.from('docs').select('rev, v').eq('srv', srv).eq('k', k).maybeSingle();
   if (cur && rev !== undefined && Number(rev) !== cur.rev) throw new Fail(409, 'Someone else just saved this. It has been reloaded, so check and try again.');
@@ -329,6 +393,29 @@ async function live(me: Me, srv: string) {
     lead: isLead(me) ? { noShows: li.noShows, turns: li.turns } : null,
   };
 }
+// schedule changes from Blue or the Goddess (docs k 'sched': {ch: [{k, op: move|off|add, n, h, e, note}]}): move, drop or add the 10-minute event pings
+async function schedFix(list: Item[]) {
+  const { data } = await db.from('docs').select('srv, v').eq('k', 'sched');
+  if (!data || !data.length) return list;
+  const hm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  const ch = new Map<string, J>(), adds: Item[] = [];
+  for (const d of data) for (const c of ((d.v || {}).ch || []) as J[]) {
+    if (!c || !/^\d{4}-\d\d-\d\d$/.test(c.k) || !c.n) continue;
+    if (c.op === 'add' && typeof c.h === 'number') adds.push({ key: `ev-${d.srv}-${c.k}-${c.n}`, at: atS(c.k, c.h) - 10 * 60e3, topic: 'events', srvs: [d.srv], title: `${c.e || '📌'} ${c.n} in 10 minutes`, body: `${ALN[d.srv] || d.srv}: ${c.n} starts at ${hm(c.h)} server time.${c.note ? ' ' + c.note : ''}`.slice(0, 200) });
+    else if (c.op === 'move' || c.op === 'off') ch.set(`${d.srv}|${c.k}|${c.n}|${typeof c.from === 'number' ? c.from : ''}`, c);
+  }
+  const out: Item[] = [];
+  for (const it of list) {
+    const m = /^(ev|cheese)-(\d+)-(\d{4}-\d\d-\d\d)-(.+)$/.exec(it.key);
+    const before = m && m[1] === 'cheese' ? 15 : 10, h0 = m ? Math.round((it.at + before * 60e3 - atS(m[3], 0)) / 9e5) / 4 : 0; // the row's usual hour (quarter hours)
+    const n = m ? (m[1] === 'cheese' ? 'Cheese Thief ' + m[4] : m[4]) : '', c = m ? (ch.get(`${m[2]}|${m[3]}|${n}|${h0}`) || ch.get(`${m[2]}|${m[3]}|${n}|`)) : undefined;
+    if (!c) { out.push(it); continue; }
+    if (c.op === 'off') continue;
+    out.push({ ...it, key: it.key + '@' + c.h, at: atS(m![3], c.h) - before * 60e3, body: m![1] === 'ev' ? `${ALN[m![2]] || m![2]}: ${n} starts at ${hm(c.h)} server time (moved).` : it.body });
+  }
+  const have = new Set(out.map(i => i.key));
+  return out.concat(adds.filter(i => !have.has(i.key)));
+}
 // caravan turns and Elixir games due now, straight from the leaders' records (same keys as the build used, so nothing goes twice)
 async function leadPushes(now: number, from: number) {
   const items: Item[] = [];
@@ -452,6 +539,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'me': return { me: meOut(me) };
     case 'logout': await db.from('sessions').delete().eq('token_hash', u8ToHex(await sha(String(b.tok)))); return { ok: true };
     case 'feed': return await feed(me, srv);
+    case 'code': return await codeOp(me, srv, b);
     case 'live': return await live(me, srv);
     case 'post': {
       const rogueOnly = !isLead(me) && b.kind === 'rogue' && srv === '376' && (me.jobs['376'] || []).includes('rogue');
@@ -462,10 +550,13 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const body = clean(b.body, 2000), title = clean(b.title, 120);
       if (!body) throw new Fail(400, 'Write something first.');
       const urgent = me.role === 'king' && !!b.urgent, days = Math.min(30, Math.max(0, Number(b.days) || 0));
-      const kind = me.role === 'king' ? (b.kind === 'news' || b.kind === 'rogue' ? b.kind : 'blue') : (b.kind === 'news' || b.kind === 'rogue' ? b.kind : 'leader');
+      const kind = b.kind === 'recap' ? 'recap' : me.role === 'king' ? (b.kind === 'news' || b.kind === 'rogue' || b.kind === 'official' ? b.kind : 'blue') : (b.kind === 'news' || b.kind === 'rogue' ? b.kind : 'leader');
+      if (kind === 'recap' && !isLead(me)) throw new Fail(403, 'Leaders only.');
       const { data, error } = await db.from('posts').insert({ srv: target, author: me.username, kind, title: title || null, body, urgent, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null }).select('id').single();
       if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
-      const sent = await push({ topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name)), body: body.slice(0, 180), tag: 'post-' + data.id });
+      // Blue, 21 Dec: "make sure ... it comes up that a new edition of ROGUE has been posted"
+      const ptitle = kind === 'official' ? '🎮 Last Asylum news' + (title ? ': ' + title : '') : kind === 'rogue' ? '💋 New edition of ROGUE' + (title ? ': ' + title : '') : kind === 'recap' ? '🗞️ New server recap' + (title ? ': ' + title : '') : (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name));
+      const sent = await push(kind === 'recap' ? { topic: 'leader', srvs: target === 'all' ? SRVS : [target] } : { topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: ptitle, body: body.slice(0, 180), url: SITE + (kind === 'recap' ? '#lead' : '#notices'), tag: 'post-' + data.id });
       return { id: data.id, sent };
     }
     case 'unpost': {
@@ -474,7 +565,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       await db.from('posts').update({ deleted: true }).eq('id', Number(b.id)); return { ok: true };
     }
     case 'send': {
-      const kind = ['idea', 'help', 'safehouse', 'guide'].includes(String(b.kind)) ? String(b.kind) : 'idea';
+      const kind = ['idea', 'help', 'safehouse', 'guide', 'lang', 'rank'].includes(String(b.kind)) ? String(b.kind) : 'idea';
       const body = clean(b.body, 4000), subject = clean(b.subject, 140);
       if (!body) throw new Fail(400, 'Write something first.');
       const since = new Date(Date.now() - 864e5).toISOString();
@@ -482,16 +573,22 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if ((count || 0) >= 15) throw new Fail(429, 'That’s a lot for one day. Try again tomorrow, or message Blue in game.');
       const aboutLeader = kind === 'safehouse' && !!b.aboutLeader;
       const { data } = await db.from('sendbox').insert({ username: me.username, srv, kind, about_leader: aboutLeader, subject: subject || null, body }).select('id').single();
-      const label = { idea: '💡 New idea', help: '🙋 Help request', safehouse: '🏠 Safe House', guide: '📘 Guide sent in' }[kind]!;
+      const label = { idea: '💡 New idea', help: '🙋 Help request', safehouse: '🏠 Safe House', guide: '📘 Guide sent in', lang: '🌐 Language request', rank: '🎖️ Rank or leadership request' }[kind]!;
       const { data: kings } = await db.from('members').select('username').eq('role', 'king');
       await push({ topic: 'inbox', users: (kings || []).map(k => k.username) }, { title: label, body: kind === 'safehouse' ? 'Someone sent a private report. Open Blue’s HQ to read it.' : `${me.name}: ${subject || body.slice(0, 120)}`, tag: 'send-' + data!.id });
       if (kind === 'help') await push({ topic: 'leader', srvs: [srv] }, { title: '🙋 ' + me.name + ' needs help', body: subject || body.slice(0, 120), tag: 'send-' + data!.id });
+      if (kind === 'rank') {
+        // ranks are the Recruiter's job: ping whoever holds it in this alliance
+        const { data: rd } = await db.from('docs').select('v').eq('srv', srv).eq('k', 'roles').maybeSingle();
+        const rec = (((rd?.v as J)?.who || {}).recruiter || []) as string[];
+        if (rec.length) await push({ topic: 'leader', users: rec }, { title: '🎖️ ' + me.name + ': rank request', body: subject || body.slice(0, 120), tag: 'send-' + data!.id });
+      }
       return { id: data!.id };
     }
     case 'reply': {
       const { data: r } = await db.from('sendbox').select('*').eq('id', Number(b.id)).maybeSingle();
       if (!r) throw new Fail(404, 'Not found.');
-      if (!(me.role === 'king' || (me.role === 'leader' && r.kind === 'help' && me.srvs.includes(r.srv)))) throw new Fail(403, 'Only Blue can answer this one.');
+      if (!(me.role === 'king' || (me.role === 'leader' && (r.kind === 'help' || r.kind === 'rank') && me.srvs.includes(r.srv)))) throw new Fail(403, 'Only Blue can answer this one.');
       const status = ['new', 'seen', 'working', 'done'].includes(String(b.status)) ? String(b.status) : r.status;
       const reply = b.reply === undefined ? r.reply : clean(b.reply, 2000) || null;
       await db.from('sendbox').update({ status, reply, updated_at: new Date().toISOString() }).eq('id', r.id);
@@ -501,8 +598,9 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'pick': {
       const event = clean(b.event, 20), choice = clean(b.choice, 40);
       if (!/^[a-z0-9]{2,20}$/.test(event)) throw new Fail(400, 'Unknown event.'); // cheese, elixir, caravan + the optional events the app lists (Blue, 21 Dec)
-      if (!choice) await db.from('picks').delete().match({ srv, event, week: weekKey(), username: me.username });
-      else await db.from('picks').upsert({ srv, event, week: weekKey(), username: me.username, choice, at: new Date().toISOString() });
+      const week = /^ch\d{8}$/.test(event) ? weekKey(new Date(`${event.slice(2, 6)}-${event.slice(6, 8)}-${event.slice(8, 10)}T12:00:00Z`)) : weekKey();
+      if (!choice) await db.from('picks').delete().match({ srv, event, week, username: me.username });
+      else await db.from('picks').upsert({ srv, event, week, username: me.username, choice, at: new Date().toISOString() });
       return { ok: true };
     }
     case 'sub': {
@@ -580,7 +678,12 @@ async function handle(b: Record<string, unknown>, ip: string) {
     }
     case 'put': {
       if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
-      return await putDoc(me, srv, clean(b.k, 20), b.v, b.rev);
+      const k = clean(b.k, 20), out = await putDoc(me, srv, k, b.v, b.rev);
+      // Blue, 21 Dec: the Goddess can change the event schedule, "but let me know if they do"
+      if (k === 'sched' && me.role !== 'king') {
+        try { await sendItems([{ key: `sch-${srv}-${(out as J).rev}`, at: Date.now(), topic: '', users: ['blue'], title: `📅 ${me.name} changed the ${ALN[srv] || srv} schedule`, body: clean(b.say, 160) || 'Open Events to see what changed.', url: SITE + '#events' }]); } catch (e) { console.error('sched ping', e); }
+      }
+      return out;
     }
     case 'doc': { // one shared doc; 'lead' = caravan, Elixir and optimizer record for the leaders' tools
       const k = clean(b.k, 20);
@@ -590,6 +693,32 @@ async function handle(b: Record<string, unknown>, ip: string) {
       return data ? { v: data.v, rev: data.rev, by: data.updated_by, at: data.updated_at } : { v: null, rev: 0 };
     }
     case 'hq': return await hqOp(me, b);
+    case 'away': {
+      if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
+      const today = serverDay(), D = /^\d{4}-\d\d-\d\d$/;
+      for (let i = 0; i < 4; i++) {
+        const { data: cur } = await db.from('docs').select('v, rev').eq('srv', srv).eq('k', 'away').maybeSingle();
+        const rows: J[] = ((cur?.v || {}).rows || []).filter((r: J) => r.to >= addD(today, -7));
+        if (b.a === 'del') {
+          const r = rows.find(x => x.id === String(b.id)); if (!r) return { rows };
+          if (r.u !== me.username && !isLead(me)) throw new Fail(403, 'You can only remove your own time off.');
+          rows.splice(rows.indexOf(r), 1);
+        } else {
+          const from = String(b.from || ''), to = String(b.to || from), note = clean(b.note, 120);
+          if (!D.test(from) || !D.test(to) || to < from) throw new Fail(400, 'Pick the first and last day you’ll be away.');
+          if (to < today || from > addD(today, 120) || to > addD(from, 60)) throw new Fail(400, 'Pick dates from today, up to 60 days long.');
+          const who = isLead(me) && b.u ? clean(b.u, 40) : me.username, name = isLead(me) && b.u ? clean(b.n, 40) || who : me.name;
+          if (rows.filter(x => x.u === who).length >= 10) throw new Fail(400, 'That’s 10 time-off entries already. Remove an old one first.');
+          rows.push({ id: b64u(crypto.getRandomValues(new Uint8Array(6))), u: who, n: name, from, to, note, by: me.username, src: 'app', at: new Date().toISOString() });
+        }
+        rows.sort((x, y) => x.from < y.from ? -1 : x.from > y.from ? 1 : 0);
+        const v = { rows }, nr = (cur?.rev || 0) + 1, at = new Date().toISOString();
+        if (cur) { const { data: upd } = await db.from('docs').update({ v, rev: nr, updated_by: me.username, updated_at: at }).eq('srv', srv).eq('k', 'away').eq('rev', cur.rev).select('rev'); if (!upd || !upd.length) continue; }
+        else { const { error } = await db.from('docs').insert({ srv, k: 'away', v, rev: nr, updated_by: me.username, updated_at: at }); if (error) continue; }
+        return { rows, rev: nr };
+      }
+      throw new Fail(409, 'Busy right now. Try again.');
+    }
     case 'duty': {
       if (!isLead(me)) throw new Fail(403, 'Leaders only.');
       return { duty: await duty(me, srv, /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay()) };
@@ -689,7 +818,7 @@ async function tick(b: Record<string, unknown>) {
     items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today' });
   }
   if (b.fast) return { sent: await sendItems(items), due: items.length };
-  items.push(...(await siteSched()).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key)));
+  items.push(...(await schedFix(await siteSched())).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key)));
   try { items.push(...await leadPushes(now, from)); } catch (e) { console.error('leadPushes', e); }
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
