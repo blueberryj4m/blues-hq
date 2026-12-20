@@ -189,6 +189,22 @@ ok(await noSide(p), 'roles editor fits 320 px');
 await p.click('[data-rlsave]'); await p.waitForTimeout(500);
 ok(/✓ Saved/.test(await txt(p)), 'roles saved');
 await tabTo(p, 'alliance'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
+// Alliance tech (Leaders → Tech) and Stats
+{ const RS = () => (DB.docs['376'] || {}).research, lvOf = () => ((RS() || { v: {} }).v.lv || {})['Research Speedup'] || 0, waitFor = async f => { for (let i = 0; i < 30 && !f(); i++) await p.waitForTimeout(150); };
+  await tabTo(p, 'lead'); await p.click('[data-lsub="tech"]'); await p.waitForTimeout(300);
+  ok(/Next: Research Speedup to Lv 3/.test(await txt(p)), 'Tech shows the guide’s first step');
+  await p.click('[data-tlv="Research Speedup|1"]'); await waitFor(() => lvOf() === 1);
+  ok(lvOf() === 1, 'a tech level saves to the server');
+  await p.click('[data-tlv="Research Speedup|1"]'); await p.click('[data-tlv="Research Speedup|1"]'); await waitFor(() => lvOf() === 3);
+  ok(lvOf() === 3 && /Next: Enhance Help to Lv 3/.test(await txt(p)), 'quick taps all save and the next step moves on');
+  ok(await noSide(p), 'Tech fits 320 px'); await p.screenshot({ path: shots + '/b-tech.png', fullPage: true });
+  await p.click('.tpl summary'); await p.click('[data-tedit]'); await p.fill('#tplan', 'Troop March, 2\nFast Build 4'); await p.click('[data-tsave]'); await waitFor(() => RS() && Array.isArray(RS().v.plan));
+  ok(RS().v.plan.length === 2 && /Next: Troop March to Lv 2/.test(await txt(p)), 'leaders can change the plan');
+  await p.click('.tpl summary').catch(() => {}); if (!(await p.isVisible('[data-tedit]'))) await p.click('.tpl summary'); await p.click('[data-tedit]'); await p.click('[data-tdef]'); await waitFor(() => RS() && !RS().v.plan);
+  ok(!RS().v.plan && /Next: Enhance Help/.test(await txt(p)), 'plan goes back to the guide’s order');
+  await tabTo(p, 'alliance'); ok(/We’re researching ⭐ Enhance Help/.test(await txt(p)), 'Alliance tab shows the tech being researched');
+  await tabTo(p, 'lead'); await p.click('[data-lsub="stats"]'); await p.waitForTimeout(300);
+  ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows'); ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true }); }
 // leaders' tools: Caravan, Elixir and Optimizer open inside Blue's HQ and save through the server
 await tabTo(p, 'lead');
 ok(await p.isVisible('[data-leadopen="caravan"]') && await p.isVisible('[data-leadopen="elixir"]') && await p.isVisible('[data-leadopen="optimizer"]'), 'Leaders tab has Caravan, Elixir and Optimizer buttons');

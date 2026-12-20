@@ -220,7 +220,7 @@ function allianceView() {
 ${g.su.some(x => x[1]) ? `<p class="small muted" style="margin:6px 0 0">Subs: ${g.su.filter(x => x[1]).map(x => esc(x[0])).join(', ')}</p>` : ''}
 ${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top points: ${g.pts.slice(0, 3).map(x => `${esc(x[0])} ${fm(x[1])}`).join(' · ')}</p>` : ''}</div>`).join('') || '<p class="muted small" style="margin:0">No teams yet. Teams are set Wednesday 08:00.</p>'}<p class="note">Everyone not on a spot: stay on your buildings and secure as many as you can.</p></section>`;
   const head = `<section class="card"><h2>${esc(a.name)} <small>${esc(cfg.al)} · server ${SET.srv}</small></h2><div class="kgrid">${kt(a.count, 'members')}${kt(fm(a.power), 'alliance might')}${kt(oppOf(SET.srv, t) && oppOf(SET.srv, t).s ? 'S' + esc(oppOf(SET.srv, t).s) : '–', 'duel opponent')}${kt(noKvk({ srv: SET.srv, k: t }) ? 'no' : '–', 'KvK this week')}</div><p class="note">Full caravan history and the Elixir record book: <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>.</p></section>`;
-  return head + car + eli;
+  return head + techCard() + car + eli;
 }
 
 // ---------- Leaders ----------
@@ -231,12 +231,14 @@ function leadView() {
   if (!L) return `<section class="card"><h2>Leaders</h2><p class="muted">No leader data for ${esc(cfg.al)}.</p></section>`;
   const R = L.roster, flagged = R.filter(r => r[10].some(f => f !== 'No squad data yet'));
   const nIb = ONLINE ? ((F() && F().inbox) || []).filter(x => x.full && x.status === 'new').length : 0, nSg = ONLINE ? ((F() && F().sugg) || []).length : 0;
-  const subs = (ONLINE ? [['duty', '✅ Today'], ['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`]] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', ONLINE ? 'No-shows' : 'Caravan']]);
+  const subs = (ONLINE ? [['duty', '✅ Today'], ['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`]] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`], ['car', ONLINE ? 'No-shows' : 'Caravan'], ['stats', '📊 Stats'], ['tech', '🏛️ Tech']]);
   let body = '';
   if (ONLINE && lsub === 'duty') body = dutyView();
   else if (ONLINE && lsub === 'inbox') body = inboxView();
   else if (ONLINE && lsub === 'roles') body = rolesView();
   else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. A main squad counts as low when its power, compared with the player’s might, is 20% or more under the alliance’s middle player. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? `<p class="dmt">${esc(r[11])}</p><div class="pbar"><span class="small muted">In-game DM</span><button class="btn sm" data-copy="dm:${esc(r[0])}">${copied === 'dm:' + r[0] ? 'Copied ✓' : 'Copy'}</button></div>` : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
+  else if (lsub === 'stats') body = statsView();
+  else if (lsub === 'tech') body = techView();
   else if (lsub === 'roster') { const q = uname(lq), cols = [['name', 'Member', 1], ['rank', 'Rank', 2], ['might', 'Might', 3], ['sanc', 'Sanct.', 4], ['main', 'Main squad', 8], ['d7', '7 days', 7], ['act', 'Activity', 5]], ix = Object.fromEntries(cols.map(c => [c[0], c[2]]));
     const rows = R.filter(r => !q || uname(r[1]).includes(q)).sort((a, b) => { const i = ix[lsort[0]], va = a[i], vb = b[i]; return (typeof va === 'string' ? va.localeCompare(vb) : (va ?? -1e18) - (vb ?? -1e18)) * lsort[1]; });
     body = `<section class="card"><input type="search" class="srch" id="lq" data-lq placeholder="Search members" value="${esc(lq)}"><div class="scroll" style="margin-top:8px"><table class="rt"><tr>${cols.map(([k, l]) => `<th><button class="th" data-sort="${k}">${l}${lsort[0] === k ? (lsort[1] > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr>${rows.map(r => `<tr class="mrow" data-mopen="${esc(r[0])}"><td><b>${esc(r[1])}</b></td><td>${esc(String(r[2]).replace(/ · .*/, ''))}</td><td class="n">${fm(r[3])}</td><td class="n">${r[4] ?? '–'}</td><td class="n">${fm(r[8])}</td><td class="n ${r[7] < 0 ? 'neg' : ''}">${r[7] == null ? '–' : (r[7] > 0 ? '+' : '') + fm(r[7])}</td><td class="n">${r[5] ?? '–'}</td></tr>${lopen === String(r[0]) ? `<tr><td colspan="7"><div class="det">${r[12].length ? `<div class="sqd"><b>Main squad</b> · ${fm(r[8])}<div class="small">${r[12].map(h => `${esc(h[0])} <span class="muted">lv ${h[1]} · ${h[2]}★</span>`).join(' · ')}</div><div class="small muted">${r[13].map(t => `T${t[0]} × ${nf(t[1])}`).join(' · ')}</div></div>` : ''}<div class="small muted">${r[14].map(q => `Squad ${q[0]} ${fm(q[1])}`).join(' · ')} · kills ${fm(r[6])}${r[2].includes('·') ? ` · ${esc(r[2])}` : ''}</div>${r[10].length ? `<div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>` : ''}</div></td></tr>` : ''}`).join('')}</table></div><p class="note">Tap a member for their squads. Activity = this week’s alliance activity on the tracker.</p></section>`; }
@@ -300,7 +302,7 @@ document.addEventListener('change', e => { if (ONLINE && e.target.type === 'chec
 document.addEventListener('click', e => {
   const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
-  if (b && ONLINE && (onClick2(b) || onClick3(b))) return;
+  if (b && ONLINE && (onClick2(b) || onClick3(b) || techClick(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
   else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; render(); scrollTo(0, 0); if (ONLINE) refresh2(); }

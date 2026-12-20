@@ -12,7 +12,7 @@ function dutyJobs(c) {
     DJ('recruit', 'recruiter', '👋', 'Welcome new members', 'Accept applications, welcome each new member, explain the rules and share the Discord. Be around in kingdom chat.'),
     DJ('rally', 'progresstracker', '⚔️', 'Rallies and duel points', 'Watch rallies through the day. If someone isn’t rallying right, check in kindly. Keep an eye on duel points.'),
     DJ('diplo', 'diplomat', '🕊️', 'Plunders, attacks and server news', 'Follow up any plunders or attacks on us, and catch up on server chat and Discord.'),
-    DJ('tech', 'shapeshifter', '🏛️', 'Alliance tech and donations', 'Check the tech being researched and remind people to donate. Encourage daily rallies.'),
+    DJ('tech', 'shapeshifter', '🏛️', 'Alliance tech and donations', `Check the tech being researched and remind people to donate. Encourage daily rallies.${techNextTxt()} Leaders → 🏛️ Tech keeps the levels.`),
     DJ('chat', 'guide', '💬', 'Questions in chat and notices', 'Answer questions in alliance chat, repost guides when needed and remove old notices. Shout out good effort.'),
   ];
   if (c.cheese) j.push(DJ('cheese', 'goddess', '🧀', 'Cheese Thief', 'Lead the rallies at 16:00 and 22:00 server time. Main squad until the damage target, then one weak hero for the offliners.'));
