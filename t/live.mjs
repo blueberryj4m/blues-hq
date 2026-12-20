@@ -14,6 +14,24 @@ const DB = { hooks: [], dtests: [], schedSay: [], ses: {}, posts: [], box: [], p
 const sday = () => new Date(Date.now() - 72e5).toISOString().slice(0, 10);
 for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
 const LEADSAVES = [];
+// stand-in for the 'discord' function (Get my login button): same rules as server/discord/index.ts
+const DPM = Object.values(mem).find(m => m.role === 'member' && m.srvs.includes('402'));
+DB.bot = { app: null, posts: {}, links: [{ id: '111111111111', srv: '402', u: DPM.u, typed: '[PRSM] ' + DPM.n, dname: 'TestDiscordName', st: 'pending', at: new Date(Date.now() - 5 * 6e4).toISOString() }] };
+function dhandle(b) {
+  const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
+  const me = withRoles(mem[u]), king = () => { if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up the Discord bot.'); };
+  const canL = s => me.role === 'king' || (me.role === 'leader' && (me.jobs[s] || []).includes('recruiter'));
+  switch (b.op) {
+    case 'dget': king(); return { app: DB.bot.app, posts: DB.bot.posts };
+    case 'dsetup': king(); if (!/^[\w-]{18,40}\.[\w-]{4,12}\.[\w-]{20,80}$/.test(b.bot || '')) throw new Fail(400, 'That doesn’t look like a bot token. In the Developer Portal open Bot → Reset Token, then copy the new one.');
+      DB.bot.tok = b.bot; DB.bot.app = { id: '1300000000000000000', name: 'Blue’s HQ', ep: true }; return { ok: true, name: 'Blue’s HQ', id: DB.bot.app.id, cmd: true, ep: true };
+    case 'dpost': king(); if (!/^https:\/\/discord\.com\/channels\/\d{3,25}\/\d{3,25}$/.test(b.link || '')) throw new Fail(400, 'Paste a channel link: in Discord, right-click or long-press the channel → Copy Link.'); DB.bot.posts[b.srv] = { gid: '1', ch: '2', at: Date.now() }; return { ok: true };
+    case 'dreq': { const mine = ['376', '402'].filter(canL); if (!mine.length) throw new Fail(403, 'Only Blue and the Recruiter can see these.'); return { rows: DB.bot.links.filter(l => mine.includes(l.srv) && l.st !== 'no') }; }
+    case 'ddecide': { if (!canL(b.srv)) throw new Fail(403, 'Only Blue and the Recruiter can do this.'); const l = DB.bot.links.find(x => x.id === b.id && x.srv === b.srv); if (!l) throw new Fail(404, 'That request is gone. Refresh.');
+      if (!b.ok) { l.st = 'no'; return { ok: true }; } const m = mem[b.u]; if (!m || m.role === 'king') throw new Fail(400, 'Pick a member from the list.'); l.st = 'ok'; l.u = b.u; return { ok: true, dm: true }; }
+  }
+  throw new Fail(400, 'Unknown request.');
+}
 // hq.html (Blue's old HQ, Posts for leaders): documents by path, same rules as the server's hqCan()
 const HQD = {}; for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `posts${s}.json`); if (fs.existsSync(f)) HQD['posts/' + s] = { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 }; }
 function hqCan(me, p, write) {
@@ -146,6 +164,11 @@ async function phone(name, ua) {
   await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/api', async rt => {
     const body = JSON.parse(rt.request().postData() || '{}');
     try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handle(body)) }); }
+    catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
+  });
+  await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/discord', async rt => {
+    const body = JSON.parse(rt.request().postData() || '{}');
+    try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(dhandle(body)) }); }
     catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
   });
   const p = await ctx.newPage();
@@ -701,6 +724,31 @@ await login(p, 'blue', mem['blue'].pin); await close(p);
 await tabTo(p, 'events'); ok(/post by themselves in our Discord/.test(await txt(p)), 'Events says event reminders post in Discord by themselves');
 await tabTo(p, 'lead'); await close(p); await p.click('[data-lsub="duty"]').catch(() => {}); await p.waitForTimeout(300);
 ok(/Posting by itself in .*Discord/.test(await txt(p)) && /event reminders 10 min before/.test(await txt(p)), 'leaders’ duties say what posts by itself');
+await ctx.close();
+
+// 11) Blue, 21 Dec: 🔑 Get my login button for Discord ("Is it possible for people to be able to click something on discord so it automatically sends them their log in info?")
+({ ctx, p } = await phone('dbot'));
+await login(p, 'blue', mem['blue'].pin); await close(p);
+await tabTo(p, 'lead'); await close(p);
+const dbc = () => p.textContent('.dcc:has([data-dbopen])');
+ok(await p.isVisible('[data-dbopen]') && !(await p.isVisible('#dbtok')), 'Blue sees a folded 🔑 Discord login button card in Leaders');
+await p.click('[data-dbopen]'); await p.waitForSelector('#dbtok', { timeout: 8000 });
+ok(/Not set up/.test(await dbc()) && /Reset Token/.test(await dbc()), 'the card says how to make the bot');
+await p.fill('#dbtok', 'not a token'); await p.click('[data-dbsave]'); await p.waitForTimeout(400);
+ok(/doesn’t look like a bot token/.test(await dbc()), 'a wrong token is refused');
+const TOKX = 'MTMwMDAwMDAwMDAwMDAwMDAw.GabcDE.abcdefghijklmnopqrstuvwxyz0123456789';
+await p.fill('#dbtok', TOKX); await p.click('[data-dbsave]'); await p.waitForTimeout(600);
+const inv = await p.getAttribute('.dcc a[href*="oauth2/authorize"]', 'href').catch(() => '');
+ok(/is set up/.test(await dbc()) && /client_id=1300000000000000000/.test(inv || '') && !(await p.content()).includes(TOKX), 'saving the token sets up the bot, gives an Add the bot link, and never shows the token again');
+await p.fill('#dbch', 'https://discord.com/channels/123456/654321'); await p.click('[data-dbpost]'); await p.waitForTimeout(600);
+ok(/Posted in/.test(await dbc()) && /Post again/.test(await dbc()), 'pasting a channel link posts the button');
+ok(await noSide(p), 'login button card fits 320 px'); await (await p.$('.dcc:has([data-dbopen])')).screenshot({ path: shots + '/discord-bot-card.png' });
+await tabTo(p, 'logins'); await p.waitForSelector('.drc', { timeout: 8000 }); await p.waitForTimeout(400);
+ok(/Discord login requests/.test(await p.textContent('.drc')) && /1 waiting/.test(await p.textContent('.drc')) && /TestDiscordName/.test(await p.textContent('.drc')), 'Logins shows the Discord login request');
+ok(await p.$eval('.drc select', s => s.value) === DPM.u, 'the matching member is picked already');
+ok(await noSide(p), 'Discord requests fit 320 px'); await (await p.$('.drc')).screenshot({ path: shots + '/discord-requests.png' });
+await p.click('.drc [data-drok]'); await p.waitForTimeout(600);
+ok(DB.bot.links[0].st === 'ok' && /DMed them their login/.test(await p.textContent('.drc')) && /Linked \(1\)/.test(await p.textContent('.drc')), 'That’s them links the Discord and says the bot DMed them');
 await ctx.close();
 
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }

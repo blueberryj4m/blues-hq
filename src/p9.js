@@ -214,3 +214,103 @@ document.addEventListener('click', e => {
   eventsView = function () { return (autoOn().includes('events') ? '<section class="card dcn"><p class="small" style="margin:0">🤖 Event reminders also post by themselves in our Discord, 10 minutes before.</p></section>' : '') + EV0(); }; }
 { const CC0 = composerCard;
   composerCard = function () { const h = CC0(); return h && autoOn().includes('posts') ? h.replace('</summary>', '</summary><p class="small muted" style="margin:8px 0 0">🤖 What you post here also goes to the alliance Discord by itself.</p>') : h; }; }
+
+// ---------- 🔑 Get my login: the Discord bot (server function 'discord') ----------
+// Blue pastes the bot token once (Leaders → 🔑 Discord login button). Members tap the button in Discord; the first time,
+// Blue or that alliance's Recruiter OKs who they are in 🔑 Logins, then the bot DMs them. The token never comes back to a phone.
+const DURL = API.replace(/\/api$/, '/discord');
+let DBOT = null, dbBusy = false, dbMsg = '', dbOpen = false, DREQ = null, drBusy = false, drMsg = '', drOpen = false;
+async function dapi(op, body = {}) {
+  let r;
+  try { r = await fetch(DURL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, tok: TOK || undefined, ...body }) }); }
+  catch { throw new Error('No connection right now. Check your internet and try again.'); }
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401) { sessionEnded(); throw new Error('Your login has ended. Log in again.'); }
+  if (!r.ok) throw new Error(j.err || 'Something went wrong. Try again in a minute.');
+  return j;
+}
+function dbLoad() {
+  if (dbBusy) return; dbBusy = true;
+  dapi('dget').then(r => { DBOT = r; }).catch(e => { dbMsg = e.message; DBOT = { app: null, posts: {} }; }).finally(() => { dbBusy = false; render(); });
+}
+function botCard() {
+  if (!ONLINE || !S || S.role !== 'king') return '';
+  if (dbOpen && !DBOT && !dbBusy) setTimeout(dbLoad, 0);
+  const s = SET.srv, al = alOf(s), a = DBOT && DBOT.app, p = DBOT && (DBOT.posts || {})[s];
+  const inv = a ? `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(a.id)}&scope=bot%20applications.commands&permissions=3072` : '';
+  return `<details class="card dcc"${dbOpen ? ' open' : ''}><summary data-dbopen><b>🔑 Discord login button</b><span class="small muted">${al}</span></summary>
+${dbMsg ? `<p class="small tmsg">${esc(dbMsg)}</p>` : ''}
+<p class="small" style="margin:8px 0">Members tap <b>🔑 Get my login</b> in Discord and see their own username and PIN (nobody else sees it). The first time, they type their in-game name and you or the ${al} Recruiter OK it once in 🔑 Logins. Then the bot DMs them their login.</p>
+${!DBOT ? '<p class="small muted">Loading…</p>' : `<div class="dch"><p class="small" style="margin:0 0 6px"><b>1. The bot</b> · ${a ? `<span class="okm">✅ ${esc(a.name || 'Connected')}</span>${a.ep ? '' : ' <span class="err">⚠️ Discord didn’t take the button link yet. Paste the token again.</span>'}` : '<span class="muted">Not set up</span>'}</p>
+<details class="small"><summary>How to make the bot (about 5 minutes, once)</summary><ol class="alo">
+<li>On a computer, open <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">discord.com/developers</a> and sign in.</li>
+<li>Tap <b>New Application</b>, name it <b>Blue’s HQ</b>, tick the box, then <b>Create</b>.</li>
+<li>Open <b>Bot</b> on the left, tap <b>Reset Token</b>, then <b>Copy</b>.</li>
+<li>Paste it here and tap Save. Blue’s HQ sets up the rest. Keep the token private: it’s the bot’s password.</li></ol></details>
+<div class="dcf" style="margin-top:8px"><input type="password" id="dbtok" placeholder="${a ? 'Paste a new token to replace it' : 'Paste the bot token'}" autocomplete="off" spellcheck="false" aria-label="Bot token"><button class="btn sm" data-dbsave>Save</button></div></div>
+${a ? `<div class="dch"><p class="small" style="margin:0 0 6px"><b>2. Add the bot to ${al}’s Discord</b></p><a class="btn alt sm" href="${inv}" target="_blank" rel="noopener">➕ Add the bot</a><p class="small muted" style="margin:6px 0 0">Pick ${al}’s server, then Authorize. Do it once for each Discord.</p></div>
+<div class="dch"><p class="small" style="margin:0 0 6px"><b>3. Post the button</b> · ${p ? `<span class="okm">✅ Posted ${esc(ago(new Date(p.at).toISOString()))}</span>` : '<span class="muted">Not posted yet</span>'}</p>
+<p class="small muted" style="margin:0 0 6px">In ${al}’s Discord, right-click or long-press the channel (welcome or rules works well) → Copy Link, then paste it here.</p>
+<div class="dcf"><input type="url" id="dbch" placeholder="Paste the channel link" autocomplete="off" spellcheck="false" aria-label="Channel link"><button class="btn sm" data-dbpost>${p ? 'Post again' : 'Post'}</button></div></div>` : ''}`}
+</details>`;
+}
+function drLoad() {
+  if (drBusy) return; drBusy = true;
+  dapi('dreq').then(r => { DREQ = r.rows || []; }).catch(e => { drMsg = e.message; DREQ = []; }).finally(() => { drBusy = false; render(); });
+}
+function dreqCard() {
+  if (!ONLINE || !canLogins()) return '';
+  if (!DREQ && !drBusy) setTimeout(drLoad, 0);
+  if (!DREQ) return '';
+  const inSrv = r => ksrv === 'all' || r.srv === ksrv;
+  const pend = DREQ.filter(r => r.st === 'pending' && inSrv(r)), done = DREQ.filter(r => r.st === 'ok' && inSrv(r));
+  if (!pend.length && !done.length && !drMsg) return '';
+  const who = u => { const m = (LG || []).find(x => x.u === u); return m ? m.n : u; };
+  const linkedTo = (r, u) => DREQ.find(x => x.st === 'ok' && x.srv === r.srv && x.u === u && x.id !== r.id);
+  const opts = r => { const ms = (LG || []).filter(m => m.role !== 'king' && m.srvs.includes(r.srv)).sort((a, b) => a.n.localeCompare(b.n));
+    return `<option value="">Pick who they are…</option>` + ms.map(m => `<option value="${esc(m.u)}"${m.u === r.u ? ' selected' : ''}>${esc(m.n)}</option>`).join(''); };
+  const row = r => { const dup = r.u && linkedTo(r, r.u);
+    return `<div class="dr"><p class="small" style="margin:0"><b>${esc(r.dname || 'Someone')}</b> <span class="muted">on ${alOf(r.srv)}’s Discord · ${esc(ago(r.at))}</span><br>Says they’re <b>${esc(r.typed || '?')}</b>${r.u ? '' : ' <span class="muted">(no exact match, pick them below)</span>'}</p>
+${dup ? `<p class="small err" style="margin:6px 0 0">⚠️ ${esc(who(r.u))} is already linked to ${esc(dup.dname || 'another Discord')}. OK-ing this unlinks that one.</p>` : ''}
+<div class="dcf" style="margin-top:6px"><select id="drs-${esc(r.id)}-${r.srv}" aria-label="Who is ${esc(r.dname || '')}">${opts(r)}</select></div>
+<div class="dcb"><button class="btn sm" data-drok="${esc(r.id)}|${r.srv}">✅ That’s them</button><button class="btn alt sm" data-drno="${esc(r.id)}|${r.srv}">Not them</button></div></div>`; };
+  return `<section class="card drc"><h2>🔑 Discord login requests <small>${pend.length ? pend.length + ' waiting' : 'none waiting'}</small></h2>
+${drMsg ? `<p class="small tmsg">${esc(drMsg)}</p>` : ''}
+${pend.length ? '<p class="small muted" style="margin:0 0 6px">They tapped Get my login in Discord. Check it’s really them, then OK it once. The bot DMs them their login.</p>' + pend.map(row).join('') : ''}
+${done.length ? `<details class="small dch"${drOpen ? ' open' : ''}><summary data-dropen>✅ Linked (${done.length})</summary>${done.map(r => `<div class="drl"><span><b>${esc(r.dname || '?')}</b> → ${esc(who(r.u))}</span><button class="btn alt sm" data-drno="${esc(r.id)}|${r.srv}" data-drun>Unlink</button></div>`).join('')}</details>` : ''}
+</section>`;
+}
+{ const LV0 = loginsView; loginsView = function () { return dreqCard() + LV0(); }; }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dbopen],[data-dbsave],[data-dbpost],[data-drok],[data-drno],[data-dropen]'); if (!b) return;
+  e.preventDefault();
+  if ('dbopen' in b.dataset) { dbOpen = !dbOpen; dbMsg = ''; render(); return; }
+  if ('dropen' in b.dataset) { drOpen = !drOpen; render(); return; }
+  if ('dbsave' in b.dataset) {
+    const v = ((document.getElementById('dbtok') || {}).value || '').trim();
+    if (!v) { dbMsg = 'Paste the bot token first.'; render(); return; }
+    dbMsg = 'Checking the token with Discord…'; render();
+    dapi('dsetup', { bot: v }).then(r => { dbMsg = r.ep ? `✓ ${r.name || 'The bot'} is set up${r.cmd ? ' (and /login works too)' : ''}. Next: add it to the Discord.` : `✓ Token saved, but Discord didn’t take the button link (${r.epErr || '?'}). Tap Save again in a minute.`; DBOT = null; dbLoad(); })
+      .catch(err => { dbMsg = err.message; render(); });
+    return;
+  }
+  if ('dbpost' in b.dataset) {
+    const v = ((document.getElementById('dbch') || {}).value || '').trim();
+    if (!v) { dbMsg = 'Paste the channel link first.'; render(); return; }
+    dapi('dpost', { srv: SET.srv, link: v }).then(() => { dbMsg = `✓ Posted in ${alOf(SET.srv)}’s Discord. Tap it there to try it.`; DBOT = null; dbLoad(); })
+      .catch(err => { dbMsg = err.message; render(); });
+    return;
+  }
+  const [id, srv] = (b.dataset.drok || b.dataset.drno || '').split('|');
+  if (b.dataset.drok) {
+    const sel = document.getElementById(`drs-${id}-${srv}`), u = sel ? sel.value : '';
+    if (!u) { drMsg = 'Pick who they are first.'; render(); return; }
+    dapi('ddecide', { id, srv, ok: true, u }).then(r => { drMsg = r.dm ? '✓ Linked. The bot DMed them their login.' : '✓ Linked. Their DMs are closed, so they’ll see their login when they tap the button again.'; DREQ = null; drLoad(); })
+      .catch(err => { drMsg = err.message; render(); });
+    return;
+  }
+  if (b.dataset.drno) {
+    dapi('ddecide', { id, srv, ok: false }).then(() => { drMsg = 'drun' in b.dataset ? '✓ Unlinked. They’ll need a leader’s OK again.' : '✓ Turned down. They can ask again in 30 minutes, or message a leader.'; DREQ = null; drLoad(); })
+      .catch(err => { drMsg = err.message; render(); });
+  }
+});
