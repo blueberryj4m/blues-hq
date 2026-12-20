@@ -1,0 +1,50 @@
+# Daily rebuild of the members app's data.js, once the inputs are gathered (see README "Daily update").
+# python3 -I daily.py <inDir> <sha256 of lists.json, or - when the tracker couldn't be reached>
+# inDir holds: roster376.json, roster402.json (HQ db roster/<srv>, db_get lines are fine), den.html, prsm.html (leadership pages),
+# hq.html (Blue's HQ page), posts376.json, posts402.json (HQ db posts/<srv>, optional), lists.json (today's member lists, optional).
+# Writes dist/data.js, private/logins.json (old one kept as private/logins-prev.json) and private/hist.json. Never deletes a login.
+import hashlib, json, os, shutil, subprocess, sys
+
+ROOT = '/mnt/project-files/alliance-app'
+ind, hl = sys.argv[1:3]
+lp = os.path.join(ind, 'lists.json')
+if hl != '-':
+    got = hashlib.sha256(open(lp, 'rb').read()).hexdigest()
+    if got != hl.lower():
+        sys.exit(f'STOP: lists.json does not match the browser copy (sha256 {got[:12]} vs {hl[:12]}). Nothing changed.')
+    L = json.load(open(lp))
+    for s in ('376', '402'):
+        rows = (L.get(s) or {}).get('rows') or []
+        if len(rows) < 40 or any(len(r) not in (7, 9) for r in rows):
+            sys.exit(f'STOP: lists.json {s} has {len(rows)} rows or rows of the wrong shape (tracker hiccup?). Nothing changed.')
+elif os.path.exists(lp):
+    os.remove(lp)
+for f in ('roster376.json', 'roster402.json', 'den.html', 'prsm.html'):
+    if not os.path.exists(os.path.join(ind, f)):
+        sys.exit(f'STOP: {f} missing from {ind}. Nothing changed.')
+shutil.copy(os.path.join(ROOT, 'private/logins.json'), os.path.join(ind, 'logins.json'))
+for f in ('roles.json', 'notes.json'):
+    if os.path.exists(os.path.join(ROOT, 'config', f)):
+        shutil.copy(os.path.join(ROOT, 'config', f), os.path.join(ind, f))
+if os.path.exists(os.path.join(ROOT, 'private/hist.json')):
+    shutil.copy(os.path.join(ROOT, 'private/hist.json'), os.path.join(ind, 'hist.json'))
+out = os.path.join(ind, 'out')
+r = subprocess.run(['node', os.path.join(ROOT, 'build/build.mjs'), ind, out], capture_output=True, text=True)
+if r.returncode:
+    sys.exit('STOP: build failed: ' + (r.stderr or r.stdout)[-1500:])
+print(r.stdout.strip())
+rep = json.load(open(os.path.join(out, 'report.json')))
+old = json.load(open(os.path.join(ROOT, 'private/logins.json')))
+new = json.load(open(os.path.join(out, 'logins.json')))
+lost = [u for u in old['users'] if u not in new['users'] or new['users'][u]['pin'] != old['users'][u]['pin']]
+if lost:
+    sys.exit('STOP: the new login list would drop or change PINs for ' + ', '.join(lost[:10]) + '. Nothing changed.')
+shutil.copy(os.path.join(ROOT, 'private/logins.json'), os.path.join(ROOT, 'private/logins-prev.json'))
+shutil.copy(os.path.join(out, 'logins.json'), os.path.join(ROOT, 'private/logins.json'))
+shutil.copy(os.path.join(out, 'hist.json'), os.path.join(ROOT, 'private/hist.json'))
+shutil.copy(os.path.join(out, 'data.js'), os.path.join(ROOT, 'dist/data.js'))
+print('DATA_SHA256', hashlib.sha256(open(os.path.join(ROOT, 'dist/data.js'), 'rb').read()).hexdigest())
+print('NEW', ', '.join(rep['made']) or '-')
+print('LEFT', ', '.join(rep['left']) or '-')
+print('BACK', ', '.join(rep['back']) or '-')
+print('RENAMED', '; '.join(f'{u}: {a} -> {b}' for u, a, b in rep['renamed']) or '-')

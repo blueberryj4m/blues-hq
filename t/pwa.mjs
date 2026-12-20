@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const dir = process.argv[2];
+const ct = f => f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html';
+const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': ct(f) }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => srv.listen(0, r));
+const url = `http://localhost:${srv.address().port}/`;
+const b = await chromium.launch(); const ctx = await b.newContext(); const p = await ctx.newPage();
+const errs = []; p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+await p.goto(url); await p.waitForTimeout(1500);
+const reg = await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && (r.active || r.waiting || r.installing)); });
+const man = await p.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); const j = await (await fetch(l.href)).json(); return j.name + ' / ' + j.icons.length + ' icons'; });
+await p.reload(); await p.waitForTimeout(800);
+const ctl = await p.evaluate(() => !!navigator.serviceWorker.controller);
+srv.close(); await ctx.setOffline(true); await p.reload().catch(() => {}); await p.waitForTimeout(800);
+const offline = await p.isVisible('#lf').catch(() => false);
+console.log(JSON.stringify({ reg, man, ctl, offline, errs }));
+await b.close();

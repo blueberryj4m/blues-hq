@@ -1,0 +1,5 @@
+private/
+logins*.json
+hist.json
+node_modules/
+*.pyc

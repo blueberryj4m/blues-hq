@@ -1,0 +1,15 @@
+# Blue’s HQ
+
+The alliance app for DEN (376) and PRSM (402): notices, today’s plan, events, caravan, Elixir and each member’s own account, behind a username + PIN login. Installable as a Home Screen app.
+
+## Layout
+- `src/`: the app’s code (`app.js`, `p1.js`), styles (`extra.css`) and `assemble.py`, which builds `index.html` from the shared HQ look and timing code plus these files.
+- `site/`: static files served next to `index.html`: service worker, manifest, icons and art.
+- `build/`: the daily data build. `build.mjs` makes the PIN-locked `data.js`; `daily.py` wraps it with safety checks; `pull.js` reads the tracker’s member lists.
+- `t/`: Playwright checks at phone sizes (`test.mjs`) and the Home Screen app checks (`pwa.mjs`).
+
+## Branches
+- `main`: source.
+- `site`: what GitHub Pages serves (`index.html`, `data.js` and `site/` files). Rebuilt on each daily update, history not kept.
+
+Logins and PINs are never stored in this repository.

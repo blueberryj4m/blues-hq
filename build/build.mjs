@@ -1,0 +1,240 @@
+// Alliance app data builder (Blue's DEN + PRSM members app).
+// node build.mjs <inDir> <outDir> [--now <ms>]
+// inDir: roster376.json, roster402.json (HQ db roster/<srv> data), den-state.json, prsm-state.json
+//        (leadership pages' state JSON), posts376.json, posts402.json (HQ db posts/<srv> data, optional),
+//        logins.json (HQ db logins/all data, optional on the first run)
+// outDir: data.js (publish as the app's data.js), logins.json (save back to HQ db logins/all), report.json
+// Never deletes a login: players who left get `left` and drop out of data.js; they keep their PIN if they come back.
+import fs from 'node:fs';
+import path from 'node:path';
+import { webcrypto as C } from 'node:crypto';
+
+const [inDir, outDir] = process.argv.slice(2);
+const NOW = (() => { const i = process.argv.indexOf('--now'); return i > 0 ? +process.argv[i + 1] : Date.now(); })();
+const rd = (f, opt) => { const p = path.join(inDir, f); if (!fs.existsSync(p)) { if (opt) return null; throw new Error('missing ' + p); } return JSON.parse(fs.readFileSync(p, 'utf8')); };
+const unwrap = o => o && o.data && !Array.isArray(o.data) && (o.data.members || o.data.users || o.data.fields || o.data.saved) ? o.data : o; // accepts db_get lines too
+
+const ITER = 150000;
+const SRVS = { '376': { al: 'DEN', name: 'DEN OF ROGUES', state: 'den-state.json', blue: '407095828856' }, '402': { al: 'PRSM', name: 'Prism', state: 'prsm-state.json', blue: '447771558290' } };
+const KING = 'blue';
+// Blue's leader roles and her notices (config/roles.json: {"376": {"<uid>": "Diplomat", …}}; config/notes.json: {"all": [{title, text, urgent, date, until}], "376": […]})
+const CONF = rd('roles.json', true) || {}, NOTES = rd('notes.json', true) || {};
+const titleOf = (srv, uid) => String((CONF[srv] || {})[String(uid)] || '');
+
+// ---------- names → usernames ----------
+// look-alike and Cyrillic letters to Latin, so "Вluе" → "blue" and "Дрифтëp" → "driftep"
+const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'i', є: 'e', ґ: 'g' };
+// capital look-alikes keep their Latin look (В looks like B, Н like H, Р like P, С like C, Т like T, Х like X, К like K, М like M, А like A, Е like E, О like O, У like Y)
+const CAPS = { А: 'a', В: 'b', Е: 'e', К: 'k', М: 'm', Н: 'h', О: 'o', Р: 'p', С: 'c', Т: 't', У: 'y', Х: 'x', І: 'i' };
+// small letters that look Latin: р→p, с→c, у→y, х→x, е→e, о→o, а→a (the look wins over the sound for these)
+const LOOK = { р: 'p', с: 'c', у: 'y', х: 'x', е: 'e', о: 'o', а: 'a', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', һ: 'h', ӏ: 'l', ԛ: 'q', ԝ: 'w', ѵ: 'v', ӧ: 'o', ё: 'e' };
+export function uname(s) {
+  const str = String(s || '').normalize('NFKC');
+  // a real Cyrillic name (has letters with no Latin twin) is spelled by sound; look-alike names keep their look
+  const sound = /[бгджзийлптфцчшщъыьэюяБГДЖЗИЙЛПФЦЧШЩЪЫЬЭЮЯ]/.test(str);
+  let out = '';
+  for (const ch of str) {
+    const lo = ch.toLowerCase();
+    if (!sound && CAPS[ch]) out += CAPS[ch];
+    else if (!sound && LOOK[ch]) out += LOOK[ch];
+    else if (TR[lo] !== undefined) out += TR[lo];
+    else out += ch.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+  return out.replace(/[^a-z0-9]/g, '');
+}
+
+// ---------- crypto (same as the page) ----------
+const enc = new TextEncoder();
+const b64 = u8 => Buffer.from(u8).toString('base64');
+const sha = async s => new Uint8Array(await C.subtle.digest('SHA-256', enc.encode(s)));
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2, '0')).join('');
+export const lookupId = async u => hex(await sha('lasylum-app|id|' + u)).slice(0, 24);
+async function pinKey(u, pin) {
+  const salt = (await sha('lasylum-app|salt|' + u)).slice(0, 16);
+  const base = await C.subtle.importKey('raw', enc.encode(String(pin)), 'PBKDF2', false, ['deriveKey']);
+  return C.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+}
+const rawKey = async raw => C.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+async function seal(key, obj) {
+  const iv = C.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj))));
+  return b64(iv) + '.' + b64(ct);
+}
+const newPin = used => { for (;;) { const p = String(C.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'); if (used.has(p) || /^(\d)\1+$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p)) continue; used.add(p); return p; } };
+
+// ---------- HQ's member maths (same rules as Blue's HQ › Alliance › Who needs help) ----------
+const FLAG_DEF = { cap: 10, full: true, mixed: true, weak: true, stars: 0, drop: 10, act: 0 };
+const fm = n => n == null ? '–' : Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(n) >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
+const nf = n => Number(n).toLocaleString('en-AU');
+function members(r, flags) {
+  const hn = id => (r.heroes && r.heroes[id]) || ('#' + id);
+  const list = r.members.map(m => { const [uid, name, rank, might, sanc, act, kills, vip, honor, tech, d7, sq] = m;
+    const full = sq.filter(q => q.length > 4), main = full.find(q => q[0] === 1) || full[0] || null;
+    return { uid: String(uid), name, rank, might, sanc, act, kills, vip, honor, tech, d7, sq, main, mainPow: main ? main[1] : 0 }; });
+  const ratios = list.filter(m => m.mainPow && m.might).map(m => m.mainPow / m.might).sort((a, b) => a - b), med = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 0;
+  const f = Object.assign({}, FLAG_DEF, flags || {});
+  list.forEach(m => {
+    m.flags = [];
+    if (!m.main) { m.flags.push({ k: 'none', t: 'No squad data yet', msg: '' }); return; }
+    const [, , sold, load, heroes, troops] = m.main, cap = 5 * m.sanc;
+    if (f.cap) { const low = heroes.filter(h => h[1] <= cap - f.cap); if (low.length) m.flags.push({ k: 'cap', w: low.length >= 3 ? 2 : 1, t: `${low.length} main-squad hero${low.length > 1 ? 'es' : ''} ${f.cap}+ levels under the cap (${cap})`, msg: `${low.length <= 2 ? low.map(h => `${hn(h[0])} (lv ${h[1]})`).join(' and ') + (low.length > 1 ? ' are' : ' is') : low.length + ' of your main squad heroes are'} well under your hero level cap of ${cap}, so levelling them up is an easy win` }); }
+    if (f.stars) { const low = heroes.filter(h => Math.floor(h[2] / 5) < f.stars); if (low.length) m.flags.push({ k: 'stars', w: 1, t: `${low.length} hero${low.length > 1 ? 'es' : ''} under ${f.stars}★`, msg: `${low.map(h => `${hn(h[0])} (${Math.floor(h[2] / 5)}★)`).join(', ')} could use more stars, so put shards into your main squad first` }); }
+    if (f.full && load && sold < load * 0.9) m.flags.push({ k: 'full', w: 2, t: `Main squad ${nf(sold)}/${nf(load)} troops when last seen`, msg: `your main squad was at ${nf(sold)} of ${nf(load)} troops when last seen, so keep it topped up for rallies` });
+    if (f.mixed && troops.length > 1) m.flags.push({ k: 'mixed', w: 1, t: `Mixed troops (${troops.map(t => 'T' + t[0]).join(' + ')})`, msg: `your main squad mixes ${troops.map(t => 'T' + t[0]).join(' and ')} troops, so try to keep it to your best tier` });
+    if (f.weak && med && m.mainPow / m.might < med * 0.8) m.flags.push({ k: 'weak', w: 3, t: 'Main squad weak for their might', msg: `your main squad (${fm(m.mainPow)}) is a bit low for ${fm(m.might)} might, so focus upgrades on those 5 heroes first: levels, stars and gear` });
+    if (f.drop && m.d7 != null && m.d7 < 0 && -m.d7 / m.might * 100 > f.drop) m.flags.push({ k: 'drop', w: 1, t: `Might down ${Math.round(-m.d7 / m.might * 100)}% in 7 days`, msg: 'drop' });
+    if (f.act && m.act != null && m.act < f.act) m.flags.push({ k: 'act', w: 1, t: `Weekly activity ${m.act}`, msg: 'your weekly activity is looking a bit low, so try to get your dailies in' });
+  });
+  list.forEach(m => m.score = m.flags.reduce((p, x) => p + (x.w || 0), 0));
+  [...list].sort((a, b) => b.might - a.might).forEach((m, i) => m.rankNo = i + 1);
+  list.hn = hn;
+  return list;
+}
+const dmText = (m, s) => {
+  const den = s === '376', weak = m.flags.some(f => f.k === 'weak'), tips = m.flags.filter(f => f.msg && f.k !== 'drop' && !(weak && (f.k === 'cap' || f.k === 'stars'))).sort((a, b) => b.w - a.w).slice(0, 2), drop = m.flags.some(f => f.k === 'drop');
+  if (!tips.length && !drop) return '';
+  const bits = [`Hey ${m.name}!`];
+  if (tips.length) bits.push('Quick tip from me 🩵', ...tips.map((f, i) => (i ? 'Also ' + f.msg : f.msg.charAt(0).toUpperCase() + f.msg.slice(1)) + '.'));
+  if (drop) bits.push(tips.length ? 'Also noticed your might dropped a bit this week, all good?' : 'Noticed your might dropped a bit this week, all good? 🩵');
+  if (tips.length) bits.push(den ? 'You’ve got this 🩵' : 'You’ve got this!');
+  return bits.join(' ').replace(/\s+/g, ' ').trim();
+};
+const myTips = m => { const weak = m.flags.some(f => f.k === 'weak'); return m.flags.filter(f => f.msg && f.k !== 'drop' && !(weak && (f.k === 'cap' || f.k === 'stars'))).sort((a, b) => b.w - a.w).map(f => f.msg.charAt(0).toUpperCase() + f.msg.slice(1) + '.'); };
+const isLeadRank = r => /^R[45]\b/.test(String(r || ''));
+
+// ---------- leadership pages: caravan + Elixir ----------
+const ELIB = [['obs', 'Observatory', '🔭', 1], ['al1', 'Alchemy 1', '⚗️', 1], ['al2', 'Alchemy 2', '⚗️', 1], ['mig', 'Migration Portal', '🌀', 1], ['ht1', 'Healing Tents 1 & 2', '⛺', 1], ['ht2', 'Healing Tents 3 & 4', '⛺', 1], ['hit', 'Enemy Hitters', '💥', 1], ['cas', 'Elixir Castle', '🏰', 2], ['alt', 'Cursed Altar', '💀', 2], ['rel', 'War Relic', '⚔️', 2]];
+const sDay = ms => new Date(ms - 2 * 3600e3).toISOString().slice(0, 10); // server date (UTC−2)
+const addD = (k, n) => { const d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const sunday = k => addD(k, -new Date(k + 'T00:00:00Z').getUTCDay());
+
+function leadInfo(st, today) {
+  const P = new Map((st.players || []).map(p => [p.id, p]));
+  const nm = id => (P.get(id) || {}).name || '';
+  const uidOf = id => { const p = P.get(id); return p && p.uid ? String(p.uid) : ''; };
+  const days = (st.car && st.car.days) || {};
+  const from = addD(sunday(today), -7), to = addD(sunday(today), 13);
+  const car = Object.keys(days).filter(k => k >= from && k <= to).sort().map(k => { const d = days[k]; return [k, nm(d.c), nm(d.g), (d.ns || []).map(nm).filter(Boolean)]; });
+  // per player caravan history: turns (drove or picked), no-shows, upcoming days
+  const per = {};
+  const P_ = id => per[id] || (per[id] = { turns: 0, ns: 0, days: [], nsDays: [] });
+  for (const [k, d] of Object.entries(days)) {
+    if (d.c) { const x = P_(d.c); x.days.push(k); if (k < today) x.turns++; }
+    for (const id of d.ns || []) { const x = P_(id); x.ns++; x.nsDays.push(k); if (d.c !== id && k < today) x.turns++; }
+  }
+  // Elixir: the last two game dates
+  const games = ((st.eli && st.eli.games) || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const dates = [...new Set(games.map(g => g.date))].slice(-2);
+  const eg = games.filter(g => dates.includes(g.date)).map(g => ({
+    date: g.date, team: g.team, time: g.time || '', res: !!g.res,
+    pos: Object.fromEntries(ELIB.map(([b]) => [b, ((g.pos || {})[b] || []).map(nm)])),
+    su: (g.su || []).map(x => [nm(x.id), x.sub ? 1 : 0]).filter(x => x[0]),
+    pts: (g.pl || []).map(x => [nm(x.id), x.pts]).filter(x => x[0]).sort((a, b) => b[1] - a[1]),
+    _su: g.su || [], _pos: g.pos || {}, _pl: g.pl || []
+  }));
+  const eliOf = id => eg.filter(g => g._su.some(x => x.id === id) || Object.values(g._pos).some(a => (a || []).includes(id))).map(g => {
+    const s = g._su.find(x => x.id === id), pl = g._pl.find(x => x.id === id);
+    return { date: g.date, team: g.team, time: g.time, sub: s ? !!s.sub : false, res: g.res, pts: pl ? pl.pts : null, spots: ELIB.filter(([b]) => ((g._pos[b] || []).includes(id))).map(([b, n, e, sec]) => [sec, e, n]) };
+  });
+  const pidByUid = new Map((st.players || []).filter(p => p.uid && !p.gone).map(p => [String(p.uid), p.id]));
+  const noShows = Object.entries(per).filter(([, x]) => x.ns).map(([id, x]) => [nm(id), x.ns, x.nsDays.sort().pop()]).filter(x => x[0]).sort((a, b) => b[1] - a[1]);
+  const turns = (st.players || []).filter(p => !p.gone && p.on !== false).map(p => [p.name, (per[p.id] || {}).turns || 0]).sort((a, b) => a[1] - b[1]);
+  return { car, eg: eg.map(({ _su, _pos, _pl, ...g }) => g), per, eliOf, pidByUid, noShows, turns, listAt: st.listAt || '' };
+}
+
+// a leadership page's saved state, straight from its index.html (read_file copy)
+function stateFromHtml(f) {
+  const p = path.join(inDir, f); if (!fs.existsSync(p)) throw new Error('missing ' + f.replace('.html', '-state.json') + ' or ' + f);
+  const m = fs.readFileSync(p, 'utf8').match(/<script type="application\/json" id="state">([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('no state in ' + f); return JSON.parse(m[1]);
+}
+
+// today's alliance member list (light pull: [uid, name, rank, might, sanctuary, weekly activity, kills]) over the last full roster:
+// membership, rank, might, activity and kills from the list; squads (and vip/honor/tech) from the roster when it has that player
+const LISTS = rd('lists.json', true), HIST = rd('hist.json', true) || {};
+function mergeList(srv, r) {
+  const L = LISTS && LISTS[srv]; if (!L || !L.rows || L.rows.length < 20) return r;
+  const old = new Map(r.members.map(m => [String(m[0]), m])), hs = HIST[srv] = HIST[srv] || {}, dk = sDay(L.at * 1000);
+  hs[dk] = Object.fromEntries(L.rows.map(x => [String(x[0]), x[3]]));
+  for (const k of Object.keys(hs).sort().slice(0, -10)) delete hs[k];
+  const back = Object.keys(hs).filter(k => k <= addD(dk, -7)).sort().pop(), base = back && back >= addD(dk, -9) ? hs[back] : null;
+  const fresh = NOW / 1000 - r.at < 2.5 * 86400;
+  const members = L.rows.map(([uid, name, rank, might, lv, act, kills, honor, tech]) => { const o = old.get(String(uid));
+    const d7 = base && base[String(uid)] != null ? might - base[String(uid)] : (o && fresh ? o[10] : null);
+    return [uid, name, rank, might, lv, act, kills, o ? o[7] : null, honor ?? null, tech ?? null, d7, o ? o[11] : []]; });
+  return { heroes: r.heroes, at: L.at, power: L.power ?? r.power, count: members.length, squadsAt: r.at, members };
+}
+
+// ---------- build ----------
+const logins = unwrap(rd('logins.json', true)) || { v: 1, users: {} };
+logins.users = logins.users || {};
+const today = sDay(NOW);
+const used = new Set(Object.values(logins.users).map(u => u.pin));
+const byUid = new Map(); for (const [u, x] of Object.entries(logins.users)) for (const [s, uid] of x.acc || []) byUid.set(s + ':' + uid, u);
+const taken = new Set(Object.keys(logins.users));
+const report = { today, made: [], left: [], back: [], renamed: [], counts: {} };
+const AL = {}, LEAD = {}, ME = {}, SEEN = new Set();
+
+for (const [srv, cfg] of Object.entries(SRVS)) {
+  const r = mergeList(srv, unwrap(rd(`roster${srv}.json`))), st = rd(cfg.state, true) || stateFromHtml(cfg.state.replace('-state.json', '.html')), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
+  const list = members(r, null), li = leadInfo(st, today);
+  const f = posts.fields || {};
+  AL[srv] = { srv, al: cfg.al, name: cfg.name, count: r.members.length, power: r.power ?? null, at: r.at, listAt: li.listAt, car: li.car, eli: li.eg,
+    opp: f.adopp && f.adopp.day ? { day: f.adopp.day, s: String(f.adopp.s || ''), noKvk: f.adopp.kvk === 'No KvK this week' } : null,
+    leaders: list.filter(m => isLeadRank(m.rank) || titleOf(srv, m.uid)).sort((a, b) => b.might - a.might).map(m => [m.name, (String(m.rank).match(/^R\d/) || [m.rank])[0], titleOf(srv, m.uid)]),
+    notes: [...(NOTES.all || []), ...(NOTES[srv] || [])].filter(n => n && n.text && (!n.until || n.until >= today)) };
+  LEAD[srv] = { roster: list.map(m => [m.uid, m.name, m.rank, m.might, m.sanc, m.act, m.kills, m.d7, m.mainPow, m.score, m.flags.map(x => x.t), dmText(m, srv), m.main ? m.main[4].map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5)]) : [], m.main ? m.main[5] : [], m.sq.map(q => [q[0], q[1]]), [m.honor ?? null, m.tech ?? null]]),
+    noShows: li.noShows, turns: li.turns };
+  for (const m of list) {
+    const pid = li.pidByUid.get(m.uid), cx = pid ? li.per[pid] : null;
+    ME[srv + ':' + m.uid] = { srv, name: m.name, rank: m.rank, title: titleOf(srv, m.uid), don: [m.honor ?? null, m.tech ?? null], might: m.might, sanc: m.sanc, act: m.act, kills: m.kills, d7: m.d7, rankNo: m.rankNo, count: list.length,
+      main: m.main ? { pow: m.main[1], sold: m.main[2], load: m.main[3], heroes: m.main[4].map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: m.main[5] } : null,
+      sq: m.sq.map(q => [q[0], q[1]]), tips: myTips(m),
+      car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid };
+    // logins: one per account, Blue's two accounts share "blue"
+    const key = srv + ':' + m.uid;
+    let u = byUid.get(key);
+    if (!u && m.uid === cfg.blue) { u = KING; if (!logins.users[KING]) { logins.users[KING] = { pin: newPin(used), acc: [], name: 'Blue', role: 'king', made: today }; report.made.push(KING); } const acc = logins.users[KING].acc; if (!acc.some(a => a[0] === srv)) acc.push([srv, m.uid]); byUid.set(key, KING); taken.add(KING); }
+    if (!u) { let base = uname(m.name) || 'player', n = base, i = 2; while (taken.has(n)) n = base + i++; u = n; taken.add(u); logins.users[u] = { pin: newPin(used), acc: [[srv, m.uid]], name: m.name, made: today }; byUid.set(key, u); report.made.push(u); }
+    const x = logins.users[u];
+    if (u !== KING && x.name !== m.name) { report.renamed.push([u, x.name, m.name]); x.name = m.name; }
+    if (x.left) { delete x.left; report.back.push(u); }
+    x.rank = x.rank || {}; x.rank[srv] = m.rank; x.seen = today; SEEN.add(u);
+  }
+  report.counts[srv] = list.length;
+}
+// players no longer in either roster: mark left (never delete)
+for (const [u, x] of Object.entries(logins.users)) { if (!SEEN.has(u) && !x.left) { x.left = today; report.left.push(u); } }
+
+// calendar switches Blue keeps in her HQ (Canyon off weeks, confirmed Hunt Battle dates), so both apps show the same week
+const hqHtml = fs.existsSync(path.join(inDir, 'hq.html')) ? fs.readFileSync(path.join(inDir, 'hq.html'), 'utf8') : '';
+const jsObj = (re) => { const m = hqHtml.match(re); if (!m) return null; try { return JSON.parse(m[1].replace(/'/g, '"').replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":')); } catch { return null; } };
+const cal = { canyonOff: jsObj(/const CANYON_OFF = window\.__CANYON_OFF \|\| (\{[^;]*?\});/), huntOn: jsObj(/const HUNT_ON = (\{[^;]*?\});/) };
+report.cal = cal;
+// keys
+const rnd = () => C.getRandomValues(new Uint8Array(32));
+const AK = {}, LK = {}; for (const s of Object.keys(SRVS)) { AK[s] = rnd(); LK[s] = rnd(); }
+const KK = rnd();
+const out = { v: 1, built: NOW, iter: ITER, cal, at: Object.fromEntries(Object.keys(SRVS).map(s => [s, AL[s].at])), u: {}, al: {}, ld: {}, kg: '' };
+for (const s of Object.keys(SRVS)) { out.al[s] = await seal(await rawKey(AK[s]), AL[s]); out.ld[s] = await seal(await rawKey(LK[s]), LEAD[s]); }
+const roleOf = x => x.role || (Object.values(x.rank || {}).some(isLeadRank) || (x.acc || []).some(a => titleOf(a[0], a[1])) ? 'leader' : 'member');
+const live = Object.entries(logins.users).filter(([, x]) => !x.left);
+logins.since = logins.since || today;
+out.kg = await seal(await rawKey(KK), { since: logins.since, logins: live.map(([u, x]) => [u, x.pin, x.name, x.acc.map(a => a[0]).join('+'), roleOf(x), x.made, (x.acc || []).map(a => (ME[a[0] + ':' + a[1]] || {}).rank || '').join('/')]).sort((a, b) => a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : a[2].localeCompare(b[2])) });
+for (const [u, x] of live) {
+  const role = roleOf(x), srvs = (x.acc || []).map(a => a[0]);
+  const blob = { u, n: x.name, role, srvs, me: {}, ak: {}, lk: {} };
+  for (const [s, uid] of x.acc) { blob.me[s] = ME[s + ':' + uid] || null; blob.ak[s] = b64(AK[s]); if (role !== 'member') blob.lk[s] = b64(LK[s]); }
+  if (role === 'king') { for (const s of Object.keys(SRVS)) { blob.ak[s] = b64(AK[s]); blob.lk[s] = b64(LK[s]); } blob.srvs = Object.keys(SRVS); blob.kk = b64(KK); }
+  out.u[await lookupId(u)] = await seal(await pinKey(u, x.pin), blob);
+}
+report.users = live.length;
+report.roles = live.reduce((o, [, x]) => (o[roleOf(x)] = (o[roleOf(x)] || 0) + 1, o), {});
+fs.mkdirSync(outDir, { recursive: true });
+// escape non-ASCII so look-alike letters survive any copy step
+const asc = s => s.replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+fs.writeFileSync(path.join(outDir, 'data.js'), '/* Alliance app data: built ' + new Date(NOW).toISOString() + '. Locked per login; nothing readable without a PIN. */\nwindow.APPDATA = ' + JSON.stringify(out) + ';\n');
+fs.writeFileSync(path.join(outDir, 'logins.json'), asc(JSON.stringify(logins)));
+fs.writeFileSync(path.join(outDir, 'hist.json'), JSON.stringify(HIST));
+fs.writeFileSync(path.join(outDir, 'report.json'), asc(JSON.stringify(report, null, 1)));
+console.log(JSON.stringify({ users: report.users, roles: report.roles, made: report.made.length, left: report.left.length, back: report.back.length, renamed: report.renamed.length, counts: report.counts, bytes: fs.statSync(path.join(outDir, 'data.js')).size }));

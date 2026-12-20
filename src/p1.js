@@ -1,0 +1,176 @@
+// ---------- Blue's HQ, phase 1: Notices, speedup rounds, minister helper, checklist, calendar, roles, tutorial ----------
+const BRAND = 'Blue’s HQ';
+const VANNA = 'https://claude.ai/artifact/Q6QYXg3saAvvGMQZgK5Smc';
+const TIP_URL = ''; // Blue's tip page (e.g. Ko-fi) once she has one
+const tipCard = () => `<details class="card tipc"><summary class="small">💙 Help keep Blue’s HQ running</summary><p class="small" style="margin:8px 0">Blue’s HQ is made with love and will always be free 💙 If it’s helped you and you’d like to give back, tips go towards keeping it running. Never expected, always appreciated.</p>${TIP_URL ? `<a class="btn alt sm" href="${TIP_URL}" target="_blank" rel="noopener">Chip in</a>` : '<p class="small" style="margin:0;opacity:.7">Tip link coming soon.</p>'}</details>`;
+const NAV = [['notices', '📣', 'Notices'], ['today', '☀️', 'Today'], ['events', '📅', 'Events'], ['alliance', '🛡️', 'Alliance'], ['me', '👤', 'Me']];
+// Blue's roles (plan doc, 20 Dec). Shown on "Who does what" and on each leader's own page.
+const ROLE_INFO = {
+  'Diplomat': ['Main contact for other alliances', 'Tracks plunders and attacks, and follows up', 'Keeps up with server news and politics', 'Leads city talks with the God of War', 'Keeps the list of peace deals and truces current'],
+  'Recruiter': ['A friendly face in kingdom chat', 'Accepts applications and welcomes each new member', 'Makes sure everyone is on Discord', 'Adjusts ranks based on activity', 'Sends new members their app login'],
+  'Goddess': ['Runs alliance events: Cheese Thief, Hunt Battle, Undead Siege and the caravan', 'Keeps an eye on solo events', 'Tracks who joins events', 'Plans reminders with the Manager', 'Sets Cheese Thief the day after it runs'],
+  'God of War': ['Runs Canyon Conquest and Elixir Scramble teams', 'Gets the alliance ready for KvK', 'Leads city talks with the Diplomat', 'Helps members with their squads'],
+  'Shapeshifter': ['R5 deputy', 'Helps set and watch alliance tech', 'Watches donations', 'Encourages daily rallies', 'Covers any role when needed'],
+  'Manager': ['Sends notices and reminders', 'Posts duel, Kingdom War and event reminders in mail and Discord', 'Uses the posts library so wording stays the same'],
+  'Progress Tracker': ['Watches rallies and kindly helps anyone stuck', 'Squad advice with the God of War', 'Coaches players', 'Sets Alliance Duel point goals', 'Celebrates wins with the Guide', 'Checks who needs help each week'],
+  'Guide': ['Answers questions in chat', 'Adds guides to Discord and notices', 'Clears old notices', 'Shout-outs for alliance and player wins', 'Reviews submitted guides'],
+  'Council': ['Picked by Blue from our R3s', 'Helps with decisions', 'Supports wherever needed', 'Picks up open jobs']
+};
+const ROLE_E = { 'Diplomat': '🕊️', 'Recruiter': '🤝', 'Goddess': '🌸', 'God of War': '⚔️', 'Shapeshifter': '🦊', 'Manager': '📋', 'Progress Tracker': '📈', 'Guide': '📚', 'Council': '🪶' };
+const rankOf = r => (String(r || '').match(/^R\d/) || [r || ''])[0];
+function titleTxt(m) { if (!m) return ''; if (S && S.role === 'king') return 'King · R5'; return m.title ? `${m.title} · ${rankOf(m.rank)}` : rankOf(m.rank); }
+
+// ---------- device ticks and settings ----------
+const tick = (k, id) => !!(DEV.ticks && DEV.ticks.k === k && DEV.ticks.t[SET.srv + ':' + id]);
+function setTick(k, id, on) { if (!DEV.ticks || DEV.ticks.k !== k) DEV.ticks = { k, t: {} }; if (on) DEV.ticks.t[SET.srv + ':' + id] = 1; else delete DEV.ticks.t[SET.srv + ':' + id]; saveDev(); }
+let openTip = '', tut = -1;
+
+// ---------- speedup rounds: every type, now or next, with a planning line ----------
+const ROUND_N = { Build: 'Building', Train: 'Training', Tech: 'Research', Raven: 'Raven', Heroes: 'Heroes' };
+const ROUND_TIP = {
+  Build: 'Have upgrades finish inside the round, or hold finished builds and tap them then.',
+  Train: 'Start training so it finishes inside the round. Promote in 2 × 2 h batches.',
+  Tech: 'Time research to finish inside the round, then collect it.',
+  Raven: 'Rally and spend your stamina in the round.',
+  Heroes: 'Do your hero upgrades in the round.'
+};
+const dayTag = (c, k) => SET.local || k === c.k ? '' : `${DN[dow(k)]} `;
+function nextRounds(c) {
+  const t = now(), out = [];
+  for (const r of Object.keys(SBN)) {
+    let hit = null;
+    for (let i = 0; i < 8 && !hit; i++) { const k = add(c.k, i), d = dow(k); SB[d].forEach((x, j) => { if (hit || x !== r) return; const s = +at(k, j * 4); if (s + 4 * 3600e3 > t) hit = { r, k, h: j * 4, s, on: s <= t, dd: AD[d].match.includes(r) }; }); }
+    if (hit) out.push(hit);
+  }
+  return out.sort((a, b) => (a.on === b.on ? a.s - b.s : a.on ? -1 : 1));
+}
+function roundsCard(c) {
+  const rows = nextRounds(c).map(x => {
+    const when = x.on ? `<b>now</b> · ends ${tx(x.k, x.h + 4)}` : `${dayTag(c, x.k)}${tx(x.k, x.h)} · <b>in ${inTxt(x.s - now())}</b>`;
+    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ duel</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${ROUND_TIP[x.r]}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
+  }).join('');
+  return `<section class="card"><h2>⏳ Speedup rounds <small>Survival Battle, every 4 h</small></h2><ul class="rds">${rows}</ul>
+<p class="note">Plan ahead: start things so they finish inside the right round. Tap ⓘ for how. ✨ = it scores in the Alliance Duel too.</p></section>`;
+}
+
+const tms = ms => { if (SET.local) return myTime(new Date(ms)); const d = new Date(ms - 2 * 3600e3); return hm(d.getUTCHours() + d.getUTCMinutes() / 60); };
+// ---------- minister helper (each holder gets 5 minutes, Blue confirmed 21 Dec) ----------
+function ministerCard(c) {
+  const [title, why, r] = c.ad.buff, q = Math.max(0, Math.min(99, +(DEV.minQ || 0))), wait = q * 5;
+  const targets = [];
+  if (r) for (let i = 0; i < 2; i++) { const k = add(c.k, i); rounds(k, r).forEach(h => { const s = +at(k, h); if (s + 4 * 3600e3 > now()) targets.push({ k, h, s }); }); }
+  const lines = targets.slice(0, 3).map(x => { const apply = x.s - wait * 6e4, late = apply < now();
+    return `<li>${SBN[r][1]} round ${dayTag(c, x.k)}${tx(x.k, x.h)}: ${late ? `<b>apply now</b> <span class="muted small">(the round has started or is too close)</span>` : `apply at <b>${tms(apply)}</b> <span class="cd">in ${inTxt(apply - now())}</span>`}</li>`; }).join('');
+  return `<details class="card"><summary><h2 style="display:inline">👑 Minister timing</h2></summary>
+<p class="small" style="margin:8px 0 6px">Today’s pick: <b>${esc(title)}</b>, for ${esc(why)}.</p>
+<label class="mq">People in the queue ahead of you <input id="mq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-mq></label>
+<p class="small muted" style="margin:6px 0">Each person holds it for 5 minutes, so your wait is about <b>${wait} min</b>.</p>
+${lines ? `<ul class="plain">${lines}</ul>` : `<p class="small" style="margin:0">No matching round left today. Apply when you’re ready to start.</p>`}
+<p class="note">The title only boosts what you start while you hold it, so start your builds, research or training the moment you get it.</p></details>`;
+}
+
+// ---------- prep for tomorrow ----------
+function prepCard(c) {
+  const t = add(c.k, 1), d = dow(t), a = AD[d], p = prepOf(c), dd = (a.match || []).map(m => rounds(t, m).map(h => `${SBN[m][1]} ${tx(t, h)}`).join(', ')).filter(Boolean).join(' · ');
+  return `<section class="card"><h2>🌙 Prep for tomorrow <small>${DF[d]}: ${esc(a.theme)}</small></h2>${p ? `<p style="margin:0 0 6px">${esc(p)}.</p>` : ''}${dd ? `<p class="small muted" style="margin:0">Double-dip rounds tomorrow: ${dd}</p>` : ''}</section>`;
+}
+
+// ---------- checklist (short lines, tips on tap) ----------
+const CK_GROUPS = [['reset', 'Start of the day'], ['timed', 'At set times'], ['day', 'Any time today'], ['off', 'Before you log off'], ['lead', 'Leaders']];
+const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Daily alliance tech donations help everyone’s research.' };
+function checkItems(c) {
+  const lead = isLead();
+  return TASKS.filter(([g, id, , cond]) => id !== 'arena2' && (g !== 'lead' || lead) && (!cond || cond(c))).map(([g, id, txt, , det]) => {
+    const name = id === 'arena1' ? 'Arena: 10 battles' : txt;
+    const tip = [det ? det(c) : '', CK_TIPS[id] || ''].filter(Boolean).join('. ');
+    return { g, id, name, tip };
+  });
+}
+function checklistCard(c) {
+  const items = checkItems(c), done = items.filter(x => tick(c.k, x.id)).length, all = !!DEV.tipsOn;
+  const jobs = dayJobs(c, { den: c.srv === '376' });
+  const grp = CK_GROUPS.map(([g, label]) => { const xs = items.filter(x => x.g === g); if (!xs.length) return '';
+    return `<div class="lbl">${label}</div>${xs.map(x => { const on = tick(c.k, x.id), show = all || openTip === x.id;
+      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb"><span class="ckt">${esc(x.name)}</span>${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
+  return `<section class="card"><h2>✅ Today’s checklist <small>${done} of ${items.length} done</small></h2>
+${jobs.length ? `<ul class="plain jobs">${jobs.map(j => `<li>${esc(j)}</li>`).join('')}</ul>` : ''}${grp}
+<label class="kp" style="margin-top:10px"><input type="checkbox" data-tipson ${all ? 'checked' : ''}> Always show tips</label>
+<p class="note">Ticks are saved on this phone and clear at reset.</p></section>`;
+}
+
+// ---------- calendar files (.ics) ----------
+const icsT = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+const icsEsc = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+function icsFile(evs) {
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Blues HQ//EN', 'CALSCALE:GREGORIAN'];
+  evs.forEach((e, i) => (e.s = +e.s, L.push('BEGIN:VEVENT', `UID:${e.s}-${i}-${SET.srv}@blues-hq`, `DTSTAMP:${icsT(now())}`, `DTSTART:${icsT(e.s)}`, `DTEND:${icsT(e.s + (e.mins || 30) * 6e4)}`, `SUMMARY:${icsEsc(e.n)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(e.n)}`, 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT')));
+  L.push('END:VCALENDAR'); return L.join('\r\n');
+}
+function saveIcs(evs, name) {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([icsFile(evs)], { type: 'text/calendar' })); a.download = name + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  catch { msg = 'Calendar files can’t be saved here. Open Blue’s HQ in your phone’s browser to add reminders.'; render(); }
+}
+function myCaravanEvs() { const m = myAcc(), cfg = SRV[SET.srv], t = today(); return ((m && m.car && m.car.days) || []).filter(k => k >= t).map(k => ({ s: +at(k, pickH(cfg)), n: `🐪 Caravan: you’re coachman (${cfg.al})`, mins: 20 })); }
+
+// ---------- Notices (home) ----------
+function soonList(c, hrs) {
+  const out = [];
+  for (let i = 0; i < 2; i++) { const k = add(c.k, i); for (const r of events(c.cfg, k).rows) { const ms = at(k, r.h) - now(); if (ms > -15 * 6e4 && ms < hrs * 3600e3) out.push({ k, r, ms }); } }
+  return out.sort((a, b) => a.ms - b.ms);
+}
+function noticesView(c) {
+  const a = myAl(), m = myAcc(), notes = (a && a.notes) || [];
+  const blue = notes.map(n => `<section class="card note-b${n.urgent ? ' urgent' : ''}"><div class="eyebrow">${n.urgent ? '❗ Urgent · ' : ''}from Blue${n.date ? ` · ${fd(n.date)}` : ''}</div>${n.title ? `<h2>${esc(n.title)}</h2>` : ''}<p style="margin:0;white-space:pre-line">${esc(n.text)}</p></section>`).join('');
+  const soon = soonList(c, 3);
+  const soonHtml = soon.length ? `<section class="card"><h2>⏰ Starting soon</h2><ul class="ev">${soon.map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b></span><span class="cd">${x.ms > 0 ? 'in ' + inTxt(x.ms) : 'now'}</span></li>`).join('')}</ul></section>` : '';
+  const duel = `<section class="card hero mini"><div class="eyebrow">Alliance Duel · ${DF[c.d]}</div><div class="theme">${esc(c.ad.theme)}</div><div class="muted small">${esc(c.ad.sub)}</div>${c.ad.doNow.length ? `<p class="small" style="margin:8px 0 0">${c.ad.doNow[0]}</p>` : ''}<button class="btn alt sm" data-tab="today" style="margin-top:10px">Today’s full plan</button></section>`;
+  const you = m ? youCard(c) : '';
+  const empty = !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '';
+  return blue + installCard() + empty + you + soonHtml + duel;
+}
+
+// ---------- Home Screen app ----------
+const ON_WEB = /(^|\.)github\.io$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const STANDALONE = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } })();
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let instEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (S) render(); });
+if (ON_WEB && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+function installCard() {
+  if (!ON_WEB || STANDALONE || DEV.inst) return '';
+  const how = IOS ? ' In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.' : instEv ? '' : ' In Chrome, tap <b>⋮</b>, then <b>Add to Home screen</b> or <b>Install app</b>.';
+  return `<section class="card inst"><h2>📲 Put Blue’s HQ on your Home Screen</h2><p class="small" style="margin:0 0 10px">It opens like an app and keeps you logged in. Notifications will need it too.${how}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${instEv ? '<button class="btn sm" id="inst">Install</button>' : ''}<button class="btn alt sm" id="instx">Not now</button></div></section>`;
+}
+
+// ---------- roles ----------
+function rolesCard() {
+  const a = myAl(); if (!a || !a.leaders) return '';
+  const byRole = {}; a.leaders.forEach(([n, r, t]) => { const k = t || (r === 'R5' ? 'R5' : 'R4'); (byRole[k] = byRole[k] || []).push(n); });
+  const order = ['R5', ...Object.keys(ROLE_INFO).filter(k => k !== 'Council'), 'R4', 'Council'].filter(k => byRole[k]);
+  const row = k => { const info = ROLE_INFO[k]; return `<details class="role"><summary><span class="re">${ROLE_E[k] || (k === 'R5' ? '👑' : '🛡️')}</span><b>${k === 'R5' ? 'Leader (R5)' : k === 'R4' ? 'R4' : esc(k)}</b><span class="rn">${byRole[k].map(esc).join(', ')}</span></summary>${info ? `<ul class="plain small">${info.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small muted" style="margin:6px 0 0">${k === 'R4' ? 'Leaders without a set role yet.' : 'Runs the alliance.'}</p>`}</details>`; };
+  return `<section class="card"><h2>🧭 Who does what</h2>${order.map(row).join('')}<p class="note">Tap a role to see what they look after. Ask them first for anything in their area.</p></section>`;
+}
+function myRoleCard() {
+  const m = myAcc(); if (!m || !m.title || !ROLE_INFO[m.title]) return '';
+  return `<section class="card you"><h2>${ROLE_E[m.title] || ''} Your role: ${esc(m.title)}</h2><ul class="plain">${ROLE_INFO[m.title].map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`;
+}
+
+// ---------- tutorial and help ----------
+const SPK = { blue: ['art/blue.webp', 'Blue'], rat: ['art/rat.webp', 'Blue’s rat'], cheer: ['art/blue-cheer.webp', 'Blue'] };
+const TUT = [
+  ['blue', 'Welcome to Blue’s HQ!', 'Hi, I’m Blue! This is our alliance’s home base. My rat and I will show you around. Everything here is for your own account and alliance.'],
+  ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
+  ['blue', '☀️ Today', 'The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.'],
+  ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],
+  ['blue', '🛡️ Alliance', 'The caravan, Elixir teams, and who does what in leadership.'],
+  ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
+  ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
+];
+const CHANGES = [{ v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'Who does what in leadership', 'This tour'] }];
+function tutView() {
+  if (tut < 0) return '';
+  const [who, h, p] = TUT[tut], last = tut === TUT.length - 1, [img, name] = SPK[who];
+  return `<div class="tut" role="dialog" aria-modal="true" aria-labelledby="tuth"><div class="tutc"><div class="tutp"><img src="${img}" alt="" width="64" height="64"><b>${esc(name)}</b></div><h2 id="tuth">${esc(h)}</h2><p>${esc(p)}</p>
+${last ? `<details class="small"><summary>What’s new</summary>${CHANGES.map(x => `<p style="margin:6px 0 2px"><b>${esc(x.v)}</b> · ${fd(x.date)}</p><ul class="plain">${x.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
+<div class="tutn"><span class="small muted">${tut + 1} / ${TUT.length}</span><span>${tut ? '<button class="btn alt sm" data-tut="back">Back</button>' : '<button class="btn alt sm" data-tut="done">Skip</button>'}<button class="btn sm" data-tut="${last ? 'done' : 'next'}">${last ? 'Let’s go' : 'Next'}</button></span></div></div></div>`;
+}
