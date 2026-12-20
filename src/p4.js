@@ -68,3 +68,16 @@ ${hasDon ? `<section class="card"><h2>🏛️ Top donors <small>today, at the la
 <section class="card"><h2>⚔️ Strongest <small>might</small></h2>${li(top(R, r => +r[3]), r => +r[3], fm)}</section>
 <section class="card"><details><summary><b>😴 No activity this week (${quiet.length})</b></summary><p class="small" style="margin:8px 0 0">${quiet.length ? quiet.sort((a, b) => b[3] - a[3]).map(r => esc(r[1])).join(', ') : 'Everyone has done something this week 🎉'}</p></details><p class="note">The tracker can’t see duel, KvK or event points, so contribution here means might growth, activity and donations.</p></section>`;
 }
+
+// ---------- Battle Builder hand-off ----------
+// The Battle Builder (blueberryj4m.github.io/battle-builder) is on the same site, so it shares this device's storage. It reads
+// bhq.bb.v1 and fills a save's hero levels and stars from it (its v29). Only the logged-in member's own accounts go in.
+const BB_URL = 'https://blueberryj4m.github.io/battle-builder/';
+function bbSync() {
+  if (!S || !S.me) return;
+  const accs = {};
+  for (const [sv, m] of Object.entries(S.me)) if (m && m.bb && m.bb.uid && Array.isArray(m.bb.sq) && m.bb.sq.length) accs[sv] = { uid: String(m.bb.uid), name: m.name, srv: sv, at: m.bb.at || S.built || null, sq: m.bb.sq };
+  if (!Object.keys(accs).length) return;
+  const v = JSON.stringify({ v: 1, at: S.built || null, cur: SET.srv, accs });
+  try { if (localStorage.getItem('bhq.bb.v1') !== v) localStorage.setItem('bhq.bb.v1', v); } catch {}
+}

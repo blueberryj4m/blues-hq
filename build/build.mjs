@@ -250,6 +250,7 @@ for (const [srv, cfg] of Object.entries(SRVS)) {
     ME[srv + ':' + m.uid] = { srv, name: m.name, rank: m.rank, title: titleOf(srv, m.uid), don: [m.honor ?? null, m.tech ?? null], might: m.might, sanc: m.sanc, act: m.act, kills: m.kills, d7: m.d7, rankNo: m.rankNo, count: list.length,
       main: m.main ? { pow: m.main[1], sold: m.main[2], load: m.main[3], heroes: m.main[4].map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: m.main[5] } : null,
       sq: m.sq.map(q => [q[0], q[1]]), tips: myTips(m),
+      bb: { uid: String(m.uid), at: r.squadsAt || r.at || null, sq: m.sq.filter(q => q.length > 4).map(q => [q[0], q[4].map(h => [list.hn(h[0]), h[1], h[2]])]) }, // Battle Builder: level and star steps (50 = 10★) per squad
       car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid };
     // logins: one per account, Blue's two accounts share "blue"
     const key = srv + ':' + m.uid;

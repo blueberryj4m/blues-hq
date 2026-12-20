@@ -81,7 +81,7 @@ async function start2() {
   try { await applyBoot(await api('boot', { built: APP.built })); } catch {}
   render();
 }
-function logout2() { LIVE = {}; try { localStorage.removeItem('bhq.live'); } catch {} const t = TOK; if (t) api('logout').catch(() => {}); TOK = ''; S = null; DEV.tok = null; DEV.c2 = null; FS = {}; LG = null; saveDev(); try { sessionStorage.removeItem('bhq.tok'); } catch {} tab = 'notices'; render(); }
+function logout2() { LIVE = {}; try { localStorage.removeItem('bhq.live'); localStorage.removeItem('bhq.bb.v1'); } catch {} const t = TOK; if (t) api('logout').catch(() => {}); TOK = ''; S = null; DEV.tok = null; DEV.c2 = null; FS = {}; LG = null; saveDev(); try { sessionStorage.removeItem('bhq.tok'); } catch {} tab = 'notices'; render(); }
 
 // ---------- roles (Blue's own, from the roles doc; in-game titles are ignored) ----------
 const RID = n => n.toLowerCase().replace(/[^a-z]/g, '');
