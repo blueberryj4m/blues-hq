@@ -170,6 +170,7 @@ await p.click('[data-av="rat"]'); await p.waitForTimeout(300);
 ok(await p.isVisible('.who .wav'), 'picked an avatar and it shows in the header');
 await p.screenshot({ path: shots + '/m-me.png', fullPage: true });
 ok(await noSide(p), 'member Me fits 320 px');
+await tabTo(p, 'alliance'); ok(!/Who does what/.test(await txt(p)) && !/Diplomat/.test(await txt(p)), 'members don’t see who holds which R4 role'); await tabTo(p, 'me');
 { const bb = await p.evaluate(() => JSON.parse(localStorage.getItem('bhq.bb.v1') || 'null')); const a0 = bb && Object.values(bb.accs)[0];
   ok(!!(a0 && a0.uid && a0.sq.length && a0.sq[0][1].length && typeof a0.sq[0][1][0][1] === 'number'), 'Battle Builder hand-off holds the member’s squads');
   ok(await p.isVisible('a[href*="battle-builder"]'), 'Me links to the Battle Builder'); }

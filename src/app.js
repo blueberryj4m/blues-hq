@@ -278,7 +278,7 @@ function render() {
       else if (tab === 'me') html += meView();
       else if (tab === 'events') html += eventsView();
       else if (tab === 'guides') html += guidesView();
-      else if (tab === 'alliance') html += allianceView() + (ONLINE ? rolesCard2() : rolesCard()) + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '');
+      else if (tab === 'alliance') html += allianceView() + (isLead() ? (ONLINE ? rolesCard2() : rolesCard()) : '') + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '');
       else if (tab === 'lead' && isLead()) html += (ONLINE ? myRoleCard2() : myRoleCard()) + leadView();
       else if (tab === 'logins' && canLogins()) html += loginsView();
       html += tipCard() + stamp();

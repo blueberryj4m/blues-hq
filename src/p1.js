@@ -163,12 +163,12 @@ const TUT = [
   ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
   ['blue', '☀️ Today', 'The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.'],
   ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],
-  ['blue', '🛡️ Alliance', 'The caravan, Elixir teams, and who does what in leadership.'],
+  ['blue', '🛡️ Alliance', 'The caravan and the Elixir teams.'],
   ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
   ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
   ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
 ];
-const CHANGES = [{ v: 'Live', date: '2026-12-21', items: ['Log in once and stay logged in', 'Posts from Blue and the leaders on Notices', 'Server news, plus ROGUE for DEN', 'Pick your Cheese Thief', 'Mailbox: ideas, help, Safe House, guides', 'Phone notifications you choose', 'Change your username, PIN and picture', 'Roles set by Blue'] }, { v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'Who does what in leadership', 'This tour'] }];
+const CHANGES = [{ v: 'Live', date: '2026-12-21', items: ['Log in once and stay logged in', 'Posts from Blue and the leaders on Notices', 'Server news, plus ROGUE for DEN', 'Pick your Cheese Thief', 'Mailbox: ideas, help, Safe House, guides', 'Phone notifications you choose', 'Change your username, PIN and picture', 'Roles set by Blue'] }, { v: 'Phase 1', date: '2026-12-21', items: ['New name: Blue’s HQ', 'Notices open first', 'Every speedup round with hours to the next one', 'Minister timing helper', 'Prep for tomorrow', 'Short daily checklist with tips', 'Calendar reminders', 'This tour'] }];
 function tutView() {
   if (tut < 0) return '';
   const [who, h, p] = TUT[tut], last = tut === TUT.length - 1, [img, name] = SPK[who];
