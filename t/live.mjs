@@ -8,7 +8,7 @@ const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
 const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
-const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], id: 1 };
+const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1 };
 const sday = () => new Date(Date.now() - 72e5).toISOString().slice(0, 10);
 for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
 const LEADSAVES = [];
@@ -77,6 +77,9 @@ function handle(b) {
     case 'put': { if (b.k === 'roles' && me.role !== 'king') throw new Fail(403, 'Only Blue can change roles.'); if (b.k === 'lead' && (!lead(me) || String(b.srv) !== srv)) throw new Fail(403, 'Only that alliance’s leaders can save this.'); if (b.k === 'lead') LEADSAVES.push({ srv, rev: b.rev }); const d = (DB.docs[srv] = DB.docs[srv] || {}), cur = d[b.k]; if (cur && b.rev !== undefined && b.rev !== cur.rev) throw new Fail(409, 'Someone else just saved this.'); d[b.k] = { v: b.v, rev: (cur ? cur.rev : 0) + 1 }; return { rev: d[b.k].rev }; }
     case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
     case 'decide': { const s = DB.sugg.find(x => x.id === b.id); s.status = b.ok ? 'ok' : 'no'; return { ok: true }; }
+    case 'timers': return { timers: DB.timers.filter(t => t.username === me.u).map(({ username, ...t }) => t) };
+    case 'timer': { const end = Date.parse(b.end); if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.'); const t = { id: DB.id++, username: me.u, srv, kind: b.kind, label: b.label, ends_at: new Date(end).toISOString(), ping_at: b.ping || null }; DB.timers.push(t); const { username, ...o } = t; return { timer: o }; }
+    case 'untimer': DB.timers = DB.timers.filter(t => !(t.id === b.id && t.username === me.u)); return { ok: true };
     case 'sub': case 'unsub': return { ok: true };
     case 'testpush': return { sent: 1 };
   }
@@ -98,7 +101,7 @@ async function phone(name) {
     catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
   });
   const p = await ctx.newPage();
-  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 40[39]/.test(m.text()) && errs.push(name + ': ' + m.text()));
+  p.on('console', m => m.type() === 'error' && !/favicon|fonts\.g|status of 40[39]|Estimating resolution/.test(m.text()) && errs.push(name + ': ' + m.text()));
   p.on('pageerror', e => errs.push(name + ': ' + e.message));
   await p.goto(url);
   return { ctx, p };
@@ -128,6 +131,37 @@ await tabTo(p, 'me');
 ok(await p.isVisible('#mailbox'), 'Me has the Mailbox');
 await p.click('[data-mbk="idea"]'); await p.fill('#mbs', 'Dark mode please'); await p.fill('#mbb', 'Could the app have a dark mode for night owls?'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(600);
 ok(/✓ Sent/.test(await txt(p)) && /Dark mode please/.test(await txt(p)), 'member sent an idea and sees it listed');
+await tabTo(p, 'today');
+ok(await p.isVisible('#timers'), 'Today has My timers');
+await p.click('[data-tmk="claim"]'); await p.fill('#tfl', '2:14:05'); await p.waitForTimeout(150);
+ok(/Ends /.test(await p.textContent('.tform')), 'typing the time left shows when it ends');
+await p.click('[data-tfadd]'); await p.waitForTimeout(500);
+let t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'claim');
+ok(t1 && t1.label === 'Covert Ops Claim' && t1.ping_at === t1.ends_at && Math.abs(Date.parse(t1.ends_at) - Date.now() - 8045e3) < 15e3, 'Claim timer saved on the server with a ping when it ends');
+ok(/Covert Ops Claim/.test(await p.textContent('#timers')) && /2h 1[3-5]m/.test(await p.textContent('#timers')), 'the timer shows with its countdown: ' + (await p.textContent('#timers .tmr')).replace(/\s+/g, ' ').slice(0, 80));
+// screenshot reader: a made-up game panel with an op name and a timer
+const shot = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 720; c.height = 1400; const g = c.getContext('2d');
+  g.fillStyle = '#1d2b44'; g.fillRect(0, 0, 720, 1400); g.fillStyle = '#2f4f7a'; g.fillRect(40, 500, 640, 200);
+  g.font = 'bold 40px sans-serif'; g.fillStyle = '#fff'; g.fillText('Secret Supply Run', 80, 570);
+  g.font = 'bold 46px sans-serif'; g.lineWidth = 6; g.strokeStyle = '#000'; g.strokeText('05:42:17', 80, 650); g.fillText('05:42:17', 80, 650);
+  g.font = '26px sans-serif'; g.fillText('11:02', 30, 40); return c.toDataURL('image/png').split(',')[1]; });
+await p.click('[data-tmk="plunder"]'); await p.waitForTimeout(150);
+await p.setInputFiles('[data-tshot]', { name: 'shot.png', mimeType: 'image/png', buffer: Buffer.from(shot, 'base64') });
+await p.waitForFunction(() => /Found|couldn/.test(document.querySelector('#timers').textContent), null, { timeout: 60000 });
+ok((await p.inputValue('#tfl')) === '05:42:17', 'screenshot reader found the timer: ' + (await p.inputValue('#tfl')) + ' / ' + (await p.inputValue('#tfn')));
+await p.click('[data-tfp="early"]'); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
+t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'plunder');
+ok(t1 && /^Covert Ops Plunder/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 3e5, 'Plunder timer from the screenshot pings 5 minutes early: ' + (t1 && t1.label));
+await p.click('[data-tmk="minister"]'); await p.fill('#tfq', '3'); await p.waitForTimeout(150); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
+t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'minister');
+ok(t1 && t1.label === 'Minister: my turn' && Math.abs(Date.parse(t1.ends_at) - Date.now() - 9e5) < 15e3, 'Minister timer counts 5 minutes per person ahead');
+const dl = p.waitForEvent('download'); await p.click('#timers [data-tmics]'); const ics = fs.readFileSync(await (await dl).path(), 'utf8');
+ok(/TRIGGER:PT0S/.test(ics) && /TRIGGER:-PT5M/.test(ics) && /SUMMARY:⏱️ /.test(ics), 'calendar file alerts at the end and 5 minutes before' + (/PT0S/.test(ics) ? '' : ' ' + ics.replace(/\r?\n/g, ' | ').slice(0, 400)));
+const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 8000 }); await p.waitForTimeout(400);
+ok(DB.timers.length === nT - 1, 'a timer can be removed');
+await p.screenshot({ path: shots + '/m-timers.png', fullPage: true });
+ok(await noSide(p), 'Today with timers fits 320 px');
+await tabTo(p, 'me');
 await p.click('[data-mbk="safehouse"]'); await p.fill('#mbs', 'Spam in chat'); await p.fill('#mbb', 'Someone keeps spamming alliance chat.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
 await p.click('[data-mbk="safehouse"]'); await p.check('[data-mb="lead"]'); await p.fill('#mbs', 'Leader issue'); await p.fill('#mbb', 'A leader was rude to me.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
 ok(await p.isVisible('[data-push="on"]') || /Home Screen|can’t get/.test(await txt(p)), 'Notifications card shows');
@@ -303,7 +337,7 @@ ok(await p.isVisible('#nav [data-tab="lead"]'), 'Council member got the Leaders 
 await tabTo(p, 'me'); ok(/it’s on the list/.test(await txt(p)), 'member sees Blue’s reply');
 await ctx.close();
 
-} catch (e) { results.push('CRASH ' + e.message.split('\n')[0]); }
+} catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }
 await b.close(); srv.close();
 console.log(results.join('\n'));
 console.log(errs.length ? 'PAGE ERRORS:\n' + errs.slice(0, 20).join('\n') : 'no page errors');

@@ -121,6 +121,7 @@ async function push(where: { topic?: string; srvs?: string[]; users?: string[] }
   }));
   return sent;
 }
+const TIMER_KINDS = ['claim', 'help', 'plunder', 'minister', 'other'];
 const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset'];
 
 // ---------- feed ----------
@@ -563,6 +564,25 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const { data } = await db.from('reminders').insert({ srv, at: new Date(t).toISOString(), topic, title, body: body || null, by: me.username }).select('id').single();
       return { id: data!.id };
     }
+    // members' own timers (Covert Ops, ministers ...): only they see them; the tick pings their phone at ping_at
+    case 'timers': {
+      const { data } = await db.from('timers').select('id, srv, kind, label, ends_at, ping_at').eq('username', me.username).gt('ends_at', new Date(Date.now() - 864e5).toISOString()).order('ends_at').limit(60);
+      return { timers: data || [] };
+    }
+    case 'timer': {
+      const kind = TIMER_KINDS.includes(String(b.kind)) ? String(b.kind) : 'other', label = clean(b.label, 60) || 'Timer';
+      const end = Date.parse(String(b.end)), ping = b.ping == null ? null : Date.parse(String(b.ping));
+      if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.');
+      if (ping != null && !(ping > Date.now() - 60e3 && ping <= end)) throw new Fail(400, 'The ping has to come before the timer ends.');
+      const { count } = await db.from('timers').select('id', { count: 'exact', head: true }).eq('username', me.username).gt('ends_at', new Date().toISOString());
+      if ((count || 0) >= 30) throw new Fail(400, 'You have 30 timers running. Remove a few first.');
+      const { data, error } = await db.from('timers').insert({ username: me.username, srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping == null ? null : new Date(ping).toISOString() }).select('id, srv, kind, label, ends_at, ping_at').single();
+      if (error) throw new Fail(500, 'Could not save the timer. Try again.');
+      return { timer: data };
+    }
+    case 'untimer': {
+      await db.from('timers').delete().eq('id', Number(b.id)).eq('username', me.username); return { ok: true };
+    }
     case 'unremind': {
       const { data } = await db.from('reminders').select('by').eq('id', Number(b.id)).maybeSingle();
       if (!data || (data.by !== me.username && me.role !== 'king')) throw new Fail(403, 'You can only remove your own reminders.');
@@ -572,15 +592,35 @@ async function handle(b: Record<string, unknown>, ip: string) {
   throw new Fail(400, 'Unknown request.');
 }
 
-// Scheduled pushes: pg_cron calls this every 5 minutes with the shared tick secret.
+// Scheduled pushes: pg_cron calls this every 5 minutes with the shared tick secret, and every minute with fast: true (members' timers only).
 async function tick(b: Record<string, unknown>) {
   const { data } = await db.from('app_kv').select('v').eq('k', 'tick_secret').maybeSingle();
   if (!data || typeof b.secret !== 'string' || !sameStr(b.secret, String(data.v))) throw new Fail(403, 'no');
   const now = Date.now(), from = now - 15 * 60e3;
-  const items = (await siteSched()).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key));
+  const items: Item[] = [];
+  const { data: ts } = await db.from('timers').select('id, username, label, ends_at, ping_at').lte('ping_at', new Date(now).toISOString()).gt('ping_at', new Date(from).toISOString());
+  for (const t of ts || []) {
+    const left = Date.parse(t.ends_at) - Date.parse(t.ping_at);
+    items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today' });
+  }
+  if (b.fast) return { sent: await sendItems(items), due: items.length };
+  items.push(...(await siteSched()).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key)));
   try { items.push(...await leadPushes(now, from)); } catch (e) { console.error('leadPushes', e); }
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
+  const sent = await sendItems(items);
+  if (new Date(now).getUTCMinutes() < 5) { // tidy up once an hour
+    await db.from('login_attempts').delete().lt('at', new Date(now - 864e5).toISOString());
+    await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());
+    await db.from('sessions').delete().lt('last_seen', new Date(now - 120 * 864e5).toISOString());
+    await db.from('reminders').delete().lt('at', new Date(now - 2 * 864e5).toISOString());
+    await db.from('timers').delete().lt('ends_at', new Date(now - 2 * 864e5).toISOString());
+    await db.from('doc_log').delete().eq('k', 'lead').lt('at', new Date(now - 21 * 864e5).toISOString());
+    await db.from('hq_log').delete().lt('at', new Date(now - 21 * 864e5).toISOString());
+  }
+  return { sent, due: items.length };
+}
+async function sendItems(items: Item[]) {
   let sent = 0;
   for (const it of items) {
     const { error } = await db.from('push_log').insert({ key: it.key });
@@ -593,15 +633,7 @@ async function tick(b: Record<string, unknown>) {
     const n = await push({ topic: it.topic, srvs: it.srvs, users }, { title: it.title, body: it.body, url: it.url, tag: it.key });
     await db.from('push_log').update({ n }).eq('key', it.key); sent += n;
   }
-  if (new Date(now).getUTCMinutes() < 5) { // tidy up once an hour
-    await db.from('login_attempts').delete().lt('at', new Date(now - 864e5).toISOString());
-    await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());
-    await db.from('sessions').delete().lt('last_seen', new Date(now - 120 * 864e5).toISOString());
-    await db.from('reminders').delete().lt('at', new Date(now - 2 * 864e5).toISOString());
-    await db.from('doc_log').delete().eq('k', 'lead').lt('at', new Date(now - 21 * 864e5).toISOString());
-    await db.from('hq_log').delete().lt('at', new Date(now - 21 * 864e5).toISOString());
-  }
-  return { sent, due: items.length };
+  return sent;
 }
 
 Deno.serve(async req => {

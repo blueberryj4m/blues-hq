@@ -274,7 +274,7 @@ function render() {
     else {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
-      else if (tab === 'today') html += statusCard(c) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + checklistCard(c) + sbCard(c);
+      else if (tab === 'today') html += statusCard(c) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + checklistCard(c) + sbCard(c);
       else if (tab === 'me') html += meView();
       else if (tab === 'events') html += eventsView();
       else if (tab === 'guides') html += guidesView();
@@ -303,6 +303,7 @@ document.addEventListener('change', e => { if (ONLINE && e.target.type === 'chec
 document.addEventListener('click', e => {
   const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
+  if (b && timerClick(b)) return;
   if (b && ONLINE && (onClick2(b) || onClick3(b) || techClick(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
