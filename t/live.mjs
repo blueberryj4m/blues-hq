@@ -34,7 +34,8 @@ function withRoles(m) {
 }
 const lead = me => me.role === 'leader' || me.role === 'king';
 const canG = (me, s) => me.role === 'king' || (lead(me) && (s === 'all' ? Object.values(me.jobs).some(j => j.includes('guide')) : me.srvs.includes(s) && (me.jobs[s] || []).includes('guide')));
-const gOut = g => ({ id: g.id, t: g.title, e: g.emoji, ev: g.ev, srv: g.srv, img: g.img, th: g.thumb, w: g.w, h: g.h, by: g.by_name, bu: g.by_user, at: g.at });
+const gPicsOf = g => g.pics && g.pics.length ? g.pics : g.img ? [{ p: g.img, t: g.thumb, w: g.w, h: g.h, img: g.img }] : [];
+const gOut = g => { const ps = gPicsOf(g); return { id: g.id, t: g.title, e: g.emoji, ev: g.ev, srv: g.srv, body: g.body || '', pics: ps.map(x => ({ k: x.p, img: x.img, th: x.t, w: x.w, h: x.h })), img: ps[0] ? ps[0].img : '', th: ps[0] ? ps[0].t : '', by: g.by_name, bu: g.by_user, at: g.at }; };
 class Fail extends Error { constructor(c, m) { super(m); this.code = c; } }
 function feed(me, srv) {
   const out = { me, srv, week: wk(), posts: DB.posts.filter(p => !p.del && (p.srv === srv || p.srv === 'all')).map(p => ({ ...p, by: mem[p.author].n, mine: p.author === me.u })).reverse(),
@@ -85,16 +86,26 @@ function handle(b) {
     case 'timer': { const end = Date.parse(b.end); if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.'); const t = { id: DB.id++, username: me.u, srv, kind: b.kind, label: b.label, ends_at: new Date(end).toISOString(), ping_at: b.ping || null }; DB.timers.push(t); const { username, ...o } = t; return { timer: o }; }
     case 'untimer': DB.timers = DB.timers.filter(t => !(t.id === b.id && t.username === me.u)); return { ok: true };
     case 'guides': return { rows: DB.guides.filter(g => g.srv === 'all' || me.srvs.includes(g.srv)).map(gOut), can: ['all', '376', '402'].filter(x => canG(me, x)) };
-    case 'guideadd': case 'guideedit': case 'guidedel': {
+    case 'guideadd': case 'guideedit': case 'guidedel': case 'guidepic': {
+      DB.gcalls = (DB.gcalls || []).concat(b.op);
       const old = b.op === 'guideadd' ? null : DB.guides.find(g => g.id === b.id);
       if (b.op !== 'guideadd' && !old) throw new Fail(404, 'That guide was removed.');
       if (old && !canG(me, old.srv)) throw new Fail(403, 'Only Blue and the alliance’s Guide can change guides.');
       if (b.op === 'guidedel') { DB.guides = DB.guides.filter(g => g !== old); return { ok: true }; }
+      if (b.op === 'guidepic') {
+        if (!/^data:image\/(webp|jpeg|png);base64,/.test(b.img || '') || !/^data:image\//.test(b.th || '')) throw new Fail(400, 'That picture didn’t come through. Try again.');
+        old.pics = gPicsOf(old).slice(); if (old.pics.length >= 12) throw new Fail(400, 'A guide can have up to 12 pictures.');
+        old.n = (old.n || old.pics.length) + 1;
+        old.pics.push({ p: `${old.id}-${old.n}.webp`, t: b.th, w: b.w, h: b.h, img: b.img, size: b.img.length }); return { row: gOut(old) };
+      }
       const gs = ['all', '376', '402'].includes(b.for) ? b.for : 'all'; if (!canG(me, gs)) throw new Fail(403, 'Only Blue and the alliance’s Guide can add guides.');
       if (!String(b.t || '').trim()) throw new Fail(400, 'Give the guide a title.');
-      if (old) { Object.assign(old, { title: b.t, emoji: b.e || '📗', ev: b.ev || [], srv: gs }); return { row: gOut(old) }; }
-      if (!/^data:image\/(webp|jpeg|png);base64,/.test(b.img || '') || !/^data:image\//.test(b.th || '')) throw new Fail(400, 'Pick a picture first.');
-      const g = { id: 'g' + DB.id++, title: b.t, emoji: b.e || '📗', ev: b.ev || [], srv: gs, img: b.img, thumb: b.th, w: b.w, h: b.h, by_user: me.u, by_name: me.n, at: new Date().toISOString(), size: b.img.length };
+      if (old) {
+        let ps = gPicsOf(old);
+        if (Array.isArray(b.order)) ps = b.order.map(k => ps.find(x => x.p === k)).filter(Boolean);
+        Object.assign(old, { title: b.t, emoji: b.e || '📗', ev: b.ev || [], srv: gs, body: String(b.body || ''), pics: ps }); return { row: gOut(old) };
+      }
+      const g = { id: 'g' + DB.id++, title: b.t, emoji: b.e || '📗', ev: b.ev || [], srv: gs, body: String(b.body || ''), pics: [], by_user: me.u, by_name: me.n, at: new Date().toISOString() };
       DB.guides.unshift(g); return { row: gOut(g) }; }
     case 'sub': case 'unsub': return { ok: true };
     case 'testpush': return { sent: 1 };
@@ -375,33 +386,57 @@ await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
 await tabTo(p, 'guides'); for (let i = 0; i < 20 && !(await p.$('[data-gadd]')); i++) await p.waitForTimeout(150);
 ok(await p.isVisible('[data-gadd]'), 'the Guide gets ➕ Add a guide');
 await p.click('[data-gadd]');
-await p.setInputFiles('#gaf [data-gfile]', path.join(dir, 'guides/hunt.webp'));
-for (let i = 0; i < 40 && !(await p.$('#gaf .gpick img')); i++) await p.waitForTimeout(150);
-ok(!!(await p.$('#gaf .gpick img')), 'the picked picture shows in the form');
+await p.click('#gaf button.btn:not(.alt)'); await p.waitForTimeout(150);
+ok(/Give the guide a title/.test(await p.textContent('#gaf')), 'a guide needs a title');
+await p.fill('#gaf [data-gf="t"]', 'x'); await p.click('#gaf button.btn:not(.alt)'); await p.waitForTimeout(150);
+ok(/Add a picture or some text first/.test(await p.textContent('#gaf')), 'and a picture or some text');
+await p.setInputFiles('#gaf [data-gfile]', [path.join(dir, 'guides/hunt.webp'), path.join(dir, 'art/blue.webp')]);
+for (let i = 0; i < 60 && (await p.$$('#gaf .gpic img')).length < 2; i++) await p.waitForTimeout(150);
+ok((await p.$$('#gaf .gpic img')).length === 2 && /Add more/.test(await p.textContent('#gaf')), 'both pictures show in the form, numbered');
+await p.click('#gaf [data-gpl="1"]'); await p.waitForTimeout(100);
+const firstW = async () => p.evaluate(() => { const i = document.querySelector('#gaf .gpic img'); return i && i.naturalWidth; });
+for (let i = 0; i < 20 && !(await firstW()); i++) await p.waitForTimeout(100);
+ok((await firstW()) <= 300, '◀ moves the second picture to the front');
 await p.fill('#gaf [data-gf="t"]', 'Hunt Battle rally spots'); await p.selectOption('#gaf [data-gf="ev"]', 'Hunt Battle');
+await p.fill('#gaf [data-gf="body"]', 'Meet at the flag before the first wave.\nMap: https://example.com/hunt-map');
 ok(await noSide(p), 'Add a guide form fits 320 px');
 await p.screenshot({ path: shots + '/g-form.png', fullPage: true });
-const nG = DB.guides.length; await p.click('#gaf button.btn:not(.alt)');
-for (let i = 0; i < 40 && DB.guides.length === nG; i++) await p.waitForTimeout(150);
+const nG = DB.guides.length; DB.gcalls = []; await p.click('#gaf button.btn:not(.alt)');
+for (let i = 0; i < 60 && !(DB.guides.length > nG && (DB.guides[0].pics || []).length === 2 && !(await p.$('#gaf'))); i++) await p.waitForTimeout(150);
 const g0 = DB.guides[0];
-ok(DB.guides.length === nG + 1 && g0.title === 'Hunt Battle rally spots' && g0.ev[0] === 'Hunt Battle' && g0.srv === 'all' && /^data:image\/webp/.test(g0.img) && g0.w > 0 && g0.w <= 2000 && g0.size < 4.6e6, 'guide saved: ' + (g0 && [g0.title, g0.ev, g0.srv, g0.w + 'x' + g0.h, Math.round((g0.size || 0) / 1024) + ' KB'].join(' / ')));
+ok(DB.guides.length === nG + 1 && g0.title === 'Hunt Battle rally spots' && g0.ev[0] === 'Hunt Battle' && g0.srv === 'all' && /flag before/.test(g0.body) && g0.pics.length === 2 && g0.pics[0].w === 192 && g0.pics[1].w === 1024 && /^data:image\/webp/.test(g0.pics[1].img) && g0.pics[1].size < 4.6e6 && DB.gcalls.join() === 'guideadd,guidepic,guidepic', 'guide saved with text and 2 pictures in order: ' + (g0 && [g0.title, (g0.pics || []).map(x => x.w + 'x' + x.h).join('+'), DB.gcalls.join('>')].join(' / ')));
 await p.waitForTimeout(300);
-ok((await p.$$('#xg .gcard')).length === 2 && /Added by/.test(await p.textContent('#xg')) && /Guide added/.test(await p.textContent('#xg')) && !(await p.$('#gaf')), 'the new guide shows under Alliance guides');
+ok((await p.$$('#xg .gcard')).length === 2 && /Added by/.test(await p.textContent('#xg')) && /Guide added/.test(await p.textContent('#xg')) && /📷 2/.test(await p.textContent(`#xg [data-guide="${g0.id}"]`)), 'the new guide shows under Alliance guides with 📷 2');
 await p.screenshot({ path: shots + '/g-list.png', fullPage: true });
 ok(await noSide(p), 'Guides with alliance guides fits 320 px');
-await p.click(`#xg [data-guide="${g0.id}"]`); for (let i = 0; i < 20 && !(await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.complete && g.naturalWidth); })); i++) await p.waitForTimeout(200);
-ok(await p.isVisible('#gov [data-gedit]') && await p.evaluate(() => document.querySelector('#gov img').naturalWidth > 500) && /Added by/.test(await p.textContent('#gov')), 'the Guide opens it full size with Edit and Remove');
+await p.click(`#xg [data-guide="${g0.id}"]`); for (let i = 0; i < 30 && !(await p.evaluate(() => [...document.querySelectorAll('#gov .gimg img')].every(g => g.complete && g.naturalWidth) && document.querySelectorAll('#gov .gimg img').length === 2)); i++) await p.waitForTimeout(200);
+ok(await p.isVisible('#gov [data-gedit]') && /Added by/.test(await p.textContent('#gov')) && /flag before the first wave/.test(await p.textContent('#gov .gbody')) && !!(await p.$('#gov .gbody a[href="https://example.com/hunt-map"]')) && (await p.$$('#gov .gimg img')).length === 2 && /1 \/ 2/.test(await p.textContent('#gov')), 'it opens with the text (link tappable), then both pictures, with Edit and Remove');
 await p.screenshot({ path: shots + '/g-open.png' });
 await p.click('#gov [data-gedit]'); await p.waitForTimeout(200);
-ok(!(await p.isVisible('#gov')) && /Edit guide/.test(await p.textContent('#gaf')) && !(await p.$('#gaf [data-gfile]')), 'Edit opens the form without the picture picker');
-await p.fill('#gaf [data-gf="t"]', 'Hunt Battle: rally spots'); await p.click('#gaf button.btn:not(.alt)');
-for (let i = 0; i < 30 && !/Hunt Battle: rally spots/.test(await p.textContent('#xg')); i++) await p.waitForTimeout(150);
-ok(DB.guides[0].title === 'Hunt Battle: rally spots' && /Hunt Battle: rally spots/.test(await p.textContent('#xg')), 'editing the title saves' + (DB.guides[0].title === 'Hunt Battle: rally spots' ? '' : ` (db: ${DB.guides[0].title}; form: ${await p.evaluate(() => { const f = document.getElementById('gaf'); return f ? f.textContent.slice(0, 200) + ' | ' + f.querySelector('[data-gf="t"]').value : 'none'; })})`));
+ok(!(await p.isVisible('#gov')) && /Edit guide/.test(await p.textContent('#gaf')) && (await p.$$('#gaf .gpic img')).length === 2 && /flag before/.test(await p.inputValue('#gaf [data-gf="body"]')), 'Edit opens the form with its pictures and text');
+const keep = g0.pics[1].p;
+await p.click('#gaf [data-gpx="0"]'); await p.waitForTimeout(100);
+await p.setInputFiles('#gaf [data-gfile]', path.join(dir, 'guides/canyon.webp'));
+for (let i = 0; i < 60 && (await p.$$('#gaf .gpic img')).length < 2; i++) await p.waitForTimeout(150);
+await p.click('#gaf [data-gpl="1"]');
+await p.fill('#gaf [data-gf="t"]', 'Hunt Battle: rally spots'); DB.gcalls = []; await p.click('#gaf button.btn:not(.alt)');
+for (let i = 0; i < 40 && !/Hunt Battle: rally spots/.test(await p.textContent('#xg')); i++) await p.waitForTimeout(150);
+const e0 = DB.guides[0];
+ok(e0.title === 'Hunt Battle: rally spots' && e0.pics.length === 2 && e0.pics[1].p === keep && e0.pics[0].p !== keep && e0.pics[0].w === 1024 && DB.gcalls.join() === 'guideedit,guidepic,guideedit' && /Hunt Battle: rally spots/.test(await p.textContent('#xg')), 'edit saves: title, one picture removed, a new one added at the front' + ` (${DB.gcalls.join('>')}; ${(e0.pics || []).map(x => x.p).join(',')})`);
+await p.click('[data-gadd]'); await p.waitForTimeout(100);
+await p.fill('#gaf [data-gf="t"]', 'Canyon rules'); await p.fill('#gaf [data-gf="body"]', 'No hitting allies’ banners. Wait for the call in chat.');
+await p.click('#gaf button.btn:not(.alt)');
+for (let i = 0; i < 40 && !/Canyon rules/.test(await p.textContent('#xg')); i++) await p.waitForTimeout(150);
+ok(DB.guides[0].title === 'Canyon rules' && !DB.guides[0].pics.length && !!(await p.$('#xg .gtx')), 'a text-only guide saves and shows as a text card');
+await p.click(`#xg [data-guide="${DB.guides[0].id}"]`); await p.waitForTimeout(200);
+ok(/Wait for the call/.test(await p.textContent('#gov .gbody')) && !(await p.$('#gov .gimg img')), 'a text-only guide opens as text');
+await p.click('[data-gclose]'); await p.waitForTimeout(100);
+await p.screenshot({ path: shots + '/g-list2.png', fullPage: true });
 await p.click('#xg [data-guide="seed1"]'); await p.waitForTimeout(300);
 await p.click('#gov [data-gdel]'); ok(/Tap again/.test(await p.textContent('#gov [data-gdel]')) && DB.guides.some(g => g.id === 'seed1'), 'Remove asks for a second tap');
 await p.click('#gov [data-gdel]'); for (let i = 0; i < 30 && DB.guides.some(g => g.id === 'seed1'); i++) await p.waitForTimeout(150);
 await p.waitForTimeout(200);
-ok(!DB.guides.some(g => g.id === 'seed1') && !(await p.isVisible('#gov')) && (await p.$$('#xg .gcard')).length === 1, 'second tap removes the guide');
+ok(!DB.guides.some(g => g.id === 'seed1') && !(await p.isVisible('#gov')) && (await p.$$('#xg .gcard')).length === 2, 'second tap removes the guide');
 await tabTo(p, 'lead'); ok(true, 'leader tab after guides');
 await ctx.close();
 

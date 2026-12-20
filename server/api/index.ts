@@ -375,7 +375,17 @@ function imgBytes(s: unknown, max: number) {
   if (!ok) throw new Fail(400, 'That file isn’t a picture.');
   return { u8, type: m[1], ext: m[1] === 'image/jpeg' ? 'jpg' : m[1].slice(6) };
 }
-const gOut = (g: J) => ({ id: g.id, t: g.title, e: g.emoji, ev: g.ev || [], srv: g.srv, img: GPUB + g.img, th: GPUB + g.thumb, w: g.w, h: g.h, by: g.by_name, bu: g.by_user, at: g.created_at });
+// A guide is a thread: title, optional text, and any number of pictures in order (pics: [{p, t, w, h}] = picture, thumbnail, size).
+// The app makes the guide first (guideadd), then sends its pictures one by one (guidepic) so no request gets too big.
+type GPic = { p: string; t: string; w: number | null; h: number | null };
+const picsOf = (g: J): GPic[] => g && g.pics && g.pics.length ? g.pics : g && g.img ? [{ p: g.img, t: g.thumb, w: g.w, h: g.h }] : [];
+const dim = (x: unknown) => Math.max(0, Math.min(20000, Math.round(Number(x) || 0))) || null;
+const gOut = (g: J) => {
+  const pics = picsOf(g);
+  return { id: g.id, t: g.title, e: g.emoji, ev: g.ev || [], srv: g.srv, body: g.body || '', pics: pics.map(x => ({ k: x.p, img: GPUB + x.p, th: GPUB + x.t, w: x.w, h: x.h })),
+    img: pics[0] ? GPUB + pics[0].p : '', th: pics[0] ? GPUB + pics[0].t : '', by: g.by_name, bu: g.by_user, at: g.created_at };
+};
+const cover = (pics: GPic[]) => ({ pics, img: pics[0]?.p ?? null, thumb: pics[0]?.t ?? null, w: pics[0]?.w ?? null, h: pics[0]?.h ?? null });
 async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
   if (op === 'guides') {
     const { data } = await db.from('guides').select('*').order('created_at', { ascending: false }).limit(300);
@@ -384,32 +394,44 @@ async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
   const old = op === 'guideadd' ? null : (await db.from('guides').select('*').eq('id', String(b.id || '')).maybeSingle()).data;
   if (op !== 'guideadd' && !old) { if (op === 'guidedel') return { ok: true }; throw new Fail(404, 'That guide was removed.'); }
   if (old && !canGuide(me, old.srv)) throw new Fail(403, 'Only Blue and the alliance’s Guide can change guides.');
+  const oldPics = picsOf(old);
   if (op === 'guidedel') {
-    await db.storage.from('guides').remove([old.img, old.thumb]);
+    if (oldPics.length) await db.storage.from('guides').remove(oldPics.flatMap(x => [x.p, x.t]));
     await db.from('guides').delete().eq('id', old.id);
     return { ok: true };
   }
+  if (op === 'guidepic') {
+    if (oldPics.length >= 12) throw new Fail(400, 'That’s 12 pictures already. Start a new guide for more.');
+    const img = imgBytes(b.img, 3_500_000), th = imgBytes(b.th, 400_000), n = b64u(crypto.getRandomValues(new Uint8Array(6))).replace(/[-_]/g, 'x');
+    const pic: GPic = { p: `${old.id}-${n}.${img.ext}`, t: `${old.id}-${n}-t.${th.ext}`, w: dim(b.w), h: dim(b.h) };
+    for (const [name, f] of [[pic.p, img], [pic.t, th]] as const) {
+      const { error } = await db.storage.from('guides').upload(name, f.u8, { contentType: f.type, cacheControl: '31536000', upsert: false });
+      if (error) { console.error(error); throw new Fail(500, 'Couldn’t save the picture. Try again.'); }
+    }
+    const { data } = await db.from('guides').update({ ...cover([...oldPics, pic]), updated_at: new Date().toISOString() }).eq('id', old.id).select('*').single();
+    return { row: gOut(data) };
+  }
   const gs = ['all', ...SRVS].includes(String(b.for)) ? String(b.for) : 'all';
   if (!canGuide(me, gs)) throw new Fail(403, 'Only Blue and the alliance’s Guide can add guides.');
-  const title = clean(b.t, 80), emoji = clean(b.e, 8) || '📗';
+  const title = clean(b.t, 80), emoji = clean(b.e, 8) || '📗', body = String(b.body ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, 4000);
   const ev = (Array.isArray(b.ev) ? b.ev : []).map(x => clean(x, 60)).filter(Boolean).slice(0, 4);
   if (!title) throw new Fail(400, 'Give the guide a title.');
   if (old) {
-    const { data } = await db.from('guides').update({ title, emoji, ev, srv: gs, updated_at: new Date().toISOString() }).eq('id', old.id).select('*').single();
+    const upd: Record<string, unknown> = { title, emoji, ev, srv: gs, body: body || null, updated_at: new Date().toISOString() };
+    if (Array.isArray(b.order)) {
+      const keep = [...new Set((b.order as unknown[]).map(String))].map(k => oldPics.find(x => x.p === k)).filter(Boolean) as GPic[];
+      const gone = oldPics.filter(x => !keep.includes(x));
+      if (gone.length) await db.storage.from('guides').remove(gone.flatMap(x => [x.p, x.t]));
+      Object.assign(upd, cover(keep));
+    }
+    const { data } = await db.from('guides').update(upd).eq('id', old.id).select('*').single();
     return { row: gOut(data) };
   }
   const { count } = await db.from('guides').select('id', { count: 'exact', head: true }).eq('by_user', me.username).gte('created_at', new Date(Date.now() - 864e5).toISOString());
   if ((count || 0) >= 20) throw new Fail(429, 'That’s 20 guides today. Add the rest tomorrow.');
-  const img = imgBytes(b.img, 3_500_000), th = imgBytes(b.th, 400_000);
   const id = b64u(crypto.getRandomValues(new Uint8Array(9))).replace(/[-_]/g, 'x');
-  const files = { img: `${id}.${img.ext}`, thumb: `${id}-t.${th.ext}` };
-  for (const [name, f] of [[files.img, img], [files.thumb, th]] as const) {
-    const { error } = await db.storage.from('guides').upload(name, f.u8, { contentType: f.type, cacheControl: '31536000', upsert: false });
-    if (error) { console.error(error); throw new Fail(500, 'Couldn’t save the picture. Try again.'); }
-  }
-  const w = Math.max(0, Math.min(20000, Math.round(Number(b.w) || 0))) || null, h = Math.max(0, Math.min(20000, Math.round(Number(b.h) || 0))) || null;
-  const { data, error } = await db.from('guides').insert({ id, title, emoji, ev, srv: gs, img: files.img, thumb: files.thumb, w, h, by_user: me.username, by_name: me.name }).select('*').single();
-  if (error) { await db.storage.from('guides').remove([files.img, files.thumb]); throw new Fail(500, 'Couldn’t save the guide. Try again.'); }
+  const { data, error } = await db.from('guides').insert({ id, title, emoji, ev, srv: gs, body: body || null, pics: [], by_user: me.username, by_name: me.name }).select('*').single();
+  if (error) throw new Fail(500, 'Couldn’t save the guide. Try again.');
   if (me.role !== 'king') {
     const { data: kings } = await db.from('members').select('username').eq('role', 'king');
     await push({ topic: 'inbox', users: (kings || []).map(k => k.username) }, { title: '📘 New guide in Blue’s HQ', body: `${me.name} added “${title}”`, tag: 'guide-' + id });
@@ -478,7 +500,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     }
     case 'pick': {
       const event = clean(b.event, 20), choice = clean(b.choice, 40);
-      if (!/^(cheese|elixir|caravan)$/.test(event)) throw new Fail(400, 'Unknown event.');
+      if (!/^[a-z0-9]{2,20}$/.test(event)) throw new Fail(400, 'Unknown event.'); // cheese, elixir, caravan + the optional events the app lists (Blue, 21 Dec)
       if (!choice) await db.from('picks').delete().match({ srv, event, week: weekKey(), username: me.username });
       else await db.from('picks').upsert({ srv, event, week: weekKey(), username: me.username, choice, at: new Date().toISOString() });
       return { ok: true };
@@ -533,6 +555,12 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if (typeof p.lang === 'string' && /^(en|ru|es|ja)$/.test(p.lang)) keep.lang = p.lang;
       if (Array.isArray(p.tips)) keep.tips = p.tips.map(x => clean(x, 30)).slice(0, 100);
       if (Array.isArray(p.seen)) keep.seen = p.seen.map(x => clean(x, 30)).slice(0, 50);
+      // which squad is their main one, per alliance (SouthernBay, 21 Dec: "My main squad is actually my squad 2"); the daily build reads it
+      if (p.main && typeof p.main === 'object') {
+        const mm: Record<string, number> = { ...((keep.main as Record<string, number>) || {}) };
+        for (const [s, n] of Object.entries(p.main as Record<string, unknown>)) if (me.srvs.includes(s) && [1, 2, 3, 4].includes(Number(n))) mm[s] = Number(n);
+        keep.main = mm;
+      }
       await db.from('members').update({ prefs: keep }).eq('username', me.username);
       return { prefs: keep };
     }
@@ -620,7 +648,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const { data } = await db.from('reminders').insert({ srv, at: new Date(t).toISOString(), topic, title, body: body || null, by: me.username }).select('id').single();
       return { id: data!.id };
     }
-    case 'guides': case 'guideadd': case 'guideedit': case 'guidedel': return await guideOp(me, op, b);
+    case 'guides': case 'guideadd': case 'guideedit': case 'guidepic': case 'guidedel': return await guideOp(me, op, b);
     // members' own timers (Covert Ops, ministers ...): only they see them; the tick pings their phone at ping_at
     case 'timers': {
       const { data } = await db.from('timers').select('id, srv, kind, label, ends_at, ping_at').eq('username', me.username).gt('ends_at', new Date(Date.now() - 864e5).toISOString()).order('ends_at').limit(60);
