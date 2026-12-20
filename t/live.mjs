@@ -177,6 +177,8 @@ ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b 
 await tabTo(p, 'guides');
 ok((await p.$$('.gcard')).length === 10, 'Guides shows the 10 Blue’s Clues guides');
 ok(await noSide(p), 'Guides fits 320 px');
+for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) { await tabTo(p, t); ok(await p.locator('details.tipc').count() === 1 && !(await p.evaluate(() => document.querySelector('details.tipc').open)), `tip card folded at the bottom of ${t}`); }
+await tabTo(p, 'guides');
 await p.click('.gcard'); for (let i = 0; i < 20 && !(await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.complete && g.naturalWidth); })); i++) await p.waitForTimeout(200);
 ok(await p.isVisible('#gov') && await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.naturalWidth > 500); }), 'a guide opens full size');
 await p.screenshot({ path: shots + '/m-guide.png' });
