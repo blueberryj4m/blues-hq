@@ -113,3 +113,42 @@ ${on ? '<li><button class="btn alt sm" data-alarmtest>Test it</button> <span cla
 }
 document.addEventListener('change', e => { if (!e.target.dataset || !('alarmon' in e.target.dataset)) return; DEV.alarm = e.target.checked ? 1 : 0; saveDev(); render(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-alarmtest]'); if (!b) return; e.preventDefault(); location.href = alarmUrl(now() + 2 * 6e4, 'Blue’s HQ test'); });
+
+// ---------- 🌍 External guides (Guides tab switch) ----------
+// Blue, 21 Dec: "blues clues guides are fine to add. you can also add a tab that says external guides and add the best ones
+// you’ve seen from reviewing them all. keep it updated if possible". The list is site/xguides.json (master copy:
+// /mnt/project-files/guides/external-guides.json, shared with Unu's app), fetched when the tab opens and kept on the phone.
+// The daily refresh adds new good guides to it. Blue's Clues stays the first and default view.
+let GTAB = 'bc', XEXT = null, xextGot = false, xextBusy = false;
+const XK = { video: ['📺', 'Video'], web: ['🌐', 'Website'], sheet: ['📊', 'Sheet'], doc: ['📄', 'Doc'], discord: ['💬', 'Discord'] };
+function xextLoad() {
+  if (!XEXT) try { XEXT = JSON.parse(localStorage.getItem('bhq.xext') || 'null'); } catch {}
+  if (xextGot || xextBusy) return;
+  xextBusy = true;
+  fetch('xguides.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && Array.isArray(j.groups)) { XEXT = j; try { localStorage.setItem('bhq.xext', JSON.stringify(j)); } catch {} }
+  }).catch(() => {}).finally(() => { xextBusy = false; xextGot = true; if (tab === 'guides' && GTAB === 'ext') render(); });
+}
+const okUrl = u => /^https:\/\/[^\s"'<>]+$/.test(u || '');
+function extRow(x) {
+  const [ic, kn] = XK[x.k] || ['🔗', 'Link'], link = okUrl(x.url);
+  const inner = `<span class="xk" aria-hidden="true">${ic}</span><span class="xt"><b>${esc(x.t)}</b><small><span>${kn}</span> · <span translate="no">${esc(x.by || '')}</span></small><small class="xw">${esc(x.why || '')}</small>${link ? '' : `<small class="xw"><span>Find it in the game’s Discord: #player-guide, search</span> <b translate="no">“${esc(x.find || x.t)}”</b></small>`}</span>`;
+  return link ? `<a class="xgr" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}<span class="xgo" aria-hidden="true">↗</span></a>` : `<div class="xgr">${inner}</div>`;
+}
+function extView() {
+  xextLoad();
+  const d = XEXT;
+  if (!d) return `<section class="card" id="xguides"><h2>🌍 External guides</h2><p class="small muted" style="margin:0">${xextGot ? 'Couldn’t load the list. Check your connection and try again.' : 'Loading…'}</p></section>`;
+  const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n));
+  const all = d.groups.flatMap(g => g.items || []), on = all.filter(x => (x.ev || []).some(e => names.some(n => n.startsWith(e))));
+  return `<section class="card" id="xguides"><h2>🌍 External guides <small>${all.length} picks</small></h2><p class="small muted" style="margin:0 0 8px">The best guides by other players, picked from everything shared in the Last Asylum community. Updated ${esc(dShort(d.updated))}.</p>
+${on.length ? `<h3 class="gh">On today</h3><div class="xgl">${on.map(extRow).join('')}</div>` : ''}
+${d.groups.map(g => `<details class="xg"><summary>${esc(g.e)} ${esc(g.n)} <small class="muted">${(g.items || []).length}</small></summary><div class="xgl">${(g.items || []).map(extRow).join('')}</div></details>`).join('')}
+<p class="small muted" style="margin:10px 0 0">Know a great guide? Send it in from 👤 Me → 📮 Mailbox → Send in a guide.</p></section>`;
+}
+{ const GV0 = guidesView;
+  guidesView = function () {
+    const sw = `<div class="chips gsw" role="tablist">${[['bc', '📘 Blue’s Clues'], ['ext', '🌍 External guides']].map(([k, l]) => `<button class="chip${GTAB === k ? ' on' : ''}" data-gtab="${k}" role="tab" aria-selected="${GTAB === k}">${l}</button>`).join('')}</div>`;
+    return sw + (GTAB === 'ext' ? extView() : GV0());
+  }; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gtab]'); if (!b) return; e.preventDefault(); GTAB = b.dataset.gtab === 'ext' ? 'ext' : 'bc'; render(); });

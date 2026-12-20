@@ -639,6 +639,22 @@ await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p
 ok(/On Android, tap 📅/.test(await txt(p)) && !(await p.$('[data-alarmon]')), 'not iPhone: a note about 📅 instead of the switch');
 await ctx.close();
 
+// 9) Blue, 21 Dec: "add a tab that says external guides and add the best ones you’ve seen"
+({ ctx, p } = await phone('xguides'));
+await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p, 'guides');
+ok(await p.isVisible('[data-gtab="bc"].on') && await p.isVisible('[data-gtab="ext"]') && /Blue’s Clues guides/.test(await txt(p)), 'Guides opens on Blue’s Clues with a 🌍 External guides switch');
+await p.click('[data-gtab="ext"]'); await p.waitForSelector('#xguides .xg', { timeout: 8000 }).catch(() => {});
+{ const t = await p.textContent('#xguides').catch(() => '');
+  ok(/40 picks/.test(t) && /Korpez/.test(t) && !/Blue’s Clues guides/.test(await txt(p)), 'External guides lists 40 picks with authors, without Blue’s Clues');
+  await p.click('#xguides details.xg summary'); await p.waitForTimeout(200);
+  const links = await p.$$eval('#xguides a.xgr', as => as.map(a => [a.getAttribute('href'), a.target, a.rel]));
+  ok(links.length >= 30 && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)), 'each linked guide opens its own page in a new tab');
+  ok(/search/.test(t) && /Resources Guide/.test(t), 'Discord-only guides say what to search for');
+  ok(await noSide(p), 'External guides fits 320 px'); await p.screenshot({ path: shots + '/xguides.png' }); }
+await p.click('[data-gtab="bc"]'); await p.waitForTimeout(200);
+ok(/Blue’s Clues guides/.test(await txt(p)), 'switching back shows Blue’s Clues again');
+await ctx.close();
+
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }
 await b.close(); srv.close();
 console.log(results.join('\n'));
