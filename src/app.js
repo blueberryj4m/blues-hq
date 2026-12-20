@@ -294,10 +294,10 @@ function copyText(t, key) {
   const ok = () => { copied = key; render(); setTimeout(() => { if (copied === key) { copied = ''; render(); } }, 2500); };
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok).catch(() => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch { msg = 'Couldn’t copy here. Press and hold the text to copy it.'; render(); } ta.remove(); });
 }
-document.addEventListener('submit', e => { if (ltIn(e)) return; if (ONLINE && onSubmit2(e)) return; if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
+document.addEventListener('submit', e => { if (ltIn(e)) return; if (ONLINE && (onSubmit2(e) || onSubmitG(e))) return; if (e.target.id === 'lf') { e.preventDefault(); const u = $('#lu').value, p = $('#lp').value; DEV.lastU = u; if (u && p && !busy) doLogin(u, p, $('#lk').checked); } });
 document.addEventListener('input', e => {
   if (ltIn(e)) return;
-  if (ONLINE && (onInput2(e) || onInput3(e))) return;
+  if (ONLINE && (onInput2(e) || onInput3(e) || onInputG(e))) return;
   if ('lq' in e.target.dataset) { lq = e.target.value; render(); }
   else if ('mq' in e.target.dataset) { DEV.minQ = e.target.value; saveDev(); render(); }
   else if ('kq' in e.target.dataset) { kq = e.target.value; render(); }
@@ -308,7 +308,7 @@ document.addEventListener('click', e => {
   const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
   if (b && timerClick(b)) return;
-  if (b && ONLINE && (onClick2(b) || onClick3(b) || techClick(b))) return;
+  if (b && ONLINE && (onClick2(b) || onClick3(b) || onClickG(b) || techClick(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
   else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; if (tab === 'lead' && isLead() && !DEV.tutl && tut < 0) { tut = 0; tutSet = 'l'; } render(); scrollTo(0, 0); if (ONLINE) refresh2(); }

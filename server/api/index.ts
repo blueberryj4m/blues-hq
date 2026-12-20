@@ -361,6 +361,62 @@ async function leadPushes(now: number, from: number) {
   return items;
 }
 
+// ---------- Guides added in the app (Blue, 21 Dec: "i want my guide to be able to add guides to the app too") ----------
+// Blue and whoever holds the Guide job in an alliance's roles doc can add, edit and remove them. Pictures go to the public 'guides' bucket.
+const canGuide = (me: Me, srv: string) => me.role === 'king' || (isLead(me) && (srv === 'all' ? Object.values(me.jobs).some(j => j.includes('guide')) : me.srvs.includes(srv) && (me.jobs[srv] || []).includes('guide')));
+const GPUB = `${SB_URL}/storage/v1/object/public/guides/`;
+function imgBytes(s: unknown, max: number) {
+  const m = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(s || ''));
+  if (!m) throw new Fail(400, 'Pick a picture first.');
+  const bin = atob(m[2]);
+  if (bin.length > max) throw new Fail(413, 'That picture is too big. Try a smaller one.');
+  const u8 = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const ok = m[1] === 'image/webp' ? bin.slice(0, 4) === 'RIFF' && bin.slice(8, 12) === 'WEBP' : m[1] === 'image/jpeg' ? u8[0] === 0xff && u8[1] === 0xd8 : bin.slice(1, 4) === 'PNG';
+  if (!ok) throw new Fail(400, 'That file isn’t a picture.');
+  return { u8, type: m[1], ext: m[1] === 'image/jpeg' ? 'jpg' : m[1].slice(6) };
+}
+const gOut = (g: J) => ({ id: g.id, t: g.title, e: g.emoji, ev: g.ev || [], srv: g.srv, img: GPUB + g.img, th: GPUB + g.thumb, w: g.w, h: g.h, by: g.by_name, bu: g.by_user, at: g.created_at });
+async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
+  if (op === 'guides') {
+    const { data } = await db.from('guides').select('*').order('created_at', { ascending: false }).limit(300);
+    return { rows: (data || []).filter(g => g.srv === 'all' || me.srvs.includes(g.srv)).map(gOut), can: ['all', ...SRVS].filter(x => canGuide(me, x)) };
+  }
+  const old = op === 'guideadd' ? null : (await db.from('guides').select('*').eq('id', String(b.id || '')).maybeSingle()).data;
+  if (op !== 'guideadd' && !old) { if (op === 'guidedel') return { ok: true }; throw new Fail(404, 'That guide was removed.'); }
+  if (old && !canGuide(me, old.srv)) throw new Fail(403, 'Only Blue and the alliance’s Guide can change guides.');
+  if (op === 'guidedel') {
+    await db.storage.from('guides').remove([old.img, old.thumb]);
+    await db.from('guides').delete().eq('id', old.id);
+    return { ok: true };
+  }
+  const gs = ['all', ...SRVS].includes(String(b.for)) ? String(b.for) : 'all';
+  if (!canGuide(me, gs)) throw new Fail(403, 'Only Blue and the alliance’s Guide can add guides.');
+  const title = clean(b.t, 80), emoji = clean(b.e, 8) || '📗';
+  const ev = (Array.isArray(b.ev) ? b.ev : []).map(x => clean(x, 60)).filter(Boolean).slice(0, 4);
+  if (!title) throw new Fail(400, 'Give the guide a title.');
+  if (old) {
+    const { data } = await db.from('guides').update({ title, emoji, ev, srv: gs, updated_at: new Date().toISOString() }).eq('id', old.id).select('*').single();
+    return { row: gOut(data) };
+  }
+  const { count } = await db.from('guides').select('id', { count: 'exact', head: true }).eq('by_user', me.username).gte('created_at', new Date(Date.now() - 864e5).toISOString());
+  if ((count || 0) >= 20) throw new Fail(429, 'That’s 20 guides today. Add the rest tomorrow.');
+  const img = imgBytes(b.img, 3_500_000), th = imgBytes(b.th, 400_000);
+  const id = b64u(crypto.getRandomValues(new Uint8Array(9))).replace(/[-_]/g, 'x');
+  const files = { img: `${id}.${img.ext}`, thumb: `${id}-t.${th.ext}` };
+  for (const [name, f] of [[files.img, img], [files.thumb, th]] as const) {
+    const { error } = await db.storage.from('guides').upload(name, f.u8, { contentType: f.type, cacheControl: '31536000', upsert: false });
+    if (error) { console.error(error); throw new Fail(500, 'Couldn’t save the picture. Try again.'); }
+  }
+  const w = Math.max(0, Math.min(20000, Math.round(Number(b.w) || 0))) || null, h = Math.max(0, Math.min(20000, Math.round(Number(b.h) || 0))) || null;
+  const { data, error } = await db.from('guides').insert({ id, title, emoji, ev, srv: gs, img: files.img, thumb: files.thumb, w, h, by_user: me.username, by_name: me.name }).select('*').single();
+  if (error) { await db.storage.from('guides').remove([files.img, files.thumb]); throw new Fail(500, 'Couldn’t save the guide. Try again.'); }
+  if (me.role !== 'king') {
+    const { data: kings } = await db.from('members').select('username').eq('role', 'king');
+    await push({ topic: 'inbox', users: (kings || []).map(k => k.username) }, { title: '📘 New guide in Blue’s HQ', body: `${me.name} added “${title}”`, tag: 'guide-' + id });
+  }
+  return { row: gOut(data) };
+}
+
 // ---------- ops ----------
 async function handle(b: Record<string, unknown>, ip: string) {
   const op = String(b.op || '');
@@ -564,6 +620,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const { data } = await db.from('reminders').insert({ srv, at: new Date(t).toISOString(), topic, title, body: body || null, by: me.username }).select('id').single();
       return { id: data!.id };
     }
+    case 'guides': case 'guideadd': case 'guideedit': case 'guidedel': return await guideOp(me, op, b);
     // members' own timers (Covert Ops, ministers ...): only they see them; the tick pings their phone at ping_at
     case 'timers': {
       const { data } = await db.from('timers').select('id, srv, kind, label, ends_at, ping_at').eq('username', me.username).gt('ends_at', new Date(Date.now() - 864e5).toISOString()).order('ends_at').limit(60);

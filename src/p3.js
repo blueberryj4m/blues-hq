@@ -23,7 +23,7 @@ function dutyJobs(c) {
   const cc = tag('Canyon Conquest'); if (cc) j.push(DJ('canyon', 'godofwar', '🏜️', `Canyon Conquest${cc.note ? ` (${cc.note})` : ''}`, cc.note === 'sign-ups' ? 'Get the sign-ups in today.' : 'Run today’s round and keep the team on track.'));
   const ex = tag('Elixir Scramble'); if (ex) j.push(DJ('elixir', 'godofwar', '🧪', `Elixir Scramble ${ex.note ? `(${ex.note})` : ''}`.trim(), 'Chase sign-ups and set the teams in 🧪 Elixir.'));
   if (c.d === 6) j.push(DJ('kvk', 'godofwar', '🏰', 'KvK battle', 'Share the plan and keep the alliance together for the battle.'));
-  const gs = GUIDES.filter(g => g.ev.some(x => has(x)));
+  const gs = allG().filter(g => g.ev.some(x => has(x)));
   if (gs.length) { const gj = DJ('guides', 'guide', '📘', `Post the ${gs.length > 1 ? 'guides' : 'guide'} for today`, `Repost ${gs.map(g => g.t).join(', ')} in notices and Discord so everyone has it before the event.`); gj.g = gs; j.push(gj); }
   return j;
 }
@@ -77,20 +77,112 @@ const GUIDES = [
   { id: 'might', t: 'Boost your might', e: '💪', ev: [] },
   { id: 'ladder', t: 'Ladder troop training', e: '🪜', ev: [] },
 ];
-const guidesFor = name => GUIDES.filter(g => g.ev.some(n => String(name || '').startsWith(n)));
+const guidesFor = name => allG().filter(g => g.ev.some(n => String(name || '').startsWith(n)));
 const gChip = name => guidesFor(name).map(g => `<button class="chip gbtn gch" data-guide="${g.id}">📘 Guide</button>`).slice(0, 1).join('');
 let gView = '';
 function guidesView() {
+  xgLoad();
+  return bcView() + xgSection();
+}
+function bcView() {
   const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n)), now = GUIDES.filter(g => names.some(n => g.ev.some(x => n.startsWith(x))));
   const card = g => `<button class="gcard" data-guide="${g.id}"><img src="guides/${g.id}-t.webp" alt="" loading="lazy" width="150" height="225"><span>${g.e} ${esc(g.t)}</span></button>`;
   return `<section class="card"><h2>📘 Blue’s Clues guides <small>${GUIDES.length} guides</small></h2><p class="small muted" style="margin:0 0 10px">Made by Blue. Tap one to open it, then pinch to zoom.</p>${now.length ? `<h3 class="gh">On today</h3><div class="gg">${now.map(card).join('')}</div><h3 class="gh">All guides</h3>` : ''}<div class="gg">${GUIDES.filter(g => !now.includes(g)).map(card).join('')}</div></section>`;
 }
 function guideOpen(id) {
-  const g = GUIDES.find(x => x.id === id); if (!g) return;
+  const g = allG().find(x => x.id === id); if (!g) return;
   let ov = document.getElementById('gov');
   if (!ov) { ov = document.createElement('div'); ov.id = 'gov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.append(ov);
-    ov.addEventListener('click', e => { if (e.target.closest('[data-gclose]')) { ov.hidden = true; document.documentElement.classList.remove('leadopen'); } }); }
-  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${g.e} ${esc(g.t)}</b></div><div class="gimg"><img src="guides/${g.id}.webp" alt="${esc(g.t)} guide by Blue"></div>`;
+    ov.addEventListener('click', e => { if (e.target.closest('[data-gclose]')) { gDel = ''; ov.hidden = true; document.documentElement.classList.remove('leadopen'); } }); }
+  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${g.e} ${esc(g.t)}</b></div>${g.by ? `<div class="gtools"><span class="small">Added by</span> <b translate="no">${esc(g.by)}</b>${XGcan.includes(g.srv) ? `<button class="btn alt sm" data-gedit="${esc(g.id)}">✏️ Edit</button><button class="btn alt sm" data-gdel="${esc(g.id)}">${gDel === g.id ? 'Tap again to remove' : '🗑️ Remove'}</button>` : ''}</div>` : ''}<div class="gimg"><img src="${esc(gImg(g))}" alt="${esc(g.t)} guide by ${esc(g.by || 'Blue')}"></div>`;
   ov.hidden = false; document.documentElement.classList.add('leadopen'); ov.querySelector('.gimg').scrollTop = 0;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-guide]'); if (b) { e.preventDefault(); guideOpen(b.dataset.guide); } });
+
+// ---------- Guides added in Blue's HQ (Blue, 21 Dec: "i want my guide to be able to add guides to the app too") ----------
+// Blue and whoever holds the Guide job can add, edit and remove them (server ops guides/guideadd/guideedit/guidedel).
+// They sit in their own "Alliance guides" card under Blue's Clues guides, and link to events like hers do.
+const GEV = ['Cheese Thief', 'Undead Siege', 'Elixir Scramble', 'Canyon Conquest', 'Crystal Cluster', 'Hunt Battle', 'Pandemic Experience', 'Excavation', 'Dwarven Mine', 'Gold Thieves', 'KvK battle', 'Demon Blight', 'Royal City Scramble', 'Celia’s Hunting Day', 'Thief Hunt', 'Quiz of Wisdom'];
+let XG = (() => { try { const v = JSON.parse(localStorage.getItem('bhq.xg') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
+let XGcan = [], xgAt = 0, xgBusy = false, gf = null, gfMsg = '', gfBusy = false, gDel = '', gNote = '';
+const allG = () => GUIDES.concat(XG);
+const gImg = g => g.img || `guides/${g.id}.webp`, gTh = g => g.th || `guides/${g.id}-t.webp`;
+const gSrvName = x => x === 'all' ? 'Both alliances' : x === '376' ? 'DEN only' : 'PRSM only';
+function xgSave() { try { localStorage.setItem('bhq.xg', JSON.stringify(XG)); } catch { /* full */ } }
+function xgLoad(force) {
+  if (!ONLINE || !S || xgBusy || (!force && Date.now() - xgAt < 600e3)) return;
+  xgBusy = true; xgAt = Date.now();
+  api('guides').then(r => { XG = r.rows || []; XGcan = r.can || []; xgSave(); }).catch(() => {}).finally(() => { xgBusy = false; if (tab === 'guides' && !gfBusy) render(); });
+}
+function xgSection() {
+  const can = XGcan.length > 0;
+  if (!XG.length && !can) return '';
+  const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n)), on = g => names.some(n => g.ev.some(x => n.startsWith(x)));
+  const list = XG.slice().sort((a, b) => on(b) - on(a));
+  const card = g => `<button class="gcard" data-guide="${esc(g.id)}"><img src="${esc(gTh(g))}" alt="" loading="lazy" width="150" height="225"><span>${esc(g.e)} ${esc(g.t)}</span><small class="gby">${on(g) ? '<em>On today</em> ' : ''}<span>Added by</span> <b translate="no">${esc(g.by)}</b></small></button>`;
+  return `<section class="card" id="xg"><h2>🧭 Alliance guides <small>${list.length}</small></h2><p class="small muted" style="margin:0 0 10px">Added by your alliance’s Guide. Tap one to open it.</p>`
+    + (gNote && can ? `<p class="small" style="margin:0 0 10px;color:var(--ok,#2e6b3a);font-weight:600">${esc(gNote)}</p>` : '')
+    + (can ? (gf ? gForm() : `<p style="margin:0 0 10px"><button class="btn sm" data-gadd>➕ Add a guide</button></p>`) : '')
+    + (list.length ? `<div class="gg">${list.map(card).join('')}</div>` : (can ? '<p class="small muted">No guides added yet. Add the first one!</p>' : '')) + '</section>';
+}
+function gForm() {
+  const f = gf, opts = XGcan.map(x => `<option value="${x}"${f.for === x ? ' selected' : ''}>${gSrvName(x)}</option>`).join('');
+  return `<form id="gaf" class="lform gaf" translate="no"><h3 class="gh">${f.id ? '✏️ Edit guide' : '➕ Add a guide'}</h3>`
+    + (f.id ? '' : `<label class="gpick">${f.th ? `<img src="${f.th}" alt="">` : '<i>🖼️</i>'}<span>${f.busyPic ? 'Getting the picture ready…' : f.th ? 'Change picture' : 'Pick the guide picture'}</span><input type="file" accept="image/*" data-gfile class="vh"></label>`)
+    + `<label>Title<input data-gf="t" maxlength="80" value="${esc(f.t)}" placeholder="e.g. Cheese Thief rally tips"></label>`
+    + `<div class="g2"><label>Emoji<input data-gf="e" maxlength="8" value="${esc(f.e)}" placeholder="📗"></label><label>Shows on<select data-gf="ev"><option value="">No event</option>${GEV.map(n => `<option${f.ev === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`
+    + `<label>Who sees it<select data-gf="for">${opts}</select></label>`
+    + `<p class="small muted" style="margin:0">Picking an event puts a 📘 Guide button on that event and on the leaders’ jobs for the day.</p>`
+    + `<div class="hrow"><button class="btn"${gfBusy || f.busyPic ? ' disabled' : ''}>${gfBusy ? 'Saving…' : f.id ? 'Save' : 'Add guide'}</button><button type="button" class="btn alt" data-gcancel>Cancel</button></div>`
+    + (gfMsg ? `<p class="small" style="margin:0;color:var(--bad,#a33)">${esc(gfMsg)}</p>` : '') + '</form>';
+}
+const gUrl = (c, q) => { let u = c.toDataURL('image/webp', q); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', q); return u; };
+async function gPic(file) {
+  if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('That file isn’t a picture.');
+  let src;
+  try { src = await createImageBitmap(file); } catch {
+    src = await new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => no(new Error('Couldn’t open that picture.')); im.src = u; });
+  }
+  const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight, k = Math.min(1, 2000 / Math.max(sw, sh)), W = Math.round(sw * k), H = Math.round(sh * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
+  let img = gUrl(c, 0.85); if (img.length > 4.4e6) img = gUrl(c, 0.7); if (img.length > 4.6e6) throw new Error('That picture is too big. Try a smaller one.');
+  const t = document.createElement('canvas'); t.width = 300; t.height = 450; const z = Math.max(300 / W, 450 / H);
+  t.getContext('2d').drawImage(c, (300 - W * z) / 2, 0, W * z, H * z);
+  return { img, th: gUrl(t, 0.8), w: W, h: H };
+}
+function gScroll() { requestAnimationFrame(() => { const f = document.getElementById('gaf'); if (f) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); }
+function onClickG(b) {
+  const d = b.dataset;
+  if ('gadd' in d) { gNote = ''; gf = { t: '', e: '', ev: '', for: XGcan.includes('all') ? 'all' : XGcan[0] }; gfMsg = ''; render(); gScroll(); return true; }
+  if ('gcancel' in d) { gf = null; gfMsg = ''; render(); return true; }
+  if (d.gedit) { const g = XG.find(x => x.id === d.gedit); if (!g) return true; gf = { id: g.id, t: g.t, e: g.e, ev: g.ev[0] || '', for: g.srv }; gfMsg = ''; gDel = '';
+    const ov = document.getElementById('gov'); if (ov) ov.hidden = true; document.documentElement.classList.remove('leadopen'); tab = 'guides'; render(); gScroll(); return true; }
+  if (d.gdel) {
+    if (gDel !== d.gdel) { gDel = d.gdel; b.textContent = 'Tap again to remove'; return true; }
+    const id = d.gdel; gDel = ''; b.disabled = true; b.textContent = 'Removing…';
+    api('guidedel', { id }).then(() => { XG = XG.filter(x => x.id !== id); xgSave(); const ov = document.getElementById('gov'); if (ov) ov.hidden = true; document.documentElement.classList.remove('leadopen'); render(); })
+      .catch(() => { b.disabled = false; b.textContent = 'Couldn’t remove. Tap to try again'; });
+    return true;
+  }
+  return false;
+}
+function onInputG(e) { const k = e.target.dataset && e.target.dataset.gf; if (!k || !gf) return false; gf[k] = e.target.value; return true; }
+document.addEventListener('change', e => {
+  if (!e.target.dataset || !('gfile' in e.target.dataset) || !gf) return;
+  const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+  gf.busyPic = true; gfMsg = ''; render();
+  gPic(file).then(p => { Object.assign(gf, p); if (!gf.t) gf.t = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 80); }).catch(err => { gfMsg = err.message; }).finally(() => { if (gf) gf.busyPic = false; render(); });
+});
+function onSubmitG(e) {
+  if (e.target.id !== 'gaf') return false;
+  e.preventDefault(); if (gfBusy || !gf) return true;
+  const f = gf; gfMsg = '';
+  if (!f.id && !f.img) { gfMsg = 'Pick the guide picture first.'; render(); return true; }
+  if (!f.t.trim()) { gfMsg = 'Give the guide a title.'; render(); return true; }
+  gfBusy = true; render();
+  const body = { id: f.id, t: f.t.trim(), e: f.e.trim(), ev: f.ev ? [f.ev] : [], for: f.for };
+  if (!f.id) Object.assign(body, { img: f.img, th: f.th, w: f.w, h: f.h });
+  api(f.id ? 'guideedit' : 'guideadd', body).then(r => { XG = [r.row].concat(XG.filter(x => x.id !== r.row.id)); xgSave(); gf = null; gNote = f.id ? 'Saved ✓' : 'Guide added ✓ everyone can see it now'; })
+    .catch(err => { gfMsg = err.message; }).finally(() => { gfBusy = false; render(); });
+  return true;
+}

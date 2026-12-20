@@ -8,7 +8,9 @@ const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
 const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
-const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1 };
+const DB = { ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1,
+  guides: [{ id: 'seed1', title: 'Cheese Thief basics', emoji: '🧀', ev: ['Cheese Thief'], srv: 'all', img: 'guides/canyon.webp', thumb: 'guides/canyon-t.webp', w: 1024, h: 1536, by_user: 'blue', by_name: 'Blue', at: '2026-12-20T00:00:00Z' },
+    { id: 'p402', title: 'PRSM only guide', emoji: '📗', ev: [], srv: '402', img: 'guides/crystal.webp', thumb: 'guides/crystal-t.webp', w: 1024, h: 1536, by_user: 'ojisan', by_name: 'Ojisan', at: '2026-12-20T00:00:00Z' }] };
 const sday = () => new Date(Date.now() - 72e5).toISOString().slice(0, 10);
 for (const s of ['376', '402']) { const f = path.join(path.dirname(sqlF), `lead${s}.json`); if (fs.existsSync(f)) DB.docs[s] = { lead: { v: JSON.parse(fs.readFileSync(f, 'utf8')), rev: 1 } }; }
 const LEADSAVES = [];
@@ -31,6 +33,8 @@ function withRoles(m) {
   return me;
 }
 const lead = me => me.role === 'leader' || me.role === 'king';
+const canG = (me, s) => me.role === 'king' || (lead(me) && (s === 'all' ? Object.values(me.jobs).some(j => j.includes('guide')) : me.srvs.includes(s) && (me.jobs[s] || []).includes('guide')));
+const gOut = g => ({ id: g.id, t: g.title, e: g.emoji, ev: g.ev, srv: g.srv, img: g.img, th: g.thumb, w: g.w, h: g.h, by: g.by_name, bu: g.by_user, at: g.at });
 class Fail extends Error { constructor(c, m) { super(m); this.code = c; } }
 function feed(me, srv) {
   const out = { me, srv, week: wk(), posts: DB.posts.filter(p => !p.del && (p.srv === srv || p.srv === 'all')).map(p => ({ ...p, by: mem[p.author].n, mine: p.author === me.u })).reverse(),
@@ -80,6 +84,18 @@ function handle(b) {
     case 'timers': return { timers: DB.timers.filter(t => t.username === me.u).map(({ username, ...t }) => t) };
     case 'timer': { const end = Date.parse(b.end); if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.'); const t = { id: DB.id++, username: me.u, srv, kind: b.kind, label: b.label, ends_at: new Date(end).toISOString(), ping_at: b.ping || null }; DB.timers.push(t); const { username, ...o } = t; return { timer: o }; }
     case 'untimer': DB.timers = DB.timers.filter(t => !(t.id === b.id && t.username === me.u)); return { ok: true };
+    case 'guides': return { rows: DB.guides.filter(g => g.srv === 'all' || me.srvs.includes(g.srv)).map(gOut), can: ['all', '376', '402'].filter(x => canG(me, x)) };
+    case 'guideadd': case 'guideedit': case 'guidedel': {
+      const old = b.op === 'guideadd' ? null : DB.guides.find(g => g.id === b.id);
+      if (b.op !== 'guideadd' && !old) throw new Fail(404, 'That guide was removed.');
+      if (old && !canG(me, old.srv)) throw new Fail(403, 'Only Blue and the alliance’s Guide can change guides.');
+      if (b.op === 'guidedel') { DB.guides = DB.guides.filter(g => g !== old); return { ok: true }; }
+      const gs = ['all', '376', '402'].includes(b.for) ? b.for : 'all'; if (!canG(me, gs)) throw new Fail(403, 'Only Blue and the alliance’s Guide can add guides.');
+      if (!String(b.t || '').trim()) throw new Fail(400, 'Give the guide a title.');
+      if (old) { Object.assign(old, { title: b.t, emoji: b.e || '📗', ev: b.ev || [], srv: gs }); return { row: gOut(old) }; }
+      if (!/^data:image\/(webp|jpeg|png);base64,/.test(b.img || '') || !/^data:image\//.test(b.th || '')) throw new Fail(400, 'Pick a picture first.');
+      const g = { id: 'g' + DB.id++, title: b.t, emoji: b.e || '📗', ev: b.ev || [], srv: gs, img: b.img, thumb: b.th, w: b.w, h: b.h, by_user: me.u, by_name: me.n, at: new Date().toISOString(), size: b.img.length };
+      DB.guides.unshift(g); return { row: gOut(g) }; }
     case 'sub': case 'unsub': return { ok: true };
     case 'testpush': return { sent: 1 };
   }
@@ -189,7 +205,9 @@ await tabTo(p, 'alliance'); ok(!/Who does what/.test(await txt(p)) && !/Diplomat
   ok(await p.isVisible('a[href*="battle-builder"]'), 'Me links to the Battle Builder'); }
 ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b => b.scrollWidth <= b.clientWidth + 1) && document.getElementById('nav').scrollWidth <= document.getElementById('nav').clientWidth + 1), 'member bottom bar fits 320 px');
 await tabTo(p, 'guides');
-ok((await p.$$('.gcard')).length === 10, 'Guides shows the 10 Blue’s Clues guides');
+for (let i = 0; i < 20 && !(await p.$('#xg')); i++) await p.waitForTimeout(150);
+ok((await p.$$('.gcard')).length === 11 && (await p.$$('#xg .gcard')).length === 1, 'Guides shows the 10 Blue’s Clues guides and 1 alliance guide');
+ok(!/PRSM only guide/.test(await p.textContent('#xg')) && !(await p.$('[data-gadd]')), 'members don’t get Add a guide, and don’t see the other alliance’s guide');
 ok(await noSide(p), 'Guides fits 320 px');
 for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) { await tabTo(p, t); ok(await p.locator('details.tipc').count() === 1 && !(await p.evaluate(() => document.querySelector('details.tipc').open)), `tip card folded at the bottom of ${t}`); }
 await tabTo(p, 'guides');
@@ -349,6 +367,44 @@ await p.screenshot({ path: shots + '/l-roles.png', fullPage: true });
 ok(!(await p.isVisible('#nav [data-tab="logins"]')), 'Diplomat has no Logins tab');
 await ctx.close();
 
+// 3b) the alliance's Guide adds, edits and removes guides (Blue, 21 Dec: "i want my guide to be able to add guides to the app too")
+DB.docs['376'] = DB.docs['376'] || {}; DB.docs['376'].roles = DB.docs['376'].roles || { v: { who: {} }, rev: 1 };
+DB.docs['376'].roles.v.who = { ...(DB.docs['376'].roles.v.who || {}), guide: ['harvexter'] };
+({ ctx, p } = await phone('guide'));
+await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
+await tabTo(p, 'guides'); for (let i = 0; i < 20 && !(await p.$('[data-gadd]')); i++) await p.waitForTimeout(150);
+ok(await p.isVisible('[data-gadd]'), 'the Guide gets ➕ Add a guide');
+await p.click('[data-gadd]');
+await p.setInputFiles('#gaf [data-gfile]', path.join(dir, 'guides/hunt.webp'));
+for (let i = 0; i < 40 && !(await p.$('#gaf .gpick img')); i++) await p.waitForTimeout(150);
+ok(!!(await p.$('#gaf .gpick img')), 'the picked picture shows in the form');
+await p.fill('#gaf [data-gf="t"]', 'Hunt Battle rally spots'); await p.selectOption('#gaf [data-gf="ev"]', 'Hunt Battle');
+ok(await noSide(p), 'Add a guide form fits 320 px');
+await p.screenshot({ path: shots + '/g-form.png', fullPage: true });
+const nG = DB.guides.length; await p.click('#gaf button.btn:not(.alt)');
+for (let i = 0; i < 40 && DB.guides.length === nG; i++) await p.waitForTimeout(150);
+const g0 = DB.guides[0];
+ok(DB.guides.length === nG + 1 && g0.title === 'Hunt Battle rally spots' && g0.ev[0] === 'Hunt Battle' && g0.srv === 'all' && /^data:image\/webp/.test(g0.img) && g0.w > 0 && g0.w <= 2000 && g0.size < 4.6e6, 'guide saved: ' + (g0 && [g0.title, g0.ev, g0.srv, g0.w + 'x' + g0.h, Math.round((g0.size || 0) / 1024) + ' KB'].join(' / ')));
+await p.waitForTimeout(300);
+ok((await p.$$('#xg .gcard')).length === 2 && /Added by/.test(await p.textContent('#xg')) && /Guide added/.test(await p.textContent('#xg')) && !(await p.$('#gaf')), 'the new guide shows under Alliance guides');
+await p.screenshot({ path: shots + '/g-list.png', fullPage: true });
+ok(await noSide(p), 'Guides with alliance guides fits 320 px');
+await p.click(`#xg [data-guide="${g0.id}"]`); for (let i = 0; i < 20 && !(await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.complete && g.naturalWidth); })); i++) await p.waitForTimeout(200);
+ok(await p.isVisible('#gov [data-gedit]') && await p.evaluate(() => document.querySelector('#gov img').naturalWidth > 500) && /Added by/.test(await p.textContent('#gov')), 'the Guide opens it full size with Edit and Remove');
+await p.screenshot({ path: shots + '/g-open.png' });
+await p.click('#gov [data-gedit]'); await p.waitForTimeout(200);
+ok(!(await p.isVisible('#gov')) && /Edit guide/.test(await p.textContent('#gaf')) && !(await p.$('#gaf [data-gfile]')), 'Edit opens the form without the picture picker');
+await p.fill('#gaf [data-gf="t"]', 'Hunt Battle: rally spots'); await p.click('#gaf button.btn:not(.alt)');
+for (let i = 0; i < 30 && !/Hunt Battle: rally spots/.test(await p.textContent('#xg')); i++) await p.waitForTimeout(150);
+ok(DB.guides[0].title === 'Hunt Battle: rally spots' && /Hunt Battle: rally spots/.test(await p.textContent('#xg')), 'editing the title saves' + (DB.guides[0].title === 'Hunt Battle: rally spots' ? '' : ` (db: ${DB.guides[0].title}; form: ${await p.evaluate(() => { const f = document.getElementById('gaf'); return f ? f.textContent.slice(0, 200) + ' | ' + f.querySelector('[data-gf="t"]').value : 'none'; })})`));
+await p.click('#xg [data-guide="seed1"]'); await p.waitForTimeout(300);
+await p.click('#gov [data-gdel]'); ok(/Tap again/.test(await p.textContent('#gov [data-gdel]')) && DB.guides.some(g => g.id === 'seed1'), 'Remove asks for a second tap');
+await p.click('#gov [data-gdel]'); for (let i = 0; i < 30 && DB.guides.some(g => g.id === 'seed1'); i++) await p.waitForTimeout(150);
+await p.waitForTimeout(200);
+ok(!DB.guides.some(g => g.id === 'seed1') && !(await p.isVisible('#gov')) && (await p.$$('#xg .gcard')).length === 1, 'second tap removes the guide');
+await tabTo(p, 'lead'); ok(true, 'leader tab after guides');
+await ctx.close();
+
 // 4) the recruiter sees logins but not Blue's
 ({ ctx, p } = await phone('recruiter'));
 await login(p, 'blankie', mem['blankie'].pin); await close(p);
@@ -363,6 +419,8 @@ await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
 ok(/Welcome to Blue’s HQ/.test(await txt(p)), 'member sees Blue’s urgent notice');
 ok(await p.isVisible('#nav [data-tab="lead"]'), 'Council member got the Leaders tab');
 await tabTo(p, 'me'); ok(/it’s on the list/.test(await txt(p)), 'member sees Blue’s reply');
+await tabTo(p, 'guides'); for (let i = 0; i < 20 && !/rally spots/.test(await p.textContent('#main')); i++) await p.waitForTimeout(150);
+ok(/Hunt Battle: rally spots/.test(await p.textContent('#xg')) && !(await p.$('[data-gadd]')) && !/Cheese Thief basics/.test(await p.textContent('#main')), 'members see the Guide’s new guide (and not the removed one)');
 await ctx.close();
 
 // 6) languages: picker on the login screen and in Me, Russian and Japanese fit on a phone
