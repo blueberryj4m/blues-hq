@@ -241,6 +241,7 @@ await mainSq(p, 'farmiwwwa');
 { // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join). Today tab only.
   await tabTo(p, 'events'); ok(!(await p.$('#signups')), 'Are you in? is not on Events');
   await tabTo(p, 'notices'); ok(!(await p.$('#signups')), 'Are you in? is not on Notices');
+  await tabTo(p, 'today'); ok(!(await p.$('#signups [data-pick^="canyon|"]')), 'Canyon Conquest has no I’m in button (Blue: Edit Squad reminder instead)');
   await tabTo(p, 'today');
   if (await p.$('#signups')) {
     const btn = await p.$('#signups [data-pick]'), [ev, ch] = (await btn.getAttribute('data-pick')).split('|');
@@ -743,7 +744,8 @@ await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p
 ok(await p.isVisible('[data-gtab="bc"].on') && await p.isVisible('[data-gtab="ext"]') && /Blue’s Clues guides/.test(await txt(p)), 'Guides opens on Blue’s Clues with a 🌍 External guides switch');
 await p.click('[data-gtab="ext"]'); await p.waitForSelector('#xguides .xg', { timeout: 8000 }).catch(() => {});
 { const t = await p.textContent('#xguides').catch(() => '');
-  ok(/40 picks/.test(t) && /Korpez/.test(t) && !/Blue’s Clues guides/.test(await txt(p)), 'External guides lists 40 picks with authors, without Blue’s Clues');
+  const XN = Object.values(JSON.parse(fs.readFileSync(path.join(dir, 'xguides.json'), 'utf8')).groups || {}).reduce((a, g) => a + ((g && g.items) || g || []).length, 0);
+  ok(new RegExp(`\\b${XN} picks`).test(t) && /Korpez/.test(t) && !/Blue’s Clues guides/.test(await txt(p)), `External guides lists all ${XN} picks with authors, without Blue’s Clues`);
   await p.click('#xguides details.xg summary'); await p.waitForTimeout(200);
   const links = await p.$$eval('#xguides a.xgr', as => as.map(a => [a.getAttribute('href'), a.target, a.rel]));
   ok(links.length >= 30 && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)), 'each linked guide opens its own page in a new tab');
@@ -812,6 +814,7 @@ await ctx.close();
 ({ ctx, p } = await phone('events-lv'));
 await login(p, DPM.u, DPM.pin); await close(p);
 await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+if (await p.$('#evlv [data-evold]') && (await p.$$('#evlv [data-evrate]')).length < 3) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); } // e.g. on Mondays, past ones sit under 'Earlier this week'
 const pastKeys = [...new Set(await p.$$eval('#evlv [data-evrate]', bs => bs.map(b => b.dataset.evrate.split('|')[0])))];
 ok(pastKeys.length > 0 && (await p.$$('#evlv [data-evrate]')).length >= 3, `Events shows 🏆 Event levels with rating buttons for past events (${pastKeys.length})`);
 ok(!(await p.$('#evlv [data-evedit]')), 'members can’t set the level');
@@ -831,6 +834,7 @@ await ctx.close();
 await login(p, 'blue', mem['blue'].pin); await close(p);
 await p.click('[data-srv="402"]').catch(() => {}); await p.waitForTimeout(400);
 await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(400);
+if (!(await p.$(`[data-evedit="${EK}"]`)) && await p.$('#evlv [data-evold]')) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); }
 await p.click(`[data-evedit="${EK}"]`); await p.waitForTimeout(200);
 await p.fill(`#evl-${EK}`, '8'); await p.fill(`#evm-${EK}`, '12M'); await p.click(`[data-evsave="${EK}"]`); await p.waitForTimeout(500);
 ok(DB.ev['402'][EK].res.lvl === 8 && /We did:\s*Lv 8/.test(await p.textContent(`#evlv .evr:has([data-evrate="${EK}|easy"])`)), 'a leader sets the level and might needed');

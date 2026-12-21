@@ -72,9 +72,13 @@ const OPT = [
   { id: 'siege', e: '🧟', n: 'Undead Siege', is: r => r.n === 'Undead Siege' },
   { id: 'hunt', e: '🎯', n: 'Hunt Battle', is: r => r.n === 'Hunt Battle' && r.note !== 'once a month' },
   { id: 'royal', e: '👑', n: 'Royal City Scramble', is: r => r.n === 'Royal City Scramble' },
-  { id: 'crystal', e: '💎', n: 'Crystal Cluster Valley', is: r => r.n === 'Crystal Cluster Valley' },
-  { id: 'canyon', e: '🏜️', n: 'Canyon Conquest', tag: true, is: g => g.n === 'Canyon Conquest' && !g.off }
+  { id: 'crystal', e: '💎', n: 'Crystal Cluster Valley', is: r => r.n === 'Crystal Cluster Valley' }
 ];
+// Canyon Conquest has no 🙋 button (Blue, 21 Dec: "canyon conquest doesn’t need an i’m in button. just needs a reminder to press edit squad before u log off"):
+// a 'Before you log off' checklist line Tuesday to Saturday of Canyon weeks, in place of the Wed–Sat 'any time' line
+TASKS.push(['off', 'canyonsq', 'Canyon Conquest: press Edit Squad', c => c.d >= 2 && c.d <= 6 && canyonOn(c.srv, c.k),
+  c => c.d === 4 ? 'It’s hero day, so press it once your hero upgrades are done' : 'Canyon Conquest uses your squad as it was when you last saved it, so save it after any upgrades']);
+const CANYON_JOB = /Press Edit Squad in Canyon Conquest|press Edit Squad in Canyon Conquest/;
 const weekLeft = k => { const out = [k]; while (dow(out[out.length - 1]) !== 0 && out.length < 7) out.push(add(out[out.length - 1], 1)); return out; }; // today to Sunday: picks reset each Monday
 const chKey = k => 'ch' + k.replace(/-/g, '');
 // the next Cheese Thief day that isn't over yet (over = the last trap of that day has started)
