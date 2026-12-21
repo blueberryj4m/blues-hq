@@ -100,13 +100,13 @@ function members(r, flags, picks) {
     m.flags = sqFlags(m, m.main);
     if (!m.main) return;
     if (f.drop && m.d7 != null && m.d7 < 0 && -m.d7 / m.might * 100 > f.drop) m.flags.push({ k: 'drop', w: 1, t: `Might down ${Math.round(-m.d7 / m.might * 100)}% in 7 days`, msg: 'drop' });
-    if (f.act && m.act != null && m.act < f.act) m.flags.push({ k: 'act', w: 1, t: `Weekly activity ${m.act}`, msg: 'your weekly activity is looking a bit low, so try to get your dailies in' });
+    if (f.act && m.act != null && m.act < f.act) m.flags.push({ k: 'act', w: 1, t: `Weekly activity ${m.act}`, msg: 'doing your daily tasks each day will lift your weekly activity' });
   });
   // tips from the player's own stats (not squad): tech donations and weekly activity against the alliance's middle player
   const acts = list.filter(m => m.act != null).map(m => m.act).sort((a, b) => a - b), medAct = acts.length ? acts[Math.floor(acts.length / 2)] : 0;
   list.forEach(m => {
     if (m.tech === 0) m.flags.push({ k: 'tech', w: 0.5, t: 'No tech donated today when last checked', msg: 'donate to alliance tech every day before reset (it showed 0 today when we last checked)' });
-    if (medAct && m.act != null && m.act < medAct * 0.5) m.flags.push({ k: 'lowact', w: 0.5, t: `Weekly activity ${nf(m.act)} (alliance middle ${nf(medAct)})`, msg: `your weekly activity is ${nf(m.act)}, under half the alliance’s middle player (${nf(medAct)}), so try to get your dailies in each day` });
+    if (medAct && m.act != null && m.act < medAct * 0.5) m.flags.push({ k: 'lowact', w: 0.5, t: `Weekly activity ${nf(m.act)} (alliance middle ${nf(medAct)})`, msg: `doing your daily tasks each day will lift your weekly activity (it was ${nf(m.act)} this week)` });
   });
   list.forEach(m => m.score = m.flags.reduce((p, x) => p + (x.w || 0), 0));
   const NONSQ = new Set(['drop', 'act', 'tech', 'lowact']);
@@ -115,13 +115,16 @@ function members(r, flags, picks) {
   list.hn = hn;
   return list;
 }
+// Blue, 21 Dec: "the progress tracker messages are cringe. make them calm and guiding." Plain, friendly, step by step, no hype.
 const dmText = (m, s) => {
-  const den = s === '376', tips = m.flags.filter(f => f.msg && f.k !== 'drop').sort((a, b) => b.w - a.w).slice(0, 2), drop = m.flags.some(f => f.k === 'drop');
+  const tips = m.flags.filter(f => f.msg && f.k !== 'drop').sort((a, b) => b.w - a.w).slice(0, 2), drop = m.flags.some(f => f.k === 'drop');
   if (!tips.length && !drop) return '';
-  const bits = [`Hey ${m.name}!`];
-  if (tips.length) bits.push('Quick tip from me 🩵', ...tips.map((f, i) => (i ? 'Also ' + f.msg : f.msg.charAt(0).toUpperCase() + f.msg.slice(1)) + '.'));
-  if (drop) bits.push(tips.length ? 'Also noticed your might dropped a bit this week, all good?' : 'Noticed your might dropped a bit this week, all good? 🩵');
-  if (tips.length) bits.push(den ? 'You’ve got this 🩵' : 'You’ve got this!');
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const bits = [`Hi ${m.name},`];
+  if (tips.length === 1) bits.push(`I had a look at your account on the tracker. One thing that would help most right now: ${tips[0].msg}.`);
+  else if (tips.length) bits.push('I had a look at your account on the tracker. Two things that would help most right now:', ...tips.map((f, i) => `${i + 1}. ${cap(f.msg)}.`));
+  if (drop) bits.push(tips.length ? 'I also noticed your might went down a little this week. Is everything okay?' : 'I noticed your might went down a little this week. Is everything okay?');
+  bits.push(tips.length ? 'If you’d like a hand with any of it, just message me.' : 'If anything’s going on, or you’d like help getting back on track, just let me know.');
   return bits.join(' ').replace(/\s+/g, ' ').trim();
 };
 const myTips = m => { return m.flags.filter(f => f.msg && f.k !== 'drop').sort((a, b) => b.w - a.w).map(f => f.msg.charAt(0).toUpperCase() + f.msg.slice(1) + '.'); };

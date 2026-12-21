@@ -819,12 +819,14 @@ async function handle(b: Record<string, unknown>, ip: string) {
 const HOOK_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
 const DTOP = ['events', 'duel', 'reset', 'rem', 'posts'];
 type Hook = { srv: string; k: string; url: string; topics: string[]; last: number; err: string | null; posted_at: string | null };
-let HOOKS: Hook[] | null = null, HOOKS_AT = 0, DC_ON = false;
-// Blue, 21 Dec: "dont send updates yet bc i havent fully launched it": nothing posts until she taps Start posting (app_kv dc_on)
+let HOOKS: Hook[] | null = null, HOOKS_AT = 0, DC_ON = false, DC_UPD = false;
+// Blue, 21 Dec: "dont send updates yet bc i havent fully launched it": nothing posts until she taps Start posting (app_kv dc_on).
+// app_kv dc_upd = '1' lets only the "blues hq updates" channel post while the rest stays paused (her launch post, 21 Dec).
 async function hooks(): Promise<Hook[]> {
-  if (HOOKS && Date.now() - HOOKS_AT < 60e3) return DC_ON ? HOOKS : [];
-  const [{ data }, { data: on }] = await Promise.all([db.from('hooks').select('srv, k, url, topics, last, err, posted_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle()]);
-  HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; return DC_ON ? HOOKS : [];
+  const pick = () => DC_ON ? HOOKS! : DC_UPD ? HOOKS!.filter(h => h.k === 'upd') : [];
+  if (HOOKS && Date.now() - HOOKS_AT < 60e3) return pick();
+  const [{ data }, { data: on }, { data: up }] = await Promise.all([db.from('hooks').select('srv, k, url, topics, last, err, posted_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_upd').maybeSingle()]);
+  HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; DC_UPD = !!up && up.v === '1'; return pick();
 }
 const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
 // Blue, 21 Dec: "for all announcements, @everyone on dc": posts in the 'ann' channel ping @everyone (tests, news and later app updates don't)
@@ -859,16 +861,20 @@ async function dPost(srvs: string[], title: string, body: string, kind = '') {
   }
 }
 async function dUpdates(now: number) {
-  if (new Date(now).getUTCHours() < 3) return;
-  const hs = (await hooks()).filter(h => h.k === 'upd' && !hookDead(h) && (!h.posted_at || now - Date.parse(h.posted_at) > 20 * 3600e3));
+  // later updates wait for 03:00 UTC; the very first post (the launch) goes as soon as posting is allowed
+  const early = new Date(now).getUTCHours() < 3;
+  const hs = (await hooks()).filter(h => h.k === 'upd' && !hookDead(h) && (!early || !h.last) && (!h.posted_at || now - Date.parse(h.posted_at) > 20 * 3600e3));
   if (!hs.length) return;
   const { data } = await db.from('docs').select('v').eq('srv', 'all').eq('k', 'appnews').maybeSingle();
-  const rows = ((((data || {}) as J).v || {}).rows || []) as { at: number; t: string }[];
+  const v = (((data || {}) as J).v || {}) as J, rows = (v.rows || []) as { at: number; t: string }[];
   for (const h of hs) {
     const fresh = rows.filter(r => r && r.at > (h.last || 0) && r.t).sort((a, b) => a.at - b.at).slice(-12);
-    if (!fresh.length) continue;
-    if (await dpost(h, `🆕 **What’s new in Blue’s HQ**\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`, !h.last)) { // the first one (the launch post) pings @everyone
-      const last = Math.max(...fresh.map(r => r.at)), at = new Date(now).toISOString();
+    // Blue, 21 Dec: "i want my first post in blue’s hq updates ... to big a big announcement with features and everything": doc appnews 'launch'
+    const launch = !h.last && typeof v.launch === 'string' ? v.launch.trim() : '';
+    if (!fresh.length && !launch) continue;
+    const text = launch ? `${launch}\n-# 🤖 Posted by Blue’s HQ` : `🆕 **What’s new in Blue’s HQ**\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`;
+    if (await dpost(h, text, !h.last)) { // the first one (the launch post) pings @everyone
+      const last = fresh.length ? Math.max(...fresh.map(r => r.at)) : now, at = new Date(now).toISOString();
       await db.from('hooks').update({ last, posted_at: at }).eq('srv', h.srv).eq('k', h.k); h.last = last; h.posted_at = at;
     }
   }
@@ -882,8 +888,8 @@ async function hookOp(me: Me, b: J) {
   if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up Discord.');
   const a = String(b.a || 'get');
   if (a === 'get') {
-    const [{ data }, { data: on }] = await Promise.all([db.from('hooks').select('srv, k, topics, err, posted_at, updated_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle()]);
-    return { rows: data || [], topics: DTOP, live: !!on && on.v === '1' };
+    const [{ data }, { data: on }, { data: up }] = await Promise.all([db.from('hooks').select('srv, k, topics, err, posted_at, updated_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_upd').maybeSingle()]);
+    return { rows: data || [], topics: DTOP, live: !!on && on.v === '1', upd: !!up && up.v === '1' };
   }
   if (a === 'live') {
     const { error } = await db.from('app_kv').upsert({ k: 'dc_on', v: b.on ? '1' : '0' });

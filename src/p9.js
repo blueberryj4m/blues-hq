@@ -158,14 +158,14 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 //  also would it be possible to automate certain announcements on discord? and then whatever is automated will say so on the app too"
 // Blue (king only) pastes a webhook link per channel; the server posts by itself (server op 'hook', table hooks).
 // Links never come back to the phone. feed.auto = { srv: [kinds that post by themselves] } drives the 🤖 notes.
-let DCH = null, DCLIVE = false, dcBusy = false, dcMsg = '', dcOpen = false, dcDel = '';
+let DCH = null, DCLIVE = false, DCUPD = false, dcBusy = false, dcMsg = '', dcOpen = false, dcDel = '';
 const alOf = s => s === '376' ? 'DEN' : s === '402' ? 'PRSM' : s;
 const DTL = [['events', '📅 Event reminders, 10 min before'], ['duel', '⚔️ Duel (League) plan after reset'], ['reset', '⏰ 30 min before reset'], ['rem', '🔔 Leaders’ scheduled reminders'], ['posts', '📣 Announcements posted in the app']];
 const AUL = { events: 'event reminders 10 min before', duel: 'the Duel plan after reset', reset: 'the 30-minute reset warning', rem: 'leaders’ scheduled reminders', posts: 'announcements posted in the app' };
 const autoOn = () => { const f = FS[SET.srv] || {}; return ((f.auto || {})[SET.srv]) || []; };
 function dcLoad() {
   if (dcBusy) return; dcBusy = true;
-  api('hook', { a: 'get' }).then(r => { DCH = r.rows || []; DCLIVE = !!r.live; }).catch(e => { dcMsg = e.message || 'Couldn’t load the Discord settings.'; }).finally(() => { dcBusy = false; render(); });
+  api('hook', { a: 'get' }).then(r => { DCH = r.rows || []; DCLIVE = !!r.live; DCUPD = !!r.upd; }).catch(e => { dcMsg = e.message || 'Couldn’t load the Discord settings.'; }).finally(() => { dcBusy = false; render(); });
 }
 function discordCard() {
   if (!ONLINE || !S || S.role !== 'king') return '';
@@ -186,7 +186,7 @@ ${dcMsg ? `<p class="small tmsg">${esc(dcMsg)}</p>` : ''}
 <li>In ${al}’s Discord, open the channel’s ⚙️ <b>Edit Channel</b> → <b>Integrations</b> → <b>Webhooks</b>. You need the Manage Webhooks permission.</li>
 <li>Tap <b>New Webhook</b>, name it <b>Blue’s HQ</b>, then <b>Copy Webhook URL</b>.</li>
 <li>Paste it in that channel’s box below, tap Save, then Send a test (tests don’t ping anyone). Keep the link private: anyone who has it can post in that channel.</li></ol></details>
-${DCH ? `<div class="dch"><p class="small" style="margin:0 0 6px">${DCLIVE ? '<span class="okm">▶️ Posting is on</span> for both alliances.' : '<b>⏸️ Paused:</b> nothing posts in Discord until you turn it on (Send a test still works). Turn it on when you launch.'}</p><button class="btn sm${DCLIVE ? ' alt' : ''}" data-dclive="${DCLIVE ? 0 : 1}">${DCLIVE ? '⏸️ Pause posting' : '▶️ Start posting'}</button></div>` + ch('ann', '1️⃣ #announcements', 'Paste the webhook from your announcements channel. The reminders you tick post here with @everyone, marked 🤖 automatic. Members see in the app what posts by itself.') + ch('upd', '2️⃣ #blues-hq-updates', 'Paste the webhook from your blues hq updates channel. Only big Blue’s HQ updates go here, once a day at most. The first one (the launch post) pings @everyone; later ones don’t.') + ch('news', '3️⃣ #news', 'Paste the webhook from your news channel. Server news you post in the app goes here as its own thread instead of #announcements, without @everyone.') : `<p class="small muted">${dcBusy ? 'Loading…' : ''}</p>`}
+${DCH ? `<div class="dch"><p class="small" style="margin:0 0 6px">${DCLIVE ? '<span class="okm">▶️ Posting is on</span> for both alliances.' : (DCUPD ? '<b>⏸️ Reminders paused.</b> Only #blues-hq-updates posts for now (your launch). Reminders and app posts start when you tap Start posting.' : '<b>⏸️ Paused:</b> nothing posts in Discord until you turn it on (Send a test still works). Turn it on when you launch.')}</p><button class="btn sm${DCLIVE ? ' alt' : ''}" data-dclive="${DCLIVE ? 0 : 1}">${DCLIVE ? '⏸️ Pause posting' : '▶️ Start posting'}</button></div>` + ch('ann', '1️⃣ #announcements', 'Paste the webhook from your announcements channel. The reminders you tick post here with @everyone, marked 🤖 automatic. Members see in the app what posts by itself.') + ch('upd', '2️⃣ #blues-hq-updates', 'Paste the webhook from your blues hq updates channel. Only big Blue’s HQ updates go here, once a day at most. The first one (the launch post) pings @everyone; later ones don’t.') + ch('news', '3️⃣ #news', 'Paste the webhook from your news channel. Server news you post in the app goes here as its own thread instead of #announcements, without @everyone.') : `<p class="small muted">${dcBusy ? 'Loading…' : ''}</p>`}
 </details>`;
 }
 async function dcDo(body, ok) {
