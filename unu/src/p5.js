@@ -1,0 +1,228 @@
+// ---------- ⏱️ My timers (Today tab): Covert Ops, ministers and anything else, with phone pings, calendar files and a screenshot reader ----------
+// Saved on the server (only the member sees them; the server pings their phone at the chosen time). The Claude preview and
+// no-connection saves stay on this phone only. The screenshot reader runs on the phone itself (Tesseract, in site/ocr/), no Claude needed.
+const TK = [['claim', '🎁', 'Covert Ops Claim'], ['help', '🤝', 'Covert Ops Help'], ['plunder', '💰', 'Covert Ops Plunder'], ['minister', '👑', 'Minister'], ['other', '⏱️', 'Other']];
+const tkOf = k => TK.find(x => x[0] === k) || TK[4];
+let TM = { list: null, at: 0, loading: false, msg: '', busy: false }, TF = null, OCR = { state: '', found: [], msg: '', base: 0 };
+const tmKey = () => 'uhq.tmr.' + ((S && S.u) || '');
+function tmLocal() { if (TM.list) return TM.list; try { TM.list = JSON.parse(localStorage.getItem(tmKey()) || '[]') || []; } catch { TM.list = []; } return TM.list; }
+function tmSave() { try { localStorage.setItem(tmKey(), JSON.stringify((TM.list || []).filter(t => Date.parse(t.ends_at) > now() - 864e5))); } catch {} }
+const tmOnline = () => typeof ONLINE !== 'undefined' && ONLINE && typeof TOK !== 'undefined' && !!TOK;
+async function tmLoad() {
+  if (!tmOnline() || TM.loading) return;
+  TM.loading = true; TM.at = Date.now();
+  try { const r = await api('timers'); TM.list = (r.timers || []).concat(tmLocal().filter(t => t.loc)); tmSave(); }
+  catch {} finally { TM.loading = false; render(); }
+}
+function parseLeft(t) {
+  const s = String(t || '').toLowerCase().replace(/,/g, ' ').trim(); if (!s) return null;
+  let ms = 0, hit = false; const u = { d: 864e5, h: 36e5, m: 6e4, s: 1e3 };
+  const dm = s.match(/(\d+)\s*d(?:ays?)?\b/); if (dm) { ms += +dm[1] * u.d; hit = true; }
+  const clock = s.match(/(\d{1,3}):(\d{2})(?::(\d{2}))?/);
+  if (clock) { ms += clock[3] != null ? (+clock[1] * 3600 + +clock[2] * 60 + +clock[3]) * 1e3 : (+clock[1] * 60 + +clock[2]) * 1e3; hit = true; }
+  else for (const [k, v] of [['h', u.h], ['m', u.m], ['s', u.s]]) { const m = s.match(new RegExp('(\\d+)\\s*' + k + '(?:\\w*)?\\b')); if (m && !(k === 'm' && /\d+\s*mo/.test(s))) { ms += +m[1] * v; hit = true; } }
+  return hit && ms > 0 && ms < 8 * 864e5 ? ms : null;
+}
+const tWhen = ms => { const d = new Date(ms); if (SET.local) return `${myDay(d)} ${myTime(d)}`; const x = new Date(ms - 72e5); return `${DN[x.getUTCDay()]} ${hm(x.getUTCHours() + x.getUTCMinutes() / 60)} server`; };
+const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - 5 * 6e4 > now() ? end - 5 * 6e4 : end;
+
+async function tmAdd(kind, label, end, ping) {
+  if (TM.busy) return; TM.busy = true; TM.msg = '';
+  const loc = { id: 'L' + now().toString(36) + Math.random().toString(36).slice(2, 5), srv: SET.srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping ? new Date(ping).toISOString() : null, loc: 1 };
+  try {
+    if (tmOnline()) {
+      try { const r = await api('timer', { kind, label, end: loc.ends_at, ping: loc.ping_at }); tmLocal().push(r.timer); TM.msg = ping ? `⏱️ Added. Your phone gets a ping ${ping < end ? '5 minutes before' : 'when it ends'}.` : '⏱️ Added.'; }
+      catch (e) { if (/connection/i.test(e.message)) { tmLocal().push(loc); TM.msg = 'No connection, so it’s saved on this phone only and won’t ping. 📅 adds it to your calendar instead.'; } else { TM.msg = e.message; return false; } }
+    } else { tmLocal().push(loc); TM.msg = '⏱️ Added on this phone. Tap 📅 to get a calendar alert.'; }
+    tmSave(); return true;
+  } finally { TM.busy = false; render(); }
+}
+async function tmDel(id) {
+  const L = tmLocal(), t = L.find(x => String(x.id) === String(id)); if (!t) return;
+  if (!t.loc && tmOnline()) { try { await api('untimer', { id: t.id }); } catch (e) { TM.msg = e.message; render(); return; } }
+  TM.list = L.filter(x => x !== t); tmSave(); render();
+}
+function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️ ' + t.label, mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'unu-hq-timers' : 'unu-hq-timer'); }
+
+function timersCard() {
+  if (!S) return '';
+  if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
+  const n = now(), all = tmLocal().filter(t => !CYC_LAB.has(t.label)).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
+  const run = all.filter(t => Date.parse(t.ends_at) > n), done = all.filter(t => Date.parse(t.ends_at) <= n);
+  const row = t => { const e = Date.parse(t.ends_at), [, ic] = tkOf(t.kind), over = e <= n;
+    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(t.label)}</b><small>${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
+  const noPush = tmOnline() && !(DEV.push && DEV.push.on);
+  return `<section class="card" id="timers"><h2>⏱️ My timers</h2>
+${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
+${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0 8px">No timers running. Add one so you never miss a claim, a plunder or your minister turn.</p>`}
+${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
+${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
+<div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
+${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
+${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
+</section>`;
+}
+// ---------- 🔁 Repeating timers (Today tab), the timed buttons from Blue's old HQ ----------
+// Blue, 21 Dec: "i want all my older buttons back pls … just the timed buttons". Tap Collected and it counts down to the next one.
+// Kept per account (alliance) on this phone; with pings on, each one is also a server timer (label "<name> ready") so the phone
+// gets a ping and other devices pick it up. Hours are the ones from her old HQ.
+const CYC = [['stam', '⚡ Stamina', 4, 'twice a day, 4 h apart'], ['tav', '🍺 Tavern free recruit', 58, 'about every 58 h'], ['falc', '🦅 Falcon Quests', 6, 'cash in on Mon, Wed and Fri'],
+  ['sanc', '🏯 Sanctuary rewards', 7, 'idle rewards stop at 7 h'], ['expl', '⛺ Explorer Camp', 7, 'idle rewards stop at 7 h'], ['gens', '🏭 Generators', 7, 'collect resources every 7 h']];
+const cycLab = n => n + ' ready', CYC_LAB = new Set(CYC.map(c => cycLab(c[1])));
+const cyKey = () => `uhq.cyc.${(S && S.u) || ''}.${SET.srv}`;
+let CYM = '';
+function cyGet() { try { return JSON.parse(localStorage.getItem(cyKey()) || '{}') || {}; } catch { return {}; } }
+function cyPut(o) { try { localStorage.setItem(cyKey(), JSON.stringify(o)); } catch {} }
+// when it was last collected: this phone's tap, or a server timer from another device (its end minus the hours)
+function cyLast(c) { let t = cyGet()[c[0]] || 0; for (const x of tmLocal()) if (x.label === cycLab(c[1]) && x.srv === SET.srv) t = Math.max(t, Date.parse(x.ends_at) - c[2] * 36e5); return t; }
+async function cyCollect(id) {
+  const c = CYC.find(x => x[0] === id); if (!c) return;
+  const o = cyGet(); o[id] = now(); cyPut(o); CYM = ''; render();
+  if (!tmOnline() || DEV.cycPing === false) return;
+  const lab = cycLab(c[1]), end = now() + c[2] * 36e5;
+  try {
+    for (const t of tmLocal().filter(x => x.label === lab && x.srv === SET.srv && !x.loc)) { await api('untimer', { id: t.id }).catch(() => {}); TM.list = tmLocal().filter(x => x !== t); }
+    const r = await api('timer', { kind: 'other', label: lab, end: new Date(end).toISOString(), ping: new Date(end).toISOString() });
+    tmLocal().push(r.timer); tmSave();
+  } catch (e) { CYM = e.message || 'Couldn’t set the ping. The timer still counts down here.'; }
+  render();
+}
+function cycCard() {
+  if (!S) return '';
+  const n = now(), ping = tmOnline() && DEV.cycPing !== false, noPush = ping && !(DEV.push && DEV.push.on);
+  return `<section class="card" id="cyc"><h2>🔁 Repeating timers <small>tap when you collect</small></h2>${CYM ? `<p class="small tmsg">${esc(CYM)}</p>` : ''}
+${CYC.map(c => { const last = cyLast(c), next = last + c[2] * 36e5, left = next - n;
+    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
+${tmOnline() ? `<label class="small cyp"><input type="checkbox" data-cycping${ping ? ' checked' : ''}> 🔔 Ping my phone when each one is ready</label>` : ''}
+${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
+</section>`;
+}
+function tmForm() {
+  const [k, ic, nm] = tkOf(TF.kind);
+  if (k === 'minister') {
+    const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0)));
+    return `<div class="tform"><b>${ic} Minister: my turn</b>
+<label class="fl">People in the queue ahead of you <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
+<p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use ⏰ in 👑 Minister timing.</p>
+${tmPing()}
+<div class="pbtns"><button class="btn sm" data-tfadd ${q ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
+  }
+  const ms = parseLeft(TF.left), base = OCR.base && TF.fromShot ? OCR.base : now();
+  return `<div class="tform"><b>${ic} ${esc(nm)}</b>
+<div class="pbtns" style="margin:6px 0"><label class="btn alt sm shot">📷 Read a screenshot<input type="file" accept="image/*" data-tshot hidden></label></div>
+${tmOcrView()}
+<label class="fl">Time left <input id="tfl" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 2:14:05 or 1d 3h" maxlength="30" value="${esc(TF.left || '')}" data-tf="left"></label>
+${TF.left && !ms ? `<p class="small bad" style="margin:2px 0">Type it like 2:14:05, 45:10, 1d 03:22:10 or 2h 5m.</p>` : ms ? `<p class="small muted" style="margin:2px 0">Ends <b>${esc(tWhen(base + ms))}</b>${base < now() - 6e4 ? ` (counted from when the screenshot was saved, ${inTxt(now() - base)} ago)` : ''}.</p>` : ''}
+<label class="fl">${k === 'other' ? 'What’s it for?' : 'Note (optional)'} <input id="tfn" type="text" maxlength="40" placeholder="${k === 'other' ? 'e.g. Shield ends' : 'e.g. UR op'}" value="${esc(TF.note || '')}" data-tf="note"></label>
+${tmPing()}
+<div class="pbtns"><button class="btn sm" data-tfadd ${ms && (k !== 'other' || (TF.note || '').trim()) ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
+}
+function tmPing() {
+  if (!tmOnline()) return '';
+  const p = TF.ping || DEV.tping || 'end';
+  return `<div class="tping small">🔔 Ping me ${[['end', 'when it ends'], ['early', '5 min before'], ['none', 'no ping']].map(([v, t]) => `<button class="chip${p === v ? ' on' : ''}" data-tfp="${v}">${t}</button>`).join('')}</div>`;
+}
+function tmOcrView() {
+  if (OCR.state === 'load') return `<p class="small tmsg">📷 Reading the screenshot… ${OCR.first ? 'The first time takes a little longer while the reader downloads (about 5 MB).' : ''}</p>`;
+  if (OCR.msg) return `<p class="small bad">${esc(OCR.msg)}</p>`;
+  if (!OCR.found.length) return '';
+  return `<div class="tfound small"><b>Found ${OCR.found.length} time${OCR.found.length > 1 ? 's' : ''}.</b> ${OCR.found.length > 1 ? 'Tap the one you want:' : 'Check it matches your screen:'}<div class="pbtns" style="margin-top:4px">${OCR.found.map((f, i) => `<button class="chip${TF && TF.left === f.t ? ' on' : ''}" data-tfo="${i}">${esc(f.t)}${f.ctx ? ` · ${esc(f.ctx)}` : ''}</button>`).join('')}</div></div>`;
+}
+
+// ---------- screenshot reader (on the phone) ----------
+let OCRP = null;
+function ocrWorker() {
+  if (OCRP) return OCRP;
+  const base = new URL('../ocr/', location.href).href; // Blue's HQ's copy, one folder up (same site)
+  OCRP = new Promise((ok, no) => { if (window.Tesseract) return ok(); const s = document.createElement('script'); s.src = base + 'tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); })
+    .then(() => Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base.slice(0, -1), langPath: base.slice(0, -1) }))
+    .then(w => w.setParameters({ tessedit_pageseg_mode: '11' }).then(() => w))
+    .catch(e => { OCRP = null; throw e; });
+  return OCRP;
+}
+function ocrCanvas(img, light) {
+  const W = img.width, H = img.height, sc = Math.min(1, 2240 / Math.max(W, H)), c = document.createElement('canvas');
+  c.width = Math.round(W * sc); c.height = Math.round(H * sc);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2], v = light ? (y > 170 ? 0 : 255) : y; p[i] = p[i + 1] = p[i + 2] = v; }
+  g.putImageData(d, 0, 0); return c;
+}
+const OCR_RX = [/(\d{1,2})\s*d\s*(\d{1,2})[:.](\d{2})[:.](\d{2})/g, /(\d{1,3})[:.](\d{2})[:.](\d{2})/g, /(\d{1,2})\s*d\s*(\d{1,2})\s*h(?:\s*(\d{1,2})\s*m)?/g, /(\d{1,2})\s*h\s*(\d{1,2})\s*m(?:\s*(\d{1,2})\s*s)?/g, /(\d{1,2})\s*m\s*(\d{1,2})\s*s/g];
+function ocrTimes(lines, H) {
+  const out = [], seen = new Set();
+  lines.forEach((l, i) => {
+    if (l.bbox && l.bbox.y1 < H * 0.045) return; // the phone's status bar (clock, battery)
+    const txt = l.text.replace(/[0-9OoIl|:.]{4,}/g, m => m.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1'));
+    const taken = [];
+    for (const rx of OCR_RX) {
+      rx.lastIndex = 0; let m;
+      while ((m = rx.exec(txt))) {
+        if (taken.some(([a, b]) => m.index < b && m.index + m[0].length > a)) continue;
+        const t = m[0].replace(/\s+/g, ' ').replace(/\./g, ':').trim(), ms = parseLeft(t);
+        if (!ms || /^\d{1,2}:\d{2}$/.test(t)) continue;
+        taken.push([m.index, m.index + m[0].length]);
+        if (seen.has(t)) continue; seen.add(t);
+        const words = s => (s || '').replace(/[^A-Za-z0-9 '&-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        let ctx = words(txt.slice(0, m.index));
+        if (!/[A-Za-z]{3}/.test(ctx) && i > 0) { const p = lines[i - 1]; if (!p.bbox || !l.bbox || l.bbox.y0 - p.bbox.y1 < 3 * (l.bbox.y1 - l.bbox.y0)) ctx = words(p.text); }
+        out.push({ t, ms, ctx: /[A-Za-z]{3}/.test(ctx) ? ctx.slice(0, 32) : '' });
+      }
+    }
+  });
+  return out;
+}
+async function ocrRead(file) {
+  OCR = { state: 'load', found: [], msg: '', base: 0, first: !OCRP };
+  const lm = file.lastModified || 0; OCR.base = lm && lm < now() && lm > now() - 6 * 36e5 ? lm : now();
+  render();
+  try {
+    const img = await (window.createImageBitmap ? createImageBitmap(file) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }));
+    const w = await ocrWorker();
+    const lines = async light => { const c = ocrCanvas(img, light), r = await w.recognize(c, {}, { blocks: true, text: true }); const L = [];
+      (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push({ text: l.text || '', bbox: l.bbox }))));
+      if (!L.length) (r.data.text || '').split('\n').forEach(t => L.push({ text: t })); return ocrTimes(L, c.height); };
+    let found = await lines(true);
+    if (!found.length) found = await lines(false);
+    OCR.found = found; OCR.state = '';
+    if (!found.length) OCR.msg = 'I couldn’t find a timer in that picture. Type the time left instead.';
+    else if (found.length === 1 && TF) { TF.left = found[0].t; TF.fromShot = 1; if (!TF.note && found[0].ctx && TF.kind !== 'minister') TF.note = found[0].ctx; }
+  } catch (e) { OCR.state = ''; OCR.msg = e && e.message === 'load' ? 'The screenshot reader didn’t load. Check your connection and try again.' : 'I couldn’t read that picture. Type the time left instead.'; }
+  render();
+}
+
+// ---------- events ----------
+function timerClick(b) {
+  const d = b.dataset;
+  if (d.tmk) { TF = TF && TF.kind === d.tmk ? null : { kind: d.tmk }; OCR = { state: '', found: [], msg: '', base: 0 }; TM.msg = ''; render(); return true; }
+  if ('tfx' in d) { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
+  if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
+  if (d.tfo) { const f = OCR.found[+d.tfo]; if (f && TF) { TF.left = f.t; TF.fromShot = 1; if (f.ctx && !TF.noteTyped) TF.note = f.ctx; } render(); return true; }
+  if ('tfadd' in d) {
+    if (!TF) return true;
+    const [k, , nm] = tkOf(TF.kind), p = TF.ping || DEV.tping || 'end';
+    let end, label;
+    if (k === 'minister') { const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))); if (!q) return true; end = now() + q * 5 * 6e4; label = 'Minister: my turn'; }
+    else { const ms = parseLeft(TF.left); if (!ms) return true; end = (OCR.base && TF.fromShot ? OCR.base : now()) + ms; const note = (TF.note || '').trim(); label = k === 'other' ? note : nm + (note ? ' · ' + note : ''); if (!label) return true; }
+    if (end <= now() + 3e4) { TM.msg = 'That timer has already finished.'; render(); return true; }
+    tmAdd(k, label.slice(0, 60), end, tmOnline() ? pingOf(k, p, end) : null).then(ok => { if (ok) { if (OCR.found.length > 1) { TF = { kind: TF.kind, ping: TF.ping }; } else { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; } render(); } });
+    return true;
+  }
+  if (d.cyc) { cyCollect(d.cyc); return true; }
+  if (d.tmdel) { tmDel(d.tmdel); return true; }
+  if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }
+  if ('tmicsall' in d) { tmIcs(tmLocal().filter(t => Date.parse(t.ends_at) > now())); return true; }
+  if ('tmclear' in d) { tmLocal().filter(t => Date.parse(t.ends_at) <= now()).forEach(t => tmDel(t.id)); return true; }
+  if (d.tmin) { const [ms, r] = d.tmin.split('|'); const end = +ms; if (end > now() + 3e4) tmAdd('minister', `Minister: apply now (${r} round)`, end, tmOnline() ? end : null).then(() => { tab = 'today'; render(); }); return true; }
+  return false;
+}
+document.addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.tf; if (!f || !TF) return;
+  TF[f] = e.target.value; if (f === 'left') TF.fromShot = 0; if (f === 'note') TF.noteTyped = 1; if (f === 'q') { DEV.minQ = e.target.value; saveDev(); }
+  if (f === 'left' || f === 'q') { const id = e.target.id, pos = e.target.selectionStart; render(); const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
+  else { const btn = document.querySelector('[data-tfadd]'); if (btn && TF.kind === 'other') btn.disabled = !(TF.note || '').trim() || !parseLeft(TF.left); }
+});
+document.addEventListener('change', e => { if (!e.target.dataset || !('cycping' in e.target.dataset)) return; DEV.cycPing = e.target.checked; saveDev();
+  if (!DEV.cycPing && tmOnline()) for (const t of tmLocal().filter(x => CYC_LAB.has(x.label) && !x.loc && Date.parse(x.ends_at) > now())) tmDel(t.id); // pings off: take the waiting ones away too
+  render(); });
+document.addEventListener('change', e => { if (e.target.dataset && 'tshot' in e.target.dataset && e.target.files && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ocrRead(f); } });
