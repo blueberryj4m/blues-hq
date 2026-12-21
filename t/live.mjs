@@ -262,7 +262,7 @@ await p.click('[data-tmk="claim"]'); await p.fill('#tfl', '2:14:05'); await p.wa
 ok(/Ends /.test(await p.textContent('.tform')), 'typing the time left shows when it ends');
 await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 let t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'claim');
-ok(t1 && t1.label === 'Covert Ops Claim' && t1.ping_at === t1.ends_at && Math.abs(Date.parse(t1.ends_at) - Date.now() - 8045e3) < 15e3, 'Claim timer saved on the server with a ping when it ends');
+ok(t1 && /^Covert Ops Claim · (DEN S376|PRSM S402)$/.test(t1.label) && t1.ping_at === t1.ends_at && Math.abs(Date.parse(t1.ends_at) - Date.now() - 8045e3) < 15e3, 'Claim timer saved on the server with a ping when it ends, named with its alliance and server');
 ok(/Covert Ops Claim/.test(await p.textContent('#timers')) && /2h 1[3-5]m/.test(await p.textContent('#timers')), 'the timer shows with its countdown: ' + (await p.textContent('#timers .tmr')).replace(/\s+/g, ' ').slice(0, 80));
 // screenshot reader: a made-up game panel with an op name and a timer
 const shot = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 720; c.height = 1400; const g = c.getContext('2d');
@@ -276,10 +276,11 @@ await p.waitForFunction(() => /Found|couldn/.test(document.querySelector('#timer
 ok((await p.inputValue('#tfl')) === '05:42:17', 'screenshot reader found the timer: ' + (await p.inputValue('#tfl')) + ' / ' + (await p.inputValue('#tfn')));
 await p.click('[data-tfp="early"]'); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'plunder');
+ok(/(DEN S376|PRSM S402)/.test(await p.textContent('#timers')), 'My timers shows each timer’s alliance and server');
 ok(t1 && /^Covert Ops Plunder/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 3e5, 'Plunder timer from the screenshot pings 5 minutes early: ' + (t1 && t1.label));
 await p.click('[data-tmk="minister"]'); await p.fill('#tfq', '3'); await p.waitForTimeout(150); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'minister');
-ok(t1 && t1.label === 'Minister: my turn' && Math.abs(Date.parse(t1.ends_at) - Date.now() - 9e5) < 15e3, 'Minister timer counts 5 minutes per person ahead');
+ok(t1 && /^Minister: my turn · (DEN S376|PRSM S402)$/.test(t1.label) && Math.abs(Date.parse(t1.ends_at) - Date.now() - 9e5) < 15e3, 'Minister timer counts 5 minutes per person ahead');
 const dl = p.waitForEvent('download'); await p.click('#timers [data-tmics]'); const ics = fs.readFileSync(await (await dl).path(), 'utf8');
 ok(/TRIGGER:PT0S/.test(ics) && /TRIGGER:-PT5M/.test(ics) && /SUMMARY:⏱️ /.test(ics), 'calendar file alerts at the end and 5 minutes before' + (/PT0S/.test(ics) ? '' : ' ' + ics.replace(/\r?\n/g, ' | ').slice(0, 400)));
 const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 8000 }); await p.waitForTimeout(400);
@@ -287,19 +288,19 @@ ok(DB.timers.length === nT - 1, 'a timer can be removed');
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "like 1:57 (because most are 2 hrs long) and then also higher lvl ones are 4 hours long")
 ok(/Started a Covert Op\?/.test(await p.textContent('#timers')) && /2 h op · 1:57/.test(await p.textContent('#timers')) && /4 h op · 3:57/.test(await p.textContent('#timers')), 'My timers has the quick 2 h (1:57) and 4 h (3:57) Covert Ops buttons');
 { const t0 = Date.now(); await p.click('#timers button[data-tquick="2"]'); await p.waitForTimeout(400);
-  const q = DB.timers.find(t => t.username === 'farmiwwwa' && t.label === 'Covert Ops 2 h'), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
+  const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Covert Ops claim · 2 h op · (DEN S376|PRSM S402)$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
   ok(!!q && q.kind === 'claim' && Math.abs(e - t0 - 2 * 36e5) < 15e3 && e - pg === 3 * 6e4, 'one tap: a 2 h Covert Ops timer with its ping 3 minutes before the end');
   ok(await noSide(p), 'quick Covert Ops buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-quick.png' }); }
 // 🔁 Repeating timers: the timed buttons from Blue's old HQ
 ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
 await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
-let c1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.label === '⚡ Stamina ready');
+let c1 = DB.timers.find(t => t.username === 'farmiwwwa' && /^⚡ Stamina ready · (DEN S376|PRSM S402)$/.test(t.label));
 ok(c1 && c1.ping_at === c1.ends_at && Math.abs(Date.parse(c1.ends_at) - Date.now() - 4 * 36e5) < 15e3, 'Collected on Stamina sets a 4 h ping on the server');
 ok(/[34]h/.test(await p.textContent('#cyc')) && !/Stamina ready/.test(await p.textContent('#timers')), 'Stamina counts down in its own card, not in My timers');
 await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
-ok(DB.timers.filter(t => t.username === 'farmiwwwa' && t.label === '⚡ Stamina ready').length === 1, 'collecting again replaces the ping (no doubles)');
+ok(DB.timers.filter(t => t.username === 'farmiwwwa' && /^⚡ Stamina ready · (DEN S376|PRSM S402)$/.test(t.label)).length === 1, 'collecting again replaces the ping (no doubles)');
 await p.uncheck('#cyc [data-cycping]'); await p.waitForTimeout(500);
-ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && t.label === '⚡ Stamina ready')) && /[34]h/.test(await p.textContent('#cyc')), 'pings off removes the waiting ping, the countdown stays');
+ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && /^⚡ Stamina ready · (DEN S376|PRSM S402)$/.test(t.label))) && /[34]h/.test(await p.textContent('#cyc')), 'pings off removes the waiting ping, the countdown stays');
 await p.click('#cyc [data-cyc="tav"]'); await p.waitForTimeout(300);
 ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && /Tavern/.test(t.label))) && /5[78]h|2d/.test(await p.textContent('#cyc')), 'with pings off, Collected only counts down on the phone');
 await p.check('#cyc [data-cycping]'); await p.waitForTimeout(200);
@@ -722,13 +723,13 @@ await p.check('[data-alarmon]'); await p.waitForTimeout(250);
 ok(await p.isVisible('[data-alarmtest]') && await noSide(p), 'turning on ⏰ buttons shows Test it, fits 320 px');
 await tabTo(p, 'today'); await p.click('[data-cyc="stam"]'); await p.waitForTimeout(400);
 { const h = await p.getAttribute('#cyc a.al', 'href').catch(() => '');
-  ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm&input=text&text=\d\d%3A\d\d%7C/.test(h || '') && /Stamina%20ready/.test(h || ''), 'Stamina gets a ⏰ that runs the shortcut with time|label');
+  ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm&input=text&text=\d\d%3A\d\d%7C/.test(h || '') && /Stamina%20ready%20%C2%B7%20(DEN%20S376|PRSM%20S402)/.test(h || ''), 'Stamina gets a ⏰ that runs the shortcut with time|label');
   ok(await noSide(p), 'Today with ⏰ buttons fits 320 px'); await (await p.$('#cyc')).screenshot({ path: shots + '/alarm-cyc.png' }); }
 { await p.evaluate(() => window.addEventListener('click', e => { const a = e.target.closest('a[data-tquick]'); if (a) { window.__qh = a.href; e.preventDefault(); } })); // after the app's own listener: note the link, stay on the page
   const t0 = Date.now(); await p.click('#timers a[data-tquick="4"]'); await p.waitForTimeout(400);
-  const h = await p.evaluate(() => window.__qh || ''), q = DB.timers.find(t => t.username === 'farmiwwwa' && t.label === 'Covert Ops 4 h');
+  const h = await p.evaluate(() => window.__qh || ''), q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Covert Ops claim · 4 h op · (DEN S376|PRSM S402)$/.test(t.label));
   const at = new Date(t0 + 4 * 36e5 - 3 * 6e4), hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, at.getTime());
-  ok(!!q && /^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h || '') && (h || '').includes('text=' + hh) && /Covert%20Ops%204%20h%3A%203%20min%20left/.test(h || ''), 'iPhone with alarms on: the 4 h button saves the timer and sets a ⏰ alarm for 3:57 from now');
+  ok(!!q && /^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h || '') && (h || '').includes('text=' + hh) && /Covert%20Ops%20claim%20%C2%B7%204%20h%20op%2C%203%20min%20left%20%C2%B7%20(DEN%20S376|PRSM%20S402)/.test(h || ''), 'iPhone with alarms on: the 4 h button saves the timer and sets a ⏰ alarm for 3:57 from now');
   ok(/It sets a phone alarm too/.test(await p.textContent('#timers')), 'the quick buttons say they set an alarm too'); }
 await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
 ok(!(await p.$('#cyc a.al')), 'turning it off hides the ⏰ buttons');

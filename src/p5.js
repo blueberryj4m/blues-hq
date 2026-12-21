@@ -26,8 +26,13 @@ function parseLeft(t) {
 const tWhen = ms => { const d = new Date(ms); if (SET.local) return `${myDay(d)} ${myTime(d)}`; const x = new Date(ms - 72e5); return `${DN[x.getUTCDay()]} ${hm(x.getUTCHours() + x.getUTCMinutes() / 60)} server`; };
 const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - 5 * 6e4 > now() ? end - 5 * 6e4 : end;
 
+// Blue, 21 Dec: "i want the timers to say what they are and what server": every timer's name ends with its alliance and server
+// (e.g. "Covert Ops claim · 2 h op · PRSM S402"), so the list, the 🔔 ping, the ⏰ alarm and the 📅 calendar entry all say it.
+const tmTag = s => `${s === '376' ? 'DEN' : s === '402' ? 'PRSM' : ''} S${s}`.trim();
+const tmName = (label, s) => { const tag = tmTag(s || SET.srv), l = String(label || 'Timer'); return l.endsWith(' · ' + tag) ? l : l.slice(0, 57 - tag.length).trim() + ' · ' + tag; };
+const isLab = (x, lab) => x === lab || x.startsWith(lab + ' · '); // repeating timers saved before the server was added still match
 async function tmAdd(kind, label, end, ping) {
-  if (TM.busy) return; TM.busy = true; TM.msg = '';
+  if (TM.busy) return; TM.busy = true; TM.msg = ''; label = tmName(label, SET.srv);
   const loc = { id: 'L' + now().toString(36) + Math.random().toString(36).slice(2, 5), srv: SET.srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping ? new Date(ping).toISOString() : null, loc: 1 };
   try {
     if (tmOnline()) {
@@ -42,26 +47,26 @@ async function tmDel(id) {
   if (!t.loc && tmOnline()) { try { await api('untimer', { id: t.id }); } catch (e) { TM.msg = e.message; render(); return; } }
   TM.list = L.filter(x => x !== t); tmSave(); render();
 }
-function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️ ' + t.label, mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
+function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️ ' + tmName(t.label, t.srv), mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
 
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "automatic alarms for covert ops could be like 1:57 (because most are 2 hrs long) and then also
 // higher lvl ones are 4 hours long"): one tap = a 2 h or 4 h timer with a ping 3 minutes before it ends, and a ⏰ alarm then if alarms are on.
 const QOPS = [2, 4];
-const qLab = h => `Covert Ops ${h} h`, qShow = h => `🕵️ ${h} h op · ${h - 1}:57`;
+const qLab = h => `Covert Ops claim · ${h} h op`, qShow = h => `🕵️ ${h} h op · ${h - 1}:57`;
 function quickOp(h, a) {
   if (!QOPS.includes(h)) return;
   const end = now() + h * 36e5, ping = end - 3 * 6e4, lab = qLab(h); // the timer runs to the real end; ping and alarm come at 1:57 / 3:57
   tmAdd('claim', lab, end, tmOnline() ? ping : null);
-  if (a) a.href = alarmUrl(ping, lab + ': 3 min left'); // the link opens the alarm shortcut once this click is done
+  if (a) a.href = alarmUrl(ping, tmName(lab + ', 3 min left', SET.srv)); // the link opens the alarm shortcut once this click is done
 }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); });
 function timersCard() {
   if (!S) return '';
   if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
-  const n = now(), all = tmLocal().filter(t => !CYC_LAB.has(t.label)).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
+  const n = now(), all = tmLocal().filter(t => ![...CYC_LAB].some(l => isLab(t.label, l))).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
   const run = all.filter(t => Date.parse(t.ends_at) > n), done = all.filter(t => Date.parse(t.ends_at) <= n);
   const row = t => { const e = Date.parse(t.ends_at), [, ic] = tkOf(t.kind), over = e <= n;
-    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(t.label)}</b><small>${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : alarmBtn(e, t.label, 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
+    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(tmName(t.label, t.srv).slice(0, -(tmTag(t.srv).length + 3)))}</b><small>${esc(tmTag(t.srv))} · ${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : alarmBtn(e, tmName(t.label, t.srv), 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
   const noPush = tmOnline() && !(DEV.push && DEV.push.on);
   return `<section class="card" id="timers"><h2>⏱️ My timers</h2>
 ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
@@ -86,15 +91,15 @@ let CYM = '';
 function cyGet() { try { return JSON.parse(localStorage.getItem(cyKey()) || '{}') || {}; } catch { return {}; } }
 function cyPut(o) { try { localStorage.setItem(cyKey(), JSON.stringify(o)); } catch {} }
 // when it was last collected: this phone's tap, or a server timer from another device (its end minus the hours)
-function cyLast(c) { let t = cyGet()[c[0]] || 0; for (const x of tmLocal()) if (x.label === cycLab(c[1]) && x.srv === SET.srv) t = Math.max(t, Date.parse(x.ends_at) - c[2] * 36e5); return t; }
+function cyLast(c) { let t = cyGet()[c[0]] || 0; for (const x of tmLocal()) if (isLab(x.label, cycLab(c[1])) && x.srv === SET.srv) t = Math.max(t, Date.parse(x.ends_at) - c[2] * 36e5); return t; }
 async function cyCollect(id) {
   const c = CYC.find(x => x[0] === id); if (!c) return;
   const o = cyGet(); o[id] = now(); cyPut(o); CYM = ''; render();
   if (!tmOnline() || DEV.cycPing === false) return;
   const lab = cycLab(c[1]), end = now() + c[2] * 36e5;
   try {
-    for (const t of tmLocal().filter(x => x.label === lab && x.srv === SET.srv && !x.loc)) { await api('untimer', { id: t.id }).catch(() => {}); TM.list = tmLocal().filter(x => x !== t); }
-    const r = await api('timer', { kind: 'other', label: lab, end: new Date(end).toISOString(), ping: new Date(end).toISOString() });
+    for (const t of tmLocal().filter(x => isLab(x.label, lab) && x.srv === SET.srv && !x.loc)) { await api('untimer', { id: t.id }).catch(() => {}); TM.list = tmLocal().filter(x => x !== t); }
+    const r = await api('timer', { kind: 'other', label: tmName(lab, SET.srv), end: new Date(end).toISOString(), ping: new Date(end).toISOString() });
     tmLocal().push(r.timer); tmSave();
   } catch (e) { CYM = e.message || 'Couldn’t set the ping. The timer still counts down here.'; }
   render();
@@ -104,7 +109,7 @@ function cycCard() {
   const n = now(), ping = tmOnline() && DEV.cycPing !== false, noPush = ping && !(DEV.push && DEV.push.on);
   return `<section class="card" id="cyc"><h2>🔁 Repeating timers <small>tap when you collect</small></h2>${CYM ? `<p class="small tmsg">${esc(CYM)}</p>` : ''}
 ${CYC.map(c => { const last = cyLast(c), next = last + c[2] * 36e5, left = next - n;
-    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<span>${last && left > 0 ? alarmBtn(next, c[1] + ' ready') : ''}</span><button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
+    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<span>${last && left > 0 ? alarmBtn(next, tmName(c[1] + ' ready', SET.srv)) : ''}</span><button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
 ${tmOnline() ? `<label class="small cyp"><input type="checkbox" data-cycping${ping ? ' checked' : ''}> 🔔 Ping my phone when each one is ready</label>` : ''}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
 </section>`;
@@ -236,6 +241,6 @@ document.addEventListener('input', e => {
   else { const btn = document.querySelector('[data-tfadd]'); if (btn && TF.kind === 'other') btn.disabled = !(TF.note || '').trim() || !parseLeft(TF.left); }
 });
 document.addEventListener('change', e => { if (!e.target.dataset || !('cycping' in e.target.dataset)) return; DEV.cycPing = e.target.checked; saveDev();
-  if (!DEV.cycPing && tmOnline()) for (const t of tmLocal().filter(x => CYC_LAB.has(x.label) && !x.loc && Date.parse(x.ends_at) > now())) tmDel(t.id); // pings off: take the waiting ones away too
+  if (!DEV.cycPing && tmOnline()) for (const t of tmLocal().filter(x => [...CYC_LAB].some(l => isLab(x.label, l)) && !x.loc && Date.parse(x.ends_at) > now())) tmDel(t.id); // pings off: take the waiting ones away too
   render(); });
 document.addEventListener('change', e => { if (e.target.dataset && 'tshot' in e.target.dataset && e.target.files && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ocrRead(f); } });
