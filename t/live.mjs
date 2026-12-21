@@ -410,12 +410,22 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(fr.some(p => p.id === 'raid' && p.at === 23 && p.b.includes('{{G:raid}}') && (p.need || []).includes('g:raid')) && !fr2.some(p => p.id === 'raid'), 'raid day post an hour before Saturday reset, only where there’s a raid guide');
   let om = null, km = null, ob = null;
   try { om = ctx.__P('402', '2026-12-28', { nokvk: true, ado: '405' }); km = ctx.__P('402', '2026-12-28', { nokvk: false, ado: '405', kvs: '401' }); ob = ctx.__P('402', '2027-01-02', { ph: 1 }); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
-  ok(!!om && om.notices.some(n => n.id === 'ooc' && /ORIGIN OF THE CURSE/.test(n.text) && /§S405§/.test(n.text)) && !om.notices.some(n => /KINGDOM WAR/.test(n.text)) && om.posts.find(p => p.id === 'reset').b.some(l => /Origin of the Curse this week/.test(l))
-    && !!km && !km.notices.some(n => n.id === 'ooc') && km.notices.some(n => /KINGDOM WAR/.test(n.text)), 'no-KvK weeks run the same drill with Origin of the Curse');
+  ok(!!om && om.notices.some(n => n.id === 'ooc' && /^🌋 Origin of the Curse/.test(n.text) && /🩵 §S405§ 🩵 < click here to teleport/.test(n.text)) && !om.notices.some(n => /Kingdom War/.test(n.text)) && om.posts.find(p => p.id === 'reset').b.some(l => /Origin of the Curse this week/.test(l))
+    && !!km && !km.notices.some(n => n.id === 'ooc') && km.notices.some(n => /^🏰 Kingdom War \(KvK\)/.test(n.text)), 'no-KvK weeks run the same drill with Origin of the Curse');
   ok(!!ob && ob.posts.find(p => p.id === 'reset').b.join('\n').includes('{{ooc}}🌋 Origin of the Curse rounds') && ob.tasks.some(t => t.id === 'oocres' && (t.need || []).includes('ooc')), 'the build marks Origin of the Curse lines for the server to keep only in no-KvK weeks');
   let e6 = null, e2 = null;
   try { e6 = ctx.__P('376', '2026-12-28', {}); e2 = ctx.__P('402', '2026-12-28', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(!!e6 && e6.notices.find(n => n.id === 'ad').text.includes('UR epigraph shards score 1,125') && e6.mail.reset.some(l => /epigraph/.test(l)) && !!e2 && !JSON.stringify(e2).includes('epigraph'), 'DEN’s Monday posts mention UR epigraph shards (PRSM’s don’t)');
+  // Blue, 22 Dec: "the kingdom war notice is shit. i had a rlly good one before", "also the elixir poll. it was perfectly set up before", "put paragraph spaces between the notices too"
+  let NL = [], mon = null;
+  try { for (const sv of ['376', '402']) for (const k of ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']) for (const X of [{ kvs: '401', ado: '405' }, { ph: 1 }, { nokvk: true, ado: '405' }]) NL.push(...ctx.__P(sv, k, X).notices); mon = ctx.__P('402', '2026-12-28', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  const badN = NL.filter(n => Buffer.byteLength(n.text) > 1000 || /^- |\n- /.test(n.text) || !/^\S+ [A-Z][a-z]/.test(n.text) || n.text.split('\n').some((l, i, a) => l.startsWith('» ') && a[i - 1] !== '') || !/\n» [A-Z]/.test(n.text));
+  ok(NL.length > 30 && !badN.length && NL.find(n => n.id === 'kw').text.includes('This week’s KvK opponent is:\n\n🩵 §S401§ 🩵 < click here to teleport'), 'notices use Blue’s layout: title, opening line, » headings, • bullets, a blank line between parts, 1,000 bytes max' + (badN.length ? ' · ' + badN[0].id : ''));
+  const ep = mon && mon.tasks.find(t => t.id === 'elipoll');
+  ok(!!ep && ep.copy[0].text.startsWith('ELIXIR - Which times can you make? You still need to sign up in game.\n\n○ 09:00\n○ 09:00 (reserve)') && ep.copy[0].text.endsWith('○ 23:00 (reserve)') && /Multiple choice, Public \(not anonymous\), open for 48 hours/.test(ep.more) && !mon.notices.some(n => n.id === 'eli2'), 'Monday’s Elixir time poll is Blue’s own (wording, reserves, settings)');
+  ok(!!su && su.some(t => t.id === 'carweek' && t.carpic) && src.includes('data-plcarpic'), 'Sunday’s caravan roster job opens the weekly caravan picture');
+  const cel = NL.find(n => n.id === 'celia');
+  ok(!!cel && /Joining one doesn’t/.test(cel.text) && !/✏️/.test(cel.text), 'Celia’s Hunting Day notice says how it works (from Blue’s screenshots)');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
 await p.click('[data-plwk]'); await p.waitForTimeout(150);
@@ -463,6 +473,10 @@ await p.locator('#ltool #car [data-act="ed"]').first().waitFor({ timeout: 20000 
 const lt1 = await p.locator('#ltool').innerText();
 ok(/Caravan/.test(lt1) && !(await p.isVisible('#leadov')) && !(await p.$('#ltool iframe')), 'DEN caravan opens in the page itself (no separate page)');
 await p.screenshot({ path: shots + '/b-lead-caravan.png', fullPage: true });
+// Blue, 22 Dec: "i want the weekly caravan schedule pic back"
+await p.locator('#ltool [data-act="pick"][data-v="week"]').first().click();
+ok(await p.locator('#ltool img#pic[src^="data:image/png"]').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'the weekly caravan schedule picture draws in the app');
+await p.locator('#ltool img#pic').first().screenshot({ path: shots + '/b-carpic-week.png' });
 ok(await noSide(p), 'caravan fits 320 px');
 const rev0 = DB.docs['376'].lead.rev;
 if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="ed"]').click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);
