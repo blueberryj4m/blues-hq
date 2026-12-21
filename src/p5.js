@@ -59,7 +59,16 @@ function quickOp(h, a) {
   tmAdd('claim', lab, end, tmOnline() ? ping : null);
   if (a) a.href = alarmUrl(ping, tmName(lab + ', 3 min left', SET.srv)); // the link opens the alarm shortcut once this click is done
 }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); });
+// Blue, 21 Dec schedule: "add a bubble timer option - custom, but also times just under the shield durations you can buy from the ad shop".
+// Known shield lengths: 8 h (the free ones) and 24 h. Other Alliance Duel shop lengths aren't confirmed yet, so "Other" covers them.
+const QSH = [8, 24], shLab = h => `Shield · ${h} h`, shShow = h => `🛡️ ${h} h shield · ${h - 1}:55`;
+function shieldOp(h, a) {
+  if (!QSH.includes(h)) return;
+  const end = now() + h * 36e5, ping = end - 5 * 6e4, lab = shLab(h);
+  tmAdd('other', lab, end, tmOnline() ? ping : null);
+  if (a) a.href = alarmUrl(ping, tmName(lab + ', 5 min left', SET.srv));
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); const b = e.target.closest && e.target.closest('a[data-tshield]'); if (b) shieldOp(+b.dataset.tshield, b); });
 function timersCard() {
   if (!S) return '';
   if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
@@ -74,6 +83,7 @@ ${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0
 ${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
 <div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 3 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
+<div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
@@ -226,6 +236,7 @@ function timerClick(b) {
     return true;
   }
   if (d.tquick) { quickOp(+d.tquick, null); return true; }
+  if (d.tshield) { shieldOp(+d.tshield, null); return true; }
   if (d.cyc) { cyCollect(d.cyc); return true; }
   if (d.tmdel) { tmDel(d.tmdel); return true; }
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }

@@ -158,14 +158,14 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 //  also would it be possible to automate certain announcements on discord? and then whatever is automated will say so on the app too"
 // Blue (king only) pastes a webhook link per channel; the server posts by itself (server op 'hook', table hooks).
 // Links never come back to the phone. feed.auto = { srv: [kinds that post by themselves] } drives the 🤖 notes.
-let DCH = null, DCLIVE = false, DCUPD = false, dcBusy = false, dcMsg = '', dcOpen = false, dcDel = '';
+let DCH = null, DCLIVE = false, DCUPD = false, DCPLAN = false, dcBusy = false, dcMsg = '', dcOpen = false, dcDel = '';
 const alOf = s => s === '376' ? 'DEN' : s === '402' ? 'PRSM' : s;
 const DTL = [['events', '📅 Event reminders, 10 min before'], ['duel', '⚔️ Duel (League) plan after reset'], ['reset', '⏰ 30 min before reset'], ['rem', '🔔 Leaders’ scheduled reminders'], ['posts', '📣 Announcements posted in the app']];
 const AUL = { events: 'event reminders 10 min before', duel: 'the Duel plan after reset', reset: 'the 30-minute reset warning', rem: 'leaders’ scheduled reminders', posts: 'announcements posted in the app' };
 const autoOn = () => { const f = FS[SET.srv] || {}; return ((f.auto || {})[SET.srv]) || []; };
 function dcLoad() {
   if (dcBusy) return; dcBusy = true;
-  api('hook', { a: 'get' }).then(r => { DCH = r.rows || []; DCLIVE = !!r.live; DCUPD = !!r.upd; }).catch(e => { dcMsg = e.message || 'Couldn’t load the Discord settings.'; }).finally(() => { dcBusy = false; render(); });
+  api('hook', { a: 'get' }).then(r => { DCH = r.rows || []; DCLIVE = !!r.live; DCUPD = !!r.upd; DCPLAN = !!r.plan; }).catch(e => { dcMsg = e.message || 'Couldn’t load the Discord settings.'; }).finally(() => { dcBusy = false; render(); });
 }
 function discordCard() {
   if (!ONLINE || !S || S.role !== 'king') return '';
@@ -186,7 +186,8 @@ ${dcMsg ? `<p class="small tmsg">${esc(dcMsg)}</p>` : ''}
 <li>In ${al}’s Discord, open the channel’s ⚙️ <b>Edit Channel</b> → <b>Integrations</b> → <b>Webhooks</b>. You need the Manage Webhooks permission.</li>
 <li>Tap <b>New Webhook</b>, name it <b>Blue’s HQ</b>, then <b>Copy Webhook URL</b>.</li>
 <li>Paste it in that channel’s box below, tap Save, then Send a test (tests don’t ping anyone). Keep the link private: anyone who has it can post in that channel.</li></ol></details>
-${DCH ? `<div class="dch"><p class="small" style="margin:0 0 6px">${DCLIVE ? '<span class="okm">▶️ Posting is on</span> for both alliances.' : (DCUPD ? '<b>⏸️ Reminders paused.</b> Only #blues-hq-updates posts for now (your launch). Reminders and app posts start when you tap Start posting.' : '<b>⏸️ Paused:</b> nothing posts in Discord until you turn it on (Send a test still works). Turn it on when you launch.')}</p><button class="btn sm${DCLIVE ? ' alt' : ''}" data-dclive="${DCLIVE ? 0 : 1}">${DCLIVE ? '⏸️ Pause posting' : '▶️ Start posting'}</button></div>` + ch('ann', '1️⃣ #announcements', 'Paste the webhook from your announcements channel. The reminders you tick post here with @everyone, marked 🤖 automatic. Members see in the app what posts by itself.') + ch('upd', '2️⃣ #blues-hq-updates', 'Paste the webhook from your blues hq updates channel. Only big Blue’s HQ updates go here, once a day at most. The first one (the launch post) pings @everyone; later ones don’t.') + ch('news', '3️⃣ #news', 'Paste the webhook from your news channel. Server news you post in the app goes here as its own thread instead of #announcements, without @everyone.') : `<p class="small muted">${dcBusy ? 'Loading…' : ''}</p>`}
+${DCH ? `<div class="dch"><p class="small" style="margin:0 0 6px">${DCLIVE ? '<span class="okm">▶️ Posting is on</span> for both alliances.' : (DCUPD ? '<b>⏸️ Reminders paused.</b> Only #blues-hq-updates posts for now (your launch). Reminders and app posts start when you tap Start posting.' : '<b>⏸️ Paused:</b> nothing posts in Discord until you turn it on (Send a test still works). Turn it on when you launch.')}</p><button class="btn sm${DCLIVE ? ' alt' : ''}" data-dclive="${DCLIVE ? 0 : 1}">${DCLIVE ? '⏸️ Pause posting' : '▶️ Start posting'}</button></div>
+<div class="dch"><p class="small" style="margin:0 0 6px"><b>🗓️ Your posting schedule</b> · ${DCPLAN ? '<span class="okm">▶️ On</span>' : '<span class="muted">Off</span>'}<br><span class="muted">${DCPLAN ? 'Discord gets your schedule’s posts: the reset post, 17:00 reminders, coachman tags, caravan, event alerts 1 hour and 10 minutes before, and the leaders’ job list in leadership chat. The old reminders above stop, so nothing doubles up.' : 'Look first: Leaders → ✅ Today → 👀 Preview the next reset. When it looks right, turn it on. Until then the reminders above keep posting as they do now.'}</span></p><button class="btn sm${DCPLAN ? ' alt' : ''}" data-dcplan="${DCPLAN ? 0 : 1}">${DCPLAN ? '⏸️ Stop the schedule posts' : '▶️ Start the schedule posts'}</button>${!DCLIVE && !DCPLAN ? '<p class="small muted" style="margin:6px 0 0">Posting is paused above, so nothing goes out until that’s on too.</p>' : ''}</div>` + ch('ann', '1️⃣ #announcements', 'Paste the webhook from your announcements channel. The reminders you tick post here with @everyone, marked 🤖 automatic. Members see in the app what posts by itself.') + ch('upd', '2️⃣ #blues-hq-updates', 'Paste the webhook from your blues hq updates channel. Only big Blue’s HQ updates go here, once a day at most. The first one (the launch post) pings @everyone; later ones don’t.') + ch('news', '3️⃣ #news', 'Paste the webhook from your news channel. Server news you post in the app goes here as its own thread instead of #announcements, without @everyone.') + ch('lead', '4️⃣ Leadership chat', 'Paste the webhook from your leadership chat. Each reset, the day’s leader jobs post here with every leader’s name in their own colour, plus who’s covering for anyone on leave.') + ch('chat', '5️⃣ Alliance chat', 'Paste the webhook from your main alliance chat. Short reminders your schedule sends to the regular chat (like Monday’s Demon Blight reminder) go here. Without it they go to #announcements.') : `<p class="small muted">${dcBusy ? 'Loading…' : ''}</p>`}
 </details>`;
 }
 async function dcDo(body, ok) {
@@ -194,7 +195,7 @@ async function dcDo(body, ok) {
   catch (e) { dcMsg = e.message || 'That didn’t work. Try again.'; render(); }
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-dcopen],[data-dcset],[data-dctest],[data-dcdel],[data-dclive]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-dcopen],[data-dcset],[data-dctest],[data-dcdel],[data-dclive],[data-dcplan]'); if (!b) return;
   e.preventDefault();
   if ('dcopen' in b.dataset) { dcOpen = !dcOpen; dcMsg = ''; render(); return; }
   if (b.dataset.dcset) {
@@ -204,6 +205,7 @@ document.addEventListener('click', e => {
     dcDel = ''; dcDo({ a: 'set', k, url, topics }, url ? '✓ Saved. Tap Send a test to check it.' : '✓ Saved what posts by itself.'); return;
   }
   if (b.dataset.dclive) { const on = b.dataset.dclive === '1'; dcDel = ''; dcDo({ a: 'live', on }, on ? '✓ Posting is on. Blue’s HQ now posts in Discord by itself.' : '✓ Paused. Nothing posts in Discord now.'); return; }
+  if (b.dataset.dcplan) { const on = b.dataset.dcplan === '1'; dcDel = ''; dcDo({ a: 'plan', on }, on ? '✓ Your schedule posts are on. The next one goes out at its time.' : '✓ Schedule posts stopped. The old reminders post again.'); return; }
   if (b.dataset.dctest) { dcDel = ''; dcDo({ a: 'test', k: b.dataset.dctest }, r => r.ok ? '✓ Test sent. Check the channel in Discord.' : `The test didn’t go through${r.err ? ` (${r.err})` : ''}. Check the link, or paste a new one.`); return; }
   if (b.dataset.dcdel) { const k = b.dataset.dcdel; if (dcDel !== k) { dcDel = k; render(); return; } dcDel = ''; dcDo({ a: 'del', k }, '✓ Removed. Nothing posts in that channel now.'); }
 });
@@ -377,14 +379,14 @@ const evMost = x => { const tot = x.easy + x.ok + x.hard; if (tot < 3) return ''
 function evRow(r, d) {
   const x = Object.assign({ easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [] }, d[r.key] || {}), started = now() >= r.start, tot = x.easy + x.ok + x.hard, k = esc(r.key);
   const info = [x.lvl ? `<span>${started ? '🏆 We did:' : '🗓️ Planned:'} <b>Lv ${x.lvl}</b></span>` : `<span class="muted">${started ? 'Level not added yet' : 'Level not set yet'}</span>`,
-    x.might ? `<span>💪 Might needed: <b>${esc(x.might)}</b></span>` : r.id === 'siege' && SIEGE_M[x.lvl] ? `<span>💪 Enemy might: <b>${SIEGE_M[x.lvl]}</b></span>` : '', x.note ? `<span>${esc(x.note)}</span>` : ''].filter(Boolean).join(' · ');
+    x.might ? `<span>💪 Might needed: <b>${esc(x.might)}</b></span>` : r.id === 'siege' && SIEGE_M[x.lvl] ? `<span>💪 Enemy might: <b>${SIEGE_M[x.lvl]}</b></span>` : '', x.sanc ? `<span>🏰 Sanctuary Lv <b>${x.sanc}</b>+</span>` : '', x.note ? `<span>${esc(x.note)}</span>` : ''].filter(Boolean).join(' · ');
   const most = started ? evMost(x) : '';
   const rate = started ? `<div class="evrate" role="group" aria-label="How was it?">${RATEL.map(([v, l]) => `<button class="${x.mine === v ? 'on' : ''}" aria-pressed="${x.mine === v}" data-evrate="${k}|${v}">${l}${x[v] ? ` <span class="evn">${x[v]}</span>` : ''}</button>`).join('')}</div>` : '';
   const com = started ? `<details class="small evc"${evOpen === r.key ? ' open' : ''}><summary data-evopen="${k}">💬 Comments <span class="evn">${x.c.length}</span></summary>
 ${x.c.map(c => `<p class="evcm"><b>${esc(c.n)}</b> ${c.r ? RATEL.find(([v]) => v === c.r)[1].split(' ')[0] + ' ' : ''}<span>${esc(c.t)}</span>${isLead() && c.u !== S.u ? ` <button class="lk sm" data-evhide="${k}|${esc(c.u)}">Hide</button>` : ''}</p>`).join('')}
 <div class="dcf"><input id="evc-${k}" maxlength="400" placeholder="Add a comment" value="${esc(x.myc)}" aria-label="Your comment"><button class="btn sm" data-evsay="${k}">Send</button></div><p class="muted" style="margin:4px 0 0">One comment each. Sending again changes yours.</p></details>` : '';
   const ed = isLead() ? `<details class="small evc"${evEdit === r.key ? ' open' : ''}><summary data-evedit="${k}">✏️ ${x.lvl ? 'Change' : 'Set'} the level${started ? '' : ' (planned)'}</summary>
-<div class="evf"><input id="evl-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Level" value="${x.lvl || ''}" aria-label="Level"><input id="evm-${k}" maxlength="20" placeholder="Might needed, e.g. 9.8M" value="${esc(x.might || '')}" aria-label="Might needed"><input id="evn-${k}" maxlength="120" placeholder="Note (optional)" value="${esc(x.note || '')}" aria-label="Note"><button class="btn sm" data-evsave="${k}">Save</button></div>
+<div class="evf"><input id="evl-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Level" value="${x.lvl || ''}" aria-label="Level"><input id="evm-${k}" maxlength="20" placeholder="Might needed, e.g. 9.8M" value="${esc(x.might || '')}" aria-label="Might needed">${r.id === 'siege' ? `<input id="evs-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Lowest Sanctuary Lv" value="${x.sanc || ''}" aria-label="Lowest Sanctuary level">` : ''}<input id="evn-${k}" maxlength="120" placeholder="Note (optional)" value="${esc(x.note || '')}" aria-label="Note"><button class="btn sm" data-evsave="${k}">Save</button></div>
 ${r.id === 'siege' ? '<p class="muted" style="margin:4px 0 0">Lv 1, 3 and 10 fill in their enemy might by themselves (2.4M, 4.9M, 24.5M). For other levels, add the might from the game.</p>' : ''}${tot >= 3 ? `<p class="muted" style="margin:4px 0 0">Leaders: ${x.easy} easy, ${x.ok} alright, ${x.hard} hard.</p>` : ''}</details>` : '';
   return `<div class="evr"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${dShort(r.k)} · ${tx(r.k, r.h)}${r.h2 != null ? ' & ' + tx(r.k, r.h2) : ''}</span></p><p class="small evi">${info}</p>${most ? `<p class="small evh">${most}</p>` : ''}${rate}${com}${ed}</div>`;
 }
@@ -418,6 +420,6 @@ document.addEventListener('click', e => {
   if (b.dataset.evrate) { const [key, v] = b.dataset.evrate.split('|'), cur = ((EVD[SET.srv] || {})[key] || {}).mine; evDo('evfb', { key, rate: cur === v ? null : v }); return; }
   if (b.dataset.evsay) { const key = b.dataset.evsay, inp = document.getElementById('evc-' + key); evOpen = key; evDo('evfb', { key, comment: inp ? inp.value : '' }, inp && inp.value.trim() ? '✓ Comment saved. Thanks!' : '✓ Comment removed.'); return; }
   if (b.dataset.evsave) { const key = b.dataset.evsave, v = id => ((document.getElementById(id + key) || {}).value || '').trim();
-    evEdit = ''; evDo('evset', { key, lvl: v('evl-'), might: v('evm-'), note: v('evn-') }, '✓ Level saved. Everyone sees it now.'); return; }
+    evEdit = ''; evDo('evset', { key, lvl: v('evl-'), might: v('evm-'), sanc: v('evs-'), note: v('evn-') }, '✓ Level saved. Everyone sees it now.'); return; }
   if (b.dataset.evhide) { const [key, u] = b.dataset.evhide.split('|'); evDo('evhide', { key, u }, '✓ Comment hidden.'); }
 });

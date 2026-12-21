@@ -12,6 +12,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const [inDir, outDir] = process.argv.slice(2);
+const srcDir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'src'); // the app's source (the posting-schedule planner is in p10.js)
 const NOW = (() => { const i = process.argv.indexOf('--now'); return i > 0 ? +process.argv[i + 1] : Date.now(); })();
 const rd = (f, opt) => { const p = path.join(inDir, f); if (!fs.existsSync(p)) { if (opt) return null; throw new Error('missing ' + p); } return JSON.parse(fs.readFileSync(p, 'utf8')); };
 const unwrap = o => o && o.data && !Array.isArray(o.data) && (o.data.members || o.data.users || o.data.fields || o.data.saved) ? o.data : o; // accepts db_get lines too
@@ -200,7 +201,10 @@ function hqCalendar() {
   if (a < 0 || b < a) return null;
   const ctx = { window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console };
   vm.createContext(ctx);
-  vm.runInContext(hq.slice(a, b) + '\n;globalThis.__HQ = { SRV, SB, SBN, AD, SAVE, events, rounds, at, add, dow, wk, pickH, cheeseDay, hm, setNoKvk: f => { globalThis.noKvk = f; } };', ctx, { timeout: 5000 });
+  // Blue's posting schedule planner (src/p10.js, between its <plan> markers) runs on the same calendar
+  const p10 = fs.existsSync(path.join(srcDir, 'p10.js')) ? fs.readFileSync(path.join(srcDir, 'p10.js'), 'utf8') : '', pa = p10.indexOf('// <plan>'), pb = p10.indexOf('// </plan>');
+  const plan = pa >= 0 && pb > pa ? p10.slice(pa, pb) : 'const planPosts = null;';
+  vm.runInContext(hq.slice(a, b) + '\n' + plan + '\n;globalThis.__HQ = { SRV, SB, SBN, AD, SAVE, events, rounds, at, add, dow, wk, pickH, cheeseDay, hm, planPosts, setNoKvk: f => { globalThis.noKvk = f; } };', ctx, { timeout: 5000 });
   return ctx.__HQ;
 }
 // Caravan and Elixir live in Supabase now (docs k 'lead'): the server works out members' views and reminders from them.
@@ -234,6 +238,17 @@ function pushPlan(userOf) {
         for (const g of me.eli || []) if (g.date === k && /^\d\d?:\d\d$/.test(g.time || '')) { const [hh, mm] = g.time.split(':').map(Number);
           add({ key: `eli-${s}-${k}-${g.team}-${userOf[key]}`, at: H.at(k, hh + mm / 60).getTime() - 30 * min, topic: 'elixir', srvs: [s], users: [userOf[key]], title: `🧪 Elixir Scramble at ${g.time}`, body: g.sub ? `You’re a sub for team ${g.team}. Be ready in case you’re needed.` : `You’re on team ${g.team}${g.spots && g.spots.length ? ` at ${g.spots.map(x => x[2]).join(', ')}` : ''}.` }); }
       }
+    }
+  }
+  // Blue's posting schedule (21 Dec): each day's Discord posts and the leaders' job post, 3 days ahead; the server fills the {{bits}} and posts them
+  if (H.planPosts) for (let i = 0; i < 3; i++) {
+    const k = addD(sDay(NOW), i);
+    for (const s of Object.keys(SRVS)) {
+      const P = H.planPosts(s, k), carry = [];
+      for (const j of [1, 2]) { const k2 = addD(k, -j); for (const t of H.planPosts(s, k2).tasks) if (t[4] >= j) carry.push({ day: k2, t }); }
+      const put = it => { if (it.at > from && it.at <= NOW + 74 * 3600e3) items.push(it); };
+      for (const p of P.posts) put({ key: `dc-${s}-${k}-${p.id}`, at: H.at(k, p.at).getTime(), topic: '', srvs: [s], title: p.t, body: '', dc: { ch: p.ch, b: p.b, ping: p.ping, need: p.need, ev: p.ev, k, srv: s } });
+      put({ key: `dc-${s}-${k}-lead`, at: H.at(k, 0.05).getTime(), topic: '', srvs: [s], title: 'Leader jobs', body: '', dc: { ch: 'lead', b: [], tasks: P.tasks, carry, k, srv: s } });
     }
   }
   return items.sort((x, y) => x.at - y.at);

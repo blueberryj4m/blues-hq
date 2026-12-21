@@ -121,10 +121,10 @@ function handle(b) {
     case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
     case 'live': { if (!me.srvs.includes(String(b.srv))) throw new Fail(403, 'That isn’t your alliance.'); const d = (DB.docs[srv] || {}).lead; if (!d) return { none: true }; const li = LI.leadInfo(d.v, LI.sDay(Date.now())); const uid = (UIDS[me.u] || {})[srv] || '', pid = uid ? li.pidByUid.get(uid) : null, cx = pid ? li.per[pid] : null;
       return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
-    case 'dutyset': { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const day = sday(), task = String(b.task), state = String(b.state || '');
+    case 'dutyset': { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const day = /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : sday(), task = String(b.task), state = String(b.state || '');
       DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && r.u === me.u));
       if (state) { const others = DB.duty.some(r => r.srv === srv && r.day === day && r.task === task); DB.duty.push({ srv, day, task, u: me.u, username: me.u, who: me.n, state, helping: others }); if (state === 'done') DB.duty.forEach(r => { if (r.srv === srv && r.day === day && r.task === task) r.state = 'done'; }); }
-      return { duty: DB.duty.filter(r => r.srv === srv && r.day === day) }; }
+      return { duty: DB.duty.filter(r => r.srv === srv) }; }
     case 'dutyhist': { if (me.role !== 'king') throw new Fail(403, 'Only Blue can see the history.'); return { rows: DB.duty.slice() }; }
     case 'hq': { const a = String(b.a), pa = String(b.path || '');
       if (a === 'list') { if (me.role !== 'king') throw new Fail(403, 'Only Blue can open this.'); return { items: Object.entries(HQD).filter(([k]) => k.startsWith(pa + '/')).map(([k, d]) => [k.slice(pa.length + 1), d.v]) }; }
@@ -377,17 +377,28 @@ ok(await noSide(p), 'tour choice fits 320 px'); await p.screenshot({ path: shots
   const [nf, tf] = await tsteps();
   ok(nf === 10 && /Add to Home Screen/.test(tf) && /Turn on notifications/.test(tf) && /gift codes/.test(tf), 'full tour: 10 steps with Home Screen + notifications');
   await close(p); }
-ok(/Today’s duties/.test(await txt(p)), 'Leaders opens on Today’s duties');
-await p.click('[data-dopen="remind"]'); await p.waitForTimeout(200);
-ok(/Already automatic: members get an app ping 10 minutes before each event/.test(await txt(p)) && await p.isVisible('.djauto'), 'duty board marks what the app already does (🤖)');
-await p.click('[data-dopen="remind"]'); await p.waitForTimeout(150);
-await p.click('[data-dopen="car"]'); await p.waitForTimeout(200); await p.click('[data-dset="car|mine"]'); await p.waitForTimeout(400);
-ok(/is on it|helping out/.test(await txt(p)), 'a leader can take a job');
-await p.click('[data-dset="car|done"]'); await p.waitForTimeout(400);
-ok(/1 of \d+ done/.test(await txt(p)), 'marking a job done counts it');
-ok(await noSide(p), 'duties fit 320 px');
+ok(/Today’s jobs/.test(await txt(p)) && /At reset \(00:00\)/.test(await txt(p)), 'Leaders opens on Today’s jobs');
+ok(/Already automatic/.test(await txt(p)), 'job board says what is already automatic (🤖)');
+{ const first = await p.$eval('.djh', e => e.dataset.plopen); await p.click('.djh'); await p.waitForTimeout(250);
+  ok(await p.isVisible('.djb'), 'a job opens with its details');
+  await p.click('.djb [data-plset$="|mine"]'); await p.waitForTimeout(400);
+  ok(/is on it/.test(await txt(p)), 'a leader can take a job');
+  await p.click('.djb [data-plset$="|done"]'); await p.waitForTimeout(400);
+  ok(/1 of \d+ done/.test(await txt(p)) && /Done by/.test(await txt(p)), 'marking a job done counts it and says who');
+  ok(DB.duty.some(r => r.state === 'done' && first.startsWith(r.day)), 'the tick saves for that day'); }
+if (await p.$('.djb')) { await p.click('.djh[aria-expanded="true"]'); await p.waitForTimeout(150); }
+if (await p.$('[data-plopen$="mail"]')) { await p.click('[data-plopen$="mail"]'); await p.waitForTimeout(250); ok(await p.isVisible('.djb .plbox') && /Mail/.test(await p.locator('.djb').innerText()), 'the daily mail job has copy-ready text'); await p.click('[data-plopen$="mail"]'); await p.waitForTimeout(150); }
+ok(await noSide(p), 'job board fits 320 px');
+await p.click('[data-plprev]'); await p.waitForTimeout(300);
+const pv = await txt(p);
+ok(/👀/.test(pv) && /Discord/.test(pv) && /daily mail/.test(pv) && /Leaders’ jobs/.test(pv), 'Preview the next reset shows posts, mails and jobs');
+ok(await noSide(p), 'preview fits 320 px'); await p.screenshot({ path: shots + '/b-preview.png', fullPage: true });
+await p.click('[data-plprev=""]'); await p.waitForTimeout(250);
+await p.click('[data-plwk]'); await p.waitForTimeout(200);
+ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens'); ok(await noSide(p), 'This week fits 320 px');
+await p.click('[data-plwk]'); await p.waitForTimeout(150);
 await p.click('[data-dhist]'); await p.waitForTimeout(400);
-ok(/Duty history/.test(await txt(p)) && /Caravan coachman/.test(await txt(p)), 'Blue sees the duty history');
+ok(/Duty history/.test(await txt(p)) && /✅ /.test(await txt(p)), 'Blue sees the duty history');
 await p.fill('#dq', 'zzznobody'); await p.waitForTimeout(250); ok(/Nothing found/.test(await txt(p)), 'history search filters');
 await p.screenshot({ path: shots + '/b-duty.png', fullPage: true });
 await p.click('[data-lsub="inbox"]'); await p.waitForTimeout(300);
@@ -489,7 +500,7 @@ await ctx.close();
 await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
 ok(/Diplomat/.test(await p.textContent('.who')), 'leader header shows their role: ' + (await p.textContent('.who span')));
 await tabTo(p, 'lead'); ok(await p.isVisible('.tut'), 'a leader gets the leaders’ tour too'); await close(p);
-ok(/Today’s duties/.test(await txt(p)), 'leaders open on Today’s duties');
+ok(/Today’s jobs/.test(await txt(p)), 'leaders open on Today’s jobs');
 await p.click('[data-lsub="inbox"]'); await p.waitForTimeout(300);
 const li = await txt(p);
 ok(!/A leader was rude/.test(li) && !/Leader issue/.test(li), 'leaders never see reports about leaders');

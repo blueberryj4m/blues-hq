@@ -1121,7 +1121,7 @@ let ART = null, SMP = null, DL = null, RO = false;
 const editable = () => ART && !RO;
 const change = fn => ctx.change(fn);
 const nextFri = () => { const k = today(); return add(k, (5 - dow(k) + 7) % 7); };
-function defView() { const s = srv(), d = s.getUTCDay(), h = s.getUTCHours(); return d === 6 || d === 0 ? 'arc' : d === 4 || d === 5 || (d === 3 && h >= 8) ? 'plan' : 'reg'; }
+function defView() { const s = srv(), d = s.getUTCDay(), h = s.getUTCHours(); return d === 6 || d === 0 ? 'arc' : d === 4 || d === 5 || (d === 3 && h >= 0) ? 'plan' : 'reg'; }
 let view = ss.get('opt-view') || defView(), W = nextFri(), q = { reg: '', ppl: '' }, openP = '', arcSel = '', az = '', pasteO = '', pastePend = {}, adjOpen = false, AQ = [], AQbad = [], aiBusy = false, aiMsg = '', setOpen = false, flash = '', editT = '', selS = null, fullT = '';
 let PM = new Map();
 const wR = k => O.weeks[k] || blankW(); // read only
@@ -1209,6 +1209,7 @@ function infer(pid) {
 // per slot: null (not signed up in game) or {role, why}; in-game sign-up is required because the game only lets requested players in
 function intents(k, pid) {
   const w = wR(k), r = w.reg[pid] || [], v = w.poll[pid] || [], out = {};
+  if (w.tlock) { for (const [s] of SL) out[s] = !r.includes(s) ? null : v.includes(s + 's') && !v.includes(s) ? { role: 'sub', why: 'voted sub' } : { role: 'main', why: v.includes(s) ? 'voted main' : 'signed up in game' }; return out; } // step 2: poll closed
   for (const [s] of SL) {
     if (!r.includes(s)) out[s] = null;
     else if (v.includes(s)) out[s] = { role: 'main', why: v.includes(s + 's') ? 'voted main and sub, counted as main' : 'voted main' };
@@ -1309,6 +1310,7 @@ function posFor(m, s) {
 const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const sigOf = k => { const w = wR(k); return hsh(JSON.stringify([w.reg, w.poll, w.pin, O.cfg, Object.entries(O.prof).map(([id, p]) => [id, p.rel, p.tier, p.pos])])); };
 function build(k, force) {
+  if (wR(k).tlock) force = wR(k).tlock.pair; // step 2 keeps the times already posted
   SC.clear();
   const all = cands(k), res = PAIRS.map(pr => solve(k, pr, all));
   let best = res[0];
@@ -1493,9 +1495,9 @@ function render() {
 function head() {
   const w = wR(W), nReg = Object.keys(w.reg).length, nPoll = Object.keys(w.poll).length;
   const cnt = { reg: nReg || '', poll: nPoll || '' };
-  const wk = ['reg', 'poll', 'plan'].includes(view) ? `<div class="owk"><button class="oib" data-oa="wk" data-v="-7" aria-label="Week before">‹</button><div><b>${fDay(W)}</b><small>${W === nextFri() ? 'this Elixir · ' : ''}teams set ${DN[dow(add(W, -2))]} ${kd(add(W, -2)).getUTCDate()} ${MN[kd(add(W, -2)).getUTCMonth()]} 08:00</small></div><button class="oib" data-oa="wk" data-v="7" aria-label="Week after">›</button></div>` : '';
+  const wk = ['reg', 'poll', 'plan'].includes(view) ? `<div class="owk"><button class="oib" data-oa="wk" data-v="-7" aria-label="Week before">‹</button><div><b>${fDay(W)}</b><small>${W === nextFri() ? 'this Elixir · ' : ''}teams set ${DN[dow(add(W, -2))]} ${kd(add(W, -2)).getUTCDate()} ${MN[kd(add(W, -2)).getUTCMonth()]} 17:00</small></div><button class="oib" data-oa="wk" data-v="7" aria-label="Week after">›</button></div>` : '';
   return `<header class="top"><div><h2 class="th">✨ Team builder</h2><p>Times, teams and who shows up · server time · leaders only</p></div></header>
-<nav class="osub" aria-label="Team builder sections">${VIEWS.map(([k, l]) => `<button data-oa="view" data-v="${k}" class="${k === view ? 'on' : ''}" aria-pressed="${k === view}">${l}${cnt[k] ? ` <small>${cnt[k]}</small>` : ''}</button>`).join('')}</nav>${wk}`;
+<nav class="osub" aria-label="Team builder sections">${VIEWS.filter(([k]) => !(k === 'poll' && w.tlock)).map(([k, l]) => `<button data-oa="view" data-v="${k}" class="${k === view ? 'on' : ''}" aria-pressed="${k === view}">${l}${cnt[k] ? ` <small>${cnt[k]}</small>` : ''}</button>`).join('')}</nav>${wk}`;
 }
 const mini = p => `<small class="omt">${p.pw ? fM(p.pw) : ''}</small>`;
 const rkTag = p => p.rank ? `<span class="ork">${esc(p.rank)}</span>` : '';
@@ -1585,15 +1587,21 @@ function swapSeat(P, t, x, y) {
   return true;
 }
 function tbox(id, label, txt, lim, unit) { const n = unit === 'bytes' ? new TextEncoder().encode(txt).length : [...txt].length; return `<div class="obox"><div class="row" style="justify-content:space-between"><b>${label}</b><span class="row"><span class="note${lim && n > lim ? ' bad' : ''}">${n.toLocaleString()}${lim ? ' / ' + lim.toLocaleString() : ''} ${unit}</span><button class="btn alt sm" data-oa="cp" data-v="${id}">Copy</button></span></div><textarea id="${id}" readonly>${esc(txt)}</textarea></div>`; }
+function tlockCard(P) {
+  const L = wR(W).tlock;
+  if (L) return `<section class="card"><div class="eyebrow">Step 2 · Wednesday 17:00</div><h2>Final teams for ${TT[L.pair[0]]} + ${TT[L.pair[1]]}</h2><p class="note">Times locked ${fAt(L.at)} server time. The poll is closed now: anyone signed up in game for one of these times counts as main, unless they voted sub. Add sign-up changes since the times were posted under Sign-ups, tap Regenerate, then Lock in below for the team list and positions to post at Thursday reset.</p><div class="row"><button class="btn alt sm" data-oa="tunlock">Unlock the times</button></div></section>`;
+  const pr = P ? P.pair : null;
+  return `<section class="card"><div class="eyebrow">Step 1 · Wednesday reset</div><h2>Pick the 2 times</h2><p class="note">${pr ? `This plan picks ${TT[pr[0]]} + ${TT[pr[1]]}. To use another pair, tap Use under All three pairs. ` : 'Generate the plan first. '}Locking the times saves them for the app and Discord, closes the poll, and moves this to step 2 for the 17:00 final teams.</p>${pr ? `<div class="row"><button class="btn sm" data-oa="tlock">🔒 Lock these times (${TT[pr[0]]} + ${TT[pr[1]]})</button></div>` : ''}</section>`;
+}
 function vPlan() {
   const w = wR(W), P = w.plan, stale = P && P.sig !== sigOf(W), any = Object.keys(w.reg).length;
   const cap = `<details class="card oset"${setOpen ? ' open' : ''}><summary data-oa="setx">Team size</summary><p class="note">The team size limit isn’t confirmed yet, so there’s no cap unless you set one. Extra mains go to the sub list (least reliable first).</p><div class="row"><label class="note">Main spots per team <input inputmode="numeric" data-oc="cap" value="${esc(O.cfg.cap ?? '')}" placeholder="no limit" style="width:110px"></label><label class="note">Sub spots per team <input inputmode="numeric" data-oc="subCap" value="${esc(O.cfg.subCap ?? '')}" placeholder="no limit" style="width:110px"></label></div></details>`;
-  if (!P) return `<section class="card ohero"><h2>Generate the plan</h2><p>${any ? `${any} players signed up in game for ${fDay(W)}.` : `No in-game sign-ups yet for ${fDay(W)}. Add them under Sign-ups first.`}</p><div class="row"><button class="btn" data-oa="gen"${any ? '' : ' disabled'}>✨ Generate plan</button></div></section>${cap}`;
+  if (!P) return tlockCard(P) + `<section class="card ohero"><h2>Generate the plan</h2><p>${any ? `${any} players signed up in game for ${fDay(W)}.` : `No in-game sign-ups yet for ${fDay(W)}. Add them under Sign-ups first.`}</p><div class="row"><button class="btn" data-oa="gen"${any ? '' : ' disabled'}>✨ Generate plan</button></div></section>${cap}`;
   const ch = P.alt.find(a => a.pair.join() === P.pair.join()), mA = sigma(P.A.m, pwOf), mB = sigma(P.B.m, pwOf), tot = mA + mB || 1;
   const L = w.lock, mail = mailParts(W, P), pt = playerText(W, P), lt = leaderText(W, P);
   const altRows = P.alt.slice().sort((x, y) => y.P1 - x.P1).map(a => { const me = a.pair.join() === P.pair.join(); return `<tr class="${me ? 'on' : ''}"><td>${TT[a.pair[0]]} + ${TT[a.pair[1]]}${a.pair.join() === P.best.join() ? ' <small>best</small>' : ''}</td><td class="n">${a.n}</td><td class="n">≈${a.exp}</td><td class="n">${a.mA + a.mB ? Math.round(a.mA / (a.mA + a.mB) * 100) + '/' + Math.round(a.mB / (a.mA + a.mB) * 100) : '–'}</td><td>${me ? '✓' : `<button class="btn alt sm" data-oa="force" data-v="${a.pair.join(',')}">Use</button>`}</td></tr>`; }).join('');
   const box = tbox;
-  return `<section class="card ohero"><div class="eyebrow">Recommended · ${fDay(W)}</div><h2 class="obig">${TT[P.A.s]} <span>+</span> ${TT[P.B.s]}</h2>
+  return tlockCard(P) + `<section class="card ohero"><div class="eyebrow">Recommended · ${fDay(W)}</div><h2 class="obig">${TT[P.A.s]} <span>+</span> ${TT[P.B.s]}</h2>
 <p>${P.forced ? `Picked by you (the tool’s pick was ${TT[P.best[0]]} + ${TT[P.best[1]]}). ` : ''}${ch.n} players in, ≈${ch.exp} expected to show. Might ${Math.round(mA / tot * 100)}/${Math.round(mB / tot * 100)}.</p>
 ${stale ? '<p class="owarn">Sign-ups, votes or profiles changed since this plan. Tap Regenerate.</p>' : ''}
 <div class="row"><button class="btn" data-oa="gen">${stale ? '✨ Regenerate' : '↻ Regenerate'}</button><button class="btn alt" data-oa="adj">${adjOpen ? 'Close adjustments' : '✏️ I need to make an adjustment'}</button></div>
@@ -1783,6 +1791,8 @@ document.addEventListener('click', async e => {
   else if (a === 'qx') { AQ.splice(i, 1); keepUI(); render(); }
   else if (a === 'qclr') { AQ = []; AQbad = []; aiMsg = ''; keepUI(); render(); }
   else if (a === 'qgo') { const n = AQ.length, list = AQ.slice(); AQ = []; AQbad = []; aiMsg = ''; keepUI(); change(() => { const w = wW(W); for (const x of list) applyAdj(w, w.plan, x); w.plan = build(W, w.force); }); flash = `Updated ✓ ${n} change${n === 1 ? '' : 's'} applied and the plan is regenerated.`; render(); }
+  else if (a === 'tlock') { const P0 = wR(W).plan; if (P0) { const pair = P0.pair.slice(); view = 'plan'; ss.set('opt-view', view); change(() => { const w = wW(W); w.tlock = { pair, at: Date.now() }; w.force = pair; w.plan = build(W, pair); }); try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair } })); } catch (e) {} } }
+  else if (a === 'tunlock') { change(() => { delete wW(W).tlock; }); try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair: null } })); } catch (e) {} }
   else if (a === 'lock') lockIn();
   else if (a === 'toeli') { const L = wR(W).lock; ctx.openElixir(v || (L && L.gids && (L.gids.A || L.gids.B)) || ''); }
   else if (a === 'cp') { const ta = $('#' + v, ctx.root); copyTxt(ta.value, b, 'Copy'); }

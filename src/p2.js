@@ -142,7 +142,7 @@ function composerCard() {
 <label>Title (optional)<input id="pct" data-pc="title" maxlength="120" value="${esc(pc.title)}"></label>
 <label>Message<textarea id="pcb" data-pc="body" rows="4" maxlength="2000" required>${esc(pc.body)}</textarea></label>
 <label>Show it for<select data-pc="days">${[['1', '1 day'], ['3', '3 days'], ['7', '1 week'], ['0', 'Until I remove it']].map(([v, l]) => `<option value="${v}"${pc.days === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-${king ? `<label class="kp"><input type="checkbox" data-pc="urgent"${pc.urgent ? ' checked' : ''}> ❗ Urgent (shows first and pings everyone with urgent alerts on)</label><label class="kp"><input type="checkbox" data-pc="all"${pc.all ? ' checked' : ''}> Both alliances</label>` : ''}
+${king ? `<label class="kp"><input type="checkbox" data-pc="urgent"${pc.urgent ? ' checked' : ''}> ❗ Urgent (shows first, pings everyone with urgent alerts on, and uses @everyone on Discord)</label><label class="kp"><input type="checkbox" data-pc="all"${pc.all ? ' checked' : ''}> Both alliances</label>` : ''}
 ${pcMsg ? `<p class="${/^✓/.test(pcMsg) ? 'okm' : 'err'}">${esc(pcMsg)}</p>` : ''}<button class="btn" type="submit">Post</button></form>
 <p class="note">Members with announcement alerts on get a notification. ${king ? 'Your posts show as “from Blue”.' : 'Your posts show with your name.'}</p></details>`;
 }

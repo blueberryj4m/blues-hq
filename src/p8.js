@@ -75,8 +75,11 @@ const OPT = [
   { id: 'crystal', e: '💎', n: 'Crystal Cluster Valley', is: r => r.n === 'Crystal Cluster Valley' }
 ];
 // Canyon Conquest has no 🙋 button (Blue, 21 Dec: "canyon conquest doesn’t need an i’m in button. just needs a reminder to press edit squad before u log off"):
-// a 'Before you log off' checklist line Tuesday to Saturday of Canyon weeks, in place of the Wed–Sat 'any time' line
-TASKS.push(['off', 'canyonsq', 'Canyon Conquest: press Edit Squad', c => c.d >= 2 && c.d <= 6 && canyonOn(c.srv, c.k),
+// a 'Before you log off' checklist line Wednesday to Sunday of Canyon weeks (Blue's 21 Dec schedule: "reminder to update/edit squad before reset"),
+// (Monday's "Register for Canyon Conquest" comes from the HQ day jobs)
+// Blue, 21 Dec: "You get gems when you like the top players in the arenas daily"
+TASKS.push(['reset', 'arenalike', 'Like the top players in the arenas', () => true, () => 'Free gems every day']);
+TASKS.push(['off', 'canyonsq', 'Canyon Conquest: press Edit Squad', c => (c.d >= 3 || c.d === 0) && canyonOn(c.srv, c.k),
   c => c.d === 4 ? 'It’s hero day, so press it once your hero upgrades are done' : 'Canyon Conquest uses your squad as it was when you last saved it, so save it after any upgrades']);
 const CANYON_JOB = /Press Edit Squad in Canyon Conquest|press Edit Squad in Canyon Conquest/;
 const weekLeft = k => { const out = [k]; while (dow(out[out.length - 1]) !== 0 && out.length < 7) out.push(add(out[out.length - 1], 1)); return out; }; // today to Sunday: picks reset each Monday

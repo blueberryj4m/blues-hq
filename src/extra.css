@@ -279,3 +279,13 @@ a.chip.tk{text-decoration:none;color:inherit}
 /* 🤖 automatic jobs on the duty board and role cards */
 .djauto{font-size:.8em;opacity:.85}.djap{margin:0 0 8px}.pw.au{background:rgba(120,92,60,.1)}
 #gov .gtr{padding:0 12px 10px;background:var(--esp);color:#fff;font-size:13px;line-height:1.45}#gov .gtr summary{cursor:pointer;font-weight:600;padding:4px 0;color:#fff;opacity:1}#gov .gtr summary::marker{color:#fff}#gov .gtr p{margin:6px 0 0;opacity:.92}
+/* p10: posting schedule, leaders' jobs, preview */
+.plh{font-size:.95rem;margin:14px 0 6px}
+.plbox{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.plbh{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px 4px 10px;background:rgba(122,140,110,.10)}
+.plpre{margin:0;padding:8px 10px;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:.85rem;line-height:1.4;max-height:340px;overflow:auto}
+details.role .plpre{border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.plnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.plnav b{flex:1;text-align:center}
+.plf{display:flex;flex-direction:column;gap:8px}.plf label{display:flex;flex-direction:column;gap:3px;font-size:.85rem}.plf input,.plf select{width:100%;box-sizing:border-box}
+.plf label.plck{flex-direction:row;align-items:center;gap:8px}.plf label.plck input{width:auto}
+.plrole{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px}

@@ -249,7 +249,7 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 }
 
 // ---------- shared docs (roles, caravan, elixir, research...) ----------
-const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead)$/, DOC_ALL = /^(caravan|elixir|research|sched|away)$/; // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|away)$/; // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
 async function docs(me: Me, srv: string) {
   const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
   return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
@@ -312,7 +312,8 @@ async function hqOp(me: Me, b: Record<string, unknown>) {
 
 // ---------- leaders' duty board: who's on what today (history only for Blue) ----------
 async function duty(me: Me, srv: string, day: string) {
-  const { data } = await db.from('duty').select('task, username, state, helping, note, at').eq('srv', srv).eq('day', day);
+  // the last 3 days, so jobs carried over (truce agreement, KvK strategy) show if they're still open (Blue's 21 Dec schedule)
+  const { data } = await db.from('duty').select('day, task, username, state, helping, note, at').eq('srv', srv).gte('day', addD(day, -2)).lte('day', addD(day, 1));
   const names = await nameMap((data || []).map(r => r.username));
   return (data || []).map(r => ({ ...r, who: names[r.username] || r.username }));
 }
@@ -324,7 +325,8 @@ async function nameMap(us: string[]) {
 const serverDay = (ms = Date.now()) => new Date(ms - 2 * 3600e3).toISOString().slice(0, 10);
 
 // ---------- scheduled pushes from the build (sealed in the public data.js) ----------
-type Item = { key: string; at: number; topic: string; srvs?: string[]; users?: string[]; pick?: { srv: string; event: string; week: string; choices: string[] }; title: string; body: string; url?: string };
+type Item = { key: string; at: number; topic: string; srvs?: string[]; users?: string[]; pick?: { srv: string; event: string; week: string; choices: string[] }; title: string; body: string; url?: string;
+  dc?: { ch: string; b: string[]; ping?: boolean; need?: string[]; ev?: { n: string; h: number; m: number } | null; tasks?: J[]; carry?: J[]; k: string; srv: string } };
 let SCHED: { built: number; items: Item[] } | null = null, SCHED_CHECK = 0;
 async function siteSched() {
   if (SCHED && Date.now() - SCHED_CHECK < 20 * 60e3) return SCHED.items;
@@ -559,7 +561,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       // Blue, 21 Dec: "make sure ... it comes up that a new edition of ROGUE has been posted"
       const ptitle = kind === 'official' ? '🎮 Last Asylum news' + (title ? ': ' + title : '') : kind === 'rogue' ? '💋 New edition of ROGUE' + (title ? ': ' + title : '') : kind === 'recap' ? '🗞️ New server recap' + (title ? ': ' + title : '') : (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name));
       const sent = await push(kind === 'recap' ? { topic: 'leader', srvs: target === 'all' ? SRVS : [target] } : { topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: ptitle, body: body.slice(0, 180), url: SITE + (kind === 'recap' ? '#lead' : '#notices'), tag: 'post-' + data.id });
-      if (kind === 'blue' || kind === 'leader' || kind === 'news') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body, kind); } catch (e) { console.error('dPost', e); } }
+      if (kind === 'blue' || kind === 'leader' || kind === 'news') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body, kind, urgent); } catch (e) { console.error('dPost', e); } }
       return { id: data.id, sent };
     }
     case 'unpost': {
@@ -671,6 +673,8 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if (b.built) out.keys = await keys(me, b.built);
       if (isLead(me)) {
         out.duty = await duty(me, srv, serverDay());
+        const dl = await db.from('push_log').select('key').like('key', `dc-${srv}-%`).gte('sent_at', new Date(Date.now() - 2 * 864e5).toISOString()).limit(300);
+        out.dcsent = (dl.data || []).map(x => x.key); await hooks(); out.dcplan = DC_PLAN && DC_ON;
         const sg = await db.from('suggestions').select('id, srv, k, v, note, by, status, created_at').eq('srv', srv).eq('status', 'new').order('created_at', { ascending: false }).limit(50);
         const nm = await nameMap((sg.data || []).map(x => x.by));
         out.sugg = (sg.data || []).filter(x => me.role === 'king' || x.by === me.username).map(x => ({ ...x, who: nm[x.by] || x.by }));
@@ -730,6 +734,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if (!isLead(me)) throw new Fail(403, 'Leaders only.');
       const day = /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay(), task = clean(b.task, 60), state = String(b.state || '');
       if (!task) throw new Fail(400, 'Which job?');
+      { const dd = (Date.parse(day + 'T00:00:00Z') - Date.parse(serverDay() + 'T00:00:00Z')) / 864e5; if (!(dd >= -3 && dd <= 1)) throw new Fail(400, 'That day is too far away.'); }
       if (!state) await db.from('duty').delete().match({ srv, day, task, username: me.username });
       else {
         if (!/^(mine|done)$/.test(state)) throw new Fail(400, 'Bad state.');
@@ -737,7 +742,20 @@ async function handle(b: Record<string, unknown>, ip: string) {
         await db.from('duty').upsert({ srv, day, task, username: me.username, state, helping: !!(others && others.length), note: clean(b.note, 200) || null, at: new Date().toISOString() });
         if (state === 'done') await db.from('duty').update({ state: 'done' }).match({ srv, day, task });
       }
-      return { duty: await duty(me, srv, day) };
+      return { duty: await duty(me, srv, serverDay()) };
+    }
+    case 'dcpost': { // a leader posts one of the schedule's hand-picked posts (duel check, Elixir times...) to #announcements
+      if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+      if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
+      const text = String(b.text || '').trim().slice(0, 1900); if (text.length < 5) throw new Fail(400, 'Nothing to post.');
+      const hs = await hooks(); if (!DC_ON) throw new Fail(400, 'Discord posting is paused. Copy it and post it by hand.');
+      const h = hs.find(x => x.srv === srv && x.k === 'ann' && !hookDead(x)); if (!h) throw new Fail(400, 'This alliance’s #announcements link isn’t set up. Copy it and post it by hand.');
+      const { error } = await db.from('push_log').insert({ key: `dcm-${srv}-${clean(b.key, 60)}-${Math.floor(Date.now() / 60e3)}` });
+      if (error) throw new Fail(409, 'That was just posted.');
+      const ok = await dpost(h, `${text}
+-# Posted by ${me.name} through Blue’s HQ`, !!b.ping);
+      if (!ok) throw new Fail(502, 'Discord didn’t take it. Copy it and post it by hand.');
+      return { ok: true };
     }
     case 'dutyhist': {
       if (me.role !== 'king') throw new Fail(403, 'Only Blue can see the history.');
@@ -819,22 +837,22 @@ async function handle(b: Record<string, unknown>, ip: string) {
 const HOOK_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
 const DTOP = ['events', 'duel', 'reset', 'rem', 'posts'];
 type Hook = { srv: string; k: string; url: string; topics: string[]; last: number; err: string | null; posted_at: string | null };
-let HOOKS: Hook[] | null = null, HOOKS_AT = 0, DC_ON = false, DC_UPD = false;
+let HOOKS: Hook[] | null = null, HOOKS_AT = 0, DC_ON = false, DC_UPD = false, DC_PLAN = false;
 // Blue, 21 Dec: "dont send updates yet bc i havent fully launched it": nothing posts until she taps Start posting (app_kv dc_on).
 // app_kv dc_upd = '1' lets only the "blues hq updates" channel post while the rest stays paused (her launch post, 21 Dec).
 async function hooks(): Promise<Hook[]> {
   const pick = () => DC_ON ? HOOKS! : DC_UPD ? HOOKS!.filter(h => h.k === 'upd') : [];
   if (HOOKS && Date.now() - HOOKS_AT < 60e3) return pick();
-  const [{ data }, { data: on }, { data: up }] = await Promise.all([db.from('hooks').select('srv, k, url, topics, last, err, posted_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_upd').maybeSingle()]);
-  HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; DC_UPD = !!up && up.v === '1'; return pick();
+  const [{ data }, { data: on }, { data: up }, { data: pl }] = await Promise.all([db.from('hooks').select('srv, k, url, topics, last, err, posted_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_upd').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_plan').maybeSingle()]);
+  HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; DC_UPD = !!up && up.v === '1'; DC_PLAN = !!pl && pl.v === '1'; return pick();
 }
 const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
 // Blue, 21 Dec: "for all announcements, @everyone on dc": posts in the 'ann' channel ping @everyone (tests, news and later app updates don't)
-async function dpost(h: Hook, text: string, everyone = false, thread = '') {
+async function dpost(h: Hook, text: string, everyone = false, thread = '', users: string[] = []) {
   let err: string | null = null;
   try {
     const send = (tn: string) => fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (everyone ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: everyone ? ['everyone'] : [] }, ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
+      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (everyone ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: everyone ? ['everyone'] : [], users: users.slice(0, 100) }, ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
     // the news channel can be a forum (each post needs a thread name) or a plain channel (which refuses one)
     let r = await send(thread);
     if (thread && r.status === 400) { await r.body?.cancel(); r = await send(''); }
@@ -847,17 +865,19 @@ async function dpost(h: Hook, text: string, everyone = false, thread = '') {
 const dmsg = (title: string, body: string) => `**${title.replace(/\*/g, '')}**${body ? '\n' + body : ''}\n-# 🤖 Posted automatically by Blue’s HQ · <${SITE}>`;
 async function dItem(it: Item) {
   const m = /^(ev|duel|reset|rem)-/.exec(it.key); if (!m || it.users || it.pick) return;
+  const hs = await hooks();
+  if (DC_PLAN && m[1] !== 'rem') return; // Blue's schedule posts (dc- items) replace the old event, duel and reset posts
   const t = m[1] === 'ev' ? 'events' : m[1];
-  for (const h of (await hooks()).filter(h => h.k === 'ann' && (it.srvs || []).includes(h.srv) && (h.topics || []).includes(t) && !hookDead(h))) await dpost(h, dmsg(it.title, it.body), true);
+  for (const h of hs.filter(h => h.k === 'ann' && (it.srvs || []).includes(h.srv) && (h.topics || []).includes(t) && !hookDead(h))) await dpost(h, dmsg(it.title, it.body), false);
 }
 // Blue, 21 Dec: "i created the news thread channel in prsm and den. everyone can see this": server news goes to the 'news' channel
 // (its own thread, no @everyone) when that alliance has one; everything else, and news without a news channel, goes to announcements.
-async function dPost(srvs: string[], title: string, body: string, kind = '') {
+async function dPost(srvs: string[], title: string, body: string, kind = '', urgent = false) {
   const hs = await hooks();
   for (const s of srvs) {
     const nh = kind === 'news' ? hs.find(h => h.k === 'news' && h.srv === s && !hookDead(h)) : undefined;
     if (nh) { await dpost(nh, dmsg(title, body.slice(0, 1700)), false, title.replace(/^📣\s*/, '')); continue; }
-    for (const h of hs.filter(h => h.k === 'ann' && h.srv === s && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)), true);
+    for (const h of hs.filter(h => h.k === 'ann' && h.srv === s && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)), urgent);
   }
 }
 async function dUpdates(now: number) {
@@ -889,7 +909,13 @@ async function hookOp(me: Me, b: J) {
   const a = String(b.a || 'get');
   if (a === 'get') {
     const [{ data }, { data: on }, { data: up }] = await Promise.all([db.from('hooks').select('srv, k, topics, err, posted_at, updated_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_upd').maybeSingle()]);
-    return { rows: data || [], topics: DTOP, live: !!on && on.v === '1', upd: !!up && up.v === '1' };
+    const { data: pl } = await db.from('app_kv').select('v').eq('k', 'dc_plan').maybeSingle();
+    return { rows: data || [], topics: DTOP, live: !!on && on.v === '1', upd: !!up && up.v === '1', plan: !!pl && pl.v === '1' };
+  }
+  if (a === 'plan') { // Blue's 21 Dec schedule posts: she turns them on after seeing 👀 Preview
+    const { error } = await db.from('app_kv').upsert({ k: 'dc_plan', v: b.on ? '1' : '0' });
+    if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+    HOOKS = null; return { ok: true, plan: !!b.on };
   }
   if (a === 'live') {
     const { error } = await db.from('app_kv').upsert({ k: 'dc_on', v: b.on ? '1' : '0' });
@@ -897,7 +923,7 @@ async function hookOp(me: Me, b: J) {
     HOOKS = null; return { ok: true, live: !!b.on };
   }
   const srv = String(b.srv || ''), k = String(b.k || '');
-  if (!SRVS.includes(srv) || !['ann', 'upd', 'news'].includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
+  if (!SRVS.includes(srv) || !['ann', 'upd', 'news', 'lead', 'chat'].includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
   HOOKS = null;
   const { data: cur } = await db.from('hooks').select('srv, k, url, topics, last, err, posted_at').eq('srv', srv).eq('k', k).maybeSingle();
   if (a === 'set') {
@@ -916,12 +942,128 @@ async function hookOp(me: Me, b: J) {
   if (!cur) throw new Fail(404, 'That channel isn’t set up yet.');
   if (a === 'del') { await db.from('hooks').delete().eq('srv', srv).eq('k', k); return { ok: true }; }
   if (a === 'test') {
-    const ok = await dpost(cur as Hook, `✅ **Blue’s HQ is connected to this channel.** ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
+    const ok = await dpost(cur as Hook, `✅ **Blue’s HQ is connected to this channel.** ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : k === 'lead' ? 'Each day’s leader jobs will post here at reset.' : k === 'chat' ? 'A few reminders Blue asked for in the alliance chat will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
     return { ok, err: ok ? null : (cur as Hook).err };
   }
   throw new Fail(400, 'Unknown action.');
 }
 
+
+// ---------- Blue's posting schedule (21 Dec, alliance-app/posting-schedule.md): the daily build plans each day's Discord posts ----------
+// (dc- items in the sealed schedule, made by src/p10.js planDay). They only go out once Blue turns them on (app_kv dc_plan) as well as
+// posting (dc_on). Bits the build can't know are {{placeholders}}, filled in here from the leaders' records when the post goes out.
+const ANSI = [34, 36, 32, 35, 33, 31]; // Discord ansi colours: blue, cyan, green, pink, yellow, red (no bold, no backgrounds)
+const colOf = (u: string) => { let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ANSI[h % ANSI.length]; };
+const monOf = (k: string) => addD(k, -((new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7));
+type DcCtx = { week: J; glinks: J; lead: J; roles: J; away: J[]; names: Record<string, string>; dcid: Map<string, string>; uidUser: Map<string, string>; ev: Map<string, J> };
+async function dcCtx(srv: string): Promise<DcCtx> {
+  const [{ data: ds }, { data: links }, { data: ms }, { data: evr }] = await Promise.all([
+    db.from('docs').select('k, v').eq('srv', srv).in('k', ['week', 'glinks', 'lead', 'roles', 'away']),
+    db.from('dc_links').select('discord_id, username').eq('srv', srv).eq('status', 'ok'),
+    db.from('members').select('username, name, uids').eq('active', true),
+    db.from('ev_res').select('key, lvl, might, note, sanc').eq('srv', srv).gte('at', new Date(Date.now() - 9 * 864e5).toISOString()),
+  ]);
+  const D: Record<string, J> = {}; for (const d of ds || []) D[d.k] = d.v || {};
+  const names: Record<string, string> = {}, uidUser = new Map<string, string>();
+  for (const m of ms || []) { names[m.username] = m.name; const u = (m.uids || {})[srv]; if (u) uidUser.set(String(u), m.username); }
+  return { week: D.week || {}, glinks: D.glinks || {}, lead: D.lead || {}, roles: D.roles || {}, away: ((D.away || {}).rows || []) as J[], names, dcid: new Map((links || []).map(l => [l.username, l.discord_id])), uidUser, ev: new Map((evr || []).map(r => [r.key, r])) };
+}
+const playerUser = (C: DcCtx, id: string) => { const p = ((C.lead.players || []) as J[]).find(x => x.id === id); return p && p.uid && !p.gone ? C.uidUser.get(String(p.uid)) : undefined; };
+function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) {
+  const W = (C.week.w || {})[monOf(k)] || {}, day = ((C.lead.car || {}).days || {})[k] || {}, pl = (C.lead.players || []) as J[];
+  const coach = day.c ? (pl.find(p => p.id === day.c) || {}).name || '' : '', cu = day.c ? playerUser(C, day.c) : undefined, cid = cu ? C.dcid.get(cu) : undefined;
+  if (cid) tags.push(cid);
+  const x = C.ev.get('siege-' + k) as J | undefined, SM: Record<number, string> = { 1: '2.4M', 3: '4.9M', 10: '24.5M' };
+  const um = x ? (x.might || SM[x.lvl] || '') : '';
+  const undead = x && (x.lvl || um || x.sanc) ? ` (${[x.lvl ? 'Lv ' + x.lvl : '', um ? um + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})` : '';
+  const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach ? `**${coach}**` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', eli, undead };
+  const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
+  const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  return text.split('\n').map(l => {
+    if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
+    if (l === '{{polls}}') return polls.map(p => `🗳️ **Poll:** ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
+    const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
+    if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); return u ? `📘 ${g[2]}: <${u}>` : null; }
+    return l.replace(/\{\{(\w+)\}\}/g, (_m, n) => V[n] || (n === 'undead' ? '' : '…'));
+  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const DNS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MNS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ROLE_NM: Record<string, string> = { leader: 'Leader', goddess: 'Goddess', godofwar: 'God of War', shapeshifter: 'Shapeshifter', manager: 'Manager', progresstracker: 'Progress Tracker', diplomat: 'Diplomat', guide: 'Guide', recruiter: 'Recruiter' };
+// Blue: "a discord automatic msg with these tasks sent to leadership chat with names attached to the end of tasks. In a colour consistent with that leader."
+async function leadPost(it: Item, C: DcCtx) {
+  const dc = it.dc!, k = dc.k, srv = dc.srv, W = (C.week.w || {})[monOf(k)] || {}, who = (C.roles.who || {}) as Record<string, string[]>, tr = (C.roles.taskRole || {}) as Record<string, string>;
+  const nm = (u: string) => u === 'blue' ? 'Blue' : ((C.roles.names || {})[u] || C.names[u] || u);
+  const away = (u: string) => C.away.some(r => r.u === u && r.from <= k && r.to >= k);
+  const { data: done } = await db.from('duty').select('day, task').eq('srv', srv).eq('state', 'done').gte('day', addD(k, -2)).lte('day', k);
+  const isDone = (day: string, id: string) => (done || []).some(r => r.day === day && r.task === id);
+  const line = (t: J[], from = '') => {
+    const role = tr[t[1]] || t[2], own = role === 'leader' ? ['blue'] : (who[role] || []), here = own.filter(u => !away(u));
+    let names = here, note = '';
+    if (own.length && !here.length) { const cov = (who.shapeshifter || []).find(u => !away(u)) || 'blue'; names = [cov]; note = ' (passed on due to leave)'; }
+    const tag = names.length ? names.map(u => `\u001b[0;${colOf(u)}m${nm(u)}\u001b[0m`).join(', ') : `\u001b[0;37m${ROLE_NM[role] || role}\u001b[0m`;
+    return `• ${t[3]}${from ? ` (from ${from})` : ''} ─ ${tag}${note}`;
+  };
+  const keep = (t: J[]) => !((t[5] || []) as string[]).includes('kw') || !W.nokvk;
+  const tasks = (dc.tasks || []).filter(keep), carry = (dc.carry || []).filter((c: J) => keep(c.t) && !isDone(c.day, c.t[1]));
+  const sec = (slot: string, h: string) => { const l = tasks.filter((t: J[]) => t[0] === slot).map((t: J[]) => line(t)).concat(carry.filter((c: J) => c.t[0] === slot).map((c: J) => line(c.t, DNS[new Date(c.day + 'T00:00:00Z').getUTCDay()]))); return l.length ? [h, ...l] : []; };
+  const d = new Date(k + 'T00:00:00Z');
+  const body = [...sec('reset', '🌅 RESET'), '', ...sec('eod', '🌇 17:00')].join('\n').trim();
+  return `📋 **Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}**\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today · <${SITE}>`;
+}
+// event alerts that moved or were dropped in Blue's or the Goddess's schedule changes, and ones they added
+async function dcFix(list: Item[]) {
+  const { data } = await db.from('docs').select('srv, v').eq('k', 'sched');
+  const hmS = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  const ch = new Map<string, J>(), out: Item[] = [];
+  for (const d of data || []) for (const c of ((d.v || {}).ch || []) as J[]) {
+    if (!c || !/^\d{4}-\d\d-\d\d$/.test(c.k) || !c.n) continue;
+    if (c.op === 'add' && typeof c.h === 'number' && /Cheese|Crystal|Royal|Hunt/.test(c.n)) for (const m of [60, 10])
+      out.push({ key: `dc-${d.srv}-${c.k}-ev${m}-${c.n}-${c.h}`, at: atS(c.k, c.h) - m * 60e3, topic: '', srvs: [d.srv], title: `${c.e || '📌'} ${c.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '', dc: { ch: 'ann', b: [`Starts at ${hmS(c.h)} server time.`], k: c.k, srv: d.srv, ev: { n: c.n, h: c.h, m } } });
+    else if (c.op === 'move' || c.op === 'off') ch.set(`${d.srv}|${c.k}|${c.n}|${typeof c.from === 'number' ? c.from : ''}`, c);
+  }
+  for (const it of list) {
+    const e = it.dc && it.dc.ev; if (!e) { out.push(it); continue; }
+    const c = ch.get(`${it.dc!.srv}|${it.dc!.k}|${e.n}|${e.h}`) || ch.get(`${it.dc!.srv}|${it.dc!.k}|${e.n}|`);
+    if (!c) { out.push(it); continue; }
+    if (c.op === 'off') continue;
+    out.push({ ...it, key: it.key + '@' + c.h, at: atS(it.dc!.k, c.h) - e.m * 60e3, dc: { ...it.dc!, b: [`Starts at ${hmS(c.h)} server time (moved).`] } });
+  }
+  return out;
+}
+// Elixir games: 1 hour and 10 minutes before each locked time, tagging that team's players who linked Discord
+function eliAlerts(srv: string, k: string, C: DcCtx): Item[] {
+  if (new Date(k + 'T00:00:00Z').getUTCDay() !== 5) return [];
+  const W = (C.week.w || {})[monOf(k)] || {}, times = (Array.isArray(W.eli) ? W.eli : []) as string[], out: Item[] = [];
+  times.slice().sort().forEach((t, i) => {
+    const h = Number(t), g = (((C.lead.eli || {}).games || []) as J[]).find(x => x.date === k && String(x.time || '').startsWith(t)), ids = new Set<string>();
+    if (g) for (const id of [...(g.su || []).map((x: J) => x.id), ...Object.values(g.pos || {}).flat()] as string[]) if (id) ids.add(id);
+    const tags = [...ids].map(id => playerUser(C, id)).map(u => u && C.dcid.get(u)).filter(Boolean) as string[];
+    for (const m of [60, 10]) out.push({ key: `dc-${srv}-${k}-eli${m}-${t}`, at: atS(k, h) - m * 60e3, topic: '', srvs: [srv], title: `🧪 Elixir Scramble Team ${i ? 'B' : 'A'} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '',
+      dc: { ch: 'ann', b: [`Starts at ${t}:00 server time. ${m === 60 ? 'Read your team plan and check your spot in Blue’s HQ.' : 'Get ready!'}`, ...(tags.length ? [tags.map(x => `<@${x}>`).join(' ')] : []), ...(m === 60 ? ['{{G:elixirplan:Elixir team plan:}}'] : [])], k, srv } });
+  });
+  return out;
+}
+async function dcSend(items: Item[]) {
+  const hs = await hooks(); if (!DC_ON || !DC_PLAN || !items.length) return 0;
+  const ctxs = new Map<string, DcCtx>(); let n = 0;
+  for (const it of items) {
+    const dc = it.dc; if (!dc) continue;
+    const C = ctxs.get(dc.srv) || await dcCtx(dc.srv); ctxs.set(dc.srv, C);
+    const W = (C.week.w || {})[monOf(dc.k)] || {};
+    if ((dc.need || []).includes('kw') && W.nokvk) continue;
+    if ((dc.need || []).includes('coach')) { const day = ((C.lead.car || {}).days || {})[dc.k]; if (!day || !day.c) continue; }
+    const want = dc.ch === 'lead' ? ['lead'] : dc.ch === 'chat' ? ['chat', 'ann'] : ['ann'];
+    const h = want.map(k => hs.find(x => x.srv === dc.srv && x.k === k && !hookDead(x))).find(Boolean); if (!h) continue;
+    const { error } = await db.from('push_log').insert({ key: it.key }); if (error) continue; // already sent
+    const tags: string[] = [];
+    const text = dc.ch === 'lead' ? await leadPost(it, C) : `**${it.title}**\n${dcFill(dc.b.join('\n'), dc.srv, dc.k, C, tags)}\n-# 🤖 Posted automatically by Blue’s HQ`;
+    for (const m of text.matchAll(/<@(\d{5,25})>/g)) tags.push(m[1]);
+    if (await dpost(h, text, !!dc.ping, '', [...new Set(tags)])) n++;
+    await db.from('push_log').update({ n: 1 }).eq('key', it.key);
+  }
+  return n;
+}
 async function tick(b: Record<string, unknown>) {
   const { data } = await db.from('app_kv').select('v').eq('k', 'tick_secret').maybeSingle();
   if (!data || typeof b.secret !== 'string' || !sameStr(b.secret, String(data.v))) throw new Fail(403, 'no');
@@ -933,7 +1075,16 @@ async function tick(b: Record<string, unknown>) {
     items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today' });
   }
   if (b.fast) return { sent: await sendItems(items), due: items.length };
-  items.push(...(await schedFix(await siteSched())).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key)));
+  const all = await siteSched(), dcs = all.filter(i => i.key.startsWith('dc-'));
+  items.push(...(await schedFix(all.filter(i => !i.key.startsWith('dc-')))).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key)));
+  try {
+    await hooks();
+    if (DC_ON && DC_PLAN) {
+      const k = sDay(now), extra: Item[] = [];
+      if (new Date(k + 'T00:00:00Z').getUTCDay() === 5) for (const s of SRVS) extra.push(...eliAlerts(s, k, await dcCtx(s)));
+      await dcSend((await dcFix(dcs)).concat(extra).filter(i => i.at <= now && i.at > from).sort((x, y) => x.at - y.at));
+    }
+  } catch (e) { console.error('dcSend', e); }
   try { items.push(...await leadPushes(now, from)); } catch (e) { console.error('leadPushes', e); }
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });

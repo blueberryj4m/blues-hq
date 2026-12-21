@@ -48,7 +48,7 @@ ${o ? `<div class="djb"><p class="small" style="margin:0 0 8px">${esc(j.more)}</
 function dutyHist() {
   const q = dq.trim().toLowerCase(), J = {};
   for (const r of dHist) { const k = r.day + '|' + r.srv; (J[k] = J[k] || []).push(r); }
-  const days = Object.keys(J).sort().reverse(), lab = id => { const j = dutyJobs(ctx(today())).find(x => x.id === id); return j ? j.t : id; };
+  const days = Object.keys(J).sort().reverse(), lab = id => { const j = dutyJobs(ctx(today())).find(x => x.id === id); return j ? j.t : (typeof planLab === 'function' && planLab(id)) || id; };
   const hit = r => !q || [r.who, r.username, lab(r.task), r.task, r.day, SRV[r.srv] ? SRV[r.srv].al : r.srv].some(x => String(x || '').toLowerCase().includes(q));
   const out = days.map(k => { const rs = J[k].filter(hit); if (!rs.length) return ''; const [day, srv] = k.split('|');
     return `<details class="role"${q ? ' open' : ''}><summary><b>${fd(day)}</b><span class="rn">${esc(SRV[srv] ? SRV[srv].al : srv)} · ${rs.filter(r => r.state === 'done').length} done</span></summary><ul class="plain small">${rs.map(r => `<li>${r.state === 'done' ? '✅' : '🙋'} <b>${esc(r.who || r.username)}</b> · ${esc(lab(r.task))}${r.helping ? ' · helping out' : ''}</li>`).join('')}</ul></details>`; }).join('');

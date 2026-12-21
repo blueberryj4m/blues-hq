@@ -40,7 +40,7 @@ const RATES = ['easy', 'ok', 'hard'];
 async function get(me: Me, srv: string) {
   const since = new Date(Date.now() - 22 * 864e5).toISOString();
   const [{ data: res }, { data: fb }] = await Promise.all([
-    db.from('ev_res').select('key, lvl, might, note, by, at').eq('srv', srv).gte('at', since).order('at', { ascending: false }).limit(80),
+    db.from('ev_res').select('key, lvl, might, sanc, note, by, at').eq('srv', srv).gte('at', since).order('at', { ascending: false }).limit(80),
     db.from('ev_fb').select('key, username, rate, comment, at').eq('srv', srv).gte('at', since).order('at', { ascending: true }).limit(1500),
   ]);
   const us = [...new Set((fb || []).filter(f => f.comment).map(f => f.username))];
@@ -48,7 +48,7 @@ async function get(me: Me, srv: string) {
   if (us.length) { const { data } = await db.from('members').select('username, name').in('username', us); for (const m of data || []) names[m.username] = m.name; }
   const out: Record<string, J> = {};
   const o = (k: string) => out[k] = out[k] || { easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [] };
-  for (const r of res || []) Object.assign(o(r.key), { lvl: r.lvl, might: r.might, note: r.note, by: r.by });
+  for (const r of res || []) Object.assign(o(r.key), { lvl: r.lvl, might: r.might, sanc: r.sanc, note: r.note, by: r.by });
   for (const f of fb || []) {
     const x = o(f.key);
     if (f.rate) x[f.rate]++;
@@ -68,7 +68,9 @@ async function handle(b: J) {
     if (!isLead(me)) throw new Fail(403, 'Only leaders can set the level.');
     const lvl = Math.round(Number(b.lvl) || 0);
     if (lvl < 0 || lvl > 99) throw new Fail(400, 'The level needs to be a number from 1 to 99.');
-    const row = { srv, key, lvl: lvl || null, might: clean(b.might, 20) || null, note: clean(b.note, 120) || null, by: me.username, at: new Date().toISOString() };
+    const sanc = Math.round(Number(b.sanc) || 0);
+    if (sanc < 0 || sanc > 99) throw new Fail(400, 'The Sanctuary level needs to be a number from 1 to 99.');
+    const row = { srv, key, lvl: lvl || null, might: clean(b.might, 20) || null, sanc: sanc || null, note: clean(b.note, 120) || null, by: me.username, at: new Date().toISOString() };
     const { error } = await db.from('ev_res').upsert(row);
     if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
     return await get(me, srv);

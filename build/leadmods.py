@@ -56,12 +56,36 @@ if c1.get('srv') != '376' or c2.get('srv') != '402': sys.exit('STOP: give the DE
 strip = lambda m: re.sub(r'data:image/[a-z]+;base64,[A-Za-z0-9+/=]+', '', m)
 if 'PICKW' not in m2: sys.exit('STOP: PRSM tool code is not the newer copy')
 # Inside Blue's HQ there's no Claude to read screenshots (leaders paste or type names), and the optimizer is Elixir's team builder
+TLOCK_CARD = r'''function tlockCard(P) {
+  const L = wR(W).tlock;
+  if (L) return `<section class="card"><div class="eyebrow">Step 2 · Wednesday 17:00</div><h2>Final teams for ${TT[L.pair[0]]} + ${TT[L.pair[1]]}</h2><p class="note">Times locked ${fAt(L.at)} server time. The poll is closed now: anyone signed up in game for one of these times counts as main, unless they voted sub. Add sign-up changes since the times were posted under Sign-ups, tap Regenerate, then Lock in below for the team list and positions to post at Thursday reset.</p><div class="row"><button class="btn alt sm" data-oa="tunlock">Unlock the times</button></div></section>`;
+  const pr = P ? P.pair : null;
+  return `<section class="card"><div class="eyebrow">Step 1 · Wednesday reset</div><h2>Pick the 2 times</h2><p class="note">${pr ? `This plan picks ${TT[pr[0]]} + ${TT[pr[1]]}. To use another pair, tap Use under All three pairs. ` : 'Generate the plan first. '}Locking the times saves them for the app and Discord, closes the poll, and moves this to step 2 for the 17:00 final teams.</p>${pr ? `<div class="row"><button class="btn sm" data-oa="tlock">🔒 Lock these times (${TT[pr[0]]} + ${TT[pr[1]]})</button></div>` : ''}</section>`;
+}
+'''
+TLOCK_ACT = r'''  else if (a === 'tlock') { const P0 = wR(W).plan; if (P0) { const pair = P0.pair.slice(); view = 'plan'; ss.set('opt-view', view); change(() => { const w = wW(W); w.tlock = { pair, at: Date.now() }; w.force = pair; w.plan = build(W, pair); }); try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair } })); } catch (e) {} } }
+  else if (a === 'tunlock') { change(() => { delete wW(W).tlock; }); try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair: null } })); } catch (e) {} }
+'''
 PATCH = [
     ("Add screenshots of who's online (the alliance member list). Claude reads the names and matches them to your players.",
      "Paste who's online (names from the alliance member list) and they're matched to your players."),
     ("${IMG ? '' : ' (screenshots need Claude, which this view can’t reach)'}", ""),
     ('<h2 class="th">🧮 Elixir optimizer</h2>', '<h2 class="th">✨ Team builder</h2>'),
     ('aria-label="Optimizer sections"', 'aria-label="Team builder sections"'),
+    # Blue's 21 Dec posting schedule: Elixir times are decided at Wednesday reset (step 1, then posted), and teams are finalised at
+    # Wednesday 17:00 (step 2: no poll, just who signed up in game) for the team list and plan pictures posted at Thursday reset.
+    ("${MN[kd(add(W, -2)).getUTCMonth()]} 08:00</small>", "${MN[kd(add(W, -2)).getUTCMonth()]} 17:00</small>"),
+    ("d === 4 || d === 5 || (d === 3 && h >= 8) ? 'plan'", "d === 4 || d === 5 || (d === 3 && h >= 0) ? 'plan'"),
+    ('<nav class="osub" aria-label="Team builder sections">${VIEWS.map(',
+     '<nav class="osub" aria-label="Team builder sections">${VIEWS.filter(([k]) => !(k === \'poll\' && w.tlock)).map('),
+    ("function intents(k, pid) {\n  const w = wR(k), r = w.reg[pid] || [], v = w.poll[pid] || [], out = {};\n",
+     "function intents(k, pid) {\n  const w = wR(k), r = w.reg[pid] || [], v = w.poll[pid] || [], out = {};\n"
+     "  if (w.tlock) { for (const [s] of SL) out[s] = !r.includes(s) ? null : v.includes(s + 's') && !v.includes(s) ? { role: 'sub', why: 'voted sub' } : { role: 'main', why: v.includes(s) ? 'voted main' : 'signed up in game' }; return out; } // step 2: poll closed\n"),
+    ("function build(k, force) {\n", "function build(k, force) {\n  if (wR(k).tlock) force = wR(k).tlock.pair; // step 2 keeps the times already posted\n"),
+    ("function vPlan() {\n", TLOCK_CARD + "function vPlan() {\n"),
+    ('if (!P) return `<section class="card ohero"><h2>Generate the plan</h2>', 'if (!P) return tlockCard(P) + `<section class="card ohero"><h2>Generate the plan</h2>'),
+    ('return `<section class="card ohero"><div class="eyebrow">Recommended · ${fDay(W)}</div>', 'return tlockCard(P) + `<section class="card ohero"><div class="eyebrow">Recommended · ${fDay(W)}</div>'),
+    ("  else if (a === 'lock') lockIn();\n", TLOCK_ACT + "  else if (a === 'lock') lockIn();\n"),
 ]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')

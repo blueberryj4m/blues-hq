@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Blue’s HQ · Blue's HQ</title>
+<title>Blue’s HQ · Blue&#39;s HQ</title>
 <meta name="claude:search" content="A private game companion for one alliance leader in a mobile strategy game: today's server time, survival battle rounds, alliance duel focus with which speedups to use, a day-by-day checklist that saves to the account, repeating collection timers and the week's event schedule, switchable between two servers. Like a personal planner and daily to-do list for the game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
@@ -274,9 +274,9 @@ const SAVE = [['Falcon Quests (stay under your Falcon Tower limit so none go to 
 // ---------- events (from Blue's PRSM and DEN schedule) ----------
 // Blue, 14 Dec: the Elixir and Cheese Thief polls are multiple choice, public (not anonymous), open for 48 hours
 const POLL_SET = 'Poll settings in game: Multiple choice, Public (not anonymous), open for 48 hours';
-// Canyon Conquest weeks run Tuesday sign-ups to Sunday's round 5. Weeks it's NOT on, by their Tuesday (Blue, 16 Dec: "neither server has canyon conquest this week")
+// Canyon Conquest weeks run Monday registration (Blue's 21 Dec schedule), Tuesday matchmaking, rounds Wednesday to Sunday. Weeks it's NOT on, by their Tuesday (Blue, 16 Dec: "neither server has canyon conquest this week")
 const CANYON_OFF = window.__CANYON_OFF || { '376': ['2026-12-15'], '402': ['2026-12-15'] }; // tests can swap the list
-const canyonOn = (sv, k) => { const d = dow(k), t = d === 0 ? add(k, -5) : d >= 2 ? add(k, 2 - d) : ''; return !!t && !(CANYON_OFF[sv] || []).includes(t); };
+const canyonOn = (sv, k) => { const d = dow(k), t = d === 0 ? add(k, -5) : d >= 1 ? add(k, 2 - d) : ''; return !!t && !(CANYON_OFF[sv] || []).includes(t); };
 const HUNT_ON = { '402': ['2026-12-15'] };
 const huntOn = c => (HUNT_ON[c.srv] || []).includes(c.k) && dow(c.k) === 2;
 const weekType = (cfg, k) => { const n = Math.round((kd(wk(k)) - kd(cfg.week0date)) / 6048e5); return n % 2 === 0 ? cfg.week0 : (cfg.week0 === 'thief' ? 'pandemic' : 'thief'); };
@@ -287,11 +287,11 @@ function events(cfg, k) {
   const R = (h, e, n, note) => rows.push({ h, e, n, note }), G = (e, n, note) => tags.push({ e, n, note });
   // Hunt Battle: Thief-week Tuesdays 17:00, roughly once a month. Dates Blue has confirmed go in HUNT_ON (14 Dec: PRSM, Tue 15 Dec, she scheduled it for 17:00)
   if (w === 'thief') { if (d >= 3 && d <= 5) G('💰', 'Gold Thieves'); if (d === 2) { const sv = Object.keys(SRV).find(x => SRV[x] === cfg); R(17, '🎯', 'Hunt Battle', sv && (HUNT_ON[sv] || []).includes(k) ? 'scheduled' : 'once a month'); } }
-  // Canyon Conquest runs every week on both servers (Blue, 14 Dec): sign-ups Tuesday, one round a day Wednesday to Sunday
-  if (canyonOn(Object.keys(SRV).find(x => SRV[x] === cfg), k)) { if (d === 2) G('🏜️', 'Canyon Conquest', 'sign-ups'); if (d >= 3 || d === 0) G('🏜️', 'Canyon Conquest', `round ${d === 0 ? 5 : d - 2} of 5`); }
-  // Elixir sign-ups open Monday (Blue, 14 Dec), teams set Wednesday 08:00
-  if (d === 1 || d === 2) G('🧪', 'Elixir Scramble sign-ups', 'open'); if (d === 3) G('🧪', 'Elixir Scramble sign-ups', 'last day, teams set at 08:00');
-  if (w !== 'thief') { if (d === 1 || d === 2) G('🏹', "Celia's Hunting Day"); if (d >= 3 && d <= 5) G('🧬', 'Pandemic Experience'); } // Pandemic weeks only (fixed 14 Dec: this had come loose from the week check)
+  // Canyon Conquest runs every week on both servers (Blue, 14 Dec): registration Monday (Blue, 21 Dec), matchmaking Tuesday, one round a day Wednesday to Sunday
+  if (canyonOn(Object.keys(SRV).find(x => SRV[x] === cfg), k)) { if (d === 1) G('🏜️', 'Canyon Conquest', 'registration'); if (d === 2) G('🏜️', 'Canyon Conquest', 'matchmaking'); if (d >= 3 || d === 0) G('🏜️', 'Canyon Conquest', `round ${d === 0 ? 5 : d - 2} of 5`); }
+  // Elixir sign-ups open Monday (Blue, 14 Dec), teams set Wednesday 17:00 (Blue's 21 Dec schedule)
+  if (d === 1 || d === 2) G('🧪', 'Elixir Scramble sign-ups', 'open'); if (d === 3) G('🧪', 'Elixir Scramble sign-ups', 'last day, teams set at 17:00');
+  if (w !== 'thief') { if (d >= 1 && d <= 3) G('🏹', "Celia's Hunting Day"); if (d >= 3 && d <= 5) G('🧬', 'Pandemic Experience'); } // Pandemic weeks only (fixed 14 Dec: this had come loose from the week check)
   // no Demon Blight on Sundays: it's the Shadow Blight event or Wandering Phantom instead (Blue, 14 Dec)
   if (d === 0) G('👻', 'Shadow Blight or Wandering Phantom', 'whichever is on');
   if (d === 0) { R(2, '💎', 'Crystal Cluster Valley', 'slot 1 of 4'); R(9, '💎', 'Crystal Cluster Valley', 'slot 2 of 4'); R(18, '💎', 'Crystal Cluster Valley', 'slot 3 of 4'); R(23, '💎', 'Crystal Cluster Valley', 'slot 4 of 4'); G('🧠', 'Quiz of Wisdom'); G('🛠️', 'Gear upgrade event'); }
@@ -355,7 +355,7 @@ const PLAN = [
   // Blue, 14 Dec: on Monday she also does the Elixir poll and the Cheese Thief poll
   { id: 'elixpoll', h: 0, on: c => c.d === 1, t: 'Elixir poll', ch: ['Poll'], post: 'elixpoll' },
   { id: 'cheesepoll', h: 0, on: c => c.d === 1, t: 'Cheese Thief poll for the week', ch: ['Poll'], post: 'cheesepoll' },
-  { id: 'canyon', h: 0, on: c => c.d === 2 && canyonOn(c.srv, c.k), t: 'Canyon Conquest: sign up on Discord, Edit Squad notice', ch: ['Discord', 'Notice'], post: 'canyon' },
+  { id: 'canyon', h: 0, on: c => c.d === 1 && canyonOn(c.srv, c.k), t: 'Canyon Conquest: registration on Discord, Edit Squad notice', ch: ['Discord', 'Notice'], post: 'canyon' },
   { id: 'adopp', h: 0, on: c => c.d === 1, t: 'Alliance Duel opponent', ch: ['Notice', 'Mail'], post: 'adopp' }, // Blue, 14 Dec: she posts it on notices and in mail
   // Blue, 14 Dec: on a Hunt Battle day, the how-it-works guide on notices (and Discord), the time in the daily mail, and a short Discord announcement linking the guide
   { id: 'hunt', h: 0, on: c => huntOn(c), t: 'Hunt Battle guide (notice), short Discord announcement', ch: ['Notice', 'Discord'], post: 'hunt' },
@@ -685,7 +685,7 @@ function remPost(c, v, f) {
   if (R.opts) {
     const T = { 'Canyon Conquest|Sign up': ['Canyon Conquest is on this week. Don’t forget to sign up.', 'An R4 sorts out the rest.'], 'Canyon Conquest|Update your squad': ['Squad got stronger since you signed up? Press Edit Squad in the Canyon Conquest event tab.', ''],
       'Canyon Conquest|On this week': [v.den ? 'Canyon Conquest is on this week. We’re aiming to win 2 of the 3 lanes.' : 'Canyon Conquest is on this week. The goal is 2 of the 3 lanes.', 'Sign up if you haven’t yet.'],
-      'Demon Blight|Daily reminder': ['Use all 10 Demon Blight attacks today.', 'It’s our biggest source of Kingdom War points.'], 'Celia’s Hunting Day|On today': ['Celia’s Hunting Day is on today (Monday and Tuesday, server time).', ''],
+      'Demon Blight|Daily reminder': ['Use all 10 Demon Blight attacks today.', 'It’s our biggest source of Kingdom War points.'], 'Celia’s Hunting Day|On today': ['Celia’s Hunting Day is on today (Monday to Wednesday, server time).', ''],
       'Pandemic Experience|On today': ['Pandemic Experience is on now (Wednesday to Friday, server time).', 'Pick the highest level you can. Not strong enough? Rally it or ask for a carry.'],
       'Thief Hunt|On today': ['Gold Thieves are out (Wednesday to Friday, server time).', 'Can’t beat a boss you found? Post its coordinates in AC or WC.'], 'Quiz of Wisdom|On today': ['Quiz of Wisdom is on today.', 'Don’t forget to do it.'] }[ev + '|' + m] || ['', ''];
     [when, tip] = T;
@@ -722,7 +722,7 @@ const PREP = { 0: 'Enhance Raven: send squads out gathering before you log off, 
 const prepOf = c => c.d === 5 && noKvk(c) ? 'Raid day: shield up before reset if you’re not fighting' : PREP[c.d];
 const mightAt = v => v.den ? '20:00 server time on Friday' : 'the Friday to Saturday reset';
 const dayJobs = (c, v) => { const d = c.d, j = [d ? 'Hit the Demon Blight all 10 times' : 'Do the Shadow Blight or Wandering Phantom event, whichever is on (no Demon Blight on Sundays)'];
-  if (d === 2 && canyonOn(c.srv, c.k)) j.push('Sign up for Canyon Conquest, everyone who signs up gets rewards');
+  if (d === 1 && canyonOn(c.srv, c.k)) j.push('Register for Canyon Conquest, everyone who registers gets rewards, even if their squad doesn’t fight');
   if (d >= 3 && d <= 6 && canyonOn(c.srv, c.k)) j.push(d === 4 ? 'Hero day: once your hero upgrades are done, press Edit Squad in Canyon Conquest' : 'Upgraded your squad or gear? Press Edit Squad in Canyon Conquest');
   if (d === 1 || d === 2) j.push('Sign up for Elixir Scramble (Request to Battle) and vote in the poll');
   if (d === 3) j.push('Last day for Elixir sign-ups. Teams are set at 08:00, then message me or management');
@@ -745,7 +745,7 @@ const fitNotice = o => { const x = Object.assign({}, o, { secs: (o.secs || []).s
 const dayEvents = (c, all, emo, extra = []) => { const d = c.d, ef = PD(c.srv).fields.elixteams || {}, E = x => emo ? x.e + ' ' : '';
   const g = {}; c.ev.rows.forEach(r => { (g[r.n] = g[r.n] || { r, hs: [] }).hs.push(r.h); });
   const evs = [...Object.values(g).map(({ r, hs }) => ({ h: hs[0], s: E(r) + (hs.length > 1 ? `${r.n}: pick one slot, ${hs.map(hm).join(', ')}` : `${hm(hs[0])} ${r.n}${r.n === 'Hunt Battle' && r.note !== 'scheduled' ? ' (once a month, if it’s on)' : ''}`) })), ...extra].sort((x, y) => x.h - y.h).map(x => x.s);
-  const last = t => (t.n === "Celia's Hunting Day" && d === 2) || ((t.n === 'Pandemic Experience' || t.n === 'Gold Thieves') && d === 5);
+  const last = t => (t.n === "Celia's Hunting Day" && d === 3) || ((t.n === 'Pandemic Experience' || t.n === 'Gold Thieves') && d === 5);
   const allDay = c.ev.tags.filter(t => all || (!/^Shadow Blight|^Elixir Scramble sign-ups/.test(t.n) && !(t.n === 'Canyon Conquest' && t.note === 'sign-ups'))).map(t => E(t) + (/^No Undead/.test(t.n) ? 'No Undead Siege today (it’s skipped on Mondays and Sundays)' : t.n === 'Elixir Scramble' ? (ef.ta || ef.tb ? `Elixir Scramble: Team A ${ef.ta || '?'}, Team B ${ef.tb || '?'}` : 'Elixir Scramble: your team’s time is in the team mail') : `${t.n.replace("'", '’')}${t.note && t.note !== 'all day' ? ` (${t.note})` : ''}${last(t) ? ' (last day)' : ''}`));
   return [...evs, ...allDay]; };
 // Blue, 16 Dec: "a post so that daily i can put the events in the discord chat as a reminder"
@@ -813,13 +813,13 @@ const POSTS = [
   { id: 'blight', ev: '👹 Demon Blight', guide: 1, when: c => c.d !== 0, kinds: K3, gen: (c, v) => ({
     brief: 'Use all 10 attacks today. It’s our biggest source of Kingdom War points 🩵', t: '👹 Demon Blight', lead: hi(v, 'Use all 10 attacks today. The Demon Blight is our biggest source of Kingdom War points 🩵', 'All 10 attacks today please. It’s our biggest source of Kingdom War points 🩵'),
     secs: [['KvK reminders', ['All 10 Demon Blight attacks, every day except Sunday', 'Plunder caravans on our KvK opponent’s server. They’re the only plunders that count for KvK points']]] }) },
-  { id: 'canyon', ev: '🏜️ Canyon Conquest', guide: 1, when: c => (c.d === 2 || c.d === 4) && canyonOn(c.srv, c.k), kinds: ['discord', 'notice', 'mail'], gen: (c, v) => c.d === 4 ? {
+  { id: 'canyon', ev: '🏜️ Canyon Conquest', guide: 1, when: c => (c.d === 1 || c.d === 4) && canyonOn(c.srv, c.k), kinds: ['discord', 'notice', 'mail'], gen: (c, v) => c.d === 4 ? {
     brief: 'It’s hero day. Press Edit Squad once your hero upgrades are done 🩵', t: '🏜️ Canyon Conquest: update your squad', lead: 'It’s hero day. Press Edit Squad once your hero upgrades are done 🩵',
     secs: [['Why', ['Canyon Conquest only uses your squad as it was when you last saved it', 'Press Edit Squad every day before reset after you upgrade anything']], ['This week', ['One round a day, Wednesday to Sunday', 'We’re aiming to win 2 of the 3 lanes']]], eng: 1 } : {
     brief: 'Sign up today. Everyone who signs up gets the rewards 🩵', t: '🏜️ Canyon Conquest', lead: hi(v, 'Sign-ups are open. Sign up today 🩵', 'Sign up today 🩵'),
     secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before reset', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Squad', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)', 'We’re aiming to win 2 of the 3 lanes']]], eng: 1 } },
-  { id: 'celia', ev: '🏹 Celia’s Hunting Day', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && (c.d === 1 || c.d === 2), kinds: K3, needs: 'Add your Celia tips with Edit', gen: c => ({
-    t: '🏹 Celia’s Hunting Day', lead: `On ${c.d === 2 ? 'today, the last day' : 'today and tomorrow'} (Monday and Tuesday, server time) 🩵`, brief: `On ${c.d === 2 ? 'today, the last day' : 'today and tomorrow'} (server time) 🩵` }) },
+  { id: 'celia', ev: '🏹 Celia’s Hunting Day', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && c.d >= 1 && c.d <= 3, kinds: K3, needs: 'Add your Celia tips with Edit', gen: c => ({
+    t: '🏹 Celia’s Hunting Day', lead: `On ${c.d === 3 ? 'today, the last day' : 'until Wednesday'} (Monday to Wednesday, server time) 🩵`, brief: `On ${c.d === 3 ? 'today, the last day' : 'until Wednesday'} (server time) 🩵` }) },
   { id: 'pandemic', ev: '🧬 Pandemic Experience', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && c.d >= 3 && c.d <= 5, kinds: K3, gen: () => ({
     brief: 'Runs Wednesday to Friday (server time). Pick the highest level you can 🩵', t: '🧬 Pandemic Experience', lead: 'Runs Wednesday to Friday (server time) 🩵',
     secs: [['The plan', ['Pick the highest level you can. Higher levels give better rewards', 'Not strong enough? Rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }) },

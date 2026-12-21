@@ -1,0 +1,453 @@
+// ---------- 📋 p10: Blue's posting schedule and leaders' jobs ----------
+// Blue, 21 Dec: her full spec, word for word, is in alliance-app/posting-schedule.md ("dont build it in stages just build it").
+// planDay() turns one server day into: Discord posts (automatic or manual), one reset mail + one end-of-day mail, notices,
+// and the leaders' jobs with copy-ready text. The app shows it on Leaders → ✅ Today (and 👀 Preview); the daily build runs the
+// same planner (between the <plan> markers) so the server can post the automatic Discord parts at their times.
+// Things the build can't know are {{placeholders}} the server fills in when it posts (coachman, opponents, Elixir times...).
+// <plan>
+const PLAN_GK = { ad: 'Alliance Duel guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
+const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic' }; // Blue's Clues pictures on the public site
+const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
+const PLAN_AD = { win: 'We’re winning the Alliance Duel comfortably, but keep an eye on it and keep scoring.', push: 'We’re behind in the Alliance Duel and need a push. Every point counts today!', gap: 'We’re behind and the gap is too big to close. Get your max rewards and save your items for next week.' };
+const PLAN_ADL = { win: '🟢 Winning comfortably', push: '🟠 Behind, need to push', gap: '🔴 Gap too big, save for next week' };
+const planHm = h => hm(((h % 24) + 24) % 24);
+const planList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const planDd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;
+// split mail lines into parts of up to 1,000 characters (numbered when there's more than one)
+function mailParts(lines) {
+  const parts = [], cap = 985; let cur = [];
+  const len = a => a.join('\n').length;
+  for (const l of lines) { if (cur.length && len(cur.concat(l)) > cap) { parts.push(cur); cur = []; } cur.push(l.length > cap ? l.slice(0, cap) : l); }
+  if (cur.length) parts.push(cur);
+  const n = parts.length;
+  return parts.map((p, i) => (n > 1 ? `(${i + 1}/${n}) ` : '') + p.join('\n').replace(/^\n+/, ''));
+}
+function planDay(srv, k, X) {
+  X = X || {};
+  const cfg = SRV[srv], d = dow(k), ev = events(cfg, k), A = AD[d], AN = AD[(d + 1) % 7], al = PLAN_SH[srv] || srv;
+  const v = (n, fb) => X.ph ? `{{${n}}}` : (X[n] != null && X[n] !== '' ? X[n] : fb);
+  const rowsN = n => ev.rows.filter(r => r.n.startsWith(n)), tagN = n => ev.tags.find(t => t.n.startsWith(n));
+  const kw = X.ph ? true : !X.nokvk; // KvK weeks: in the build, KvK-only lines start with {{kw}} and posts carry need 'kw'; the server drops them in weeks the leaders mark as no KvK
+  const KW = X.ph ? '{{kw}}' : '';
+  const canyon = canyonOn(srv, k), celia = !!tagN('Celia'), pan = !!tagN('Pandemic'), thief = !!tagN('Gold Thieves');
+  const cheese = rowsN('Cheese Thief'), undead = rowsN('Undead Siege')[0], crystal = rowsN('Crystal Cluster'), royal = rowsN('Royal City')[0];
+  const hunt = rowsN('Hunt Battle').find(r => r.note === 'scheduled' || r.added || r.moved), kvkB = rowsN('KvK battle')[0];
+  const out = { srv, k, d, al, posts: [], mail: { reset: [], eod: [] }, notices: [], tasks: [] };
+  const G = key => `{{G:${key}}}`; // a guide link line: becomes "📘 name: link", or goes away while there's no guide yet
+  const post = (id, at, ch, t, b, o) => out.posts.push(Object.assign({ id, at, ch, t, b: b.filter(x => x != null && x !== ''), auto: true }, o || {}));
+  const task = (slot, id, role, e, t, more, o) => out.tasks.push(Object.assign({ slot, id, role, e, t, more, copy: [] }, o || {}));
+  const notice = (id, role, t, lines, o) => { const n = Object.assign({ id, role, t, text: lines.filter(Boolean).join('\n') }, o || {}); out.notices.push(n); task('reset', 'n-' + id, role, '📌', 'Notice: ' + t, n.pic ? `Post this on notices with ${n.pic}.` : 'Post this on notices.', { copy: [{ k: 'notice', l: 'Notice', text: n.text }], need: n.need }); };
+  const R = { dc: [], mail: [], dcE: [], mailE: [] }; // reset Discord + mail bits, end-of-day (17:00) bits
+
+  // ---- what's on today (one list for Discord and mail) ----
+  const on = [], onM = [];
+  if (cheese.length) { const t = planList(cheese.map(r => planHm(r.h))); on.push(`🧀 Cheese Thief at ${t}`); onM.push(`Cheese Thief at ${t}`); }
+  if (undead) { on.push(`🧟 Undead Siege at ${planHm(undead.h)}, right after Cheese Thief 1${v('undead', '')}`); onM.push(`Undead Siege at ${planHm(undead.h)}${v('undead', '')}`); }
+  if (crystal.length) { const t = planList(crystal.map(r => planHm(r.h))); on.push(`💎 Crystal Cluster Valley at ${t} (pick one slot)`); onM.push(`Crystal Cluster Valley at ${t} (pick one slot)`); }
+  if (royal) { on.push(`👑 Royal City Scramble at ${planHm(royal.h)}`); onM.push(`Royal City Scramble at ${planHm(royal.h)}`); }
+  if (hunt) { on.push(`🎯 Hunt Battle at ${planHm(hunt.h)}`); onM.push(`Hunt Battle at ${planHm(hunt.h)}`); }
+  if (kvkB && kw) { on.push(`${KW}⚔️ KvK battle at ${planHm(kvkB.h)}`); onM.push(`KvK battle at ${planHm(kvkB.h)}`); }
+  if (d === 5) { on.push(`🧪 Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); onM.push(`Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); }
+  for (const r of ev.rows) if (r.added && !/Cheese|Undead|Crystal|Royal|Hunt|KvK/.test(r.n)) { on.push(`${r.e} ${r.n} at ${planHm(r.h)}`); onM.push(`${r.n} at ${planHm(r.h)}`); }
+  if (celia) { const last = d === 3; on.push(`🏹 Celia’s Hunting Day (${last ? 'last day' : 'until Wednesday'})`); onM.push(`Celia’s Hunting Day (${last ? 'last day!' : 'until Wednesday'})`); }
+  if (pan) { on.push(`🧬 Pandemic Experience (${d === 5 ? 'last day' : 'until Friday'})`); onM.push(`Pandemic Experience (${d === 5 ? 'last day!' : 'until Friday'})`); }
+  if (thief) { on.push(`💰 Thief Hunt (${d === 5 ? 'last day' : 'until Friday'})`); onM.push(`Thief Hunt (${d === 5 ? 'last day!' : 'until Friday'})`); }
+  if (canyon && d === 1) { on.push('🏜️ Canyon Conquest registration'); onM.push('Canyon Conquest registration'); }
+  else if (canyon && (d >= 3 || d === 0)) { const r = d === 0 ? 5 : d - 2; on.push(`🏜️ Canyon Conquest round ${r} of 5`); onM.push(`Canyon Conquest round ${r} of 5`); }
+  if (d >= 1 && d <= 3) { on.push(`🧪 Elixir Scramble sign-ups${d === 3 ? ' (last day)' : ''}`); onM.push(`Elixir Scramble sign-ups${d === 3 ? ' (last day)' : ''}`); }
+  if (d === 0) { on.push('👻 Blight event (Shadow Blight or Wandering Phantom)'); onM.push('Blight event (Shadow Blight or Wandering Phantom)'); }
+  if (d === 6) { on.push('💥 Raid day'); onM.push('Raid day'); }
+
+  // ---- Alliance Duel and double dips ----
+  const dips = A.match.map(r => { const hs = rounds(k, r); return hs.length ? `${SBN[r][1]} rounds at ${planList(hs.map(planHm))}` : ''; }).filter(Boolean);
+  const keep = SAVE.filter(([, ds]) => ds.includes((d + 1) % 7) && !ds.includes(d)).map(([n]) => n.replace(/ \(.*\)$/, '').replace(/^[A-Z][a-z]+(?= [a-z])/, w => w.toLowerCase())).slice(0, 3);
+  const steps = (A.doNow || []).slice(0, 3);
+  const kwDay = kw && d >= 2 && d <= 6;
+
+  // ================= RESET =================
+  // Discord: one post with the day's list, need-to-knows and the coachman (Blue: "all the info to be in one post")
+  R.dc.push(d === 0 ? '🗓️ **No Alliance Duel today.** ' + A.sub : `⚔️ **${A.n}: ${A.theme}.** ${A.sub}`);
+  if (dips.length) R.dc.push(`🎯 Double dip: ${dips.join('; ')}`);
+  if (on.length) R.dc.push('**On today**\n' + on.map(x => '• ' + x).join('\n'));
+  R.dc.push(`🐪 Coachman today: ${v('coachtag', '…')}`);
+  R.mail.push(d === 0 ? 'NO ALLIANCE DUEL TODAY' : `ALLIANCE DUEL: ${A.n.toUpperCase()}, ${A.theme.toUpperCase()}`, '- ' + A.sub);
+  if (dips.length) R.mail.push(`- Double dip: ${dips.join('; ')}`);
+  if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
+  R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end');
+  // the duel notice (Blue: "Notice: alliance duel + double dip"; in KvK weeks the full daily AD guide)
+  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, [`${A.n.toUpperCase()}: ${A.theme.toUpperCase()}`, A.sub, ...(dips.length ? ['', 'DOUBLE DIP', ...dips.map(x => '- ' + x)] : []), '', 'WHAT TO DO', ...(A.doNow || []).map(x => '- ' + x), ...(keep.length ? ['', 'HOLD FOR TOMORROW', '- ' + planList(keep)] : [])], { pic: kwDay ? 'today’s AD picture guide' : '' });
+
+  // ---- Kingdom War (KvK weeks) ----
+  const blightL = 'Hit Demon Blight all 10 times', plunL = `Plunder caravans from server ${v('kvs', '…')} only`;
+  if (d === 1 && kw) {
+    const L = [`🏰 **Kingdom War this week: server ${v('kvs', '…')}.** Alliance Duel opponent: server ${v('ado', '…')}.`, `• Every day: ${blightL.toLowerCase()} and plunder caravans from server ${v('kvs', '…')}`, G('kw'), G('blight')];
+    R.dc.push(...L.map(x => KW + x));
+    R.mail.push('', 'THIS WEEK', `- Kingdom War opponent: server ${v('kvs', '…')}`, `- Alliance Duel opponent: server ${v('ado', '…')}`, '- See notices for how to earn Kingdom War points', `- Every day: ${blightL.toLowerCase()} and plunder server ${v('kvs', '…')} caravans`);
+    notice('kw', 'godofwar', 'Kingdom War and duel opponents', ['KINGDOM WAR', `- Opponent: §S${v('kvs', '…')}§`, '', 'ALLIANCE DUEL', `- Opponent: §S${v('ado', '…')}§`, '', 'HOW TO EARN KINGDOM WAR POINTS', '- Hit Demon Blight all 10 times every day', `- Plunder caravans from server ${v('kvs', '…')}`, '- ✏️ Add the rest once the Kingdom War guide is made'], { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
+  }
+  if (kwDay) {
+    R.mail.push('', 'KINGDOM WAR', `- ${blightL}`, `- ${plunL}`, '', 'DUEL STEPS', ...steps.map(x => '- ' + x));
+    if (d === 3 || d === 5) notice('kw', 'godofwar', 'Kingdom War reminder', ['KINGDOM WAR', `- Opponent: §S${v('kvs', '…')}§`, '', 'HOW TO EARN POINTS', '- Hit Demon Blight all 10 times every day', `- Plunder caravans from server ${v('kvs', '…')} only`, '- ✏️ Add the rest once the Kingdom War guide is made'], { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
+  }
+  if (d >= 2 && d <= 6) R.dc.push(G('ad'), G('blight'), ...(kw ? [KW + G('kw')] : []));
+  if (d === 6) {
+    R.dc.push('🛡️ **Bubble up and set timers.** Blue’s HQ → Today → My timers has 🛡️ shield timers.');
+    R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)');
+    if (kw) {
+      R.dc.push(KW + '🏰 **How to earn points during KvK:** see the notice.', KW + G('kvk'));
+      R.mail.push('- How to earn points during KvK: see notices');
+      notice('kvkpts', 'godofwar', 'How to earn points during KvK', ['HOW TO EARN POINTS DURING KVK', '- ✏️ Add how points are earned (guide picture once it’s made)'], { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
+    }
+    // Blue: "Reminder to bubble posted every 7 and a half hours"
+    for (const h of [7.5, 15, 22.5]) post('bubble' + h, h, 'ann', '🛡️ Bubble check', ['Not fighting? Renew your shield now so it doesn’t drop. Blue’s HQ → Today → My timers has 🛡️ shield timers.'], { ping: true });
+  }
+  if (d === 0) {
+    R.dc.push('👻 **Blight event today.** If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard.', '🛒 Buy what you need from the shops before they reset.', G('shop'), G('blight'));
+    R.mail.push('', 'BLIGHT EVENT', '- If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard', '', 'SHOPS', '- Buy what you need from the shops before they reset');
+  }
+
+  // ---- Elixir Scramble (sign-ups Mon to Wed, teams Thu, games Fri) ----
+  if (d === 1) {
+    R.dc.push('🧪 **Elixir Scramble registration is open.** The in-game time poll is open for 48 hours, so vote for the times you can make.', G('elixir'));
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Registration is open', '- The time poll is open in game for 48 hours. Vote for the times you can make');
+    notice('eli1', 'goddess', 'How to sign up for Elixir Scramble', ['ELIXIR SCRAMBLE: HOW TO SIGN UP', '- Register in game for every time you can make: 09:00, 18:00 or 23:00 (server time)', '- Vote in the time poll (open for 48 hours)', '- Two times are picked on Wednesday at reset'], { pic: 'the Elixir sign-up guide picture' });
+    notice('eli2', 'goddess', 'Elixir time poll', ['ELIXIR SCRAMBLE TIME POLL', '- Pick every time you can make: 09:00, 18:00, 23:00 (or as a sub)', '- Open for 48 hours'], { pic: '' });
+  }
+  if (d === 2) {
+    R.dc.push('🧪 **Elixir Scramble:** vote in the time poll and register in game. The two times are decided at Wednesday’s reset, so register before then.', G('elixir'));
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Vote in the time poll and register in game', '- The two times are decided at reset, so register before then');
+  }
+  if (d === 3) {
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The 2 game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
+    post('eli3', 0.05, 'ann', '🧪 Elixir Scramble: last day to sign up', [`The time poll is closed. This week’s times: **${v('eli', '…')}** (server time).`, 'Want to change your availability or register for one of these times? Do it before 17:00, when teams are finalised.', G('elixir')], { auto: false, role: 'goddess' });
+    task('reset', 'elitimes', 'goddess', '🧪', 'Pick the two Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the two times. Post them on Discord and notices.', { eli: 1, dc: 'eli3' });
+    notice('elitimes', 'goddess', 'Elixir Scramble times', ['ELIXIR SCRAMBLE TIMES', `- This week: ${v('eli', '…')} (server time)`, '- Want to change your availability or register for one of these times? Do it before 17:00', '- Teams are finalised at 17:00']);
+    R.mailE.push('', 'ELIXIR SCRAMBLE', '- Teams have been finalised. Teams and plans are posted at reset', '- Need a change before reset? We’ll do our best to fit you in, so message the Goddess');
+    R.dcE.push('🧪 **Elixir teams are being finalised now.** Teams and plans go up at reset. Need a change before then? We’ll do our best, so message the Goddess.');
+    task('eod', 'elifinal', 'goddess', '🧪', 'Finalise the Elixir teams', `Open 🧪 Elixir → ✨ Team builder, step 2: take in sign-up changes since the times went out, then make the team list and plan pictures. Send them to ${srv === '376' ? 'event planning' : 'leadership chat'} ready for reset.`);
+  }
+  if (d === 4) {
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Teams are posted today. Check notices to see your team');
+    post('eliteams', 0.05, 'ann', '🧪 Elixir Scramble teams', ['✏️ Paste the team list (text and picture).'], { auto: false, role: 'goddess' });
+    task('reset', 'eliteams', 'goddess', '🧪', 'Post the Elixir teams', 'Post the team list (text and picture) on Discord and notices.', { dc: 'eliteams' });
+    notice('eliteams', 'goddess', 'Elixir Scramble teams', ['ELIXIR SCRAMBLE TEAMS', '- ✏️ Paste the team list (and add the picture)'], { pic: 'the team list picture' });
+  }
+  if (d === 5) {
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Plans are posted today. Please read yours before your game time');
+    post('eliplans', 0.05, 'ann', '🧪 Elixir Scramble plans', ['✏️ Paste the plans (text and picture).'], { auto: false, role: 'goddess' });
+    task('reset', 'eliplans', 'goddess', '🧪', 'Post the Elixir plans', 'Post the plans (text and picture) on Discord and notices. The 1-hour and 10-minute game alerts go out by themselves, tagging the players who linked Discord.', { dc: 'eliplans' });
+  }
+
+  // ---- Canyon Conquest (registration Monday, matchmaking Tuesday, rounds Wednesday to Sunday) ----
+  if (canyon && d === 1) {
+    R.dc.push('🏜️ **Canyon Conquest: register today.** Everyone who registers gets rewards, even if their squad doesn’t fight.', G('canyon'));
+    R.mail.push('', 'CANYON CONQUEST', '- Register today. Everyone who registers gets rewards, even if their squad doesn’t fight');
+    notice('canyon', 'godofwar', 'How to register for Canyon Conquest', ['CANYON CONQUEST', '- Register in the event (everyone who registers gets rewards, even if their squad doesn’t fight)', '- Press Edit Squad and save your strongest squad', '- Update it after upgrades, before each reset'], { pic: 'the Canyon Conquest guide picture' });
+    R.dcE.push('🏜️ **Canyon Conquest:** register before reset!', G('canyon'));
+  }
+  if (canyon && (d >= 3 || d === 0)) R.dcE.push('🏜️ **Canyon Conquest:** update or Edit Squad before reset, so your newest squad fights.', G('canyon'));
+  if (canyon && (d >= 3 || d === 0)) task('reset', 'canfb', 'progresstracker', '🏜️', 'Squad feedback from Canyon Conquest', 'Look at yesterday’s Canyon battles and give friendly squad feedback to anyone who could do better.');
+  if (canyon && d === 3) task('eod', 'lanes', 'godofwar', '🏜️', 'Set Canyon Conquest lanes and squads', 'Check the next opponent’s earlier battles for a weak or strong lane, then set lanes and squads.');
+
+  // ---- Celia’s Hunting Day (Monday to Wednesday) ----
+  if (celia) {
+    R.dc.push(G('celia'));
+    R.mail.push('', 'CELIA’S HUNTING DAY', d === 1 ? '- On until Wednesday. ✏️ add how to earn points' : d === 2 ? '- On until Wednesday' : '- Last day today!');
+    if (d === 1) notice('celia', 'goddess', 'Celia’s Hunting Day', ['CELIA’S HUNTING DAY', '- On Monday to Wednesday', '- ✏️ Add how to earn points'], { pic: 'the Celia guide picture (if made)' });
+    if (d === 3) { R.dcE.push('🏹 **Celia’s Hunting Day ends at reset.** Claim your rewards!', G('celia')); R.mailE.push('', 'CELIA’S HUNTING DAY', '- Ends at reset. Claim your rewards'); }
+  }
+  // ---- Pandemic Experience and Thief Hunt (Wednesday to Friday) ----
+  for (const [on_, id, name, help, last] of [[pan, 'pandemic', 'Pandemic Experience', 'Pick the highest level you can, and rally it if you need to', ''], [thief, 'thief', 'Thief Hunt', 'Thieves too strong for you? Send their coordinates to alliance chat or kingdom chat', 'Trade in your coins for rewards before it ends']]) {
+    if (!on_) continue;
+    if (d === 3) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} **${name} is on this week (Wednesday to Friday).** ${help}.`, G(id)); R.mail.push('', name.toUpperCase(), '- On this week, Wednesday to Friday', '- ' + help); notice(id, 'goddess', name, [name.toUpperCase(), '- Wednesday to Friday', '- ' + help], { pic: `the ${name} guide picture` }); }
+    if (d === 4) R.mail.push('', name.toUpperCase(), '- ' + help, '- Reach out if you need help');
+    if (d === 5) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} **Last day of ${name}!**${last ? ' ' + last + '.' : ''}`, G(id)); R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
+    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check every Hell Doctor has been summoned and everyone has finished their level.');
+    if (id === 'thief') task('reset', 'thiefchk', 'progresstracker', '💰', 'Watch the Thief Hunt leaderboard', 'Keep an eye on the leaderboard today.');
+  }
+  // ---- Hunt Battle ----
+  if (hunt) {
+    R.dc.push(`🎯 **Hunt Battle today at ${planHm(hunt.h)}.**`, G('hunt'));
+    R.mail.push('', 'HUNT BATTLE', `- Today at ${planHm(hunt.h)}. See notices for more`);
+    notice('hunt', 'goddess', 'Hunt Battle', ['HUNT BATTLE', `- Today at ${planHm(hunt.h)} (server time)`], { pic: 'the Hunt Battle guide picture' });
+  }
+  if (d === 1 && weekType(cfg, k) === 'thief') task('reset', 'huntsched', 'goddess', '🎯', 'Schedule the Hunt Battle', 'It shows up on Monday to be scheduled. Pick the time in game, then add it in Events → ✏️ Change the schedule so the posts and alerts go out.');
+  // ---- Cheese Thief and Undead Siege ----
+  if (undead) {
+    R.dc.push(`🧟 **Undead Siege today** (right after Cheese Thief 1)${v('undead', '')}. Shield before you log off. Put your squads on your walls and tick it in Blue’s HQ. Meet the Sanctuary level but still need reinforcements? Ask in the app.`);
+    R.mail.push('', 'UNDEAD SIEGE', '- Shield before you log off', '- Put your squads on your walls', '- Meet the Sanctuary level but still need reinforcements? Let us know');
+    R.dcE.push('🧟 **Undead Siege is over.** You can take your squads off your walls.');
+    R.mailE.push('', 'UNDEAD SIEGE', '- It’s over, you can take your squads off your walls');
+  }
+  if (!cheese.length) task('reset', 'lvls', 'goddess', '🧀', 'Set the next Cheese Thief and Undead Siege', 'Set them in game, then enter the levels in Events → 🏆 Event levels (Undead: level, might needed and lowest Sanctuary level).');
+  // ---- Crystal Cluster Valley and Royal City Scramble ----
+  if (crystal.length) {
+    R.dc.push(`💎 **Crystal Cluster Valley today:** ${planList(crystal.map(r => planHm(r.h)))}. Pick one slot.`, G('crystal'));
+    R.mail.push('', 'CRYSTAL CLUSTER VALLEY', `- On today at ${planList(crystal.map(r => planHm(r.h)))}. See the guide on notices`);
+    notice('crystal', 'guide', 'Crystal Cluster Valley', ['CRYSTAL CLUSTER VALLEY', `- Slots: ${planList(crystal.map(r => planHm(r.h)))} (server time), pick one`, '- It’s solo. Don’t attack other players'], { pic: 'the Crystal Cluster guide picture' });
+    R.mailE.push('', 'CRYSTAL CLUSTER VALLEY', `- Last slot at ${planHm(crystal[crystal.length - 1].h)}`);
+  }
+  if (royal) {
+    R.dc.push(`👑 **Royal City Scramble at ${planHm(royal.h)}.** ${v('royal', '') ? `${v('royal', '')} is taking the Royal City.` : 'Leaders will confirm which alliance is taking the Royal City.'} See the notice for how to get points without breaking the NAP.`, G('royal'));
+    notice('royal', 'goddess', 'Royal City Scramble', ['ROYAL CITY SCRAMBLE', `- ${planHm(royal.h)} server time`, `- Taking the Royal City: ${v('royal', '✏️ which alliance')}`, '- ✏️ Add how to get points without breaking the NAP'], { pic: 'the Royal City guide picture (if made)' });
+  }
+  // ---- polls (Blue: "if a poll is posted, briefly mention in mail and discord ... to ask ppl to vote within the timeframe") ----
+  if (d === 3) { R.dc.push('🗳️ **Truce poll goes up in game today.** Vote within 24 hours.'); R.mail.push('', 'POLL', '- Truce poll goes up in game today. Vote within 24 hours'); }
+  R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
+
+  // ================= END OF DAY (17:00) =================
+  R.mailE.unshift('END OF DAY', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
+  if (d === 1 && kw) {
+    post('blightchat', 17, 'chat', '👹 Demon Blight', ['Hit Demon Blight all 10 times if you haven’t already.'], { need: ['kw'] });
+  }
+  if (d === 0) { R.dcE.push('📅 **Get ready for Monday’s duel (gathering).** Claim your blight rewards.'); R.mailE.push('', 'TOMORROW', '- Get ready for Monday’s duel (gathering)', '- Claim your blight rewards'); }
+
+  // ---- Discord posts with times ----
+  post('reset', 0.05, 'ann', `📅 Today in ${al} · ${planDd(k)}`, R.dc);
+  if (R.dcE.length) post('eod', 17, 'ann', `🌇 ${al} end of day`, R.dcE);
+  const pick = pickH(cfg);
+  post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Coachman: ${v('coachtag', '…')}, the caravan is picked in 15 minutes. Be online!`], { need: ['coach'] });
+  post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on and send yours out! 🚚']);
+  // event alerts: 1 hour and 10 minutes before (Blue: Cheese, Crystal, Royal City, Hunt Battle; Elixir games are added by the server from the locked times)
+  for (const r of [...cheese, ...crystal, ...(royal ? [royal] : []), ...(hunt ? [hunt] : [])]) for (const m of [60, 10])
+    out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time.`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ev: { n: r.n, h: r.h, m } });
+  // manual Alliance Duel status at 17:00 (the leader picks one)
+  if (d >= 1 && d <= 6) {
+    post('adst', 17, 'ann', '⚔️ Alliance Duel check', ['{{adst}}', d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`], { auto: false, role: 'leader', ad: 1 });
+    task('eod', 'adst', 'leader', '⚔️', 'Duel check: post how we’re doing', 'Check the Alliance Duel score, pick how we’re doing, then post it to Discord and send the mail.', { ad: 1, dc: 'adst' });
+  }
+
+  // ---- the mails ----
+  out.mail.reset = R.mail.filter(x => x != null);
+  out.mail.eod = R.mailE;
+  // ---- leaders' jobs (Blue's weekday list) ----
+  task('reset', 'mail', 'leader', '📮', 'Post the daily mail', 'Post it at reset. It’s ready below (split into parts of up to 1,000 characters).', { mail: 'reset' });
+  if (d !== 1) task('reset', 'dccheck', 'leader', '🤖', 'Check the Discord posts went out', 'The automatic posts are listed below with a ✅ once they’ve gone.', { dccheck: 1 });
+  task('reset', 'tech', 'shapeshifter', '🏛️', 'Check alliance tech and update the app', 'Check what’s being researched and update Leaders → 🏛️ Tech.');
+  task('eod', 'eodmail', 'manager', '🌇', 'Post the end-of-day mail', 'Post it at 17:00. It’s ready below.', { mail: 'eod' });
+  task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');
+  if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the truce poll (24 hours)', 'Post the truce poll in game, open for 24 hours.');
+  if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
+  if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { carry: 2 });
+  if (d === 5 && kw) task('eod', 'kvkstrat', 'godofwar', '🗺️', 'Share the KvK strategy', 'When it’s ready, share the KvK strategy through notices, mail and the KvK channel on Discord. God of War or Diplomat.', { carry: 2, need: ['kw'] });
+  if (d === 6 && kw) task('eod', 'kvkres', 'leader', '🏆', 'Announce the KvK result', 'Win or lose, post the result and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['kw'] });
+  if (!kw) out.tasks = out.tasks.filter(t => !(t.need || []).includes('kw'));
+  return out;
+}
+// the daily build: Discord posts and the leaders' task post, with placeholders the server fills in
+function planPosts(srv, k) {
+  const P = planDay(srv, k, { ph: 1 });
+  const gl = l => l.replace(/^(\{\{kw\}\})?\{\{G:(\w+)\}\}$/, (m, kw, key) => `${kw || ''}{{G:${key}:${PLAN_GK[key] || 'Guide'}:${PLAN_GAPP[key] || ''}}}`);
+  return { posts: P.posts.filter(p => p.auto).map(p => ({ id: p.id, at: p.at, ch: p.ch, t: p.t, b: p.b.map(gl), ping: !!p.ping, need: p.need || [], ev: p.ev || null })),
+    tasks: P.tasks.map(t => [t.slot, t.id, t.role, `${t.e} ${t.t}`, t.carry || 0, t.need || []]) };
+}
+// </plan>
+
+// ================= in the app =================
+const PL_SITE = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const planMon = k => add(k, -((dow(k) + 6) % 7));
+const weekDoc = (srv = SET.srv) => { const f = FS[srv], d = f && f.docs && f.docs.week; return { v: (d && d.v) || {}, rev: d ? d.rev : undefined }; };
+const gLinks = (srv = SET.srv) => { const f = FS[srv], d = f && f.docs && f.docs.glinks; return { v: (d && d.v) || {}, rev: d ? d.rev : undefined }; };
+const gLink = (key, srv = SET.srv) => { const l = gLinks(srv).v[key]; return l || (PLAN_GAPP[key] ? PL_SITE() + 'guides/' + PLAN_GAPP[key] + '.webp' : ''); };
+const planWeek = (srv, k) => ((weekDoc(srv).v.w || {})[planMon(k)]) || {};
+const eliTxt = a => a && a.length ? planList(a.map(s => s + ':00')) : '';
+function undeadTxt(srv, k) {
+  const x = (typeof EVD !== 'undefined' && EVD[srv] || {})['siege-' + k]; if (!x || !(x.lvl || x.might || x.sanc)) return '';
+  const m = x.might || (typeof SIEGE_M !== 'undefined' && SIEGE_M[x.lvl]) || '';
+  return ` (${[x.lvl ? 'Lv ' + x.lvl : '', m ? m + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})`;
+}
+function planX(srv, k) {
+  const W = planWeek(srv, k), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
+  return { coach: c, coachtag: c ? `**${c}**` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), undead: undeadTxt(srv, k) };
+}
+const planPolls = (srv, k) => (weekDoc(srv).v.polls || []).filter(p => p && p.t && (!p.until || p.until >= at(k, 0).toISOString()) && (!p.from || p.from <= at(k, 24).toISOString()));
+// fill the {{...}} bits the planner leaves for live data (the server does the same when it posts)
+function planFill(text, srv, k, extra) {
+  const X = Object.assign(planX(srv, k), extra || {}), pl = planPolls(srv, k);
+  const untilTxt = p => p.until ? ` (vote by ${fd(sDayOf(p.until))} ${hm(srvH(p.until))})` : '';
+  return String(text).split('\n').map(l => {
+    if (l === '{{polls}}') return pl.map(p => `🗳️ **Poll:** ${p.t}${untilTxt(p)}`).join('\n') || null;
+    if (l === '{{pollsm}}') return pl.length ? ['', 'POLLS', ...pl.map(p => `- ${p.t}${untilTxt(p)}`)].join('\n') : null;
+    const g = /^\{\{G:(\w+)\}\}$/.exec(l); if (g) { const u = gLink(g[1], srv); return u ? `📘 ${PLAN_GK[g[1]] || 'Guide'}: ${u}` : null; }
+    return l.replace(/\{\{(\w+)\}\}/g, (m, n) => X[n] != null && X[n] !== '' ? X[n] : n === 'undead' || n === 'adst' ? '' : '…');
+  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const sDayOf = iso => new Date(Date.parse(iso) - 2 * 3600e3).toISOString().slice(0, 10);
+const srvH = iso => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return d.getUTCHours() + d.getUTCMinutes() / 60; };
+const planDcText = (p, srv, k, extra) => planFill(`**${p.t}**\n${p.b.join('\n')}`, srv, k, extra);
+// who does a job today: the role's holders, Blue for 'leader'; Blue can move a job to another role (roles doc taskRole)
+const PL_ROLE = { leader: 'Leader', goddess: 'Goddess', godofwar: 'God of War', shapeshifter: 'Shapeshifter', manager: 'Manager', progresstracker: 'Progress Tracker', diplomat: 'Diplomat', guide: 'Guide', recruiter: 'Recruiter', any: 'Every leader' };
+const rolesRaw = (srv = SET.srv) => { const f = FS[srv], d = f && f.docs && f.docs.roles; return (d && d.v) || {}; };
+const awayOn = (srv, u, k) => { const f = FS[srv], d = f && f.docs && f.docs.away; return (((d && d.v) || {}).rows || []).some(r => r.u === u && r.from <= k && r.to >= k); };
+function taskWho(t, srv, k) {
+  const R = rolesDoc(srv), role = (rolesRaw(srv).taskRole || {})[t.id] || t.role, nm = u => u === 'blue' ? 'Blue' : (R.names[u] || u);
+  const own = role === 'leader' ? ['blue'] : role === 'any' ? [] : (R.who[role] || []);
+  const here = own.filter(u => !awayOn(srv, u, k));
+  if (own.length && !here.length) { const cov = (R.who.shapeshifter || []).find(u => !awayOn(srv, u, k)) || 'blue'; return { role, users: [cov], names: [nm(cov)], note: `Passed on to ${nm(cov)} due to leave` }; }
+  return { role, users: here, names: here.map(nm), note: own.length ? '' : role === 'any' ? '' : 'No one holds this role yet, so anyone can take it' };
+}
+// the day's jobs, plus ones carried over (truce agreement, KvK strategy) that weren't ticked off yet
+function planTasks(srv, k) {
+  const rows = (F() || {}).duty || [], done = (day, id) => rows.some(r => (r.day || today()) === day && r.task === id && r.state === 'done');
+  const P = planDay(srv, k, planX(srv, k)), out = P.tasks.map(t => ({ ...t, day: k }));
+  for (const j of [1, 2]) { const k2 = add(k, -j); for (const t of planDay(srv, k2, planX(srv, k2)).tasks) if ((t.carry || 0) >= j && !done(k2, t.id)) out.push({ ...t, day: k2, carried: true }); }
+  out.push(...pollJobs().map(t => ({ ...t, slot: 'reset', role: 'any', day: k, copy: [] })));
+  return { P, tasks: out.sort((a, b) => (a.slot === b.slot ? 0 : a.slot === 'reset' ? -1 : 1)) };
+}
+let plOpen = '', plMsg = '', plPrev = '', plAd = {}, plWk = false, plGl = false, plBusy = false, plWho = '';
+const PCOPY = [];
+const pcopy = (text, label) => { PCOPY.push(text); return `<button class="chip gbtn" data-plcopy="${PCOPY.length - 1}">${copied === 'pl' + (PCOPY.length - 1) ? '✓ Copied' : '📋 ' + esc(label || 'Copy')}</button>`; };
+const pBox = (text, label) => `<div class="plbox"><div class="plbh"><b class="small">${esc(label)}</b>${pcopy(text, 'Copy')}</div><pre class="plpre">${esc(text)}</pre></div>`;
+const slotAt = (k, slot) => at(k, slot === 'reset' ? 0 : 17).getTime();
+function planTaskRow(t, srv, k, ro) {
+  const rows = ((F() || {}).duty || []).filter(r => (r.day || today()) === t.day && r.task === t.id), me = S.u, W = taskWho(t, srv, k), o = plOpen === t.day + t.id;
+  const done = rows.find(r => r.state === 'done'), on = rows.filter(r => r.state === 'mine'), mineOn = rows.some(r => r.username === me && r.state === 'mine'), mineAny = rows.some(r => r.username === me);
+  const st = done ? `✅ Done by ${esc(rows.filter(r => r.state === 'done').map(r => r.who || r.username).join(', '))}` : on.length ? on.map(r => `🙋 ${esc(r.who || r.username)} is on it`).join(' · ') : '';
+  const P = planDay(srv, t.day, planX(srv, t.day));
+  let body = '';
+  if (o) {
+    const bits = [`<p class="small" style="margin:0 0 8px">${esc(t.more)}</p>`];
+    if (W.note) bits.push(`<p class="small pw">🏖️ ${esc(W.note)}</p>`);
+    if (t.carried) bits.push(`<p class="small muted">Carried over from ${fd(t.day)} because it isn’t ticked off yet.</p>`);
+    if (t.mail) { const parts = mailParts(planFill(P.mail[t.mail].join('\n'), srv, t.day).split('\n')); parts.forEach((x, i) => bits.push(pBox(x, `Mail${parts.length > 1 ? ` part ${i + 1} of ${parts.length}` : ''}`))); }
+    for (const c of t.copy || []) bits.push(pBox(planFill(c.text, srv, t.day), c.l));
+    if (t.ad) bits.push(`<div class="chips">${Object.keys(PLAN_AD).map(x => `<button class="chip gbtn${plAd[t.day] === x ? ' on' : ''}" data-plad="${t.day}|${x}">${PLAN_ADL[x]}</button>`).join('')}</div>`);
+    if (t.dc) {
+      const p = P.posts.find(x => x.id === t.dc);
+      if (p && (!t.ad || plAd[t.day])) {
+        const ex = t.ad ? { adst: PLAN_AD[plAd[t.day]] } : {}, txt = planDcText(p, srv, t.day, ex);
+        bits.push(pBox(txt, 'Discord (#announcements)'));
+        if (t.ad) { const m = mailParts([`ALLIANCE DUEL CHECK`, '- ' + PLAN_AD[plAd[t.day]], ...p.b.slice(1).map(x => '- ' + planFill(x, srv, t.day).replace(/\.$/, ''))]); m.forEach(x => bits.push(pBox(x, 'Mail'))); }
+        if (!ro) bits.push(`<div class="chips"><button class="chip gbtn" data-pldc="${t.day}|${t.dc}">📤 Post to Discord</button><button class="chip gbtn" data-pldc="${t.day}|${t.dc}|1">📤 Post with @everyone (urgent)</button></div>`);
+      }
+    }
+    if (t.eli) { const W2 = planWeek(srv, t.day); bits.push(`<p class="small">${W2.eli && W2.eli.length ? `🔒 Locked times: <b>${esc(eliTxt(W2.eli))}</b>` : 'No times locked yet. Lock them in 🧪 Elixir → ✨ Team builder, or set them in 🗓️ This week below.'}</p>`); }
+    if (t.dccheck) {
+      const sent = new Set((F() || {}).dcsent || []), n = Date.now();
+      bits.push(`<ul class="plain small">${P.posts.filter(p => p.auto).sort((a, b) => a.at - b.at).map(p => { const key = `dc-${srv}-${t.day}-${p.id}`, due = at(t.day, p.at).getTime() <= n; return `<li>${sent.has(key) ? '✅' : due ? '⚠️' : '⏳'} ${hm(p.at)} ${esc(p.t)}${!sent.has(key) && due ? ' <span class="muted">(not sent: is Discord posting on?)</span>' : ''}</li>`; }).join('') || '<li class="muted">No automatic posts today.</li>'}</ul>`);
+    }
+    if (!ro) {
+      const later = slotAt(t.day, t.slot) > Date.now();
+      bits.push(`<div class="chips">${done ? (mineAny ? `<button class="chip gbtn" data-plset="${t.day}|${t.id}|">↩︎ Not done yet</button>` : '') : `${mineOn ? `<button class="chip gbtn" data-plset="${t.day}|${t.id}|">Not me after all</button>` : `<button class="chip gbtn" data-plset="${t.day}|${t.id}|mine">🙋 I’ll do it</button>`}<button class="chip gbtn on" data-plset="${t.day}|${t.id}|done">✓ Done</button>`}${later && !done ? `<button class="chip gbtn" data-plrem="${t.day}|${t.slot}|${esc(t.t)}">🔔 Remind me at ${t.slot === 'reset' ? 'reset' : '17:00'}</button>` : ''}</div>`);
+      if (S.role === 'king') bits.push(`<div class="plrole small"><span class="muted">Whose job:</span> ${Object.keys(PL_ROLE).filter(r => r !== 'any').map(r => `<button class="chip gbtn${W.role === r ? ' on' : ''}" data-plrole="${t.id}|${r}">${esc(PL_ROLE[r])}</button>`).join('')}</div>`);
+    }
+    body = `<div class="djb">${bits.join('')}</div>`;
+  }
+  const who = t.role === 'any' ? 'Every leader who can see it' : `${esc(PL_ROLE[W.role] || W.role)}${W.names.length ? ': ' + W.names.map(esc).join(', ') : ''}`;
+  return `<div class="dj${done ? ' done' : ''}${W.users.includes(me) ? ' mine' : ''}"><button class="djh" data-plopen="${t.day}${t.id}" aria-expanded="${o}"><span class="dje">${done ? '✅' : t.e}</span><span class="djt"><b>${esc(t.t)}${t.carried ? ' <span class="tag">carried over</span>' : ''}</b><span class="small muted">${who}${W.note ? ' · 🏖️ on leave cover' : ''}</span>${st ? `<span class="small djs">${st}</span>` : ''}</span><span class="djc">${o ? '▴' : '▾'}</span></button>${body}</div>`;
+}
+function planBoard(k, ro) {
+  const srv = SET.srv, { P, tasks } = planTasks(srv, k), done = t => ((F() || {}).duty || []).some(r => (r.day || today()) === t.day && r.task === t.id && r.state === 'done');
+  const sec = (slot, h) => { const l = tasks.filter(t => t.slot === slot); return l.length ? `<h3 class="plh">${h}</h3><div class="djl">${l.map(t => planTaskRow(t, srv, k, ro)).join('')}</div>` : ''; };
+  const n = tasks.filter(done).length;
+  return { P, n, total: tasks.length, html: sec('reset', '🌅 At reset (00:00)') + sec('eod', '🌇 End of day (17:00)') };
+}
+function planPreview(k) {
+  const srv = SET.srv, B = planBoard(k, true), P = B.P;
+  const posts = P.posts.slice().sort((a, b) => a.at - b.at).map(p => `<details class="role"><summary><b>${hm(p.at)}</b> <span class="rn">${p.auto ? '🤖 automatic' : '✋ a leader posts it'} · #${p.ch === 'ann' ? 'announcements' : p.ch === 'chat' ? 'alliance chat' : 'leadership'}${p.ping ? ' · @everyone' : ''}</span><br>${esc(p.t)}</summary><pre class="plpre">${esc(planDcText(p, srv, k, p.ad ? { adst: '(the leader picks: winning / push / gap too big)' } : {}))}</pre></details>`).join('');
+  const mails = ['reset', 'eod'].map(s => { const parts = mailParts(planFill(P.mail[s].join('\n'), srv, k).split('\n')); return `<details class="role"><summary><b>${s === 'reset' ? '00:00 daily mail' : '17:00 end-of-day mail'}</b> <span class="rn">${parts.length} part${parts.length > 1 ? 's' : ''}</span></summary>${parts.map(x => `<pre class="plpre">${esc(x)}</pre>`).join('')}</details>`; }).join('');
+  const nots = P.notices.map(x => `<details class="role"><summary><b>📌 ${esc(x.t)}</b> <span class="rn">${esc(PL_ROLE[x.role] || x.role)}${x.pic ? ' · with ' + esc(x.pic) : ''}</span></summary><pre class="plpre">${esc(planFill(x.text, srv, k))}</pre></details>`).join('');
+  return `<section class="card"><div class="plnav"><button class="chip gbtn" data-plprev="${add(k, -1)}" aria-label="Day before">‹</button><b>👀 ${fd(k)}</b><button class="chip gbtn" data-plprev="${add(k, 1)}" aria-label="Day after">›</button><button class="chip gbtn" data-plprev="">✕ Close</button></div>
+<p class="note">Everything planned for this day in ${esc(SRV[srv].al)}, so you can get ready. Discord posts marked 🤖 go out by themselves${planOn() ? '' : ' once you turn on the new schedule posts (Leaders → 🤖 Discord automation)'}.</p>
+<h3 class="plh">💬 Discord</h3>${posts || '<p class="muted small">Nothing.</p>'}<h3 class="plh">📮 Mail</h3>${mails}<h3 class="plh">📌 Notices</h3>${nots || '<p class="muted small">None today.</p>'}<h3 class="plh">✅ Leaders’ jobs</h3>${B.html}</section>`;
+}
+const planOn = () => !!(F() || {}).dcplan;
+function weekCard() {
+  const srv = SET.srv, k = today(), m = planMon(k), W = planWeek(srv, k), wd = weekDoc(srv), pl = (wd.v.polls || []).filter(p => !p.until || p.until > new Date().toISOString());
+  if (!plWk) return `<button class="btn alt sm" data-plwk style="margin-top:8px">🗓️ This week: opponents, Royal City, Elixir times, polls</button>`;
+  return `<section class="card"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
+<div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
+<label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week</label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
+<div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
+<h3 class="plh">🗳️ Polls to mention in mail and Discord</h3>${pl.length ? `<ul class="plain small">${pl.map(p => `<li>${esc(p.t)}${p.until ? ` · until ${fd(sDayOf(p.until))} ${hm(srvH(p.until))}` : ''} <button class="chip gbtn" data-plpdel="${esc(p.id)}">✕</button></li>`).join('')}</ul>` : '<p class="small muted">None right now.</p>'}
+<div class="evf plf"><input id="plp-t" maxlength="80" placeholder="What the poll is about"><label>Open for<select id="plp-h"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option></select></label><button class="chip gbtn" data-plpadd>＋ Add poll</button></div>
+<div class="chips" style="margin-top:8px"><button class="btn sm" data-plwsave>Save</button><button class="btn alt sm" data-plwk>Close</button></div></section>`;
+}
+function glCard() {
+  if (!plGl) return `<button class="btn alt sm" data-plgl style="margin-top:8px">📘 Guide links for Discord</button>`;
+  const L = gLinks().v, miss = Object.keys(PLAN_GK).filter(x => !L[x] && !PLAN_GAPP[x]);
+  return `<section class="card"><h2>📘 Guide links <small>${esc(SRV[SET.srv].al)} Discord</small></h2><p class="note">Paste the Discord link to each guide (in Discord: ⋯ on the message → Copy Message Link). Posts link it wherever it fits. Blue’s Clues pictures already link by themselves.</p>
+<div class="evf plf">${Object.entries(PLAN_GK).map(([x, n]) => `<label>${esc(n)}${PLAN_GAPP[x] && !L[x] ? ' <span class="muted">(app picture for now)</span>' : ''}<input id="plg-${x}" inputmode="url" maxlength="200" value="${esc(L[x] || '')}" placeholder="https://discord.com/channels/…"></label>`).join('')}</div>
+${miss.length ? `<p class="small"><b>📝 Guides to make:</b> ${miss.map(x => esc(PLAN_GK[x])).join(', ')}</p>` : ''}<div class="chips"><button class="btn sm" data-plgsave>Save</button><button class="btn alt sm" data-plgl>Close</button></div></section>`;
+}
+// the new duty board (replaces p3's): Blue's job list by time, who's on it, copy-ready posts, time-off cover, carry-overs
+dutyView = function () {
+  if (plPrev) return planPreview(plPrev) + (plMsg ? `<p class="err">${esc(plMsg)}</p>` : '');
+  const k = today(), B = planBoard(k, false), king = S.role === 'king';
+  const tom = add(k, 1), au = planOn() ? [] : autoOn().map(t => AUL[t]).filter(Boolean);
+  return (au.length ? `<section class="card dcn"><p class="small" style="margin:0">🤖 <b>Posting by itself in ${alOf(SET.srv)}’s Discord:</b> ${au.join(', ')}. No need to post these by hand.</p></section>` : '') + `<section class="card"><h2>✅ Today’s jobs <small>${esc(SRV[SET.srv].al)} · ${B.n} of ${B.total} done</small></h2><div class="dbar"><span style="width:${B.total ? Math.round(B.n / B.total * 100) : 0}%"></span></div>
+<div class="chips" style="margin:8px 0"><button class="chip gbtn" data-plprev="${tom}">👀 Preview the next reset</button></div>${B.html}
+<p class="note">Tap a job for its ready-to-copy mail, notice or Discord post. Anyone can pick up a job. When someone is on leave, their jobs pass to the Shapeshifter (or Blue).</p>${plMsg ? `<p class="err">${esc(plMsg)}</p>` : ''}${dMsg ? `<p class="err">${esc(dMsg)}</p>` : ''}
+<details class="role"><summary><b>🤖 Already automatic</b> <span class="rn">nothing to do</span></summary><ul class="plain small"><li>Members get an app ping 10 minutes before each event, plus their caravan, Cheese Thief and Elixir turns</li><li>${planOn() ? 'Discord: the reset post, 17:00 reminders, coachman tag, caravan set-up, event alerts 1 hour and 10 minutes before, and this job list in leadership chat' : 'Discord posts from your schedule, once Blue turns them on (until then the older Discord reminders keep going)'}</li></ul></details>
+<details class="role"><summary><b>🔁 Every day, as needed</b> <span class="rn">no tick needed</span></summary><ul class="plain small"><li>🤝 Recruiter: welcome new members, accept applications, share the Discord and their app login</li><li>📈 Progress Tracker: watch rallies and kindly help anyone stuck</li><li>🕊️ Diplomat: follow up plunders or attacks, keep up with server news</li><li>📚 Guide: answer questions, repost guides, clear old notices</li></ul></details>
+${weekCard()} ${glCard()}${king ? ` <button class="btn alt sm" data-dhist style="margin-top:8px">📜 History (only you see this)</button>` : ''}</section>${king && dHist ? dutyHist() : ''}`;
+};
+async function planPut(k, v, rev) { const r = await api('put', { srv: SET.srv, k, v, rev }); const f = F(); f.docs = f.docs || {}; f.docs[k] = { v, rev: r.rev }; }
+function onClick10(b) {
+  const d = b.dataset, f = F();
+  if (d.plopen) { plOpen = plOpen === d.plopen ? '' : d.plopen; render(); return true; }
+  if ('plprev' in d) { plPrev = d.plprev; plOpen = ''; render(); scrollTo(0, 0); return true; }
+  if (d.plcopy) { copyText(PCOPY[+d.plcopy] || '', 'pl' + d.plcopy); return true; }
+  if (d.plad) { const [k, x] = d.plad.split('|'); plAd[k] = x; render(); return true; }
+  if (d.plset) { const [day, task, state] = d.plset.split('|'); plMsg = ''; act(async () => { const r = await api('dutyset', { srv: SET.srv, day, task, state }); if (f) f.duty = r.duty; }, m => { plMsg = m; }); return true; }
+  if (d.plrem) { const [k, slot, t] = d.plrem.split('|'), end = slotAt(k, slot); act(async () => { await api('timer', { kind: 'other', label: `${t} · ${SRV[SET.srv].al}`.slice(0, 60), end: new Date(end).toISOString(), ping: new Date(end).toISOString() }); plMsg = ''; }, m => { plMsg = m; }); plMsg = ''; return true; }
+  if (d.plrole) { const [id, role] = d.plrole.split('|'), R = rolesDoc(), v = { ...rolesRaw() }; v.taskRole = { ...(v.taskRole || {}), [id]: role }; act(async () => { await planPut('roles', v, R.rev); }, m => { plMsg = m; }); return true; }
+  if (d.pldc) {
+    const [k, id, ping] = d.pldc.split('|'), p = planDay(SET.srv, k, planX(SET.srv, k)).posts.find(x => x.id === id); if (!p) return true;
+    const text = planDcText(p, SET.srv, k, p.ad ? { adst: PLAN_AD[plAd[k]] || '' } : {});
+    act(async () => { await api('dcpost', { srv: SET.srv, text, ping: !!ping, key: `${k}-${id}` }); plMsg = '✓ Posted to Discord.'; }, m => { plMsg = m; }); return true;
+  }
+  if ('plwk' in d) { plWk = !plWk; render(); return true; }
+  if ('plgl' in d) { plGl = !plGl; render(); return true; }
+  if (d.plweli) { const wd = weekDoc(), m = planMon(today()), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {}; const W = v.w[m] = v.w[m] || {}; const s = new Set(W.eli || []); if (s.has(d.plweli)) s.delete(d.plweli); else if (s.size < 2) s.add(d.plweli); W.eli = [...s].sort(); act(async () => { await planPut('week', v, wd.rev); }, e => { plMsg = e; }); return true; }
+  if ('plwsave' in d) {
+    const wd = weekDoc(), m = planMon(today()), v = JSON.parse(JSON.stringify(wd.v)), g = id => (document.getElementById(id) || {}).value || '';
+    v.w = v.w || {}; const W = v.w[m] = v.w[m] || {};
+    W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked;
+    for (const x of Object.keys(v.w)) if (x < add(m, -21)) delete v.w[x];
+    act(async () => { await planPut('week', v, wd.rev); plMsg = '✓ Saved. The posts and mails use it now.'; }, e => { plMsg = e; }); return true;
+  }
+  if ('plpadd' in d) {
+    const t = ((document.getElementById('plp-t') || {}).value || '').trim().slice(0, 80), h = +((document.getElementById('plp-h') || {}).value || 24); if (!t) { plMsg = 'Write what the poll is about first.'; render(); return true; }
+    const wd = weekDoc(), v = JSON.parse(JSON.stringify(wd.v)); v.polls = (v.polls || []).filter(p => !p.until || p.until > new Date(Date.now() - 864e5).toISOString());
+    v.polls.push({ id: Date.now().toString(36), t, from: new Date().toISOString(), until: new Date(Date.now() + h * 3600e3).toISOString() });
+    act(async () => { await planPut('week', v, wd.rev); plMsg = ''; }, e => { plMsg = e; }); return true;
+  }
+  if (d.plpdel) { const wd = weekDoc(), v = JSON.parse(JSON.stringify(wd.v)); v.polls = (v.polls || []).filter(p => p.id !== d.plpdel); act(async () => { await planPut('week', v, wd.rev); }, e => { plMsg = e; }); return true; }
+  if ('plgsave' in d) {
+    const gl = gLinks(), v = {};
+    for (const x of Object.keys(PLAN_GK)) { const u = ((document.getElementById('plg-' + x) || {}).value || '').trim(); if (u) { if (!/^https:\/\/(?:[\w-]+\.)*(?:discord(?:app)?\.com|github\.io)\/\S+$/.test(u)) { plMsg = `${PLAN_GK[x]}: paste a Discord link (https://discord.com/channels/…).`; render(); return true; } v[x] = u.slice(0, 200); } }
+    act(async () => { await planPut('glinks', v, gl.rev); plMsg = '✓ Guide links saved.'; }, e => { plMsg = e; }); return true;
+  }
+  return false;
+}
+{ const C0 = onClickGC; onClickGC = b => onClick10(b) || C0(b); }
+
+// ---------- 🧟 Undead Siege day card (Today tab) ----------
+// Blue, 21 Dec schedule: "Day of undead you should make people tick (I have put my squads on my walls to prepare for undead siege) and then
+// at 17:00 you can tell them that undead is over and they can remove them" + "let us know if you meet the sanc lvl requirement and still need reinforcements. Add this feature to the app too."
+function undeadCard() {
+  if (!S || !ONLINE) return '';
+  const k = today(), r = events(SRV[SET.srv], k).rows.find(x => x.n.startsWith('Undead Siege')); if (!r) return '';
+  const f = F() || {}, mine = f.myPicks || {}, ev = 'walls' + k.replace(/-/g, ''), rq = 'reinf' + k.replace(/-/g, ''), over = Date.now() >= at(k, 17).getTime(), info = undeadTxt(SET.srv, k);
+  if (over) return mine[ev] ? `<section class="card"><h2>🧟 Undead Siege</h2><p class="small" style="margin:0">✅ Undead Siege is over. You can take your squads off your walls.</p></section>` : '';
+  const lead = isLead() && f.picks ? (() => { const w = f.picks.filter(p => p.event === ev), q = f.picks.filter(p => p.event === rq); return `<p class="small muted" style="margin:8px 0 0">Leaders: ${w.length} on their walls${q.length ? ` · 🆘 need reinforcements: <b>${q.map(p => esc(p.who)).join(', ')}</b>` : ''}</p>`; })() : '';
+  return `<section class="card"><h2>🧟 Undead Siege today <small>${hm(r.h)}${esc(info)}</small></h2><p class="small" style="margin:0 0 8px">Before you log off, shield up and put your squads on your walls.</p>
+<div class="chips"><button class="chip gbtn${mine[ev] ? ' on' : ''}" data-pick="${ev}|y">${mine[ev] ? '✅' : '🏰'} My squads are on my walls</button><button class="chip gbtn${mine[rq] ? ' on' : ''}" data-pick="${rq}|y">🆘 I meet the Sanctuary level but need reinforcements</button></div>${mine[rq] ? '<p class="small muted" style="margin:6px 0 0">Leaders can see who asked and will send help.</p>' : ''}${lead}</section>`;
+}
+{ const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() : '') + E0(mode); }
+// Elixir team builder step 1 (🔒 Lock these times, site/lead.js via build/leadmods.py) saves the times here, so the leaders' jobs,
+// the Friday 1 hour / 10 minute Discord alerts and members' Elixir lines all use them.
+document.addEventListener('bhq-elixir-lock', e => {
+  const { W, pair } = (e && e.detail) || {}; if (!W || !isLead()) return;
+  const wd = weekDoc(), m = planMon(W), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {};
+  const x = v.w[m] = v.w[m] || {};
+  if (pair && pair.length) x.eli = pair.slice().sort(); else delete x.eli;
+  planPut('week', v, wd.rev).then(() => { plMsg = pair ? `✓ Elixir times ${eliTxt(x.eli)} saved for the app and Discord.` : '✓ Elixir times cleared.'; }).catch(err => { plMsg = (err && err.message) || 'Couldn’t save the Elixir times. Set them in 🗓️ This week.'; });
+});
+// job names for 📜 Duty history (p3.js): the schedule's jobs over the last week
+const PLAB = {};
+function planLab(id) {
+  if (!(id in PLAB)) { PLAB[id] = ''; for (let i = 0; i < 8 && !PLAB[id]; i++) { const k = add(today(), -i); try { const t = planDay(SET.srv, k, planX(SET.srv, k)).tasks.find(x => x.id === id); if (t) PLAB[id] = t.t; } catch (e) { break; } } }
+  return PLAB[id];
+}
