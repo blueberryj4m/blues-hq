@@ -234,12 +234,14 @@ await p.screenshot({ path: shots + '/m-notices.png', fullPage: true });
 ok(await noSide(p), 'member Notices fits 320 px');
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
-{ // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join)
-  await tabTo(p, 'events');
+{ // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join). Today tab only.
+  await tabTo(p, 'events'); ok(!(await p.$('#signups')), 'Are you in? is not on Events');
+  await tabTo(p, 'notices'); ok(!(await p.$('#signups')), 'Are you in? is not on Notices');
+  await tabTo(p, 'today');
   if (await p.$('#signups')) {
     const btn = await p.$('#signups [data-pick]'), [ev, ch] = (await btn.getAttribute('data-pick')).split('|');
     await btn.click(); for (let i = 0; i < 20 && !DB.picks.some(x => x.event === ev && x.u === 'farmiwwwa'); i++) await p.waitForTimeout(100);
-    ok(DB.picks.some(x => x.event === ev && x.choice === ch && x.u === 'farmiwwwa') && await p.$eval(`#signups [data-pick="${ev}|${ch}"]`, b => b.classList.contains('on')), `member signs up for ${ev} (${ch}) on the Events tab`);
+    ok(DB.picks.some(x => x.event === ev && x.choice === ch && x.u === 'farmiwwwa') && await p.$eval(`#signups [data-pick="${ev}|${ch}"]`, b => b.classList.contains('on')), `member signs up for ${ev} (${ch}) on the Today tab`);
     await p.screenshot({ path: shots + '/m-signups.png' });
     ok(await noSide(p), 'sign-ups fit 320 px');
     ok(!(await p.$('[data-schd]')), 'members can’t change the schedule');
@@ -325,6 +327,7 @@ await p.screenshot({ path: shots + '/m-guide.png' });
 await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes');
 await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
 await tabTo(p, 'today');
+ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')], i = cs.findIndex(x => x.querySelector('.ck')); return i >= 0 && i <= 2; }), 'checklist sits near the top of Today');
 const tipBtn = await p.$('.ck .ti'); if (tipBtn) { await tipBtn.click(); await p.waitForTimeout(150); const ah = await p.$('[data-askhelp]'); ok(!!ah, 'checklist tip has Ask for help'); if (ah) { await ah.click(); await p.waitForTimeout(300); ok((await p.inputValue('#mbs')).startsWith('Help with:'), 'Ask for help opens the Mailbox ready to send'); } }
 await p.reload(); await p.waitForSelector('#nav button', { timeout: 15000 });
 ok(await p.isVisible('.who b'), 'still logged in after reopening');
@@ -582,7 +585,7 @@ await ctx.close();
 await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
 await tabTo(p, 'events');
 ok(/Hunt Battle/.test(await p.textContent('.day.today')) && !(await p.$('[data-schd]')), 'members see the Goddess’s change and can’t edit');
-if (await p.$('#signups [data-pick="hunt|in"]')) { await p.click('#signups [data-pick="hunt|in"]'); await p.waitForTimeout(300); ok(DB.picks.some(x => x.event === 'hunt' && x.choice === 'in' && x.u === 'farmiwwwa'), 'and can say they’re in for the added Hunt Battle'); }
+await tabTo(p, 'today'); if (await p.$('#signups [data-pick="hunt|in"]')) { await p.click('#signups [data-pick="hunt|in"]'); await p.waitForTimeout(300); ok(DB.picks.some(x => x.event === 'hunt' && x.choice === 'in' && x.u === 'farmiwwwa'), 'and can say they’re in for the added Hunt Battle'); }
 await ctx.close();
 DB.docs['376'].roles.v.who = { ...DB.docs['376'].roles.v.who, goddess: [] };
 
@@ -682,7 +685,7 @@ await ctx.close();
 // cheese: next one only, with a joining-offline option and no "Both"
 ({ ctx, p } = await phone('cheese'));
 await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
-await tabTo(p, 'events'); const chb = await p.$$eval('#signups [data-pick^="ch"]', bs => bs.map(b => b.dataset.pick));
+await tabTo(p, 'today'); const chb = await p.$$eval('#signups [data-pick^="ch"]', bs => bs.map(b => b.dataset.pick));
 ok(!chb.length || (chb.some(x => x.endsWith('|off')) && !chb.some(x => x.endsWith('|both')) && chb.every(x => /^ch\d{8}\|/.test(x))), `cheese picks are for one day, with joining offline and no Both (${chb.length ? chb[0].split('|')[0] : 'no cheese this week'})`);
 await ctx.close();
 // leaders: recaps page and Discord polls on Today's duties

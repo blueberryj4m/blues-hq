@@ -126,7 +126,7 @@ function noticesView(c) {
   const duel = `<section class="card hero mini"><div class="eyebrow">Alliance Duel (League) · ${DF[c.d]}</div><div class="theme">${esc(c.ad.theme)}</div><div class="muted small">${esc(c.ad.sub)}</div>${c.ad.doNow.length ? `<p class="small" style="margin:8px 0 0">${c.ad.doNow[0]}</p>` : ''}<button class="btn alt sm" data-tab="today" style="margin-top:10px">Today’s full plan</button></section>`;
   const you = m ? youCard(c) : '';
   const empty = !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '';
-  if (ONLINE) { const top = postsTop(); return (net ? `<div class="banner">You’re offline, so this is your saved copy. <button class="lk" data-refresh>Try again</button></div>` : '') + top + blue + installCard() + (!top && !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '') + you + cheeseCard(c) + soonHtml + duel + postsMore() + composerCard(); }
+  if (ONLINE) { const top = postsTop(); return (net ? `<div class="banner">You’re offline, so this is your saved copy. <button class="lk" data-refresh>Try again</button></div>` : '') + top + blue + installCard() + (!top && !blue && !soon.length ? '<p class="small muted" style="margin:0 2px 10px">No urgent notices right now.</p>' : '') + you + soonHtml + duel + postsMore() + composerCard(); }
   return blue + installCard() + empty + you + soonHtml + duel;
 }
 
