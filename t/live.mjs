@@ -232,6 +232,10 @@ ok(!(await p.isVisible('#pcf')) && !(await p.isVisible('.pc')), 'member has no p
 ok(await p.evaluate(async () => { try { await window.bhqLead.doc('376'); return false; } catch (e) { return true; } }), 'a member can’t read the leaders’ record');
 await p.screenshot({ path: shots + '/m-notices.png', fullPage: true });
 ok(await noSide(p), 'member Notices fits 320 px');
+// Blue, 21 Dec: claim Falcon Quests on Mon/Wed/Fri and hold them on other days under the Falcon Tower limit; only antitoxin counts in Monday's Enhance Heroes rounds; "don’t press the hammer above your construction upgrades yet", not "save building speedups"
+{ const src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  ok(/only antitoxin counts for the duel/.test(src) && /Claim all your Falcon Quests/.test(src) && /Falcon Tower limit so none go to waste/.test(src), 'game fixes present: claim Falcon Quests, Falcon Tower limit, only antitoxin on Monday');
+  ok(!/\['Construction speedups', \[2, 5, 6\]\]/.test(src) && /press the hammer above your construction upgrades/.test(src), 'hammer line instead of saving construction speedups'); }
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
 { // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join). Today tab only.

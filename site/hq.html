@@ -246,22 +246,22 @@ const rounds = (k, r) => SB[dow(k)].map((x, i) => x === r ? i * 4 : null).filter
 // ---------- Alliance Duel days (content from Vanna's Vault, checked in game 16 Nov 2026) ----------
 const AD = {
   0: { n: 'No Alliance Duel', theme: 'Prep day', sub: 'No duel today. Set up the week.', match: [], buff: ['Minister of Construction (or Chief of Affairs)', 'start the builds you’ll tap on Tuesday', ''],
-    doNow: ['Queue builds you can tap on Tuesday, and hold the hammer when they finish', 'Score Survival Battle with things you’re not saving', 'Check your AD research and queue the next node'], points: [] },
+    doNow: ['Start your builds, and don’t press the hammer above your construction upgrades until Tuesday', 'Score Survival Battle with things you’re not saving', 'Check your AD research and queue the next node'], points: [] },
   // Blue, 14 Dec: "you can also double dip on chance hero SB" (Enhance Heroes) on Raven day
   1: { n: 'AD day 1', theme: 'Enhance Raven', sub: 'Falcon Quests, Raven items, stamina and gathering score today.', match: ['Raven', 'Heroes'], buff: ['Minister of Construction (or Chief of Affairs)', 'start the builds and Sanctuary upgrade you’ll tap on Tuesday', ''],
-    doNow: ['Cash in stacked Falcon Quests', 'Use Raven Essence and Raven Fruit', 'Spend stamina (in the Raven round it also gives +100 SB points each)', 'Keep gathering squads out, timed to come back just before reset'],
+    doNow: ['Claim all your Falcon Quests', 'Use Raven Essence and Raven Fruit', 'Spend stamina (in the Raven round it also gives +100 SB points each)', 'Keep gathering squads out, timed to come back just before reset', 'In the Enhance Heroes rounds today, only antitoxin counts for the duel'],
     points: [['Complete a Falcon Quest', 10000, 'falcon'], ['Use 1 Raven Essence', 2500], ['Use 1 stamina', 150], ['Gather 100 grain / 100 timber / 60 herbs', 5], ['Use 1 Raven Fruit', 3], ['Use 660 antitoxin', 1]] },
   2: { n: 'AD day 2', theme: 'Territory Development', sub: 'Construction, UR covert ops, UR caravans and survivors score today.', match: ['Build'], buff: ['Minister of Construction (or Chief of Affairs)', 'construction speed', 'Build'],
     doNow: ['Tap all your held hammers', 'Use construction speedups (inside a Build Territory round they count twice)', 'Run UR covert ops', 'Dispatch UR caravans', 'Recruit survivors'],
     points: [['Dispatch a UR caravan', 100000, 'caravan'], ['Run a UR covert op', 75000, 'covert'], ['Recruit a survivor', 1500, 'survivor'], ['1-min construction speedup', 50, 'speedup'], ['+1 building might', 10, 'building']] },
   3: { n: 'AD day 3', theme: 'Tech Research', sub: 'Raven gear chests, Falcon Quests, Study Scrolls and research score today.', match: ['Tech'], buff: ['Minister of Development (or Chief of Affairs)', 'research speed', 'Tech'],
-    doNow: ['Cash in stacked Falcon Quests', 'Open saved Raven gear chests', 'Spend Study Scrolls on AD research', 'Use research speedups (inside a Technology Research round they count twice)'],
+    doNow: ['Claim all your Falcon Quests', 'Open saved Raven gear chests', 'Spend Study Scrolls on AD research', 'Use research speedups (inside a Technology Research round they count twice)'],
     points: [['Open a Lv.7 Raven gear chest', 810000], ['Open a Lv.6 chest', 270000], ['Open a Lv.5 chest', 90000], ['Open a Lv.4 chest', 30000], ['Complete a Falcon Quest', 10000, 'falcon'], ['Open a Lv.3 chest', 10000], ['Open a Lv.2 chest', 3300], ['Open a Lv.1 chest', 1100], ['Use 1 Study Scroll', 300], ['1-min research speedup', 50, 'speedup'], ['+1 tech might', 10, 'tech']] },
   4: { n: 'AD day 4', theme: 'Enhance Heroes', sub: 'Hero shards and recruiting score today.', match: ['Heroes'], buff: ['Minister of War', 'start the training that will pop on Friday', ''],
     doNow: ['Use hero shards (main squad first)', 'Open recruit tickets (inside the Enhance Heroes round each one also gives +400 SB points)', 'Use skill badges', 'Level heroes with antitoxin'],
     points: [['Use 1 UR hero shard', 10000], ['Use 1 SSR hero shard', 3500], ['Recruit heroes once', 1500, 'recruit'], ['Use 1 SR hero shard', 1000], ['Use 1 skill badge', 10], ['Use 660 antitoxin', 1]] },
   5: { n: 'AD day 5', theme: 'War Preparation', sub: 'Training, Falcon Quests and leftover speedups score today.', match: ['Train', 'Build', 'Tech'], buff: ['Minister of War', 'training speed and capacity', 'Train'],
-    doNow: ['Cash in stacked Falcon Quests', 'Train troops and use training speedups (inside a Train Soldiers round they count twice)', 'Tap any builds you held back', 'Use leftover construction and research speedups in their own SB rounds'],
+    doNow: ['Claim all your Falcon Quests', 'Train troops and use training speedups (inside a Train Soldiers round they count twice)', 'Tap any builds you held back', 'Use leftover construction and research speedups in their own SB rounds'],
     points: [['Complete a Falcon Quest', 10000, 'falcon'], ['Train 1 Lv.10 soldier', 110, 'training'], ['Train 1 Lv.9 soldier', 100, 'training'], ['Train 1 Lv.8 soldier', 90, 'training'], ['1-min training / research / construction speedup', 50, 'speedup'], ['+1 tech might', 10, 'tech'], ['+1 building might', 10, 'building']] },
   6: { n: 'AD day 6', theme: 'Raid Enemy', sub: 'PvP, UR covert ops, UR caravans and speedups score today.', match: [], buff: ['Minister of Strategy (or Chief of War)', 'healing speed and infirmary space if you’re fighting', ''],
     doNow: ['Run UR covert ops', 'Dispatch UR caravans', 'Fight if you’re strong enough, following alliance and King directions', 'Not fighting? Stay shielded', 'Use speedups (healing too) if you need points'],
@@ -270,7 +270,7 @@ const AD = {
 // speedups: [name, icon, scoring server weekdays, main day, matching SB round]
 const SPEED = [['Construction', '🏗️', [2, 5, 6], 2, 'Build'], ['Research', '🔬', [3, 5, 6], 3, 'Tech'], ['Training', '⚔️', [5, 6], 5, 'Train'], ['Healing', '💉', [6], 6, '']];
 // save for later: [item, scoring weekdays]
-const SAVE = [['Falcon Quests', [1, 3, 5]], ['Raven Essence and Raven Fruit', [1]], ['Stamina', [1]], ['Finished builds (leave the hammer untapped)', [2, 5]], ['Construction speedups', [2, 5, 6]], ['UR covert ops and UR caravans', [2, 6]], ['Survivor recruits', [2]], ['Raven gear chests', [3]], ['Study Scrolls', [3]], ['Research speedups', [3, 5, 6]], ['Finished research (tech might)', [3, 5]], ['Hero shards (UR / SSR / SR)', [4]], ['Recruit tickets', [4]], ['Skill badges', [4]], ['Antitoxin', [4]], ['Training speedups', [5, 6]], ['Soldiers in training (let them finish)', [5]], ['Healing speedups', [6]]];
+const SAVE = [['Falcon Quests (stay under your Falcon Tower limit so none go to waste)', [1, 3, 5]], ['Raven Essence and Raven Fruit', [1]], ['Stamina', [1]], ['Finished builds (don’t press the hammer above your construction upgrades yet)', [2, 5]], ['UR covert ops and UR caravans', [2, 6]], ['Survivor recruits', [2]], ['Raven gear chests', [3]], ['Study Scrolls', [3]], ['Research speedups', [3, 5, 6]], ['Finished research (tech might)', [3, 5]], ['Hero shards (UR / SSR / SR)', [4]], ['Recruit tickets', [4]], ['Skill badges', [4]], ['Antitoxin', [4]], ['Training speedups', [5, 6]], ['Soldiers in training (let them finish)', [5]], ['Healing speedups', [6]]];
 // ---------- events (from Blue's PRSM and DEN schedule) ----------
 // Blue, 14 Dec: the Elixir and Cheese Thief polls are multiple choice, public (not anonymous), open for 48 hours
 const POLL_SET = 'Poll settings in game: Multiple choice, Public (not anonymous), open for 48 hours';
@@ -633,14 +633,14 @@ const fd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`
 const hi = (v, a, b) => v.den ? a : b; // DEN vs PRSM wording, so the two alliances don't get the exact same post
 const ddTxt = (k, m) => m.map(r => rounds(k, r).map(h => `${SBN[r][1]} ${hm(h)}–${hm(h + 4)}`).join(' and ')).filter(Boolean).join(', ');
 const USE = {
-  1: ['Falcon Quests (cash in the stack)', 'Raven Essence and Raven Fruit', 'Stamina', 'Gathering: keep every squad out'],
+  1: ['Falcon Quests (claim them all)', 'Raven Essence and Raven Fruit', 'Stamina', 'Gathering: keep every squad out'],
   2: ['Tap your held hammers (finished builds)', 'Construction speedups', 'UR covert ops', 'UR caravans', 'Survivor recruits'],
-  3: ['Falcon Quests (cash in the stack)', 'Raven gear chests', 'Study Scrolls', 'Research speedups'],
+  3: ['Falcon Quests (claim them all)', 'Raven gear chests', 'Study Scrolls', 'Research speedups'],
   4: ['Hero shards (UR, SSR and SR)', 'Recruit tickets', 'Skill badges', 'Antitoxin'],
-  5: ['Falcon Quests (cash in the stack)', 'Train and promote troops', 'Training speedups', 'Leftover construction and research speedups'],
+  5: ['Falcon Quests (claim them all)', 'Train and promote troops', 'Training speedups', 'Leftover construction and research speedups'],
   6: ['UR covert ops', 'UR caravans', 'Kills on our duel opponent (worth way more)', 'Any speedups, healing too']
 };
-const SAVE_TXT = d => { const s = []; if (!FALCON.includes(d)) s.push('Falcon Quests'); SPEED.forEach(([n, , days]) => { if (!days.includes(d)) s.push(n.toLowerCase() + ' speedups'); }); return s; };
+const SAVE_TXT = d => { const s = []; if (!FALCON.includes(d)) s.push('Falcon Quests (stay under your Falcon Tower limit so none go to waste)'); if (![2, 5].includes(d)) s.push('finished builds (don’t press the hammer above your construction upgrades yet)'); SPEED.forEach(([n, , days]) => { if (!days.includes(d) && n !== 'Construction') s.push(n.toLowerCase() + ' speedups'); }); return s; };
 // Every post is written once as a title, an opening line, sections and an ending, then laid out three ways:
 // in-game notice (no formatting, » CAPS headings, 1,000 bytes), Discord (# title, bold headings) and alliance mail.
 // Blue, 13 Dec: no pet names, nothing cringe, and a Discord, notice and mail version for each.
@@ -713,11 +713,11 @@ const REM_OF = { cheese: 'Cheese Thief', cheesepoll: 'Cheese Thief', kvkeve: 'Kv
 // Daily breakdown (Blue, 13 Dec: "a daily mail post that has a breakdown of the entire day that i can post at reset"). Dated: a saved own version only counts for that server day.
 // 14 Dec, Blue's weekly routine: coachman of the day, Canyon/Elixir/poll jobs, Tuesday opponents in the mail (in-game links on notices only), prep for tomorrow's duel, last-day reminders, "full guides are always on Discord".
 // shown under a "Tomorrow" heading (Blue, 14 Dec: keep it concise, no repeats)
-const PREP = { 0: 'Enhance Raven: send squads out gathering before you log off, and stack your Falcon Quests',
-  1: 'Territory Development: hold your finished builds (don’t tap the hammer) so they’re ready to collect',
-  2: 'Tech Research: time big research to finish after reset, and save your Raven gear chests, Study Scrolls and Falcon Quests',
+const PREP = { 0: 'Enhance Raven: send squads out gathering before you log off, and stack your Falcon Quests (stay under your Falcon Tower limit so none go to waste)',
+  1: 'Territory Development: don’t press the hammer above your construction upgrades yet, and time a big upgrade to finish right after reset',
+  2: 'Tech Research: time big research to finish after reset, and save your Raven gear chests, Study Scrolls and Falcon Quests (stay under your Falcon Tower limit so none go to waste)',
   3: 'Enhance Heroes: save your hero shards, recruit tickets and skill badges',
-  4: 'War Preparation: start training that finishes after reset, and stack your Falcon Quests',
+  4: 'War Preparation: start training that finishes after reset, and stack your Falcon Quests (stay under your Falcon Tower limit so none go to waste)',
   5: 'Raid day and KvK: shield up before reset if you’re not fighting' };
 const prepOf = c => c.d === 5 && noKvk(c) ? 'Raid day: shield up before reset if you’re not fighting' : PREP[c.d];
 const mightAt = v => v.den ? '20:00 server time on Friday' : 'the Friday to Saturday reset';
@@ -757,12 +757,12 @@ const devPost = c => { const cfg = c.cfg, f = PD(c.srv).fields.daily || {}, co =
   return { t, lead: `${fd(c.k)} · server time`, secs: [['', L]], discord: `**${t}**\n${fd(c.k)} · server time\n${L.join('\n')}` }; };
 const dailyPost = (c, v, f) => {
   const d = c.d, a = AD[d], ef = PD(c.srv).fields.elixteams || {}, save = SAVE_TXT(d);
-  const duel = d === 0 ? ['No duel today. Stack your Falcon Quests and save your items for the week'] : [`Day ${d}: ${a.theme}`, `Use today: ${(USE[d] || []).map((x, i) => i && !/^(Falcon|Raven|UR|SSR|Study Scrolls)/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x).join(', ')}`, ...(d === 6 ? ['Not fighting? Put a shield up', ...(c.srv === '376' ? ['We have a peace deal with banU, so don’t hit them'] : [])] : []), ...(save.length ? [`Save for later: ${save.join(', ')}`] : [])];
+  const duel = d === 0 ? ['No duel today. Stack your Falcon Quests (stay under your Falcon Tower limit so none go to waste) and save your items for the week'] : [`Day ${d}: ${a.theme}`, `Use today: ${(USE[d] || []).map((x, i) => i && !/^(Falcon|Raven|UR|SSR|Study Scrolls)/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x).join(', ')}`, ...(d === 6 ? ['Not fighting? Put a shield up', ...(c.srv === '376' ? ['We have a peace deal with banU, so don’t hit them'] : [])] : []), ...(save.length ? [`Save for later: ${save.join(', ')}`] : [])];
   const evs = dayEvents(c, false), allDay = [];
   // Blue, 14 Dec: remind members every day to donate to alliance tech, and to rally in the Raven SB round for alliance gift points
   const rv = rounds(c.k, 'Raven'), jobs = [...dayJobs(c, v), 'Donate to alliance tech', ...(rv.length ? [`Rally in the Enhance Raven round (${rv.map(h => `${hm(h)}–${hm(h + 4)}`).join(' and ')}) for alliance gift points`] : []), coachLine(c, f)];
   // Blue, 14 Dec: "i don’t need the daily mail to have all the SB times. just the double dip"
-  const ddr = SB[d].map((r, i) => [r, i * 4]).filter(([r]) => a.match.includes(r)), sbl = ddr.length ? [...ddr.map(([r, h]) => `${hm(h)}–${hm(h + 4)} ${SBN[r][1]}`), 'Duel items used in these rounds count twice'] : [];
+  const ddr = SB[d].map((r, i) => [r, i * 4]).filter(([r]) => a.match.includes(r)), sbl = ddr.length ? [...ddr.map(([r, h]) => `${hm(h)}–${hm(h + 4)} ${SBN[r][1]}`), d === 1 ? 'Duel items used in these rounds count twice. In Enhance Heroes, only antitoxin counts for the duel' : 'Duel items used in these rounds count twice'] : [];
   const o = { t: `📅 ${DF[d]} ${kd(c.k).getUTCDate()} ${MN[kd(c.k).getUTCMonth()]}`, lead: hi(v, 'All times are server time 🩵', 'All in server time 🩵'),
     secs: [['Alliance Duel', duel], ['Events', [...evs, ...allDay]], ['To do today', jobs], ['Survival Battle double dip', sbl], ['Tomorrow', prepOf(c) ? [prepOf(c)] : []]] };
   if (d === 2) { const ms = o.secs.slice(); ms.splice(3, 0, noKvk(c) ? ['This week’s opponent', [`Alliance Duel: ${srvNo((f || {}).ado) ? `§S${srvNo(f.ado)}§` : '…'}`, 'There’s no KvK this week', 'You can plunder covert ops and caravans on any server, but check our Alliance Duel opponent first to weaken them']] : ['This week’s opponents', oppLines(f || {})]); o.mail = fmtPost(Object.assign({}, o, { secs: ms }), 'mail'); }
@@ -797,7 +797,7 @@ const POSTS = [
     const d = c.d, a = AD[d], dd = ddTxt(c.k, a.match), save = SAVE_TXT(d), use = USE[d] || [];
     const extra = d === 1 ? ['Antitoxin scores today too, but only use it if you need to'] : d === 6 ? ['Not fighting? Put a shield up', ...(c.srv === '376' ? ['We have a peace deal with banU, so don’t hit them. Only join the Kingdom Battle attack'] : []), ...(noKvk(c) ? [] : ['KvK battle at 12:00 server time'])] : [];
     return { t: `⚔️ Alliance Duel Day ${d}: ${a.theme}`, lead: hi(v, 'Here’s what scores today 🩵', 'Here’s what to use today 🩵'),
-      secs: [['Use today', use], ['Also', extra], ['Save for later', [save.length ? (t => t.charAt(0).toUpperCase() + t.slice(1))(save.join(', ')) : 'Nothing today', 'Everything else: use it on the day it scores']], ['Double dip', dd ? [`${dd} server time. Use your items in that window and they count in Survival Battle too`] : []]] }; } },
+      secs: [['Use today', use], ['Also', extra], ['Save for later', [save.length ? (t => t.charAt(0).toUpperCase() + t.slice(1))(save.join(', ')) : 'Nothing today', 'Everything else: use it on the day it scores']], ['Double dip', dd ? [`${dd} server time. Use your items in that window and they count in Survival Battle too`, ...(d === 1 ? ['In Enhance Heroes, only antitoxin counts for the duel today'] : [])] : []]] }; } },
   { id: 'cheese', ev: '🧀 Cheese Thief (main post)', guide: 1, when: c => c.cheese, kinds: K3, gen: (c, v) => {
     const rules = c.srv === '376'
       ? ['Start your own rally. Don’t join other people’s rallies', 'Use your main squad until you hit your points target (Level 4: 44M, Level 5: 110M)', 'Then rally with one hero (your weakest) so you don’t lose troops']

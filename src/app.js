@@ -141,9 +141,11 @@ function duelCard(c) {
   const speed = SPEED.map(([n, ic, days, main, rr]) => {
     const st = c.d === main ? 'yes' : days.includes(c.d) ? 'may' : 'no';
     const nextMain = DF[main], win = rr && st !== 'no' ? rounds(c.k, rr) : [];
+    // Blue, 21 Dec: "u don’t need to say save ur building speedups, more so don’t press the hammer above your construction upgrades yet"
+    const bld = n === 'Construction';
     const why = st === 'yes' ? `Best day for them${win.length ? `. Use them in ${SBN[rr][1]} (${win.map(h => tx(c.k, h)).join(' or ')}) so they count twice` : ''}.`
-      : st === 'may' ? `They score today too, but only use them if the alliance needs the points. Otherwise save them for ${nextMain}.`
-        : `Don’t use them. Save them for ${nextMain}.`;
+      : st === 'may' ? (bld ? 'They score today too, but only use them if the alliance needs the points.' : `They score today too, but only use them if the alliance needs the points. Otherwise save them for ${nextMain}.`)
+        : bld ? 'Not today. Don’t press the hammer above your construction upgrades yet either.' : `Don’t use them. Save them for ${nextMain}.`;
     return `<div class="sp"><span class="ic" aria-hidden="true">${ic}</span><div><b>${n} speedups</b><div class="why">${why}</div></div><span class="badge ${st}">${st === 'yes' ? 'YES' : st === 'may' ? 'If needed' : 'NO'}</span></div>`;
   }).join('');
   const dd = a.match.map(m => rounds(c.k, m).map(h => `<span class="chip">✨ ${SBN[m][1]} ${tx(c.k, h)}–${tx(c.k, h + 4)}</span>`).join('')).join('');

@@ -72,7 +72,7 @@ ${lines ? `<ul class="plain">${lines}</ul>` : `<p class="small" style="margin:0"
 // ---------- prep for tomorrow ----------
 function prepCard(c) {
   const t = add(c.k, 1), d = dow(t), a = AD[d], p = prepOf(c), dd = (a.match || []).map(m => rounds(t, m).map(h => `${SBN[m][1]} ${tx(t, h)}`).join(', ')).filter(Boolean).join(' · ');
-  return `<section class="card"><h2>🌙 Prep for tomorrow <small>${DF[d]}: ${esc(a.theme)}</small></h2>${p ? `<p style="margin:0 0 6px">${esc(p)}.</p>` : ''}${dd ? `<p class="small muted" style="margin:0">Double-dip rounds tomorrow: ${dd}</p>` : ''}</section>`;
+  return `<section class="card"><h2>🌙 Prep for tomorrow <small>${DF[d]}: ${esc(a.theme)}</small></h2>${p ? `<p style="margin:0 0 6px">${esc(p)}.</p>` : ''}${dd ? `<p class="small muted" style="margin:0">Double-dip rounds tomorrow: ${dd}</p>` : ''}${d === 1 && dd ? '<p class="small muted" style="margin:4px 0 0">In the Enhance Heroes rounds, only antitoxin counts for the duel.</p>' : ''}</section>`;
 }
 
 // ---------- checklist (short lines, tips on tap) ----------
