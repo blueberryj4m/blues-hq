@@ -278,3 +278,4 @@ a.chip.tk{text-decoration:none;color:inherit}
 
 /* 🤖 automatic jobs on the duty board and role cards */
 .djauto{font-size:.8em;opacity:.85}.djap{margin:0 0 8px}.pw.au{background:rgba(120,92,60,.1)}
+#gov .gtr{padding:0 12px 10px;background:var(--esp);color:#fff;font-size:13px;line-height:1.45}#gov .gtr summary{cursor:pointer;font-weight:600;padding:4px 0;color:#fff;opacity:1}#gov .gtr summary::marker{color:#fff}#gov .gtr p{margin:6px 0 0;opacity:.92}

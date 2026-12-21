@@ -328,6 +328,7 @@ await tabTo(p, 'guides');
 await p.click('.gcard'); for (let i = 0; i < 20 && !(await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.complete && g.naturalWidth); })); i++) await p.waitForTimeout(200);
 ok(await p.isVisible('#gov') && await p.evaluate(() => { const g = document.querySelector('#gov img'); return !!(g && g.naturalWidth > 500); }), 'a guide opens full size');
 await p.screenshot({ path: shots + '/m-guide.png' });
+ok(!(await p.isVisible('#gov .gtr')), 'no translate steps in English');
 await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes');
 await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
 await tabTo(p, 'today');
@@ -631,6 +632,12 @@ for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) {
   if (t === 'today') { ok(/Чек-лист на сегодня/.test(await txt(p)) && /Мои таймеры/.test(await txt(p)), 'Russian Today headings'); await p.screenshot({ path: shots + '/ru-today.png', fullPage: true }); }
 }
 ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b => b.scrollWidth <= b.clientWidth + 1)), 'Russian nav labels fit');
+// Blue, 21 Dec: "make sure that images can also be translate": guide pictures get the phone's own translate steps in other languages
+await tabTo(p, 'guides'); await p.click('.gcard'); await p.waitForTimeout(300);
+ok(await p.isVisible('#gov .gtr') && /Перевести картинки/.test(await p.textContent('#gov .gtr')), 'Russian guide shows translate-the-pictures steps');
+await p.click('#gov .gtr summary'); ok(/Перевести/.test(await p.textContent('#gov .gtr')) && /Google Фото/.test(await p.textContent('#gov .gtr')) && await noSide(p), 'translate steps open in Russian and fit 320 px');
+await p.screenshot({ path: shots + '/ru-guide-tr.png' });
+await p.click('[data-gclose]');
 if (process.env.I18N_DUMP) results.push('  (nav: ' + await p.evaluate(() => [...document.querySelectorAll('#nav button')].map(b => b.textContent.trim() + ' ' + b.scrollWidth + '/' + b.clientWidth).join(' | ')) + ')');
 await tabTo(p, 'me');
 if (process.env.I18N_DUMP) results.push('  (ja buttons: ' + await p.locator('.langs [data-lang="ja"]').count() + ' visible ' + await p.locator('.langs [data-lang="ja"]').first().isVisible() + ')');

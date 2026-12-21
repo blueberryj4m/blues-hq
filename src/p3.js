@@ -95,9 +95,14 @@ function guideOpen(id) {
   if (!ov) { ov = document.createElement('div'); ov.id = 'gov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.append(ov);
     ov.addEventListener('click', e => { if (e.target.closest('[data-gclose]')) { gDel = ''; ov.hidden = true; document.documentElement.classList.remove('leadopen'); } }); }
   const pics = gPics(g), tools = g.by ? `<div class="gtools"><span class="small">Added by</span> <b translate="no">${esc(g.by)}</b>${XGcan.includes(g.srv) ? `<button class="btn alt sm" data-gedit="${esc(g.id)}">✏️ Edit</button><button class="btn alt sm" data-gdel="${esc(g.id)}">${gDel === g.id ? 'Tap again to remove' : '🗑️ Remove'}</button>` : ''}</div>` : '';
-  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${esc(g.e)} ${esc(g.t)}</b></div>${tools}<div class="gimg">${g.body ? `<div class="gbody" translate="no">${gText(g.body)}</div>` : ''}${pics.map((p, i) => `${pics.length > 1 ? `<div class="gpn">${i + 1} / ${pics.length}</div>` : ''}<img src="${esc(p.img)}" alt="${esc(g.t)}${pics.length > 1 ? ' ' + (i + 1) : ''}, guide by ${esc(g.by || 'Blue')}"${i ? ' loading="lazy"' : ''}>`).join('')}</div>`;
+  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${esc(g.e)} ${esc(g.t)}</b></div>${tools}${lang() !== 'en' && gPics(g).length ? gTrHelp() : ''}<div class="gimg">${g.body ? `<div class="gbody" translate="no">${gText(g.body)}</div>` : ''}${pics.map((p, i) => `${pics.length > 1 ? `<div class="gpn">${i + 1} / ${pics.length}</div>` : ''}<img src="${esc(p.img)}" alt="${esc(g.t)}${pics.length > 1 ? ' ' + (i + 1) : ''}, guide by ${esc(g.by || 'Blue')}"${i ? ' loading="lazy"' : ''}>`).join('')}</div>`;
   ov.hidden = false; document.documentElement.classList.add('leadopen'); ov.querySelector('.gimg').scrollTop = 0;
+  try { i18nApply(ov); } catch {}
 }
+// Guide pictures in other languages (Blue, 21 Dec: "make sure that images can also be translate, so that guides and everything make sense").
+// The phone's own picture translation does it: Live Text on iPhone (iOS 15+, Apple support 120004), Google Lens on Android.
+// Google is retiring Lens's link-by-URL endpoint, so the app gives steps instead of a link.
+const gTrHelp = () => `<details class="gtr"><summary>🌐 Translate the pictures</summary><p><b>iPhone:</b> Touch and hold the words on a picture, then tap Translate. If that doesn’t show, take a screenshot, open it in Photos, tap the text button in the corner, then tap Translate.</p><p><b>Android:</b> Take a screenshot, open it in Google Photos, tap Lens, then tap Translate.</p></details>`;
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-guide]'); if (b) { e.preventDefault(); guideOpen(b.dataset.guide); } });
 
 // ---------- Guides added in Blue's HQ (Blue, 21 Dec: "i want my guide to be able to add guides to the app too") ----------
