@@ -401,13 +401,18 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
 { // the planner on its own, the way the daily build runs it (no page needed)
   const { default: vm } = await import('node:vm'), src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), cal = fs.readFileSync(path.join(dir, 'hq.html'), 'utf8');
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
-  const ctx = { window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
+  const ctx = { noKvk: () => false, window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
   let su = [], mo = [];
   try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
   let fr = [], fr2 = [];
   try { fr = ctx.__P('376', '2026-12-25', { gl: { raid: 'https://discord.com/channels/1/2' } }).posts; fr2 = ctx.__P('402', '2026-12-25', { gl: {} }).posts; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(fr.some(p => p.id === 'raid' && p.at === 23 && p.b.includes('{{G:raid}}') && (p.need || []).includes('g:raid')) && !fr2.some(p => p.id === 'raid'), 'raid day post an hour before Saturday reset, only where there’s a raid guide');
+  let om = null, km = null, ob = null;
+  try { om = ctx.__P('402', '2026-12-28', { nokvk: true, ado: '405' }); km = ctx.__P('402', '2026-12-28', { nokvk: false, ado: '405', kvs: '401' }); ob = ctx.__P('402', '2027-01-02', { ph: 1 }); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  ok(!!om && om.notices.some(n => n.id === 'ooc' && /ORIGIN OF THE CURSE/.test(n.text) && /§S405§/.test(n.text)) && !om.notices.some(n => /KINGDOM WAR/.test(n.text)) && om.posts.find(p => p.id === 'reset').b.some(l => /Origin of the Curse this week/.test(l))
+    && !!km && !km.notices.some(n => n.id === 'ooc') && km.notices.some(n => /KINGDOM WAR/.test(n.text)), 'no-KvK weeks run the same drill with Origin of the Curse');
+  ok(!!ob && ob.posts.find(p => p.id === 'reset').b.join('\n').includes('{{ooc}}🌋 Origin of the Curse rounds') && ob.tasks.some(t => t.id === 'oocres' && (t.need || []).includes('ooc')), 'the build marks Origin of the Curse lines for the server to keep only in no-KvK weeks');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
 await p.click('[data-plwk]'); await p.waitForTimeout(150);

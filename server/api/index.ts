@@ -249,7 +249,7 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 }
 
 // ---------- shared docs (roles, caravan, elixir, research...) ----------
-const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|away|glinks)$/; // glinks: members see their alliance's guide links on the duel card (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|away|glinks|week)$/; // glinks: members see their alliance's guide links on the duel card; week: no-KvK weeks show Origin of the Curse (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
 async function docs(me: Me, srv: string) {
   const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
   return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
@@ -982,6 +982,7 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   return text.split('\n').map(l => {
     if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
+    if (l.includes('{{ooc}}')) { if (!W.nokvk) return null; l = l.replace(/\{\{ooc\}\}/g, ''); } // Origin of the Curse lines: only in weeks with no KvK
     if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
     if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); return u ? `📘 ${g[2]}: <${u}>` : null; }
@@ -1004,7 +1005,7 @@ async function leadPost(it: Item, C: DcCtx) {
     const tag = names.length ? names.map(u => `\u001b[0;${colOf(u)}m${nm(u)}\u001b[0m`).join(', ') : `\u001b[0;37m${ROLE_NM[role] || role}\u001b[0m`;
     return `• ${t[3]}${from ? ` (from ${from})` : ''} ─ ${tag}${note}`;
   };
-  const keep = (t: J[]) => !((t[5] || []) as string[]).includes('kw') || !W.nokvk;
+  const keep = (t: J[]) => (!((t[5] || []) as string[]).includes('kw') || !W.nokvk) && (!((t[5] || []) as string[]).includes('ooc') || !!W.nokvk);
   const tasks = (dc.tasks || []).filter(keep), carry = (dc.carry || []).filter((c: J) => keep(c.t) && !isDone(c.day, c.t[1]));
   const sec = (slot: string, h: string) => { const l = tasks.filter((t: J[]) => t[0] === slot).map((t: J[]) => line(t)).concat(carry.filter((c: J) => c.t[0] === slot).map((c: J) => line(c.t, DNS[new Date(c.day + 'T00:00:00Z').getUTCDay()]))); return l.length ? [h, ...l] : []; };
   const d = new Date(k + 'T00:00:00Z');
@@ -1052,6 +1053,7 @@ async function dcSend(items: Item[]) {
     const C = ctxs.get(dc.srv) || await dcCtx(dc.srv); ctxs.set(dc.srv, C);
     const W = (C.week.w || {})[monOf(dc.k)] || {};
     if ((dc.need || []).includes('kw') && W.nokvk) continue;
+    if ((dc.need || []).includes('ooc') && !W.nokvk) continue;
     if ((dc.need || []).some(n => n.startsWith('g:') && !/^https:\/\//.test(String(C.glinks[n.slice(2)] || '')))) continue; // e.g. the raid day post: only where the alliance has that guide
     if ((dc.need || []).includes('coach')) { const day = ((C.lead.car || {}).days || {})[dc.k]; if (!day || !day.c) continue; }
     const want = dc.ch === 'lead' ? ['lead'] : dc.ch === 'chat' ? ['chat', 'ann'] : ['ann'];

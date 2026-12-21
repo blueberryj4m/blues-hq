@@ -296,7 +296,7 @@ function events(cfg, k) {
   if (d === 0) G('👻', 'Shadow Blight or Wandering Phantom', 'whichever is on');
   if (d === 0) { R(2, '💎', 'Crystal Cluster Valley', 'slot 1 of 4'); R(9, '💎', 'Crystal Cluster Valley', 'slot 2 of 4'); R(18, '💎', 'Crystal Cluster Valley', 'slot 3 of 4'); R(23, '💎', 'Crystal Cluster Valley', 'slot 4 of 4'); G('🧠', 'Quiz of Wisdom'); G('🛠️', 'Gear upgrade event'); }
   if (d === 5) { R(12, '👑', 'Royal City Scramble'); G('🧪', 'Elixir Scramble', 'two of 09:00, 18:00, 23:00'); }
-  if (d === 6) { G('💥', 'Raid', 'all day'); const sv = Object.keys(SRV).find(x => SRV[x] === cfg); if (!(sv && noKvk({ srv: sv, k }))) R(12, '⚔️', 'KvK battle'); }
+  if (d === 6) { G('💥', 'Raid', 'all day'); const sv = Object.keys(SRV).find(x => SRV[x] === cfg); if (!(sv && noKvk({ srv: sv, k }))) R(12, '⚔️', 'KvK battle'); else { R(1 / 6, '🌋', 'Origin of the Curse', 'round 1 of 2'); R(12.5, '🌋', 'Origin of the Curse', 'round 2 of 2'); } } // Blue, 22 Dec: no KvK means Origin of the Curse that week (round times from the guides)
   if (cheeseDay(cfg, k)) { R(16, '🧀', 'Cheese Thief 1'); if (d === 1 || d === 0) G('🧟', 'No Undead Siege', 'skipped on Mondays and Sundays'); else R(16.5, '🧟', 'Undead Siege'); R(22, '🧀', 'Cheese Thief 2'); }
   rows.sort((a, b) => a.h - b.h);
   return { tags, rows, wt: w };

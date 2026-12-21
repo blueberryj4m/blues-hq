@@ -75,7 +75,8 @@ function logout() { if (ONLINE) return logout2(); S = null; DEV.keep = null; sav
 
 // ---------- KvK on/off for this week comes from the alliance data (Blue sets it in her HQ's AD opponent notice) ----------
 const oppOf = (srv, k) => { const a = S && S.AL[srv], o = a && a.opp; return o && o.day && wk(o.day) === wk(k) ? o : null; };
-function noKvk(c) { const o = oppOf(c.srv, c.k); return !!(o && o.noKvk); }
+// no KvK: from the old HQ opponent post or the leaders' 🗓️ This week; those weeks have Origin of the Curse instead (Blue, 22 Dec)
+function noKvk(c) { const o = oppOf(c.srv, c.k); if (o && o.noKvk) return true; try { return !!planWeek(c.srv, c.k).nokvk; } catch (e) { return false; } }
 const fm = n => n == null ? '–' : Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(n) >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
 const nf = n => n == null ? '–' : Number(n).toLocaleString('en-AU');
 const fd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;

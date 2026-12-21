@@ -5,7 +5,10 @@
 // same planner (between the <plan> markers) so the server can post the automatic Discord parts at their times.
 // Things the build can't know are {{placeholders}} the server fills in when it posts (coachman, opponents, Elixir times...).
 // <plan>
-const PLAN_GK = { ad: 'Alliance Duel guide', raid: 'Raid day guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
+const PLAN_GK = { ad: 'Alliance Duel guide', raid: 'Raid day guide', ooc: 'Origin of the Curse guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
+// Origin of the Curse, from the guide library (guides-events.md 7): how members earn points
+const OOC_HOW = ['HOW TO EARN POINTS', '- Collect Cursed Potions in the cursed zone. The nearer the Royal City, the more you get', '- Priority: Runic Idols, then Beast Bones, then Healing Kits', '- Bring Bones and Idols home early. Attacks can take them, but the potions you’ve earned are safe', '- Low power: shield in the Outskirts. Mid power: move in for Bones and Idols. High power: gather early, plunder late', '- Never attack our own server. ✏️ Add which servers are fair game'];
+const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
 const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic' }; // Blue's Clues pictures on the public site
 const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
 const PLAN_AD = { win: 'We’re winning the Alliance Duel comfortably, but keep an eye on it and keep scoring.', push: 'We’re behind in the Alliance Duel and need a push. Every point helps today.', gap: 'We’re behind and the gap is too big to close. Get your max rewards and save your items for next week.' };
@@ -29,6 +32,8 @@ function planDay(srv, k, X) {
   const rowsN = n => ev.rows.filter(r => r.n.startsWith(n)), tagN = n => ev.tags.find(t => t.n.startsWith(n));
   const kw = X.ph ? true : !X.nokvk; // KvK weeks: in the build, KvK-only lines start with {{kw}} and posts carry need 'kw'; the server drops them in weeks the leaders mark as no KvK
   const KW = X.ph ? '{{kw}}' : '';
+  // Blue, 22 Dec: "when we dont have kvk, we have origin of the curse event instead. same drill" (build: lines start with {{ooc}} and posts carry need 'ooc'; the server keeps them only in no-KvK weeks)
+  const ooc = X.ph ? true : !!X.nokvk, OC = X.ph ? '{{ooc}}' : '';
   const canyon = canyonOn(srv, k), celia = !!tagN('Celia'), pan = !!tagN('Pandemic'), thief = !!tagN('Gold Thieves');
   const cheese = rowsN('Cheese Thief'), undead = rowsN('Undead Siege')[0], crystal = rowsN('Crystal Cluster'), royal = rowsN('Royal City')[0];
   const hunt = rowsN('Hunt Battle').find(r => r.note === 'scheduled' || r.added || r.moved), kvkB = rowsN('KvK battle')[0];
@@ -47,6 +52,7 @@ function planDay(srv, k, X) {
   if (royal) { on.push(`👑 Royal City Scramble at ${planHm(royal.h)}`); onM.push(`Royal City Scramble at ${planHm(royal.h)}`); }
   if (hunt) { on.push(`🎯 Hunt Battle at ${planHm(hunt.h)}`); onM.push(`Hunt Battle at ${planHm(hunt.h)}`); }
   if (kvkB && kw) { on.push(`${KW}⚔️ KvK battle at ${planHm(kvkB.h)}`); onM.push(`KvK battle at ${planHm(kvkB.h)}`); }
+  if (d === 6 && ooc) { on.push(`${OC}🌋 Origin of the Curse rounds at 00:10 and 12:30`); onM.push('Origin of the Curse rounds at 00:10 and 12:30'); }
   if (d === 5) { on.push(`🧪 Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); onM.push(`Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); }
   for (const r of ev.rows) if (r.added && !/Cheese|Undead|Crystal|Royal|Hunt|KvK/.test(r.n)) { on.push(`${r.e} ${r.n} at ${planHm(r.h)}`); onM.push(`${r.n} at ${planHm(r.h)}`); }
   if (celia) { const last = d === 3; on.push(`🏹 Celia’s Hunting Day (${last ? 'last day' : 'until Wednesday'})`); onM.push(`Celia’s Hunting Day (${last ? 'last day' : 'until Wednesday'})`); }
@@ -62,7 +68,7 @@ function planDay(srv, k, X) {
   const dips = A.match.map(r => { const hs = rounds(k, r); return hs.length ? `${SBN[r][1]} rounds at ${planList(hs.map(planHm))}` : ''; }).filter(Boolean);
   const keep = SAVE.filter(([, ds]) => ds.includes((d + 1) % 7) && !ds.includes(d)).map(([n]) => n.replace(/ \(.*\)$/, '').replace(/^[A-Z][a-z]+(?= [a-z])/, w => w.toLowerCase())).slice(0, 3);
   const steps = (A.doNow || []).slice(0, 3);
-  const kwDay = kw && d >= 2 && d <= 6;
+  const kwDay = kw && d >= 2 && d <= 6, oocDay = ooc && d >= 2 && d <= 6;
 
   // ================= RESET =================
   // Discord: one post with the day's list, need-to-knows and the coachman (Blue: "all the info to be in one post")
@@ -75,7 +81,7 @@ function planDay(srv, k, X) {
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
   R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end');
   // the duel notice (Blue: "Notice: alliance duel + double dip"; in KvK weeks the full daily AD guide)
-  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, [`${A.n.toUpperCase()}: ${A.theme.toUpperCase()}`, A.sub, ...(dips.length ? ['', 'DOUBLE DIP', ...dips.map(x => '- ' + x)] : []), '', 'WHAT TO DO', ...(A.doNow || []).map(x => '- ' + x), ...(keep.length ? ['', 'HOLD FOR TOMORROW', '- ' + planList(keep)] : [])], { pic: kwDay ? 'today’s AD picture guide' : '' });
+  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, [`${A.n.toUpperCase()}: ${A.theme.toUpperCase()}`, A.sub, ...(dips.length ? ['', 'DOUBLE DIP', ...dips.map(x => '- ' + x)] : []), '', 'WHAT TO DO', ...(A.doNow || []).map(x => '- ' + x), ...(keep.length ? ['', 'HOLD FOR TOMORROW', '- ' + planList(keep)] : [])], { pic: kwDay || oocDay ? 'today’s AD picture guide' : '' });
 
   // ---- Kingdom War (KvK weeks) ----
   const blightL = 'Hit Demon Blight all 10 times', plunL = `Plunder caravans from server ${v('kvs', '…')} only`;
@@ -89,7 +95,20 @@ function planDay(srv, k, X) {
     R.mail.push('', 'KINGDOM WAR', `- ${blightL}`, `- ${plunL}`, '', 'DUEL STEPS', ...steps.map(x => '- ' + x));
     if (d === 3 || d === 5) notice('kw', 'godofwar', 'Kingdom War reminder', ['KINGDOM WAR', `- Opponent: §S${v('kvs', '…')}§`, '', 'HOW TO EARN POINTS', '- Hit Demon Blight all 10 times every day', `- Plunder caravans from server ${v('kvs', '…')} only`, '- ✏️ Add the rest once the Kingdom War guide is made'], { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
   }
-  if (d >= 2 && d <= 6) R.dc.push(G('ad'), G('blight'), ...(kw ? [KW + G('kw')] : []));
+  // ---- Origin of the Curse (weeks with no KvK): the same drill ----
+  const oocPic = 'the Origin of the Curse guide picture (once it’s made)';
+  if (d === 1 && ooc) {
+    R.dc.push(...[`🌋 Origin of the Curse this week, instead of Kingdom War. Alliance Duel opponent: server ${v('ado', '…')}.`, `• Preview Tuesday to Friday, ${OOC_R}.`, G('ooc'), G('blight')].map(x => OC + x));
+    R.mail.push('', 'THIS WEEK', '- Origin of the Curse instead of Kingdom War', `- Alliance Duel opponent: server ${v('ado', '…')}`, `- Origin of the Curse ${OOC_R}`, '- See notices for how to earn points');
+    notice('ooc', 'godofwar', 'Origin of the Curse and duel opponent', ['ORIGIN OF THE CURSE', '- Instead of Kingdom War this week', '- Preview: Tuesday to Friday', '- Rounds: Saturday 00:10–00:40 and 12:30–13:00 server time. Your best round counts', '', 'ALLIANCE DUEL', `- Opponent: §S${v('ado', '…')}§`, '', ...OOC_HOW], { pic: oocPic, need: ['ooc'] });
+  }
+  if (oocDay) {
+    if (d <= 5) R.mail.push('', 'ORIGIN OF THE CURSE', '- Preview is open. Rounds on Saturday at 00:10 and 12:30 server time');
+    R.mail.push('', 'DUEL STEPS', ...steps.map(x => '- ' + x));
+    if (d === 3 || d === 5) notice('ooc', 'godofwar', 'Origin of the Curse reminder', ['ORIGIN OF THE CURSE', '- Rounds: Saturday 00:10–00:40 and 12:30–13:00 server time. Your best round counts', '', ...OOC_HOW], { pic: oocPic, need: ['ooc'] });
+    if (d <= 5) R.dc.push(OC + '🌋 Origin of the Curse preview is open. Rounds on Saturday at 00:10 and 12:30 server time.');
+  }
+  if (d >= 2 && d <= 6) R.dc.push(G('ad'), G('blight'), ...(kw ? [KW + G('kw')] : []), ...(ooc && d <= 5 ? [OC + G('ooc')] : []));
   if (d === 6) {
     R.dc.push('🛡️ Bubble up and set timers. Blue’s HQ → Today → My timers has 🛡️ shield timers.', G('raid'));
     R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)');
@@ -97,6 +116,11 @@ function planDay(srv, k, X) {
       R.dc.push(KW + '🏰 How to earn points during KvK: see the notice.', KW + G('kvk'));
       R.mail.push('- How to earn points during KvK: see notices');
       notice('kvkpts', 'godofwar', 'How to earn points during KvK', ['HOW TO EARN POINTS DURING KVK', '- ✏️ Add how points are earned (guide picture once it’s made)'], { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
+    }
+    if (ooc) {
+      R.dc.push(OC + '🌋 Origin of the Curse: each round lasts 30 minutes and your best round counts. How to earn points: see the notice.', OC + G('ooc'));
+      R.mail.push('- Origin of the Curse: how to earn points is in notices');
+      notice('oocpts', 'godofwar', 'How to earn points in Origin of the Curse', ['ORIGIN OF THE CURSE', '- Rounds today: 00:10–00:40 and 12:30–13:00 server time. Your best round counts', '', ...OOC_HOW], { pic: oocPic, need: ['ooc'] });
     }
     // Blue: "Reminder to bubble posted every 7 and a half hours"
     for (const h of [7.5, 15, 22.5]) post('bubble' + h, h, 'ann', '🛡️ Bubble check', ['Not fighting? Renew your shield now so it doesn’t drop. Blue’s HQ → Today → My timers has 🛡️ shield timers.'], { ping: true });
@@ -240,13 +264,18 @@ function planDay(srv, k, X) {
     { k: 'dclose', l: 'Discord if we lost', text: '⚔️ KvK result: server {{kvs}} took it this time.\nThank you all for every point, rally and plunder this week. We come back stronger.' },
     { k: 'mwin', l: 'Mail if we won', text: 'KVK RESULT\n- We won against server {{kvs}}!\n- Thank you all for every point, rally and plunder this week' },
     { k: 'mlose', l: 'Mail if we lost', text: 'KVK RESULT\n- Server {{kvs}} took it this time\n- Thank you all for every point, rally and plunder this week. We come back stronger' }] });
+  if (d === 5 && ooc) task('eod', 'oocstrat', 'godofwar', '🗺️', 'Share the Origin of the Curse plan', 'When it’s ready, share the plan (which servers are fair game, when to move in) through notices, mail and Discord before Saturday’s first round at 00:10. God of War or Diplomat.', { post: 1, carry: 1, need: ['ooc'] });
+  if (d === 6 && ooc) task('eod', 'oocres', 'leader', '🏆', 'Announce the Origin of the Curse results', 'Post our alliance rank and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['ooc'], copy: [
+    { k: 'dc', l: 'Discord', text: '🌋 Origin of the Curse: our alliance finished ✏️ rank … this week.\nThank you all for every potion, idol and bone you brought home.' },
+    { k: 'm', l: 'Mail', text: 'ORIGIN OF THE CURSE\n- Our alliance finished ✏️ rank …\n- Thank you all for every potion, idol and bone you brought home' }] });
   if (!kw) out.tasks = out.tasks.filter(t => !(t.need || []).includes('kw'));
+  if (!ooc) out.tasks = out.tasks.filter(t => !(t.need || []).includes('ooc'));
   return out;
 }
 // the daily build: Discord posts and the leaders' task post, with placeholders the server fills in
 function planPosts(srv, k) {
   const P = planDay(srv, k, { ph: 1 });
-  const gl = l => l.replace(/^(\{\{kw\}\})?\{\{G:(\w+)\}\}$/, (m, kw, key) => `${kw || ''}{{G:${key}:${PLAN_GK[key] || 'Guide'}:${PLAN_GAPP[key] || ''}}}`);
+  const gl = l => l.replace(/^(\{\{(?:kw|ooc)\}\})?\{\{G:(\w+)\}\}$/, (m, kw, key) => `${kw || ''}{{G:${key}:${PLAN_GK[key] || 'Guide'}:${PLAN_GAPP[key] || ''}}}`);
   return { posts: P.posts.filter(p => p.auto).map(p => ({ id: p.id, at: p.at, ch: p.ch, t: p.t, b: p.b.map(gl), ping: !!p.ping, need: p.need || [], ev: p.ev || null })),
     tasks: P.tasks.map(t => [t.slot, t.id, t.role, `${t.e} ${t.t}`, t.carry || 0, t.need || []]) };
 }
@@ -366,7 +395,7 @@ function weekCard() {
   if (!plWk) return `<button class="btn alt sm" data-plwk style="margin-top:8px">🗓️ This week: opponents, Royal City, Elixir times, polls</button>`;
   return `<section class="card"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
 <div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
-<label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week</label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
+<label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
 <h3 class="plh">🗳️ Polls to mention in mail and Discord</h3>${pl.length ? `<ul class="plain small">${pl.map(p => `<li>${esc(p.t)}${p.until ? ` · until ${fd(sDayOf(p.until))} ${hm(srvH(p.until))}` : ''} <button class="chip gbtn" data-plpdel="${esc(p.id)}">✕</button></li>`).join('')}</ul>` : '<p class="small muted">None right now.</p>'}
 <div class="evf plf"><input id="plp-t" maxlength="80" placeholder="What the poll is about"><label>Open for<select id="plp-h"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option></select></label><button class="chip gbtn" data-plpadd>＋ Add poll</button></div>
