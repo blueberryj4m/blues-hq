@@ -278,8 +278,8 @@ function loginsView() {
 
 // ---------- render + events ----------
 // A leader, 22 Dec: "This text doesnt fit in game message ... needs to be divided in two messages that can be copied separately".
-// In-game DMs are short (game-mechanics.md gives no exact limit yet), so long ones split at sentence ends into parts of DM_CAP or less, each with its own Copy.
-const DM_CAP = 200;
+// The in-game chat box holds about 146 characters (Blue pasted a test, 22 Dec), so long DMs split at sentence ends into parts of DM_CAP or less, each with its own Copy.
+const DM_CAP = 140;
 function dmParts(t) {
   const S0 = String(t || '').split(/(?<=[.?!:])\s+/), S1 = [];
   for (let i = 0; i < S0.length; i++) { let x = S0[i]; if (S1.length && /^\d+\.$/.test(S1[S1.length - 1])) x = S1.pop() + ' ' + x; S1.push(x); } // keep "1." with its step

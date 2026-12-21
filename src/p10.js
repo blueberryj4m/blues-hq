@@ -82,7 +82,7 @@ function planDay(srv, k, X) {
   if (d === 6 && ooc) { on.push(`${OC}🌋 Origin of the Curse rounds at 00:10 and 12:30`); onM.push('Origin of the Curse rounds at 00:10 and 12:30'); }
   if (d === 5) { on.push(`🧪 Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); onM.push(`Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); }
   for (const r of ev.rows) if (r.added && !/Cheese|Undead|Crystal|Royal|Hunt|KvK/.test(r.n)) { on.push(`${r.e} ${r.n} at ${planHm(r.h)}`); onM.push(`${r.n} at ${planHm(r.h)}`); }
-  if (celia) { const last = d === 3; on.push(`🏹 Celia’s Hunting Day (${last ? 'last day' : 'until Wednesday'})`); onM.push(`Celia’s Hunting Day (${last ? 'last day' : 'until Wednesday'})`); }
+  if (celia) { const last = d === 2; on.push(`🏹 Celia’s Hunting Day (${last ? 'last day' : 'today and tomorrow'})`); onM.push(`Celia’s Hunting Day (${last ? 'last day' : 'today and tomorrow'})`); }
   if (pan) { on.push(`🧬 Pandemic Experience (${d === 5 ? 'last day' : 'until Friday'})`); onM.push(`Pandemic Experience (${d === 5 ? 'last day' : 'until Friday'})`); }
   if (thief) { on.push(`💰 Thief Hunt (${d === 5 ? 'last day' : 'until Friday'})`); onM.push(`Thief Hunt (${d === 5 ? 'last day' : 'until Friday'})`); }
   if (canyon && d === 1) { on.push('🏜️ Canyon Conquest registration'); onM.push('Canyon Conquest registration'); }
@@ -209,15 +209,15 @@ function planDay(srv, k, X) {
   if (canyon && (d >= 3 || d === 0)) task('reset', 'canfb', 'progresstracker', '🏜️', 'Squad feedback from Canyon Conquest', 'Look at yesterday’s Canyon battles and give friendly squad feedback to anyone who could do better.');
   if (canyon && d === 3) task('eod', 'lanes', 'godofwar', '🏜️', 'Set Canyon Conquest lanes and squads', 'Check the next opponent’s earlier battles for a weak or strong lane, then set lanes and squads.');
 
-  // ---- Celia’s Hunting Day (Monday to Wednesday) ----
+  // ---- Celia’s Hunting Day (Monday and Tuesday: Monday reset to Wednesday reset, Blue 22 Dec) ----
   if (celia) {
     R.dc.push(G('celia'));
-    R.mail.push('', 'CELIA’S HUNTING DAY', d === 1 ? '- On until Wednesday. Join every rally you can, it costs no stamina. See notices' : d === 2 ? '- On until Wednesday' : '- Last day today');
-    if (d === 1) notice('celia', 'goddess', 'Celia’s Hunting Day', { t: '🏹 Celia’s Hunting Day', lead: 'On Monday to Wednesday (server time). Blights are out around our territory, so let’s rally them together 🩵', secs: [
+    R.mail.push('', 'CELIA’S HUNTING DAY', d === 1 ? '- On today and tomorrow. Join every rally you can, it costs no stamina. See notices' : '- Last day today');
+    if (d === 1) notice('celia', 'goddess', 'Celia’s Hunting Day', { t: '🏹 Celia’s Hunting Day', lead: 'On Monday and Tuesday (server time). Blights are out around our territory, so let’s rally them together 🩵', secs: [
       // from Blue's screenshots of the event (22 Dec): rally quests give Celia shards; starting a rally costs stamina, joining is free
       ['How it works', ['Starting a rally uses stamina. Joining one doesn’t', 'Every rally you start gives you 2 random rewards', 'Joining rallies gives rewards too, up to 20 times', 'Finish the rally quests in the event for Celia shards']],
       ['What to do', ['Join every rally you see, it’s free', 'Got stamina to spare? Start a rally so others can join', 'Claim your quest rewards before it ends']]], end: planEng('celia', k) }, { pic: 'the Celia guide picture (once it’s made)' });
-    if (d === 3) { R.dcE.push('🏹 Celia’s Hunting Day ends at reset. Claim your rewards.', G('celia')); R.mailE.push('', 'CELIA’S HUNTING DAY', '- Ends at reset. Claim your rewards'); }
+    if (d === 2) { R.dcE.push('🏹 Celia’s Hunting Day ends at reset. Claim your rewards.', G('celia')); R.mailE.push('', 'CELIA’S HUNTING DAY', '- Ends at reset. Claim your rewards'); }
   }
   // ---- Pandemic Experience and Thief Hunt (Wednesday to Friday) ----
   for (const [on_, id, name, help, last] of [[pan, 'pandemic', 'Pandemic Experience', 'Pick the highest level you can, and rally it if you need to', ''], [thief, 'thief', 'Thief Hunt', 'Thieves too strong for you? Send their coordinates to alliance chat or kingdom chat', 'Trade in your coins for rewards before it ends']]) {
