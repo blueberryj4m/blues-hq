@@ -801,6 +801,7 @@ await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); a
 const pastKeys = [...new Set(await p.$$eval('#evlv [data-evrate]', bs => bs.map(b => b.dataset.evrate.split('|')[0])))];
 ok(pastKeys.length > 0 && (await p.$$('#evlv [data-evrate]')).length >= 3, `Events shows 🏆 Event levels with rating buttons for past events (${pastKeys.length})`);
 ok(!(await p.$('#evlv [data-evedit]')), 'members can’t set the level');
+ok(!pastKeys.some(k => k.startsWith('ch2')) && /Cheese Thief 1 & 2/.test(await p.textContent('#evlv')), 'Cheese Thief 1 and 2 share one level row');
 const EK = pastKeys[0], others = Object.values(mem).filter(m => m.srvs.includes('402') && m.u !== DPM.u).slice(0, 2);
 DB.ev['402'] = { [EK]: { res: { lvl: 7, might: '9.8M', note: null }, fb: Object.fromEntries(others.map(m => [m.u, { rate: 'easy', comment: null }])) } };
 const row = `#evlv .evr:has([data-evrate="${EK}|easy"])`;

@@ -345,7 +345,9 @@ document.addEventListener('click', e => {
 // maybe cheese has a rating for members afterwards based on the level (easy, alright, hard) + a comments section. I really want to have
 // members contribute and be as involved as possible". Leaders set the level (planned before, done after); everyone rates and comments.
 const EURL = API.replace(/\/api$/, '/events');
-const EVT = { 'Cheese Thief 1': 'ch1', 'Cheese Thief 2': 'ch2', 'Undead Siege': 'siege', 'Hunt Battle': 'hunt' };
+const EVT = { 'Cheese Thief 1': 'ch1', 'Cheese Thief 2': 'ch1', 'Undead Siege': 'siege', 'Hunt Battle': 'hunt' }; // Blue: "cheese 1 and 2 are always gonna be the same level": one row a day
+// Undead Siege enemy might per level: only these three are known (guides). The rest come from leaders or Blue's screenshot of the level list.
+const SIEGE_M = { 1: '2.4M', 3: '4.9M', 10: '24.5M' };
 const RATEL = [['easy', '😌 Easy'], ['ok', '🙂 Alright'], ['hard', '😤 Hard']];
 let EVD = {}, EVAT = {}, evBusy = {}, evMsg = '', evOpen = '', evEdit = '', evOld = false;
 async function eapi(op, body = {}) {
@@ -366,6 +368,7 @@ function evRuns(from, to) { // levelled alliance events from day offset from..to
   for (let i = from; i <= to; i++) { const k = add(t, i);
     for (const r of events(cfg, k).rows) { const id = EVT[r.n]; if (!id) continue; const key = id + '-' + k;
       if (id === 'hunt' && r.note !== 'scheduled' && !d[key]) continue;
+      const same = out.find(o => o.key === key); if (same) { same.h2 = r.h; same.n = 'Cheese Thief 1 & 2'; continue; }
       out.push({ id, key, k, h: r.h, e: r.e, n: r.n, start: at(k, r.h).getTime() }); } }
   return out;
 }
@@ -374,7 +377,7 @@ const evMost = x => { const tot = x.easy + x.ok + x.hard; if (tot < 3) return ''
 function evRow(r, d) {
   const x = Object.assign({ easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [] }, d[r.key] || {}), started = now() >= r.start, tot = x.easy + x.ok + x.hard, k = esc(r.key);
   const info = [x.lvl ? `<span>${started ? '🏆 We did:' : '🗓️ Planned:'} <b>Lv ${x.lvl}</b></span>` : `<span class="muted">${started ? 'Level not added yet' : 'Level not set yet'}</span>`,
-    x.might ? `<span>💪 Might needed: <b>${esc(x.might)}</b></span>` : '', x.note ? `<span>${esc(x.note)}</span>` : ''].filter(Boolean).join(' · ');
+    x.might ? `<span>💪 Might needed: <b>${esc(x.might)}</b></span>` : r.id === 'siege' && SIEGE_M[x.lvl] ? `<span>💪 Enemy might: <b>${SIEGE_M[x.lvl]}</b></span>` : '', x.note ? `<span>${esc(x.note)}</span>` : ''].filter(Boolean).join(' · ');
   const most = started ? evMost(x) : '';
   const rate = started ? `<div class="evrate" role="group" aria-label="How was it?">${RATEL.map(([v, l]) => `<button class="${x.mine === v ? 'on' : ''}" aria-pressed="${x.mine === v}" data-evrate="${k}|${v}">${l}${x[v] ? ` <span class="evn">${x[v]}</span>` : ''}</button>`).join('')}</div>` : '';
   const com = started ? `<details class="small evc"${evOpen === r.key ? ' open' : ''}><summary data-evopen="${k}">💬 Comments <span class="evn">${x.c.length}</span></summary>
@@ -382,8 +385,8 @@ ${x.c.map(c => `<p class="evcm"><b>${esc(c.n)}</b> ${c.r ? RATEL.find(([v]) => v
 <div class="dcf"><input id="evc-${k}" maxlength="400" placeholder="Add a comment" value="${esc(x.myc)}" aria-label="Your comment"><button class="btn sm" data-evsay="${k}">Send</button></div><p class="muted" style="margin:4px 0 0">One comment each. Sending again changes yours.</p></details>` : '';
   const ed = isLead() ? `<details class="small evc"${evEdit === r.key ? ' open' : ''}><summary data-evedit="${k}">✏️ ${x.lvl ? 'Change' : 'Set'} the level${started ? '' : ' (planned)'}</summary>
 <div class="evf"><input id="evl-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Level" value="${x.lvl || ''}" aria-label="Level"><input id="evm-${k}" maxlength="20" placeholder="Might needed, e.g. 9.8M" value="${esc(x.might || '')}" aria-label="Might needed"><input id="evn-${k}" maxlength="120" placeholder="Note (optional)" value="${esc(x.note || '')}" aria-label="Note"><button class="btn sm" data-evsave="${k}">Save</button></div>
-${r.id === 'siege' ? '<p class="muted" style="margin:4px 0 0">From the guides: Lv 1 = 2.4M, Lv 3 = 4.9M, Lv 10 = 24.5M enemy might. Check the game for other levels.</p>' : ''}${tot >= 3 ? `<p class="muted" style="margin:4px 0 0">Leaders: ${x.easy} easy, ${x.ok} alright, ${x.hard} hard.</p>` : ''}</details>` : '';
-  return `<div class="evr"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${dShort(r.k)} · ${tx(r.k, r.h)}</span></p><p class="small evi">${info}</p>${most ? `<p class="small evh">${most}</p>` : ''}${rate}${com}${ed}</div>`;
+${r.id === 'siege' ? '<p class="muted" style="margin:4px 0 0">Lv 1, 3 and 10 fill in their enemy might by themselves (2.4M, 4.9M, 24.5M). For other levels, add the might from the game.</p>' : ''}${tot >= 3 ? `<p class="muted" style="margin:4px 0 0">Leaders: ${x.easy} easy, ${x.ok} alright, ${x.hard} hard.</p>` : ''}</details>` : '';
+  return `<div class="evr"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${dShort(r.k)} · ${tx(r.k, r.h)}${r.h2 != null ? ' & ' + tx(r.k, r.h2) : ''}</span></p><p class="small evi">${info}</p>${most ? `<p class="small evh">${most}</p>` : ''}${rate}${com}${ed}</div>`;
 }
 function evCard(mode) {
   if (!ONLINE || !S) return '';
