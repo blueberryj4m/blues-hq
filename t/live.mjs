@@ -453,7 +453,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
   const ctx = { noKvk: () => false, window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
   let su = [], mo = [];
-  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
   let fr = [], fr2 = [];
   try { fr = ctx.__P('376', '2026-12-25', { gl: { raid: 'https://discord.com/channels/1/2' } }).posts; fr2 = ctx.__P('402', '2026-12-25', { gl: {} }).posts; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
@@ -476,6 +476,15 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(!!su && su.some(t => t.id === 'carweek' && t.carpic) && src.includes('data-plcarpic'), 'Sunday’s caravan roster job opens the weekly caravan picture');
   const cel = NL.find(n => n.id === 'celia');
   ok(!!cel && /Joining one doesn’t/.test(cel.text) && !/✏️/.test(cel.text), 'Celia’s Hunting Day notice says how it works (from Blue’s screenshots)');
+  // Blue, 22 Dec: "this is how i want the dc ad update to look" (+ "it has a tip in there too")
+  const ad = mon && mon.posts.find(p => p.id === 'adst');
+  ok(!!ad && ad.t === '⚔️ AD UPDATE 🩵' && ad.b[0] === '\n**{{adst}}**' && ad.b[1] === '{{adtip}}' && /^\n\*Tomorrow: Territory Development\. Hold your .+\.\*$/.test(ad.b[2]), 'the AD update is Blue’s layout: title, blank line, bold status, tip, blank line, italic Tomorrow line: ' + (ad ? JSON.stringify(ad.b) : ''));
+  ok(ctx.__A('push', 1) === 'Every point helps! Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' && /^Keep scoring to stay ahead! .+🙂$/.test(ctx.__A('win', 2)) && /save your items for next week/.test(ctx.__A('gap', 3)), 'the AD tip matches Blue’s Monday post, and other days use their own line');
+  // Blue, 22 Dec: "add to say reset post to say if we’re attacking or defending"; Royal City "usually peaceful", troops to a gathering tile in the mud
+  let sat = null, satv = null, fri = null;
+  try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  ok(!!sat && sat.posts.find(p => p.id === 'reset').b.includes('{{kw}}⚔️ KvK today: we’re {{kside}} against server {{kvs}}.') && satv.notices.some(n => n.id === 'kvkpts' && /and we’re defending 🩵/.test(n.text)) && fri.tasks.some(t => t.id === 'kvkside'), 'Saturday’s reset post and KvK notice say if we’re attacking or defending (picked on Friday in This week)');
+  ok(src.includes('Get points by sending your troops to a gathering tile in the mud') && src.includes('It’s usually peaceful') && !/breaking the NAP/.test(src) && satv.notices.some(n => n.id === 'kvkpts' && /Only mud tile attacks between us/.test(n.text) && !/✏️/.test(n.text) && Buffer.byteLength(n.text) <= 1000), 'Royal City: usually peaceful, troops to a gathering tile in the mud; only mud tile attacks on our server during Royal City and KvK');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
 await p.click('[data-plwk]'); await p.waitForTimeout(150);

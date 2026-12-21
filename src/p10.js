@@ -31,7 +31,14 @@ const planEng = (id, k, why) => { let h = 7; for (const ch of id + k) h = (h * 3
 const planTele = s => `🩵 §S${s}§ 🩵 < click here to teleport`;
 // Blue's Elixir time poll, word for word (her HQ, 14 Dec): multiple choice, public (not anonymous), open for 48 hours
 const PLAN_ELIPOLL = 'ELIXIR - Which times can you make? You still need to sign up in game.\n\n' + ['09:00', '09:00 (reserve)', '18:00', '18:00 (reserve)', '23:00', '23:00 (reserve)'].map(o => '○ ' + o).join('\n');
-const PLAN_AD = { win: 'We’re winning the Alliance Duel comfortably, but keep an eye on it and keep scoring.', push: 'We’re behind in the Alliance Duel and need a push. Every point helps today.', gap: 'We’re behind and the gap is too big to close. Get your max rewards and save your items for next week.' };
+// Blue, 22 Dec ("this is how i want the dc ad update to look", "it has a tip in there too"): her post is
+// "⚔ AD UPDATE 🩵" / blank / **We’re behind in AD today and need a push.** / "Every point helps! Hero antitoxin will boost us today if you
+// have no more raven items to contribute 🙂" / blank / *Tomorrow: Territory Development. Hold your …*. Monday's tip is hers word for word;
+// the other days use the duel day's own line from her HQ (AD[d].sub).
+const PLAN_AD = { win: 'We’re ahead in AD today, nice work.', push: 'We’re behind in AD today and need a push.', gap: 'We’re behind in AD today and the gap is too big to close.' };
+const PLAN_ADTIP = { 1: 'Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' };
+const planAdTip = (st, d) => { const day = PLAN_ADTIP[d] || ((AD[d] || {}).sub ? AD[d].sub.replace(/\.$/, '') + ' 🙂' : '');
+  return st === 'win' ? `Keep scoring to stay ahead! ${day}`.trim() : st === 'push' ? `Every point helps! ${day}`.trim() : st === 'gap' ? 'Get your max rewards, then save your items for next week 🙂' : ''; };
 const PLAN_ADL = { win: '🟢 Winning comfortably', push: '🟠 Behind, need to push', gap: '🔴 Gap too big, save for next week' };
 const planHm = h => hm(((h % 24) + 24) % 24);
 const planList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -139,9 +146,9 @@ function planDay(srv, k, X) {
     R.dc.push('🛡️ Bubble up and set timers. Blue’s HQ → Today → My timers has 🛡️ shield timers.', G('raid'));
     R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)');
     if (kw) {
-      R.dc.push(KW + '🏰 How to earn points during KvK: see the notice.', KW + G('kvk'));
-      R.mail.push('- How to earn points during KvK: see notices');
-      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `KvK points stopped at reset. Today is the battle against §S${v('kvs', '…')}§ 🩵`, secs: [['Today (server time)', ['00:05 relocation', '12:00 protection drops and the assault starts', '16:00 the assault ends. Rankings come out at the end of the day']], ['How to earn points during KvK', ['Follow the KvK plan on Discord (kvk chat) or the notices', '✏️ Add how points are earned in the battle (guide picture once it’s made)']], ['Troops', ['Only lose as many troops as you can realistically train back in a week']]], end: planEng('kvkpts', k) }, { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
+      R.dc.push(KW + `⚔️ KvK today: we’re {{kside}} against server ${v('kvs', '…')}.`, KW + '🏰 How to earn points during KvK: see the notice. On our server, only mud tile attacks are allowed while KvK is on.', KW + G('kvk'));
+      R.mail.push('- KvK today: we’re {{kside}}', '- How to earn points during KvK: see notices');
+      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `KvK points stopped at reset. Today is the battle against §S${v('kvs', '…')}§ and we’re ${v('kside', '✏️ attacking or defending')} 🩵`, secs: [['Today (server time)', ['00:05 relocation', '12:00 protection drops and the assault starts', '16:00 the assault ends. Rankings come out at the end of the day']], ['How to earn points during KvK', ['Follow the KvK plan on Discord (kvk chat) or the notices', 'Beat enemy soldiers (most points in the Royal City or a turret)', 'Stay garrisoned in the Royal City or a turret (points every second)', 'Lower an enemy city’s defence']], ['On our server', ['Only mud tile attacks between us while KvK is on']], ['Troops', ['Only lose as many troops as you can realistically train back in a week']]], end: planEng('kvkpts', k) }, { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
     }
     if (ooc) {
       R.dc.push(OC + '🌋 Origin of the Curse: each round lasts 30 minutes and your best round counts. How to earn points: see the notice.', OC + G('ooc'));
@@ -244,8 +251,8 @@ function planDay(srv, k, X) {
     R.mailE.push('', 'CRYSTAL CLUSTER VALLEY', `- Last slot at ${planHm(crystal[crystal.length - 1].h)}`);
   }
   if (royal) {
-    R.dc.push(`👑 Royal City Scramble at ${planHm(royal.h)}. ${v('royal', '') ? `${v('royal', '')} is taking the Royal City.` : 'Leaders will confirm which alliance is taking the Royal City.'} See the notice for how to get points without breaking the NAP.`, G('royal'));
-    notice('royal', 'goddess', 'Royal City Scramble', { t: '👑 Royal City Scramble', lead: `${planHm(royal.h)} server time 🩵`, secs: [['Taking the Royal City', [v('royal', '✏️ which alliance')]], ['How to get points', ['✏️ Add how to get points without breaking the NAP']]] }, { pic: 'the Royal City guide picture (if made)' });
+    R.dc.push(`👑 Royal City Scramble at ${planHm(royal.h)}. ${v('royal', '') ? `${v('royal', '')} is taking the Royal City.` : 'Leaders will confirm which alliance is taking the Royal City.'} It’s usually peaceful: on our server, only mud tile attacks are allowed while it’s on. Get points by sending your troops to a gathering tile in the mud.`, G('royal'));
+    notice('royal', 'goddess', 'Royal City Scramble', { t: '👑 Royal City Scramble', lead: `${planHm(royal.h)} server time 🩵`, secs: [['Taking the Royal City', [v('royal', '✏️ which alliance')]], ['How to get points', ['It’s usually peaceful', 'Send your troops to a gathering tile in the mud to get points (your troops, not your base)']], ['On our server', ['Only mud tile attacks are allowed while the Royal City Scramble is on']]] }, { pic: 'the Royal City guide picture (if made)' });
   }
   // ---- polls (Blue: "if a poll is posted, briefly mention in mail and discord ... to ask ppl to vote within the timeframe") ----
   if (d === 3) { R.dc.push('🗳️ Truce poll goes up in game today. Vote within 24 hours.'); R.mail.push('', 'POLL', '- Truce poll goes up in game today. Vote within 24 hours'); }
@@ -269,7 +276,7 @@ function planDay(srv, k, X) {
     out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time.`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ev: { n: r.n, h: r.h, m } });
   // manual Alliance Duel status at 17:00 (the leader picks one)
   if (d >= 1 && d <= 6) {
-    post('adst', 17, 'ann', '⚔️ Alliance Duel check', ['{{adst}}', d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`], { auto: false, role: 'leader', ad: 1 });
+    post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'leader', ad: 1 });
     task('eod', 'adst', 'leader', '⚔️', 'Duel check: post how we’re doing', 'Check the Alliance Duel score, pick how we’re doing, then post it to Discord and send the mail.', { ad: 1, dc: 'adst' });
   }
 
@@ -287,6 +294,7 @@ function planDay(srv, k, X) {
   if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the truce poll (24 hours)', 'Post the truce poll in game, open for 24 hours.', { post: 1 });
   if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
   if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
+  if (d === 5 && kw) task('eod', 'kvkside', 'godofwar', '⚔️', 'Pick: are we attacking or defending in KvK?', 'Once you know if we’re attacking or defending on Saturday, pick it in 🗓️ This week. The Saturday reset post, mail and KvK notice then say it. Not picked = they leave it out.', { need: ['kw'] });
   if (d === 5 && kw) task('eod', 'kvkstrat', 'godofwar', '🗺️', 'Share the KvK strategy', 'When it’s ready, share the KvK strategy through notices, mail and the KvK channel on Discord. God of War or Diplomat.', { post: 1, carry: 2, need: ['kw'] });
   if (d === 6 && kw) task('eod', 'kvkres', 'leader', '🏆', 'Announce the KvK result', 'Win or lose, post the result and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['kw'], copy: [
     { k: 'dcwin', l: 'Discord if we won', text: '🏆 KvK result: we won against server {{kvs}}!\nThank you all for every point, rally and plunder this week.' },
@@ -325,7 +333,7 @@ function undeadTxt(srv, k) {
 }
 function planX(srv, k) {
   const W = planWeek(srv, k), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
-  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), undead: undeadTxt(srv, k), gl: gLinks(srv).v };
+  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), undead: undeadTxt(srv, k), gl: gLinks(srv).v };
 }
 const planPolls = (srv, k) => (weekDoc(srv).v.polls || []).filter(p => p && p.t && (!p.until || p.until >= at(k, 0).toISOString()) && (!p.from || p.from <= at(k, 24).toISOString()));
 // fill the {{...}} bits the planner leaves for live data (the server does the same when it posts)
@@ -336,6 +344,7 @@ function planFill(text, srv, k, extra) {
     if (l === '{{polls}}') return pl.map(p => `🗳️ Poll: ${p.t}${untilTxt(p)}`).join('\n') || null;
     if (l === '{{pollsm}}') return pl.length ? ['', 'POLLS', ...pl.map(p => `- ${p.t}${untilTxt(p)}`)].join('\n') : null;
     const g = /^\{\{G:(\w+)\}\}$/.exec(l); if (g) { const u = gLink(g[1], srv); return u ? `📘 ${PLAN_GK[g[1]] || 'Guide'}: ${u}` : null; }
+    if (/\{\{(adst|adtip|kside)\}\}/.test(l) && [...l.matchAll(/\{\{(adst|adtip|kside)\}\}/g)].some(m => !X[m[1]])) return null;
     return l.replace(/\{\{(\w+)\}\}/g, (m, n) => X[n] != null && X[n] !== '' ? X[n] : n === 'undead' || n === 'adst' ? '' : '…');
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim().replace(/§S(\d+)§|§S([^§\n]*)§/g, (m, n, o) => n ? `<link=500&500&${n}>S${n}</link>` : 'S' + o);
 }
@@ -382,9 +391,9 @@ function planTaskRow(t, srv, k, ro) {
     if (t.dc) {
       const p = P.posts.find(x => x.id === t.dc);
       if (p && (!t.ad || plAd[t.day])) {
-        const ex = t.ad ? { adst: PLAN_AD[plAd[t.day]] } : {}, txt = planDcText(p, srv, t.day, ex);
+        const ex = t.ad ? { adst: PLAN_AD[plAd[t.day]], adtip: planAdTip(plAd[t.day], dow(t.day)) } : {}, txt = planDcText(p, srv, t.day, ex);
         bits.push(pBox(txt, 'Discord (#announcements)'));
-        if (t.ad) { const m = mailParts([`ALLIANCE DUEL CHECK`, '- ' + PLAN_AD[plAd[t.day]], ...p.b.slice(1).map(x => '- ' + planFill(x, srv, t.day).replace(/\.$/, ''))]); m.forEach(x => bits.push(pBox(x, 'Mail'))); }
+        if (t.ad) { const m = mailParts(['AD UPDATE', ...planFill(p.b.join('\n'), srv, t.day, ex).split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/\*/g, '').replace(/\.$/, ''))]); m.forEach(x => bits.push(pBox(x, 'Mail'))); }
         if (!ro) bits.push(`<div class="chips"><button class="chip gbtn" data-pldc="${t.day}|${t.dc}">📤 Post to Discord</button><button class="chip gbtn" data-pldc="${t.day}|${t.dc}|1">📤 Post with @everyone (urgent)</button></div>`);
       }
     }
@@ -426,7 +435,7 @@ function weekCard() {
   if (!plWk) return `<button class="btn alt sm" data-plwk style="margin-top:8px">🗓️ This week: opponents, Royal City, Elixir times, polls</button>`;
   return `<section class="card"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
 <div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
-<label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
+<label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
 <h3 class="plh">🗳️ Polls to mention in mail and Discord</h3>${pl.length ? `<ul class="plain small">${pl.map(p => `<li>${esc(p.t)}${p.until ? ` · until ${fd(sDayOf(p.until))} ${hm(srvH(p.until))}` : ''} <button class="chip gbtn" data-plpdel="${esc(p.id)}">✕</button></li>`).join('')}</ul>` : '<p class="small muted">None right now.</p>'}
 <div class="evf plf"><input id="plp-t" maxlength="80" placeholder="What the poll is about"><label>Open for<select id="plp-h"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option></select></label><button class="chip gbtn" data-plpadd>＋ Add poll</button></div>
@@ -464,7 +473,7 @@ function onClick10(b) {
   if (d.plrole) { const [id, role] = d.plrole.split('|'), R = rolesDoc(), v = { ...rolesRaw() }; v.taskRole = { ...(v.taskRole || {}), [id]: role }; act(async () => { await planPut('roles', v, R.rev); }, m => { plMsg = m; }); return true; }
   if (d.pldc) {
     const [k, id, ping] = d.pldc.split('|'), p = planDay(SET.srv, k, planX(SET.srv, k)).posts.find(x => x.id === id); if (!p) return true;
-    const text = planDcText(p, SET.srv, k, p.ad ? { adst: PLAN_AD[plAd[k]] || '' } : {});
+    const text = planDcText(p, SET.srv, k, p.ad ? { adst: PLAN_AD[plAd[k]] || '', adtip: planAdTip(plAd[k], dow(k)) } : {});
     act(async () => { await api('dcpost', { srv: SET.srv, text, ping: !!ping, key: `${k}-${id}` }); plMsg = '✓ Posted to Discord.'; }, m => { plMsg = m; }); return true;
   }
   if ('plwk' in d) { plWk = !plWk; render(); return true; }
@@ -473,7 +482,7 @@ function onClick10(b) {
   if ('plwsave' in d) {
     const wd = weekDoc(), m = planMon(today()), v = JSON.parse(JSON.stringify(wd.v)), g = id => (document.getElementById(id) || {}).value || '';
     v.w = v.w || {}; const W = v.w[m] = v.w[m] || {};
-    W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked;
+    W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked; W.side = ['att', 'def'].includes(g('plw-side')) ? g('plw-side') : '';
     for (const x of Object.keys(v.w)) if (x < add(m, -21)) delete v.w[x];
     act(async () => { await planPut('week', v, wd.rev); plMsg = '✓ Saved. The posts and mails use it now.'; }, e => { plMsg = e; }); return true;
   }
@@ -514,7 +523,7 @@ function undeadPop() {
   const f = F() || {}, mine = f.myPicks || {}, ev = 'walls' + k.replace(/-/g, ''), key = `bhq.undpop.${SET.srv}.${k}`;
   let off = false; try { off = !!localStorage.getItem(key); } catch {}
   if (mine[ev] || off || (!window.bhqUndeadTest && Date.now() >= at(k, 17).getTime())) return '';
-  return `<div class="tut" id="undpop" role="dialog" aria-modal="true" aria-labelledby="undh"><div class="tutc"><div class="tutp"><img src="${SPK.rat[0]}" alt="" width="64" height="64"><b>${SPK.rat[1]}</b></div><h2 id="undh">🧟 Undead Siege today at ${hm(r.h)}</h2><p>Before you log off, shield up and put your squads on your walls. Then tick it here so the leaders know.</p>
+  return `<div class="tut" id="undpop" role="dialog" aria-modal="true" aria-labelledby="undh"><div class="tutc"><div class="tutp"><img src="${SPK.rat[0]}" alt="" width="64" height="64"><b>${SPK.rat[1]}</b></div><h2 id="undh">🧟 Undead Siege today at <span translate="no">${hm(r.h)}</span></h2><p>Before you log off, shield up and put your squads on your walls. Then tick it here so the leaders know.</p>
 <div class="tutn"><button class="btn alt sm" data-undpop="${key}">Later</button><button class="btn sm" data-pick="${ev}|y">🏰 My squads are on my walls</button></div></div></div>`;
 }
 window.bhqUndeadDay = () => 'walls' + today().replace(/-/g, ''); // test hook (t/live.mjs): window.bhqUndeadTest = 1 makes today an Undead day
