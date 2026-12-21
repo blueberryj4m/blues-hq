@@ -300,3 +300,21 @@ details.role .plpre{border:1px solid var(--line);border-radius:10px;margin:6px 0
 #gov .gfig.ok .gld,#gov .gfig.bad .gld{display:none}#gov .gfig.bad .gbad{display:block}
 .gtoday{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gtoday b{font-size:14px}
 .gother{margin-top:14px}select.need{border-color:var(--gold,#b97a12)}
+/* iPhone Home Screen app (APP_SHELL in p9.js): the page scrolls inside #scr and the bottom bar sits under it, not fixed */
+html.app,html.app body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.app body{display:flex;flex-direction:column}
+html.app #scr{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+html.app .bnav{position:relative;flex:none}
+html.app main{padding-bottom:20px}
+.elif>summary h2{margin:0}.elif>summary>.small{display:block;margin-top:2px}
+#ltool .edrow{display:flex;justify-content:flex-end;margin:10px 0 0}
+.bbc{padding:0;overflow:hidden}.bbgo{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--esp);color:var(--cream);text-decoration:none;border-radius:inherit}.bbgo b{display:block;font-size:17px}.bbgo small{display:block;color:#d8c8b4;font-size:13px;line-height:1.35}.bbi{font-size:28px}.bba{margin-left:auto;font-size:26px;color:#c8a97e}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.ltile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:6px 4px;border:1px solid #d9cbb9;border-radius:12px;background:#fbf7f1;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center;line-height:1.15}
+.ltile .lte{font-size:19px;line-height:1}.ltile .ltl{overflow-wrap:anywhere}
+.ltile .ltn{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:700;background:var(--skyt);color:var(--skyd);border-radius:999px;padding:0 5px;line-height:16px}
+.ltile.on{background:var(--esp);color:var(--cream);border-color:var(--esp)}.ltile.on .ltn{background:rgba(255,255,255,.18);color:var(--cream)}
+.wkb{border:2px solid #b5835a}.wkb.warn{background:#fff3e2;border-color:#d0702b}.wkb.warn h2{color:#a4501a}
+.wkb .wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.wkb .ok{color:#3e7a46}
+.gpk{margin-top:10px}.gpk>summary{list-style:none;display:inline-flex}.gpk>summary::-webkit-details-marker{display:none}
+.gpl{margin:8px 0 0;padding-left:24px}.gpl li{margin:2px 0}

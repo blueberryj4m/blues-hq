@@ -43,14 +43,27 @@ const PLAN_ADL = { win: '🟢 Winning comfortably', push: '🟠 Behind, need to 
 const planHm = h => hm(((h % 24) + 24) % 24);
 const planList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const planDd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;
-// split mail lines into parts of up to 1,000 characters (numbered when there's more than one)
+// In-game mail wraps at a fixed width and cuts words in half (Blue's screenshots 14 and 22 Dec: "yo / u", "Ho / ld"), so every mail
+// the app gives breaks its own lines between words. Rough letter widths from her screenshots: a mail line holds about 28 units, so
+// lines stay at 26 or less, and a bullet carries on indented by two spaces.
+const PLAN_MCW = ch => /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test(ch) ? 0.62 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.65 : /[A-Z]/.test(ch) ? 1.25 : /\d/.test(ch) ? 1.05 : 1;
+const planMw = x => [...x].reduce((a, ch) => a + PLAN_MCW(ch), 0);
+const planWrap = (t, cap = 26) => String(t).split('\n').map(line => {
+  if (planMw(line) <= cap) return line;
+  const ind = /^- /.test(line) ? '  ' : '', out = []; let cur = '';
+  for (const wd of line.split(' ')) { const nx = cur ? cur + ' ' + wd : wd; if (cur.trim() && planMw(nx) > cap) { out.push(cur); cur = ind + wd; } else cur = nx; }
+  if (cur) out.push(cur);
+  return out.join('\n');
+}).join('\n');
+// split mail lines into parts of up to 1,000 characters (numbered when there's more than one), after wrapping them
 function mailParts(lines) {
   const parts = [], cap = 985; let cur = [];
+  lines = lines.flatMap(l => planWrap(l).split('\n'));
   const len = a => a.join('\n').length;
   for (const l of lines) { if (cur.length && len(cur.concat(l)) > cap) { parts.push(cur); cur = []; } cur.push(l.length > cap ? l.slice(0, cap) : l); }
   if (cur.length) parts.push(cur);
   const n = parts.length;
-  return parts.map((p, i) => (n > 1 ? `(${i + 1}/${n}) ` : '') + p.join('\n').replace(/^\n+/, ''));
+  return parts.map((p, i) => planWrap((n > 1 ? `(${i + 1}/${n}) ` : '') + p.join('\n').replace(/^\n+/, ''))); // wrap again for the (1/2) in front
 }
 function planDay(srv, k, X) {
   X = X || {};
@@ -370,7 +383,7 @@ function planTasks(srv, k) {
   out.push(...pollJobs().map(t => ({ ...t, slot: 'reset', role: 'any', day: k, copy: [] })));
   return { P, tasks: out.sort((a, b) => (a.slot === b.slot ? 0 : a.slot === 'reset' ? -1 : 1)) };
 }
-let plOpen = '', plMsg = '', plPrev = '', plAd = {}, plWk = false, plGl = false, plBusy = false, plWho = '';
+let plOpen = '', plMsg = '', plPrev = '', plAd = {}, plWk = false, plGl = false, plBusy = false, plWho = '', plWkOk = false;
 const PCOPY = [];
 const pcopy = (text, label) => { PCOPY.push(text); return `<button class="chip gbtn" data-plcopy="${PCOPY.length - 1}">${copied === 'pl' + (PCOPY.length - 1) ? '✓ Copied' : '📋 ' + esc(label || 'Copy')}</button>`; };
 const pBox = (text, label) => `<div class="plbox"><div class="plbh"><b class="small">${esc(label)}</b>${pcopy(text, 'Copy')}</div><pre class="plpre">${esc(text)}</pre></div>`;
@@ -386,7 +399,7 @@ function planTaskRow(t, srv, k, ro) {
     if (W.note) bits.push(`<p class="small pw">🏖️ ${esc(W.note)}</p>`);
     if (t.carried) bits.push(`<p class="small muted">Carried over from ${fd(t.day)} because it isn’t ticked off yet.</p>`);
     if (t.mail) { const parts = mailParts(planFill(P.mail[t.mail].join('\n'), srv, t.day).split('\n')); parts.forEach((x, i) => bits.push(pBox(x, `Mail${parts.length > 1 ? ` part ${i + 1} of ${parts.length}` : ''}`))); }
-    for (const c of t.copy || []) bits.push(pBox(planFill(c.text, srv, t.day), c.l));
+    for (const c of t.copy || []) { const x = planFill(c.text, srv, t.day); bits.push(pBox(/^m/.test(c.k || '') ? planWrap(x) : x, c.l)); } // mail kinds (m, mwin, mlose) get mail line breaks
     if (t.ad) bits.push(`<div class="chips">${Object.keys(PLAN_AD).map(x => `<button class="chip gbtn${plAd[t.day] === x ? ' on' : ''}" data-plad="${t.day}|${x}">${PLAN_ADL[x]}</button>`).join('')}</div>`);
     if (t.dc) {
       const p = P.posts.find(x => x.id === t.dc);
@@ -432,14 +445,32 @@ function planPreview(k) {
 const planOn = () => !!(F() || {}).dcplan;
 function weekCard() {
   const srv = SET.srv, k = today(), m = planMon(k), W = planWeek(srv, k), wd = weekDoc(srv), pl = (wd.v.polls || []).filter(p => !p.until || p.until > new Date().toISOString());
-  if (!plWk) return `<button class="btn alt sm" data-plwk style="margin-top:8px">🗓️ This week: opponents, Royal City, Elixir times, polls</button>`;
-  return `<section class="card"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
+  if (!plWk) return '';
+  return `<section class="card wkb" id="wkb"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
 <div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
 <label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
 <h3 class="plh">🗳️ Polls to mention in mail and Discord</h3>${pl.length ? `<ul class="plain small">${pl.map(p => `<li>${esc(p.t)}${p.until ? ` · until ${fd(sDayOf(p.until))} ${hm(srvH(p.until))}` : ''} <button class="chip gbtn" data-plpdel="${esc(p.id)}">✕</button></li>`).join('')}</ul>` : '<p class="small muted">None right now.</p>'}
 <div class="evf plf"><input id="plp-t" maxlength="80" placeholder="What the poll is about"><label>Open for<select id="plp-h"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option></select></label><button class="chip gbtn" data-plpadd>＋ Add poll</button></div>
-<div class="chips" style="margin-top:8px"><button class="btn sm" data-plwsave>Save</button><button class="btn alt sm" data-plwk>Close</button></div></section>`;
+${plMsg ? `<p class="small err">${esc(plMsg)}</p>` : ''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-plwsave>Save</button><button class="btn alt sm" data-plwk>Close</button></div></section>`;
+}
+// 🗓️ This week sits at the top of the Leaders tab (Blue, 22 Dec: "it’s super important that we update that on mondays so our notices are correct").
+// It is loud while something the posts need is missing: the duel opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Fri–Sat).
+function weekNeeds(srv = SET.srv, k = today()) {
+  const W = planWeek(srv, k), d = dow(k), miss = []; if (d === 0) return miss;
+  if (!W.ado) miss.push('Duel opponent');
+  if (!W.nokvk && !W.kvs) miss.push('KvK opponent (or tick No KvK)');
+  if (d >= 3 && d <= 5 && !(W.eli && W.eli.length)) miss.push('Elixir times');
+  if (d >= 5 && !W.nokvk && !W.side) miss.push('KvK: attacking or defending');
+  return miss;
+}
+function weekBanner() {
+  if (!ONLINE) return '';
+  if (plWk) return weekCard();
+  const srv = SET.srv, k = today(), W = planWeek(srv, k), miss = weekNeeds(srv, k);
+  const have = [W.ado ? `⚔️ Duel vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
+  if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in This week${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in This week</button></section>`;
+  return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ This week</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
 }
 function glCard() {
   if (!plGl) return `<button class="btn alt sm" data-plgl style="margin-top:8px">📘 Guide links for Discord</button>`;
@@ -458,13 +489,13 @@ dutyView = function () {
 <p class="note">Tap a job for its ready-to-copy mail, notice or Discord post. Anyone can pick up a job. When someone is on leave, their jobs pass to the Shapeshifter (or Blue).</p>${plMsg ? `<p class="err">${esc(plMsg)}</p>` : ''}${dMsg ? `<p class="err">${esc(dMsg)}</p>` : ''}
 <details class="role"><summary><b>🤖 Already automatic</b> <span class="rn">nothing to do</span></summary><ul class="plain small"><li>Members get an app ping 10 minutes before each event, plus their caravan, Cheese Thief and Elixir turns</li><li>${planOn() ? 'Discord: the reset post, 17:00 reminders, coachman tag, caravan set-up, event alerts 1 hour and 10 minutes before, and this job list in leadership chat' : 'Discord posts from your schedule, once Blue turns them on (until then the older Discord reminders keep going)'}</li></ul></details>
 <details class="role"><summary><b>🔁 Every day, as needed</b> <span class="rn">no tick needed</span></summary><ul class="plain small"><li>🤝 Recruiter: welcome new members, accept applications, share the Discord and their app login</li><li>📈 Progress Tracker: watch rallies and kindly help anyone stuck</li><li>🕊️ Diplomat: follow up plunders or attacks, keep up with server news</li><li>📚 Guide: answer questions, repost guides, clear old notices</li></ul></details>
-${weekCard()} ${glCard()}${king ? ` <button class="btn alt sm" data-dhist style="margin-top:8px">📜 History (only you see this)</button>` : ''}</section>${king && dHist ? dutyHist() : ''}`;
+${glCard()}${king ? ` <button class="btn alt sm" data-dhist style="margin-top:8px">📜 History (only you see this)</button>` : ''}</section>${king && dHist ? dutyHist() : ''}`;
 };
 async function planPut(k, v, rev) { const r = await api('put', { srv: SET.srv, k, v, rev }); const f = F(); f.docs = f.docs || {}; f.docs[k] = { v, rev: r.rev }; }
 function onClick10(b) {
   const d = b.dataset, f = F();
   if (d.plopen) { plOpen = plOpen === d.plopen ? '' : d.plopen; render(); return true; }
-  if ('plprev' in d) { plPrev = d.plprev; plOpen = ''; render(); scrollTo(0, 0); return true; }
+  if ('plprev' in d) { plPrev = d.plprev; plOpen = ''; render(); pageTo(0); return true; }
   if (d.plcopy) { copyText(PCOPY[+d.plcopy] || '', 'pl' + d.plcopy); return true; }
   if (d.plad) { const [k, x] = d.plad.split('|'); plAd[k] = x; render(); return true; }
   if (d.plcarpic) { lsub = 'caravan'; render(); let n = 0; const go = () => { const w = document.querySelector('#ltool [data-act="pick"][data-v="week"]'); if (!w) { if (++n < 40) setTimeout(go, 150); return; } w.click(); setTimeout(() => { const c = document.querySelector('#ltool .card.pic'); if (c) c.scrollIntoView({ block: 'start' }); }, 350); }; go(); return true; }
@@ -476,7 +507,7 @@ function onClick10(b) {
     const text = planDcText(p, SET.srv, k, p.ad ? { adst: PLAN_AD[plAd[k]] || '', adtip: planAdTip(plAd[k], dow(k)) } : {});
     act(async () => { await api('dcpost', { srv: SET.srv, text, ping: !!ping, key: `${k}-${id}` }); plMsg = '✓ Posted to Discord.'; }, m => { plMsg = m; }); return true;
   }
-  if ('plwk' in d) { plWk = !plWk; render(); return true; }
+  if ('plwk' in d) { plWk = !plWk; plMsg = ''; plWkOk = false; render(); if (plWk) { const e = document.getElementById('wkb'); if (e) e.scrollIntoView({ block: 'nearest' }); } return true; }
   if ('plgl' in d) { plGl = !plGl; render(); return true; }
   if (d.plweli) { const wd = weekDoc(), m = planMon(today()), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {}; const W = v.w[m] = v.w[m] || {}; const s = new Set(W.eli || []); if (s.has(d.plweli)) s.delete(d.plweli); else if (s.size < 2) s.add(d.plweli); W.eli = [...s].sort(); act(async () => { await planPut('week', v, wd.rev); }, e => { plMsg = e; }); return true; }
   if ('plwsave' in d) {
@@ -484,7 +515,7 @@ function onClick10(b) {
     v.w = v.w || {}; const W = v.w[m] = v.w[m] || {};
     W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked; W.side = ['att', 'def'].includes(g('plw-side')) ? g('plw-side') : '';
     for (const x of Object.keys(v.w)) if (x < add(m, -21)) delete v.w[x];
-    act(async () => { await planPut('week', v, wd.rev); plMsg = '✓ Saved. The posts and mails use it now.'; }, e => { plMsg = e; }); return true;
+    act(async () => { await planPut('week', v, wd.rev); plMsg = ''; plWk = false; plWkOk = true; }, e => { plMsg = e; }); return true;
   }
   if ('plpadd' in d) {
     const t = ((document.getElementById('plp-t') || {}).value || '').trim().slice(0, 80), h = +((document.getElementById('plp-h') || {}).value || 24); if (!t) { plMsg = 'Write what the poll is about first.'; render(); return true; }

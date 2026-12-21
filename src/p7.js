@@ -114,7 +114,7 @@ async function ltSave(st) {
 function ltOpenElixir(st, id) {
   if (st.m) { st.m.eli.open(id); st.stale.add('eli'); }
   ltEsub = 'eli'; ltStore('bhq.lt.esub', 'eli'); tab = 'lead'; lsub = 'elixir'; render();
-  requestAnimationFrame(() => { const el = id && document.getElementById('card-' + id); if (el) el.scrollIntoView({ block: 'start' }); else scrollTo(0, 0); });
+  requestAnimationFrame(() => { const el = id && document.getElementById('card-' + id); if (el) el.scrollIntoView({ block: 'start' }); else pageTo(0); });
 }
 // redraw the part on screen (if this alliance is the one showing); the others redraw when they're opened
 function ltRedraw(st) {

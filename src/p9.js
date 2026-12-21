@@ -430,10 +430,28 @@ document.addEventListener('click', e => {
 });
 
 // ---------- Bottom bar that floats up while scrolling (Blue, 22 Dec, iPhone Home Screen app) ----------
-// iOS 26 WebKit bug 297779: after the keyboard closes, the page's layout height can stay short while the screen is full height, so a
+// Bottom bar in the iPhone Home Screen app (Blue, 22 Dec: "bar still jumps"). iOS 26 moves position:fixed bars with the page
+// while it scrolls (WebKit bug 301172, Apple forum thread 800154), and nudging the bar back was not enough. So in the installed
+// app the page scrolls inside #scr and the bar sits under it in the normal flow: nothing fixed is left to drift.
+// A browser tab keeps the old layout and the nudge below.
+const APP_SHELL = (() => {
+  const on = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+  const h = document.getElementById('hdr'), m = document.getElementById('main');
+  if (!on || !h || !m) return false;
+  document.documentElement.classList.add('app');
+  const s = document.createElement('div'); s.id = 'scr'; h.before(s); s.append(h, m);
+  // The page itself never scrolls now, so if iOS leaves it pushed up after the keyboard closes, put it back.
+  const typing = () => { const a = document.activeElement; return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); };
+  const back = () => setTimeout(() => { if (!typing() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); }, 300);
+  document.addEventListener('focusout', back);
+  if (window.visualViewport) visualViewport.addEventListener('resize', back);
+  return true;
+})();
+// Browser tab only. iOS 26 WebKit bug 297779: after the keyboard closes, the page's layout height can stay short while the screen is full height, so a
 // bar pinned to the bottom sits too high and the page shows under it. When the visible screen reaches lower than the layout bottom
 // and nobody is typing, move the bar down by the difference; a tiny scroll after typing also makes Safari measure again.
 (() => {
+  if (APP_SHELL) return;
   const vv = window.visualViewport; if (!vv) return;
   let raf = 0;
   const typing = () => { const a = document.activeElement; return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); };

@@ -65,7 +65,7 @@ async function doLogin2(u, pin, keep) {
     try { sessionStorage.setItem('bhq.tok', r.tok); } catch {}
     S = null; await applyBoot(await api('boot', { built: APP.built })); tab = 'notices';
   } catch (e) { lerr = e.message; }
-  finally { busy = false; render(); scrollTo(0, 0); }
+  finally { busy = false; render(); pageTo(0); }
 }
 async function refresh2(force) {
   if (!ONLINE || !TOK || (!force && Date.now() - fAt < 60e3)) return;

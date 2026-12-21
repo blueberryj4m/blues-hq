@@ -180,7 +180,7 @@ const TUTQ = [TUT[0], TUT[1], TUT[2],
   TUT[TUT.length - 1]];
 // the leaders' tour (Blue, 21 Dec: "can u also add a leader tutorial"): on a leader's first visit to the Leaders tab, and from 🎓 Tour there
 const TUTL = [
-  ['blue', 'Welcome, leader!', 'This tab is where we run the alliance together. It’s shared live: what you change, the other leaders see. Your own role and jobs sit at the top.'],
+  ['blue', 'Welcome, leader!', 'This tab is where we run the alliance together. It’s shared live: what you change, the other leaders see. 🗓️ This week sits at the top: fill it in every Monday so the posts are right.'],
   ['rat', '✅ Today', 'Today’s leader jobs and who’s on each one. Tick a job when it’s done. If you do someone else’s, it shows as you helping out, never as them falling behind.'],
   ['blue', '📮 Mailbox', 'Help requests from members land here for you to answer. Ideas, guides and private Safe House reports go to Blue; you only see their topic.'],
   ['rat', '🧭 Roles', 'Who does what in leadership. Only Blue changes roles, but you can suggest a change for Blue to sign off.'],

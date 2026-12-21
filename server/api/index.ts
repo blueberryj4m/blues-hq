@@ -210,10 +210,13 @@ async function feed(me: Me, srv: string) {
     if (pu.length) { const r = await db.from('members').select('username, name').in('username', pu); (r.data || []).forEach(x => { pn[x.username] = x.name; }); }
     out.picks = (picks.data || []).map(p => ({ event: p.event, who: pn[p.username] || p.username, choice: p.choice }));
     const ib = await db.from('sendbox').select('id, username, srv, kind, about_leader, subject, body, status, reply, created_at').order('created_at', { ascending: false }).limit(100);
-    const rows = (ib.data || []).filter(r => me.role === 'king' || (!r.about_leader && (!r.srv || r.srv === srv)));
-    const un: Record<string, string> = {};
-    const uu = [...new Set(rows.map(r => r.username))];
-    if (uu.length) { const r = await db.from('members').select('username, name').in('username', uu); (r.data || []).forEach(x => { un[x.username] = x.name; }); }
+    const all = ib.data || [], un: Record<string, string> = {}, us: Record<string, string[]> = {};
+    const uu = [...new Set(all.map(r => r.username))];
+    if (uu.length) { const r = await db.from('members').select('username, name, srvs').in('username', uu); (r.data || []).forEach(x => { un[x.username] = x.name; us[x.username] = x.srvs || []; }); }
+    // Blue, 22 Dec: "don't show den leaders feedback from prsm members": each alliance's mailbox holds only its own members' messages.
+    // Blue too sees one alliance at a time (she switches alliance for the other). Reports about leaders only reach Blue.
+    const ofSrv = (r: J) => r.srv ? r.srv === srv : (us[r.username] || []).includes(srv);
+    const rows = all.filter(r => ofSrv(r) && (me.role === 'king' || !r.about_leader));
     // Leaders see help requests in full; for everything else only the type, status and date. Reports about leaders only reach Blue.
     out.inbox = rows.map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank'
       ? { id: r.id, kind: r.kind, who: un[r.username] || r.username, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.created_at, aboutLeader: r.about_leader, full: true }
@@ -249,7 +252,7 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 }
 
 // ---------- shared docs (roles, caravan, elixir, research...) ----------
-const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|away|glinks|week)$/; // glinks: members see their alliance's guide links on the duel card; week: no-KvK weeks show Origin of the Curse (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|glinks|week)$/; // away: leaders only (Blue, 22 Dec: "only leaders should be able to see time off") // glinks: members see their alliance's guide links on the duel card; week: no-KvK weeks show Origin of the Curse (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
 async function docs(me: Me, srv: string) {
   const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
   return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
@@ -380,7 +383,9 @@ function leadInfo(st: J, today: string) {
   const pidByUid = new Map<string, string>((st.players || []).filter((p: J) => p.uid && !p.gone).map((p: J) => [String(p.uid), p.id]));
   const noShows = Object.entries(per).filter(([, x]) => x.ns).map(([id, x]) => [nm(id), x.ns, x.nsDays.sort().pop()]).filter(x => x[0]).sort((a, b) => (b[1] as number) - (a[1] as number));
   const turns = (st.players || []).filter((p: J) => !p.gone && p.on !== false).map((p: J) => [p.name, (per[p.id] || {}).turns || 0]).sort((a: J, b: J) => a[1] - b[1]);
-  return { car, eg: eg.map(({ _su, _pos, _pl, ...g }: J) => g), per, eliOf, pidByUid, noShows, turns, listAt: st.listAt || '' };
+  const minAct = st.car && st.car.minAct != null ? st.car.minAct : 100;
+  const guards = (st.players || []).filter((p: J) => !p.gone && p.rank && p.sq && (st.noAct || (p.act != null && p.act >= minAct))).sort((a: J, b: J) => b.sq - a.sq).slice(0, 10).map((p: J) => [p.name, p.sq]);
+  return { car, eg: eg.map(({ _su, _pos, _pl, ...g }: J) => g), per, eliOf, pidByUid, noShows, turns, guards, listAt: st.listAt || '' };
 }
 async function live(me: Me, srv: string) {
   if (!me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
@@ -391,7 +396,7 @@ async function live(me: Me, srv: string) {
   const uid = mr && mr.uids && mr.uids[srv] ? String(mr.uids[srv]) : '';
   const pid = uid ? li.pidByUid.get(uid) : undefined, cx = pid ? li.per[pid] : null;
   return {
-    srv, rev: d.rev, at: d.updated_at, al: { listAt: li.listAt, car: li.car, eli: li.eg },
+    srv, rev: d.rev, at: d.updated_at, al: { listAt: li.listAt, car: li.car, eli: li.eg, guards: li.guards },
     me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null,
     lead: isLead(me) ? { noShows: li.noShows, turns: li.turns } : null,
   };

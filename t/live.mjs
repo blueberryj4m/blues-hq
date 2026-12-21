@@ -122,7 +122,7 @@ function handle(b) {
     case 'setname': { if (!/^[a-z0-9]{3,24}$/.test(b.name)) throw new Fail(400, 'Use 3 to 24 letters or numbers.'); mem[me.u].login = b.name; return { ok: true, login: b.name }; }
     case 'setpin': { if (b.old !== mem[me.u].pin) throw new Fail(403, 'Your current PIN isn’t right.'); mem[me.u].pin = b.pin; return { ok: true }; }
     case 'live': { if (!me.srvs.includes(String(b.srv))) throw new Fail(403, 'That isn’t your alliance.'); const d = (DB.docs[srv] || {}).lead; if (!d) return { none: true }; const li = LI.leadInfo(d.v, LI.sDay(Date.now())); const uid = (UIDS[me.u] || {})[srv] || '', pid = uid ? li.pidByUid.get(uid) : null, cx = pid ? li.per[pid] : null;
-      return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
+      return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg, guards: li.guards }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
     case 'dutyset': { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const day = /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : sday(), task = String(b.task), state = String(b.state || '');
       DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && r.u === me.u));
       if (state) { const others = DB.duty.some(r => r.srv === srv && r.day === day && r.task === task); DB.duty.push({ srv, day, task, u: me.u, username: me.u, who: me.n, state, helping: others }); if (state === 'done') DB.duty.forEach(r => { if (r.srv === srv && r.day === day && r.task === task) r.state = 'done'; }); }
@@ -341,7 +341,13 @@ await p.click('[data-av="rat"]'); await p.waitForTimeout(300);
 ok(await p.isVisible('.who .wav'), 'picked an avatar and it shows in the header');
 await p.screenshot({ path: shots + '/m-me.png', fullPage: true });
 ok(await noSide(p), 'member Me fits 320 px');
-await tabTo(p, 'alliance'); ok(!/Who does what/.test(await txt(p)) && !/Diplomat/.test(await txt(p)), 'members don’t see who holds which R4 role'); await tabTo(p, 'me');
+await tabTo(p, 'alliance'); ok(!/Who does what/.test(await txt(p)) && !/Diplomat/.test(await txt(p)), 'members don’t see who holds which R4 role');
+// Blue, 22 Dec: a button everyone sees with the top 10 guard picks by main-squad might
+ok(await p.isVisible('.gpk > summary') && /Top 10 guard picks/.test(await p.textContent('.gpk > summary')), 'members see 🛡️ Top 10 guard picks on the Caravan card');
+await p.click('.gpk > summary'); await p.waitForTimeout(150);
+{ const g = await p.$$eval('.gpl li', l => l.map(x => x.textContent)); ok(g.length === 10 && g.every(x => /\d(\.\d)?[MB]$/.test(x.trim())), 'it lists 10 players with their squad might'); }
+ok(await noSide(p), 'guard picks fit 320 px'); await p.screenshot({ path: shots + '/m-guards.png', fullPage: true });
+await tabTo(p, 'me');
 { const bb = await p.evaluate(() => JSON.parse(localStorage.getItem('bhq.bb.v1') || 'null')); const a0 = bb && Object.values(bb.accs)[0];
   ok(!!(a0 && a0.uid && a0.sq.length && a0.sq[0][1].length && typeof a0.sq[0][1][0][1] === 'number'), 'Battle Builder hand-off holds the member’s squads');
   ok(await p.isVisible('a[href*="battle-builder"]'), 'Me links to the Battle Builder'); }
@@ -412,6 +418,14 @@ ok(await noSide(p), 'leaders’ tour fits 320 px'); await p.screenshot({ path: s
 let nL = 1; while (await p.isVisible('[data-tut="next"]') && nL < 20) { await p.click('[data-tut="next"]'); await p.waitForTimeout(80); nL++; }
 ok(nL === 10 && /Tour/.test(await p.textContent('.tut')) && !/What’s new/.test(await p.textContent('.tut')), 'leaders’ tour has 10 steps, ends pointing at 🎓 Tour');
 await p.click('[data-tut="done"]'); await p.waitForTimeout(150);
+if (!globalThis.__wkT) { globalThis.__wkT = 1;
+  // Blue, 22 Dec: "i want the info where we add our opponent and key information to be a lot more easily seen"
+  ok(await p.evaluate(() => (document.querySelector('#main > :not(.banner)') || {}).id === 'wkb'), '🗓️ This week is the first card on the Leaders tab');
+  ok(new Date(Date.now() - 72e5).getUTCDay() === 0 || (/Fill in This week/.test(await p.textContent('#wkb')) && /Duel opponent/.test(await p.textContent('#wkb'))), 'This week is loud while the duel opponent is missing');
+  ok(await p.evaluate(() => { const t = [...document.querySelectorAll('.lgrid .ltile')], w = new Set(t.map(x => Math.round(x.getBoundingClientRect().width))), h = new Set(t.map(x => Math.round(x.getBoundingClientRect().height))); return t.length >= 10 && w.size === 1 && h.size === 1; }), 'the leaders menu is a neat grid of same-size tiles');
+  ok(await p.evaluate(() => { const a = [...document.querySelectorAll('#main > section, #main > details')], j = a.findIndex(x => x.querySelector('.lgrid')), i = a.findIndex(x => /Only you can/.test(x.textContent)); return j >= 0 && i > j; }), 'the 👑 Only you can card sits below the leaders menu');
+  ok(await noSide(p), 'Leaders tab with This week fits 320 px'); await p.screenshot({ path: shots + '/b-lead-top.png' });
+}
 await tabTo(p, 'notices'); await tabTo(p, 'lead');
 ok(!(await p.isVisible('.tut')), 'the leaders’ tour shows only once');
 await p.click('[data-ltut]'); await p.waitForTimeout(150);
@@ -487,7 +501,8 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(src.includes('Get points by sending your troops to a gathering tile in the mud') && src.includes('It’s usually peaceful') && !/breaking the NAP/.test(src) && satv.notices.some(n => n.id === 'kvkpts' && /Only mud tile attacks between us/.test(n.text) && !/✏️/.test(n.text) && Buffer.byteLength(n.text) <= 1000), 'Royal City: usually peaceful, troops to a gathering tile in the mud; only mud tile attacks on our server during Royal City and KvK');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
-await p.click('[data-plwk]'); await p.waitForTimeout(150);
+await p.fill('#plw-ado', '404'); await p.fill('#plw-kvs', '398'); await p.click('[data-plwsave]'); await p.waitForTimeout(400);
+{ const wb = await p.textContent('#wkb'); ok(/Duel vs S404/.test(wb) && /KvK vs S398/.test(wb) && !(await p.isVisible('#plw-ado')), 'saving This week closes it and the top card shows the opponents'); }
 await p.click('[data-dhist]'); await p.waitForTimeout(400);
 ok(/Duty history/.test(await txt(p)) && /✅ /.test(await txt(p)), 'Blue sees the duty history');
 await p.fill('#dq', 'zzznobody'); await p.waitForTimeout(250); ok(/Nothing found/.test(await txt(p)), 'history search filters');
@@ -528,10 +543,16 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
 await tabTo(p, 'lead');
 ok(await p.isVisible('[data-lsub="caravan"]') && await p.isVisible('[data-lsub="elixir"]') && !(await p.$('[data-leadopen="optimizer"]')) && !(await p.$('[data-leadopen="caravan"]')), 'Leaders tab has Caravan and Elixir as its own pages');
 await p.click('[data-lsub="caravan"]');
-await p.locator('#ltool #car [data-act="ed"]').first().waitFor({ timeout: 20000 });
+await p.locator('#ltool #car [data-act="edgo"]').first().waitFor({ timeout: 20000 });
 const lt1 = await p.locator('#ltool').innerText();
 ok(/Caravan/.test(lt1) && !(await p.isVisible('#leadov')) && !(await p.$('#ltool iframe')), 'DEN caravan opens in the page itself (no separate page)');
 await p.screenshot({ path: shots + '/b-lead-caravan.png', fullPage: true });
+// Blue, 22 Dec: "don’t even have it as leader tools, just make it so all leaders can press buttons to edit certain sections"
+ok(!/leader tools/i.test(lt1) && await p.locator('#ltool [data-act="edgo"]').count() >= 4, 'Caravan: no Leader tools switch, each section has its own ✏️ button');
+await p.locator('#ltool [data-act="edgo"][data-v="players"]').first().click(); await p.waitForTimeout(250);
+ok(await p.locator('#ltool .card.ed').count() === 1 && await p.evaluate(() => { const e = document.querySelector('#ltool .card.ed'), prev = e && e.previousElementSibling; return !!prev && /Coachman turns/.test(prev.innerText); }), 'Caravan: ✏️ Edit players opens its editor right under that section');
+await p.locator('#ltool .card.ed [data-act="eddone"]').first().click(); await p.waitForTimeout(200);
+ok(await p.locator('#ltool .card.ed').count() === 0, 'Caravan: ✓ Done closes it');
 // Blue, 22 Dec: "i want the weekly caravan schedule pic back"
 await p.locator('#ltool [data-act="pick"][data-v="week"]').first().click();
 ok(await p.locator('#ltool img#pic[src^="data:image/png"]').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'the weekly caravan schedule picture draws in the app');
@@ -543,7 +564,7 @@ await p.screenshot({ path: shots + '/b-car-pastedit.png', fullPage: true });
 await p.locator('#ltool [data-act="wk"][data-v="0"]').first().click();
 ok(await noSide(p), 'caravan fits 320 px');
 const rev0 = DB.docs['376'].lead.rev;
-if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="ed"]').click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);
+if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="edgo"][data-v="plan"]').first().click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);
 ok(/Saving for everyone/.test(await p.locator('#ltool .ltbar').innerText()), 'a change shows the saving bar');
 await p.click('#ltool [data-lt="save"]');
 for (let i = 0; i < 30 && DB.docs['376'].lead.rev === rev0; i++) await p.waitForTimeout(200);
@@ -566,11 +587,11 @@ ok(await noSide(p), 'team builder fits 320 px');
 // someone else saved in between: the next save is refused and the newer copy is loaded
 DB.docs['376'].lead.rev += 1;
 await p.click('[data-lsub="caravan"]'); await p.waitForTimeout(300);
-if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="ed"]').click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);
+if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="edgo"][data-v="plan"]').first().click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);
 await p.click('#ltool [data-lt="save"]'); await p.waitForTimeout(800);
 ok(/newer version/.test(await p.locator('#ltool .ltbar').innerText()), 'a clash with another leader’s save says so');
 await p.waitForTimeout(1200);
-ok(await p.evaluate(r => window.__LT['376'].rev === r && !window.__LT['376'].dirty, DB.docs['376'].lead.rev) && await p.isVisible('#ltool #car [data-act="ed"]'), '…and loads the newer copy');
+ok(await p.evaluate(r => window.__LT['376'].rev === r && !window.__LT['376'].dirty, DB.docs['376'].lead.rev) && await p.isVisible('#ltool #car [data-act="edgo"]'), '…and loads the newer copy');
 await p.click('[data-srv="402"]'); await p.waitForTimeout(600); await tabTo(p, 'lead');
 await p.click('[data-lsub="elixir"]'); await p.waitForTimeout(200); await p.click('[data-ltesub="opt"]');
 await p.locator('#ltool.s402 #opt .osub').first().waitFor({ timeout: 20000 });
@@ -813,14 +834,20 @@ await p.setInputFiles('[data-gcshot="TESTCODE2"]', { name: 'r.png', mimeType: 'i
 for (let i = 0; i < 20 && !DB.shots.length; i++) await p.waitForTimeout(150);
 ok(DB.shots.some(x => x.c === 'TESTCODE2'), 'send a rewards screenshot for a code');
 ok(!!(await p.$('.gcadd')) === (await p.isVisible('#nav [data-tab="lead"]')), 'only leaders get “Add a code”');
-await p.click('#away [data-awopen]'); await p.waitForTimeout(200);
-await p.fill('#awf [name="note"]', 'holiday'); await p.click('#awf button.pri'); await p.waitForTimeout(300);
-ok(/Away now/.test(await p.textContent('#away')) && /holiday/.test(await p.textContent('#away')), 'add my time off');
-ok(await noSide(p), 'Alliance tab with codes and time off fits 320 px'); await p.screenshot({ path: shots + '/codes-away.png', fullPage: true });
-await p.click('#away [data-awdel]'); await p.waitForTimeout(300); ok(/Nobody has time off/.test(await p.textContent('#away')), 'remove my time off');
+// Blue, 22 Dec: "only leaders should be able to see time off"
+ok(!!(await p.$('#away')) === (await p.isVisible('#nav [data-tab="lead"]')), 'only leaders see the Time off card (this player is on the council by now)');
+ok(await noSide(p), 'Alliance tab with codes fits 320 px');
 await tabTo(p, 'me'); await p.click('[data-laopen]'); await p.fill('#laf input', 'German'); await p.click('#laf button.btn'); await p.waitForTimeout(300);
 ok(DB.box.some(x => x.kind === 'lang' && /German/.test(x.subject)), 'ask for another language');
 ok(await p.isVisible('[data-mbk="rank"]'), 'mailbox has Rank or leadership');
+await ctx.close();
+({ ctx, p } = await phone('away-lead'));
+await login(p, 'blue', mem['blue'].pin); await close(p); await p.click('[data-srv="376"]').catch(() => {}); await p.waitForTimeout(300); await tabTo(p, 'alliance');
+await p.click('#away [data-awopen]'); await p.waitForTimeout(200);
+await p.fill('#awf [name="note"]', 'holiday'); await p.click('#awf button.pri'); await p.waitForTimeout(300);
+ok(/Away now/.test(await p.textContent('#away')) && /holiday/.test(await p.textContent('#away')), 'a leader adds time off');
+ok(await noSide(p), 'Alliance tab with codes and time off fits 320 px'); await p.screenshot({ path: shots + '/codes-away.png', fullPage: true });
+await p.click('#away [data-awdel]'); await p.waitForTimeout(300); ok(/Nobody has time off/.test(await p.textContent('#away')), 'a leader removes time off');
 await ctx.close();
 // cheese: next one only, with a joining-offline option and no "Both"
 ({ ctx, p } = await phone('cheese'));
@@ -972,6 +999,30 @@ ok(DB.ev['402'][EK].res.lvl === 8 && /We did:\s*Lv 8/.test(await p.textContent(`
 await p.click(`[data-evopen="${EK}"]`); await p.waitForTimeout(200);
 await p.click(`[data-evhide="${EK}|${DPM.u}"]`); await p.waitForTimeout(500);
 ok(DB.ev['402'][EK].fb[DPM.u].comment === null && DB.ev['402'][EK].fb[DPM.u].rate === 'easy', 'a leader can hide a comment (the rating stays)');
+await ctx.close();
+
+// Home Screen app (Blue, 22 Dec: "bar still jumps"): the page scrolls inside #scr and the bottom bar is not fixed
+({ ctx, p } = await phone('homescreen', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'));
+await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+await p.reload(); await p.waitForSelector('#lu', { timeout: 15000 });
+await login(p, 'blue', mem['blue'].pin); await close(p); await tabTo(p, 'today'); await p.waitForTimeout(300);
+const navAt = () => p.evaluate(() => { const n = document.getElementById('nav'), r = n.getBoundingClientRect(); return { pos: getComputedStyle(n).position, bottom: Math.round(r.bottom), h: innerHeight }; });
+let na = await navAt();
+ok(await p.evaluate(() => document.documentElement.classList.contains('app') && !!document.querySelector('#scr > #hdr') && !!document.querySelector('#scr > #main')), 'Home Screen app: the page sits in its own scroll box');
+ok(na.pos !== 'fixed' && Math.abs(na.bottom - na.h) <= 1, 'Home Screen app: the bottom bar is in the page flow, at the bottom of the screen');
+const scr0 = await p.evaluate(() => { const e = document.getElementById('scr'); e.scrollTop = 600; return { top: e.scrollTop, win: document.scrollingElement.scrollHeight - innerHeight }; });
+na = await navAt();
+ok(scr0.top > 100 && scr0.win <= 1 && Math.abs(na.bottom - na.h) <= 1, 'Home Screen app: scrolling moves the page, not the window, and the bar stays put');
+ok(await p.evaluate(() => { const e = document.getElementById('scr'); return e.scrollWidth <= e.clientWidth + 1; }), 'Home Screen app: no sideways scroll at 320 px');
+await tabTo(p, 'events'); await p.waitForTimeout(200);
+ok(await p.evaluate(() => document.getElementById('scr').scrollTop === 0), 'Home Screen app: a new tab starts at the top');
+await tabTo(p, 'lead'); await close(p);
+const pjs = await p.$$('[data-plopen]'), pj = pjs[pjs.length - 1];
+await pj.scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
+const y1 = await p.evaluate(() => document.getElementById('scr').scrollTop);
+await pj.click(); await p.waitForTimeout(300);
+ok(pjs.length > 2 && y1 > 100 && Math.abs(await p.evaluate(() => document.getElementById('scr').scrollTop) - y1) <= 2, 'Home Screen app: opening a job redraws the page and keeps your place');
+await p.screenshot({ path: shots + '/homescreen-scrolled.png' });
 await ctx.close();
 
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }

@@ -333,7 +333,7 @@ function queuePic() {
 
 // ---------- capabilities ----------
 let ART = null, DL = null, SMP = null, IMG = null, RO = false;
-let edOpen = ls.get(K + '-caravan-ed') === '1', tab = ls.get(K + '-caravan-tab') || (S.players.length ? 'plan' : 'players'), edWeek = wk(today()), inclToday = srv().getUTCHours() < 18, gsOpen = '', showGone = false, msgTxt = '', msgOk = false, UP = null, readBusy = false, readMsg = '';
+let edOpen = false, tab = ls.get(K + '-caravan-tab') || (S.players.length ? 'plan' : 'players'), edWeek = wk(today()), inclToday = srv().getUTCHours() < 18, gsOpen = '', showGone = false, msgTxt = '', msgOk = false, UP = null, readBusy = false, readMsg = '';
 let ON = null, reads = [], qn = 5, fullPic = false, picKind = ls.get(K + '-pickind') === 'week' ? 'week' : 'today';
 try { const o = JSON.parse(ss.get(K + '-online') || 'null'); if (o && now() - o.at < 6 * 3600e3) ON = o; reads = JSON.parse(ss.get(K + '-reads') || '[]'); } catch {}
 const keepOnline = () => { ss.set(K + '-online', JSON.stringify(ON)); ss.set(K + '-reads', JSON.stringify(reads)); };
@@ -343,7 +343,14 @@ const picWeek = () => edOpen ? edWeek : wk(today());
 function render() {
   PM = new Map(S.players.map(p => [p.id, p]));
   const t = today(), w = wk(t), nw = add(w, 7), hasNext = [0, 1, 2, 3, 4, 5, 6].some(i => (S.days[add(nw, i)] || {}).c);
-  ctx.root.innerHTML = `<div class="wrap">${hdr()}${todayCard(t)}${weekCard(w, 'This week')}${hasNext ? weekCard(nw, 'Next week') : ''}${guardCard(t)}${picCard()}${histCard(t)}${turnsCard(t)}${ART && !RO ? `<p class="row" style="justify-content:center;margin-top:24px"><button class="btn alt sm" data-act="ed">${edOpen ? 'Hide leader tools' : '✏️ Leader tools'}</button></p>` : ''}${ART && edOpen && !RO ? editor() : ''}</div>`;
+  // Blue, 22 Dec: "don't even have it as leader tools, just make it so all leaders can press buttons to edit certain sections".
+  // No Leader tools switch: each section has its own ✏️ button for leaders, and its editor opens right under it.
+  const ED = ART && !RO, pw = edWeek < w ? 'hist' : edWeek === w ? 'w' : 'nw';
+  const on = (tb, at) => ED && edOpen && tab === tb && (tb !== 'plan' || pw === at);
+  const eb = (tb, at, wk, label) => ED ? `<p class="row edrow"><button class="btn sm${on(tb, at) ? '' : ' alt'}" data-act="${on(tb, at) ? 'eddone' : 'edgo'}" data-v="${tb}" data-w="${wk}">${on(tb, at) ? '✓ Done' : '✏️ ' + label}</button></p>` : '';
+  const sec = (html, tb, at, wk, label) => { if (!html) return ''; const i = html.lastIndexOf('</section>'), b = eb(tb, at, wk, label);
+    return (i < 0 ? html + b : html.slice(0, i) + b + html.slice(i)) + (on(tb, at) ? edIn(tb) : ''); };
+  ctx.root.innerHTML = `<div class="wrap">${hdr()}${sec(todayCard(t), 'online', '', '', 'Who’s online today')}${sec(weekCard(w, 'This week'), 'plan', 'w', w, 'Edit this week')}${hasNext || ED ? sec(weekCard(nw, 'Next week'), 'plan', 'nw', nw, 'Edit next week') : ''}${guardCard(t)}${sec(picCard(), 'posts', '', '', 'Edit the posts')}${histCard(t)}${on('plan', 'hist') ? edIn('plan') : ''}${sec(turnsCard(t), 'players', '', '', 'Edit players')}</div>`;
   queuePic(); if (edOpen && tab === 'posts') fillPosts();
 }
 const hdr = () => { const s = srv(); return `<header class="top"><div><h2 class="th">🐪 Caravan roster</h2><p>Server ${CFG.srv} · all times are server time · <span id="clock">${String(s.getUTCHours()).padStart(2, '0')}:${String(s.getUTCMinutes()).padStart(2, '0')}</span> now</p></div><p class="small muted">${[S.updated ? 'Saved ' + new Date(S.updated).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '', listDay() ? 'Player list ' + listDay() : ''].filter(Boolean).join(' · ')}</p></header>`; };
@@ -352,7 +359,7 @@ function todayCard(t) {
   return `<section class="card today">${WAGON.replace('<svg ', '<svg class="wag" aria-hidden="true" ')}<div><div class="lab">Today · ${fDay(t)}</div><div class="who">${c ? esc(c) : '<span class="tbd">Not picked yet</span>'}</div><div class="gd">Guard: ${g ? `<b>${esc(g)}</b>` : '<span class="tbd">picked on the day</span>'}</div>${(d.ns || []).length ? `<div class="small bad">${d.ns.map(id => esc(nameOf(id))).join(', ')} didn't show</div>` : ''}<div class="small muted">Coachman picked ${PICK} server time</div></div>${nextUp(t)}</section>`;
 }
 function nextUp(t) {
-  const all = queue(t), q = all.slice(0, qn), sw = ART && edOpen && !RO; if (!q.length) return '';
+  const all = queue(t), q = all.slice(0, qn), sw = ART && !RO; if (!q.length) return '';
   return `<div class="next"><div><b>Coachman not on?</b> Give today to the first of these who's online:</div><ol class="nl">${q.map(p => `<li>${sw ? `<button class="chip" data-act="swap" data-v="${p.id}" title="Make ${esc(p.name)} today's coachman">${esc(p.name)}</button>` : `<span class="chip">${esc(p.name)}</span>`}</li>`).join('')}</ol>${all.length > qn ? `<button class="btn alt sm" data-act="qmore">None of them on? Show ${Math.min(10, all.length - qn)} more</button>` : qn > 5 ? `<div class="small">That's everyone in the rotation. If none of them are on, give it to anyone who's online.</div>` : ''}<div class="note">Same list for everyone. It skips anyone driving or a no-show this week, and puts the most active players with the fewest turns first.${sw ? ' Tap a name to make them today\'s coachman.' : ''}</div></div>`;
 }
 const listDay = () => S.listAt ? fDay(S.listAt) : '';
@@ -382,6 +389,8 @@ function turnsCard(t) {
 const saveBar = () => `<div class="savebar"><span>${msgTxt ? esc(msgTxt) : saving ? 'Saving for everyone…' : 'Saving for everyone in a few seconds…'}</span>${!saving && undo.length ? '<button class="btn alt sm" data-act="undo">Undo</button>' : ''}${saving ? '' : '<button class="btn sm" data-act="save">Save now</button>'}</div>`;
 
 // ---------- editor ----------
+// One section's editor, opened by its ✏️ button (no tabs: Blue, 22 Dec).
+const edIn = tb => `<section class="card ed">${tb === 'plan' ? edPlan() : tb === 'online' ? edOnline() : tb === 'players' ? edPlayers() : edPosts()}<p class="row" style="justify-content:center;margin-top:12px"><button class="btn sm" data-act="eddone">✓ Done</button></p></section>`;
 function editor() {
   const T = [['plan', 'Schedule'], ['online', "Who's online"], ['players', 'Players'], ['posts', 'Posts']];
   return `<section class="card ed"><div class="tabs">${T.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${l}</button>`).join('')}</div>${tab === 'plan' ? edPlan() : tab === 'online' ? edOnline() : tab === 'players' ? edPlayers() : edPosts()}</section>`;
@@ -532,6 +541,8 @@ document.addEventListener('click', async e => {
   else if (a === 'copypic') { if (!picBlob) return; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': picBlob })]); b.textContent = 'Copied ✓'; } catch { b.textContent = "Can't copy here, use Full screen"; } setTimeout(() => { if (b.isConnected) b.textContent = 'Copy picture'; }, 2500); }
   else if (a === 'auto') { const p = S.players.find(q => q.id === b.dataset.id); if (p) change(() => { p.man = false; delete p.on; }); }
   else if (a === 'qmore') { qn += 10; render(); }
+  else if (a === 'edgo') { edOpen = true; tab = b.dataset.v; ls.set(K + '-caravan-tab', tab); edWeek = b.dataset.w || wk(today()); gsOpen = ''; render(); setTimeout(() => { const e = ctx.root.querySelector('.card.ed'); if (e) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); }
+  else if (a === 'eddone') { edOpen = false; edWeek = wk(today()); render(); }
   else if (a === 'hed') { edOpen = true; ls.set(K + '-caravan-ed', '1'); edWeek = b.dataset.v; tab = 'plan'; ls.set(K + '-caravan-tab', 'plan'); gsOpen = ''; render(); setTimeout(() => { const e = ctx.root.querySelector('.card.ed'); if (e) e.scrollIntoView({ block: 'start' }); }, 50); }
   else if (a === 'histall') { ls.set(K + '-hist-all', ls.get(K + '-hist-all') === '1' ? '0' : '1'); render(); }
   else if (a === 'gone') { showGone = !showGone; render(); }

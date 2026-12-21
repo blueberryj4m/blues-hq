@@ -69,7 +69,7 @@ async function doLogin(u, pin, keep) {
     if (!s) { lerr = 'That username and PIN don’t match. Check them against the message you got, or ask a leader.'; return; }
     DEV.keep = keep ? { u: name, k: b64(raw) } : null; startSession(s); tab = 'notices';
   } catch (e) { lerr = 'Couldn’t open your login on this browser. Try again, or open the link in another browser.'; }
-  finally { busy = false; render(); scrollTo(0, 0); }
+  finally { busy = false; render(); pageTo(0); }
 }
 function logout() { if (ONLINE) return logout2(); S = null; DEV.keep = null; saveDev(); tab = 'notices'; render(); }
 
@@ -182,6 +182,14 @@ function upCard(c) {
 }
 
 // ---------- Me ----------
+// Top 10 guard picks for everyone (Blue, 22 Dec): the strongest main squads, live from the leaders' caravan list (server leadInfo)
+function guardPicks(a, meN) {
+  const G = a.guards || []; if (!G.length) return '';
+  return `<details class="gpk" data-keep="guards"><summary class="btn alt sm">🛡️ Top 10 guard picks</summary><ol class="gpl">${G.map(([n, sq]) => `<li><b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b> <span class="muted">${fm(sq)}</span></li>`).join('')}</ol><p class="note">Ranked by main-squad might. Leaders pick each day’s guard from these.</p></details>`;
+}
+function bbCard() {
+  return `<section class="card bbc"><a class="bbgo" href="${BB_URL}" target="_blank" rel="noopener"><span class="bbi" aria-hidden="true">⚔️</span><span><b>Battle Builder</b><small>Plan your squads and battles. Your heroes fill in on this phone.</small></span><span class="bba" aria-hidden="true">›</span></a></section>`;
+}
 function meView() {
   const m = myAcc(), cfg = SRV[SET.srv];
   if (!m) return `<section class="card"><h2>Me</h2><p class="muted">No tracker data for your ${esc(cfg.al)} account yet.</p></section>` + (ONLINE && S ? mailboxCard() + notifCard() + alarmCard() + accountCard() + '<section class="card"><button class="btn alt sm" data-logout>Log out</button></section>' : '');
@@ -221,34 +229,45 @@ function allianceView() {
   const meN = me ? me.name : '';
   const w0 = wk(t), rows = [0, 1].map(o => (a.car || []).filter(r => wk(r[0]) === add(w0, 7 * o)));
   const carRow = r => `<tr class="${r[0] === t ? 'tod' : ''}${r[0] < t ? ' past' : ''}"><td>${fd(r[0])}${r[0] === t ? ' <b class="tag us">today</b>' : ''}</td><td>${r[1] ? `<b${r[1] === meN ? ' class="mine"' : ''}>${esc(r[1])}</b>` : '<span class="muted">not picked</span>'}${r[3].length ? `<div class="small muted">👻 ${r[3].map(esc).join(', ')} didn’t show</div>` : ''}</td><td class="small">${r[2] ? esc(r[2]) : '<span class="muted">–</span>'}</td></tr>`;
-  const car = `<section class="card"><h2>🐪 Caravan <small>coachman picked ${pickTxt(cfg, t)}${SET.local ? '' : ' server'}</small></h2>${rows[0].length ? `<table class="ct"><tr><th>Day</th><th>Coachman</th><th>Guard</th></tr>${rows[0].map(carRow).join('')}</table>` : '<p class="muted small" style="margin:0">This week isn’t planned yet.</p>'}${rows[1].length ? `<h3 class="sh">Next week</h3><table class="ct">${rows[1].map(carRow).join('')}</table>` : ''}</section>`;
+  const car = `<section class="card"><h2>🐪 Caravan <small>coachman picked ${pickTxt(cfg, t)}${SET.local ? '' : ' server'}</small></h2>${rows[0].length ? `<table class="ct"><tr><th>Day</th><th>Coachman</th><th>Guard</th></tr>${rows[0].map(carRow).join('')}</table>` : '<p class="muted small" style="margin:0">This week isn’t planned yet.</p>'}${rows[1].length ? `<h3 class="sh">Next week</h3><table class="ct">${rows[1].map(carRow).join('')}</table>` : ''}${guardPicks(a, meN)}</section>`;
   const dates = [...new Set((a.eli || []).map(g => g.date))].sort(), last = dates[dates.length - 1];
   const games = (a.eli || []).filter(g => g.date === last), empty = g => !g.su.length && !Object.values(g.pos).some(x => x.some(Boolean));
-  const eli = `<section class="card"><h2>🧪 Elixir Scramble <small>${last ? (last >= w0 ? 'this week' : 'last game') + ' · ' + fd(last) : 'no games yet'}</small></h2>${games.map(g => empty(g) ? `<div class="team"><h3>Team ${esc(g.team)} <span class="muted small">no sign-ups</span></h3></div>` : `<div class="team"><h3>Team ${esc(g.team)}${g.time ? ` · ${tx(g.date, +g.time.slice(0, 2) + (+g.time.slice(3) / 60))}` : ''} <span class="muted small">${g.su.length} signed up</span></h3>
+  const eli = `<details class="card elif" data-keep="eli"><summary><h2>🧪 Elixir Scramble <small>${last ? (last >= w0 ? 'this week' : 'last game') + ' · ' + fd(last) : 'no games yet'}</small></h2><span class="small muted">Tap to see the teams and spots</span></summary>${games.map(g => empty(g) ? `<div class="team"><h3>Team ${esc(g.team)} <span class="muted small">no sign-ups</span></h3></div>` : `<div class="team"><h3>Team ${esc(g.team)}${g.time ? ` · ${tx(g.date, +g.time.slice(0, 2) + (+g.time.slice(3) / 60))}` : ''} <span class="muted small">${g.su.length} signed up</span></h3>
 <div class="lbl">⏱️ First 10 mins</div>${ELIB.filter(b => b[3] === 1).map(b => `<div class="spot"><span>${b[2]} ${b[1]}</span><span>${(g.pos[b[0]] || []).filter(Boolean).map(n => `<b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b>`).join(', ') || '<span class="muted">–</span>'}</span></div>`).join('')}
 <div class="lbl">🏰 After 10 mins</div>${ELIB.filter(b => b[3] === 2).map(b => `<div class="spot"><span>${b[2]} ${b[1]}</span><span>${(g.pos[b[0]] || []).filter(Boolean).map(n => `<b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b>`).join(', ') || '<span class="muted">–</span>'}</span></div>`).join('')}
 ${g.su.some(x => x[1]) ? `<p class="small muted" style="margin:6px 0 0">Subs: ${g.su.filter(x => x[1]).map(x => esc(x[0])).join(', ')}</p>` : ''}
-${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top points: ${g.pts.slice(0, 3).map(x => `${esc(x[0])} ${fm(x[1])}`).join(' · ')}</p>` : ''}</div>`).join('') || '<p class="muted small" style="margin:0">No teams yet. Teams are set Wednesday 08:00.</p>'}<p class="note">Everyone not on a spot: stay on your buildings and secure as many as you can.</p></section>`;
+${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top points: ${g.pts.slice(0, 3).map(x => `${esc(x[0])} ${fm(x[1])}`).join(' · ')}</p>` : ''}</div>`).join('') || '<p class="muted small" style="margin:0">No teams yet. Teams are set Wednesday 08:00.</p>'}<p class="note">Everyone not on a spot: stay on your buildings and secure as many as you can.</p></details>`; // Blue, 22 Dec: shut until tapped
   const head = `<section class="card"><h2>${esc(a.name)} <small>${esc(cfg.al)} · server ${SET.srv}</small></h2><div class="kgrid">${kt(a.count, 'members')}${kt(fm(a.power), 'alliance might')}${kt(oppOf(SET.srv, t) && oppOf(SET.srv, t).s ? 'S' + esc(oppOf(SET.srv, t).s) : '–', 'duel opponent')}${kt(noKvk({ srv: SET.srv, k: t }) ? 'no' : '–', 'KvK this week')}</div><p class="note">Full caravan history and the Elixir record book: <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>.</p></section>`;
   return head + techCard() + car + eli;
 }
 
 // ---------- Leaders ----------
 // roster rows: [uid, name, rank, might, sanc, act, kills, d7, mainPow, score, flags[], dm, heroes[[name, lv, stars]], troops[[tier, n]], squads[[n, pow]]]
+// Who needs help (Blue, 22 Dec: "it says 93 people lol. can you review the requirements to make sure we’re following up with people
+// who actually need help"). Listed only when the main squad is low for their might (20%+ under the alliance's middle player), or
+// when two of these are true at once: 3+ main-squad heroes 10+ levels under the cap, troops under 90% full, mixed troop tiers.
+// Smaller tips (a hero a star or two behind, tech, activity) still show on each member's own Me tab.
+function needsHelp(r) {
+  const F = r[10] || [];
+  if (F.some(f => /^Main squad .* low for /.test(f))) return true;
+  const cap3 = F.some(f => { const m = /^(\d+) main-squad hero/.exec(f); return !!m && +m[1] >= 3; });
+  return [cap3, F.some(f => / troops when last seen$/.test(f)), F.some(f => /^Mixed troops/.test(f))].filter(Boolean).length >= 2;
+}
 function leadView() {
   const L = S.LD[SET.srv], cfg = SRV[SET.srv];
   if (!L && ONLINE && (lsub === 'inbox' || lsub === 'roles' || lsub === 'duty' || lsub === 'recaps')) return (lsub === 'inbox' ? inboxView() : lsub === 'duty' ? dutyView() : lsub === 'recaps' ? recapsView() : rolesView());
   if (!L) return `<section class="card"><h2>Leaders</h2><p class="muted">No leader data for ${esc(cfg.al)}.</p></section>`;
-  const R = L.roster, flagged = R.filter(r => r[10].some(f => f !== 'No squad data yet'));
+  const R = L.roster, flagged = R.filter(needsHelp);
   const nIb = ONLINE ? ((F() && F().inbox) || []).filter(x => x.full && x.status === 'new').length : 0, nSg = ONLINE ? ((F() && F().sugg) || []).length : 0;
-  const subs = (ONLINE ? [['duty', '✅ Today'], ['inbox', `📮 Mailbox${nIb ? ` (${nIb} new)` : ''}`], ['recaps', '🗞️ Recaps'], ['roles', `🧭 Roles${nSg && S.role === 'king' ? ` (${nSg})` : ''}`], ['caravan', '🐪 Caravan'], ['elixir', '🧪 Elixir'], ['posts', '📣 Posts']] : []).concat([['help', `Who needs help (${flagged.length})`], ['roster', `Roster (${R.length})`]], ONLINE ? [] : [['car', 'Caravan']], [['stats', '📊 Stats'], ['tech', '🏛️ Tech']]);
+  // [key, emoji, label, badge]: a neat grid of same-size tiles (Blue, 22 Dec: "i want the den leaders section to look nicer and neat")
+  const subs = (ONLINE ? [['duty', '✅', 'Today'], ['inbox', '📮', 'Mailbox', nIb ? `${nIb} new` : ''], ['recaps', '🗞️', 'Recaps'], ['roles', '🧭', 'Roles', nSg && S.role === 'king' ? String(nSg) : ''], ['caravan', '🐪', 'Caravan'], ['elixir', '🧪', 'Elixir'], ['posts', '📣', 'Posts']] : []).concat([['help', '🤝', 'Needs help', String(flagged.length)], ['roster', '📋', 'Roster', String(R.length)]], ONLINE ? [] : [['car', '🐪', 'Caravan']], [['stats', '📊', 'Stats'], ['tech', '🏛️', 'Tech']]);
   let body = '';
   if (ONLINE && lsub === 'duty') body = dutyView();
   else if (ONLINE && lsub === 'inbox') body = inboxView();
   else if (ONLINE && lsub === 'roles') body = rolesView();
   else if (ONLINE && lsub === 'recaps') body = recapsView();
   else if (ONLINE && lsub === 'posts') body = postsView();
-  else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. A main squad counts as low when its power, compared with the player’s might, is 20% or more under the alliance’s middle player. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? dmParts(r[11]).map((t, i, A) => `<p class="dmt">${esc(t)}</p><div class="pbar"><span class="small muted">In-game DM${A.length > 1 ? ` · part ${i + 1} of ${A.length}` : ''}</span><button class="btn sm" data-copy="dm:${esc(r[0])}|${i}">${copied === `dm:${r[0]}|${i}` ? 'Copied ✓' : 'Copy'}</button></div>`).join('') : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
+  else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. Someone is listed when their main squad is low for their might (20% or more under the alliance’s middle player), or when two of these are true at once: 3 or more main-squad heroes far under the level cap, troops under 90% full, mixed troop tiers. Smaller tips stay on each member’s own Me tab. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? dmParts(r[11]).map((t, i, A) => `<p class="dmt">${esc(t)}</p><div class="pbar"><span class="small muted">In-game DM${A.length > 1 ? ` · part ${i + 1} of ${A.length}` : ''}</span><button class="btn sm" data-copy="dm:${esc(r[0])}|${i}">${copied === `dm:${r[0]}|${i}` ? 'Copied ✓' : 'Copy'}</button></div>`).join('') : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
   else if (ONLINE && (lsub === 'caravan' || lsub === 'elixir')) body = '<div id="ltslot"></div>'; // p7: the live tools are moved in here
   else if (lsub === 'stats') body = statsView();
   else if (lsub === 'tech') body = techView();
@@ -257,8 +276,8 @@ function leadView() {
     body = `<section class="card"><input type="search" class="srch" id="lq" data-lq placeholder="Search members" value="${esc(lq)}"><div class="scroll" style="margin-top:8px"><table class="rt"><tr>${cols.map(([k, l]) => `<th><button class="th" data-sort="${k}">${l}${lsort[0] === k ? (lsort[1] > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr>${rows.map(r => `<tr class="mrow" data-mopen="${esc(r[0])}"><td><b>${esc(r[1])}</b></td><td>${esc(String(r[2]).replace(/ · .*/, ''))}</td><td class="n">${fm(r[3])}</td><td class="n">${r[4] ?? '–'}</td><td class="n">${fm(r[8])}</td><td class="n ${r[7] < 0 ? 'neg' : ''}">${r[7] == null ? '–' : (r[7] > 0 ? '+' : '') + fm(r[7])}</td><td class="n">${r[5] ?? '–'}</td></tr>${lopen === String(r[0]) ? `<tr><td colspan="7"><div class="det">${r[12].length ? `<div class="sqd"><b>Main squad</b> · ${fm(r[8])}<div class="small">${r[12].map(h => `${esc(h[0])} <span class="muted">lv ${h[1]} · ${h[2]}★</span>`).join(' · ')}</div><div class="small muted">${r[13].map(t => `T${t[0]} × ${nf(t[1])}`).join(' · ')}</div></div>` : ''}<div class="small muted">${r[14].map(q => `Squad ${q[0]} ${fm(q[1])}`).join(' · ')} · kills ${fm(r[6])}${r[2].includes('·') ? ` · ${esc(r[2])}` : ''}</div>${r[10].length ? `<div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>` : ''}</div></td></tr>` : ''}`).join('')}</table></div><p class="note">Tap a member for their squads. Activity = this week’s alliance activity on the tracker.</p></section>`; }
   else if (lsub === 'car') body = `<section class="card"><h2>👻 No-shows</h2>${L.noShows.length ? `<table><tr><th>Player</th><th class="n">Times</th><th class="n">Last</th></tr>${L.noShows.map(x => `<tr><td>${esc(x[0])}</td><td class="n">${x[1]}</td><td class="n">${fd(x[2])}</td></tr>`).join('')}</table>` : '<p class="muted small" style="margin:0">No no-shows recorded.</p>'}</section>
 <section class="card"><h2>Next in line <small>fewest turns first</small></h2><p class="small" style="margin:0">${L.turns.slice(0, 20).map(x => `${esc(x[0])} <span class="muted">(${x[1]})</span>`).join(', ')}</p><p class="note">${ONLINE ? 'Plan, re-pick and mark no-shows in 🐪 Caravan above. Members see changes straight away.' : `Plan, re-pick and mark no-shows on the <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>. Changes show here after the next daily update.`}</p></section>`;
-  const chip = ([k, l]) => `<button class="chip gbtn${k === lsub ? ' on' : ''}" data-lsub="${k}">${l}</button>`; // 📣 Posts is the schedule's posts now (p10.js postsView), not the old HQ library
-  return `<section class="card"><h2>${esc(cfg.al)} leaders <small>${R.length} members</small></h2><div class="chips">${subs.map(chip).join('')}<button class="chip gbtn" data-ltut>🎓 Tour</button></div>${ONLINE && lsub === 'elixir' ? ltEsubBar() : ''}</section>${body}`;
+  const tile = ([k, e, l, n]) => `<button class="ltile${k === lsub ? ' on' : ''}" data-lsub="${k}"><span class="lte" aria-hidden="true">${e}</span><span class="ltl">${l}</span>${n ? `<span class="ltn">${n}</span>` : ''}</button>`; // 📣 Posts is the schedule's posts now (p10.js postsView), not the old HQ library
+  return `<section class="card"><h2>${esc(cfg.al)} leaders <small>${R.length} members</small></h2><div class="lgrid">${subs.map(tile).join('')}<button class="ltile" data-ltut><span class="lte" aria-hidden="true">🎓</span><span class="ltl">Tour</span></button></div>${ONLINE && lsub === 'elixir' ? ltEsubBar() : ''}</section>${body}`;
 }
 
 // ---------- Logins (Blue only) ----------
@@ -277,6 +296,9 @@ function loginsView() {
 }
 
 // ---------- render + events ----------
+// The page scrolls inside #scr in the Home Screen app (APP_SHELL in p9.js) and the window everywhere else.
+function pageY() { const e = document.getElementById('scr'); return e ? e.scrollTop : scrollY; }
+function pageTo(y) { const e = document.getElementById('scr'); if (e) e.scrollTop = y; else scrollTo(0, y); }
 // A leader, 22 Dec: "This text doesnt fit in game message ... needs to be divided in two messages that can be copied separately".
 // The in-game chat box holds about 146 characters (Blue pasted a test, 22 Dec), so long DMs split at sentence ends into parts of DM_CAP or less, each with its own Copy.
 const DM_CAP = 140;
@@ -300,16 +322,16 @@ function render() {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
       else if (tab === 'today') html += statusCard(c) + roundsCard(c) + checklistCard(c) + codesNudge() + signupCard(c, true) + evCard('today') + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + cycCard() + sbCard(c); // SB rounds right under the day header (Blue, 21 Dec: "put this near the top bc it's super important for timing things"), then the checklist (Blue: "the checklist is pretty far down")
-      else if (tab === 'me') html += meView();
+      else if (tab === 'me') html += bbCard() + meView(); // Blue, 22 Dec: "where is the battle builder???": its own card at the top of Me
       else if (tab === 'events') html += evCard('week') + eventsView(); // 🙋 Are you in? is on Today only (Blue, 21 Dec: "why have u got are you in? on multiple pages")
       else if (tab === 'guides') html += guidesView();
-      else if (tab === 'alliance') html += allianceView() + codesCard() + awayCard() + (isLead() ? (ONLINE ? rolesCard2() : rolesCard()) : '') + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '');
-      else if (tab === 'lead' && isLead()) html += (ONLINE ? kingCard() + discordCard() + botCard() + myRoleCard2() : myRoleCard()) + leadView();
+      else if (tab === 'alliance') html += allianceView() + codesCard() + (isLead() ? awayCard() : '') + (isLead() ? (ONLINE ? rolesCard2() : rolesCard()) : '') + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '');
+      else if (tab === 'lead' && isLead()) html += (ONLINE ? weekBanner() : '') + leadView() + (ONLINE ? myRoleCard2() + kingCard() + discordCard() + botCard() : myRoleCard()); // Blue, 22 Dec: the king and Discord cards go at the bottom
       else if (tab === 'logins' && canLogins()) html += loginsView();
       html += tipCard() + stamp();
     }
-    const y = scrollY, f = document.activeElement && document.activeElement.id, sel = f && document.activeElement.selectionStart;
-    $('#main').innerHTML = html; if (ONLINE) ltPlace(); $('#ov').innerHTML = S ? tutView() : ''; scrollTo(0, y);
+    const y = pageY(), f = document.activeElement && document.activeElement.id, sel = f && document.activeElement.selectionStart, keep = [...document.querySelectorAll('#main details[data-keep][open]')].map(d => d.dataset.keep);
+    $('#main').innerHTML = html; keep.forEach(k => { const d = document.querySelector(`#main details[data-keep="${k}"]`); if (d) d.open = true; }); if (ONLINE) ltPlace(); $('#ov').innerHTML = S ? tutView() : ''; pageTo(y);
     if (f && $('#' + f)) { const n = $('#' + f); n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} }
     try { i18nApply(); } catch {}
   } catch (e) { $('#main').innerHTML = `<section class="card"><h2>Something went wrong</h2><p class="muted">Close the app and open it again. (${esc(e.message)})</p></section>`; }
@@ -335,7 +357,7 @@ document.addEventListener('click', e => {
   if (b && ONLINE && (onClick2(b) || onClick3(b) || onClickG(b) || techClick(b) || onClickS(b) || onClickA(b) || onClickR(b) || onClickGC(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
-  else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; if (tab === 'lead' && isLead() && !DEV.tutl && tut < 0) { tut = 0; tutSet = 'l'; } render(); scrollTo(0, 0); if (ONLINE) refresh2(); }
+  else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; if (tab === 'lead' && isLead() && !DEV.tutl && tut < 0) { tut = 0; tutSet = 'l'; } render(); pageTo(0); if (ONLINE) refresh2(); }
   else if (b.id === 'tz') { SET.local = !SET.local; saveDev(); render(); }
   else if (b.id === 'help') { tut = 0; tutSet = 'm'; render(); }
   else if (b.id === 'inst') { const ev = instEv; instEv = null; if (ev) { ev.prompt(); ev.userChoice.finally(render); } }

@@ -168,7 +168,10 @@ function leadInfo(st, today) {
   const pidByUid = new Map((st.players || []).filter(p => p.uid && !p.gone).map(p => [String(p.uid), p.id]));
   const noShows = Object.entries(per).filter(([, x]) => x.ns).map(([id, x]) => [nm(id), x.ns, x.nsDays.sort().pop()]).filter(x => x[0]).sort((a, b) => b[1] - a[1]);
   const turns = (st.players || []).filter(p => !p.gone && p.on !== false).map(p => [p.name, (per[p.id] || {}).turns || 0]).sort((a, b) => a[1] - b[1]);
-  return { car, eg: eg.map(({ _su, _pos, _pl, ...g }) => g), per, eliOf, pidByUid, noShows, turns, listAt: st.listAt || '' };
+  // top 10 guard picks (Blue, 22 Dec), same rule as the leaders' ⭐ guard ideas and the server's leadInfo
+  const minAct = st.car && st.car.minAct != null ? st.car.minAct : 100;
+  const guards = (st.players || []).filter(p => !p.gone && p.rank && p.sq && (st.noAct || (p.act != null && p.act >= minAct))).sort((a, b) => b.sq - a.sq).slice(0, 10).map(p => [p.name, p.sq]);
+  return { car, eg: eg.map(({ _su, _pos, _pl, ...g }) => g), per, eliOf, pidByUid, noShows, turns, guards, listAt: st.listAt || '' };
 }
 
 // a leadership page's saved state, straight from its index.html (read_file copy)
@@ -268,7 +271,7 @@ for (const [srv, cfg] of Object.entries(SRVS)) {
   const r = mergeList(srv, unwrap(rd(`roster${srv}.json`))), st = rd(cfg.state, true) || (fs.existsSync(path.join(inDir, cfg.state.replace('-state.json', '.html'))) ? stateFromHtml(cfg.state.replace('-state.json', '.html')) : {}), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
   const list = members(r, null, MAINPICK[srv]), li = leadInfo(st, today);
   const f = posts.fields || {};
-  AL[srv] = { srv, al: cfg.al, name: cfg.name, count: r.members.length, power: r.power ?? null, at: r.at, listAt: li.listAt, car: li.car, eli: li.eg,
+  AL[srv] = { srv, al: cfg.al, name: cfg.name, count: r.members.length, power: r.power ?? null, at: r.at, listAt: li.listAt, car: li.car, eli: li.eg, guards: li.guards,
     opp: f.adopp && f.adopp.day ? { day: f.adopp.day, s: String(f.adopp.s || ''), noKvk: f.adopp.kvk === 'No KvK this week' } : null,
     leaders: list.filter(m => isLeadRank(m.rank) || titleOf(srv, m.uid)).sort((a, b) => b.might - a.might).map(m => [m.name, (String(m.rank).match(/^R\d/) || [m.rank])[0], titleOf(srv, m.uid)]),
     notes: [...(NOTES.all || []), ...(NOTES[srv] || [])].filter(n => n && n.text && (!n.until || n.until >= today)) };
