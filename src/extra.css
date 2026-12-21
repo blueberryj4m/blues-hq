@@ -290,3 +290,4 @@ details.role .plpre{border:1px solid var(--line);border-radius:10px;margin:6px 0
 .plf{display:flex;flex-direction:column;gap:8px}.plf label{display:flex;flex-direction:column;gap:3px;font-size:.85rem}.plf input,.plf select{width:100%;box-sizing:border-box}
 .plf label.plck{flex-direction:row;align-items:center;gap:8px}.plf label.plck input{width:auto}
 .plrole{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px}
+.pstoth{margin-top:10px}.pstoth>summary{cursor:pointer;padding:4px 0}.pstoth .djl{margin-top:6px}

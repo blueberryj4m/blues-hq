@@ -487,17 +487,18 @@ await p.click('[data-lsub="elixir"]'); await p.waitForTimeout(200); await p.clic
 await p.locator('#ltool.s402 #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/PRSM leaders/.test(await txt(p)) && await p.evaluate(() => !!window.__LT['402'].m), 'switching to PRSM opens PRSM’s team builder');
 ok(await noSide(p), 'PRSM team builder fits 320 px');
-await p.click('[data-leadopen="posts"]'); await p.waitForTimeout(600);
-let lf = p.frameLocator('#leadov iframe'); await lf.locator('.sched').first().waitFor({ timeout: 20000 });
-const ptxt = await lf.locator('body').innerText();
-ok(/Today’s posts/.test(ptxt) && /PRSM/.test(ptxt), 'Posts opens PRSM’s posts');
-ok(!(await lf.locator('#tabs').isVisible()) && !(await lf.locator('#srvsw').isVisible()), 'Posts shows only the posts (no HQ tabs)');
-ok(await p.evaluate(() => { const f = document.querySelector('#leadov iframe'); return f.contentDocument.documentElement.scrollWidth <= f.clientWidth + 1; }), 'Posts fits 320 px');
-ok(await lf.locator('textarea[data-pt]').count() > 0, 'Posts shows ready-to-copy posts');
-const tk = lf.locator('[data-tick]').first();
-if (await tk.count()) { await tk.check(); for (let i = 0; i < 20 && !Object.keys(HQD).some(k => k.startsWith('checks/402-')); i++) await p.waitForTimeout(200); ok(Object.keys(HQD).some(k => k.startsWith('checks/402-')), 'ticking a post saves to the server'); }
+await p.click('[data-lsub="posts"]'); await p.waitForTimeout(400);
+const ptxt = await txt(p);
+ok(/📣 Posts/.test(ptxt) && /PRSM/.test(ptxt) && !(await p.isVisible('#leadov')), 'Posts opens in the Leaders tab (not the old HQ posts page)');
+ok(await p.$('.dj .plbox') !== null && await p.$('.dj .plbox [data-plcopy]') !== null, 'Posts opens the one you need, ready to copy');
+ok(/Your (post for now|next post)/.test(ptxt), 'Posts says which post is yours now');
+ok(!/Today’s posts/.test(ptxt) && !(await p.$('textarea[data-pt]')), 'no posts from outside the schedule');
+ok(await p.evaluate(() => [...document.querySelectorAll('.dj')].every(d => !!d.querySelector('[data-plopen]'))), 'every post on the page is a job from the schedule');
+ok(await noSide(p), 'Posts fits 320 px');
 await p.screenshot({ path: shots + '/b-lead-posts.png' });
-await p.click('#leadov .lobar button'); await p.waitForTimeout(200);
+{ const b = await p.$('.dj .plbox ~ .chips [data-plset$="|done"], .dj [data-plset$="|done"]'); const id = b && (await b.getAttribute('data-plset')).split('|')[1];
+  if (b) { await b.click(); for (let i = 0; i < 20 && !DB.duty.some(r => r.task === id && r.state === 'done'); i++) await p.waitForTimeout(200); }
+  ok(!!b && DB.duty.some(r => r.task === id && r.state === 'done'), 'ticking a post marks its job done'); }
 await p.click('[data-srv="376"]'); await p.waitForTimeout(600);
 await tabTo(p, 'logins'); await p.waitForTimeout(400);
 ok((await p.$$('.lg')).length > 100, 'Logins lists everyone');

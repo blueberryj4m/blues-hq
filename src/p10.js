@@ -227,12 +227,16 @@ function planDay(srv, k, X) {
   task('eod', 'eodmail', 'manager', '🌇', 'Post the end-of-day mail', 'Post it at 17:00. It’s ready below.', { mail: 'eod' });
   task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');
   // Blue, 21 Dec: "sundays is where goddess does the weekly caravan roster. posting it and the pic to discord announcements and notices."
-  if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.');
-  if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the truce poll (24 hours)', 'Post the truce poll in game, open for 24 hours.');
+  if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.', { post: 1 });
+  if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the truce poll (24 hours)', 'Post the truce poll in game, open for 24 hours.', { post: 1 });
   if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
-  if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { carry: 2 });
-  if (d === 5 && kw) task('eod', 'kvkstrat', 'godofwar', '🗺️', 'Share the KvK strategy', 'When it’s ready, share the KvK strategy through notices, mail and the KvK channel on Discord. God of War or Diplomat.', { carry: 2, need: ['kw'] });
-  if (d === 6 && kw) task('eod', 'kvkres', 'leader', '🏆', 'Announce the KvK result', 'Win or lose, post the result and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['kw'] });
+  if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
+  if (d === 5 && kw) task('eod', 'kvkstrat', 'godofwar', '🗺️', 'Share the KvK strategy', 'When it’s ready, share the KvK strategy through notices, mail and the KvK channel on Discord. God of War or Diplomat.', { post: 1, carry: 2, need: ['kw'] });
+  if (d === 6 && kw) task('eod', 'kvkres', 'leader', '🏆', 'Announce the KvK result', 'Win or lose, post the result and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['kw'], copy: [
+    { k: 'dcwin', l: 'Discord if we won', text: '🏆 **KvK result: we won against server {{kvs}}!**\nThank you all for every point, rally and plunder this week.' },
+    { k: 'dclose', l: 'Discord if we lost', text: '⚔️ **KvK result: server {{kvs}} took it this time.**\nThank you all for every point, rally and plunder this week. We come back stronger.' },
+    { k: 'mwin', l: 'Mail if we won', text: 'KVK RESULT\n- We won against server {{kvs}}!\n- Thank you all for every point, rally and plunder this week' },
+    { k: 'mlose', l: 'Mail if we lost', text: 'KVK RESULT\n- Server {{kvs}} took it this time\n- Thank you all for every point, rally and plunder this week. We come back stronger' }] });
   if (!kw) out.tasks = out.tasks.filter(t => !(t.need || []).includes('kw'));
   return out;
 }
@@ -452,4 +456,28 @@ const PLAB = {};
 function planLab(id) {
   if (!(id in PLAB)) { PLAB[id] = ''; for (let i = 0; i < 8 && !PLAB[id]; i++) { const k = add(today(), -i); try { const t = planDay(SET.srv, k, planX(SET.srv, k)).tasks.find(x => x.id === id); if (t) PLAB[id] = t.t; } catch (e) { break; } } }
   return PLAB[id];
+}
+
+// ---------- 📣 Posts: only the posts on Blue's schedule, and the one you need opens straight away ----------
+// Blue, 21 Dec: "when i press the posts, take me to exactly the one i need ... i don't wanna have access to posts that i haven't put in the schedule".
+// It replaces the old HQ posts library (hq.html) on the Leaders tab. Each post is its job from the schedule, so ticking it ticks the job.
+const isPostJob = t => !!(t.post || t.mail || t.dc || (t.copy && t.copy.length));
+let pstAuto = '';
+function postsView() {
+  const srv = SET.srv, k = today(), me = S.u, rows = (F() || {}).duty || [];
+  const done = t => rows.some(r => (r.day || today()) === t.day && r.task === t.id && r.state === 'done');
+  const jobs = planTasks(srv, k).tasks.filter(isPostJob), mine = t => taskWho(t, srv, t.day).users.includes(me);
+  const due = t => t.carried || slotAt(t.day, t.slot) <= Date.now();
+  const rank = t => (done(t) ? 8 : 0) + (mine(t) ? 0 : 4) + (due(t) ? 0 : 2) + (t.slot === 'reset' ? 0 : 1);
+  jobs.sort((a, b) => rank(a) - rank(b));
+  const pick = jobs.find(t => !done(t) && mine(t) && due(t)) || jobs.find(t => !done(t) && mine(t));
+  // open the one you need the first time the page opens today; after that, what you tap stays open
+  if (pick && pstAuto !== srv + k) { pstAuto = srv + k; plOpen = pick.day + pick.id; }
+  const yours = jobs.filter(mine), others = jobs.filter(t => !mine(t));
+  const head = pick ? `<p class="small" style="margin:0 0 8px">${due(pick) ? 'Your post for now' : 'Your next post'}: <b>${esc(pick.t)}</b>${due(pick) ? '' : ` at ${pick.slot === 'reset' ? 'reset' : '17:00'}`}.</p>`
+    : `<p class="small" style="margin:0 0 8px">${yours.length ? '✅ All your posts for today are done.' : 'No posts on the schedule for you today.'}</p>`;
+  return `<section class="card"><h2>📣 Posts <small>${esc(SRV[srv].al)} · ${fd(k)}</small></h2>${head}
+${yours.length ? `<div class="djl">${yours.map(t => planTaskRow(t, srv, k)).join('')}</div>` : ''}
+${others.length ? `<details class="pstoth"><summary class="small">Other leaders’ posts today (${others.filter(done).length} of ${others.length} done)</summary><div class="djl">${others.map(t => planTaskRow(t, srv, k)).join('')}</div></details>` : ''}
+${plMsg ? `<p class="small err">${esc(plMsg)}</p>` : ''}<p class="note">Only the posts on Blue’s schedule. Automatic Discord posts aren’t listed because nobody needs to post them. See tomorrow’s in ✅ Today → 👀 Preview the next reset.</p></section>`;
 }
