@@ -153,6 +153,7 @@ function duelCard(c) {
   const saveG = {}; SAVE.filter(([, ds]) => !ds.includes(c.d)).forEach(([n, ds]) => { const nd = ds.slice().sort((x, y) => ((x - c.d + 7) % 7) - ((y - c.d + 7) % 7))[0]; (saveG[nd] = saveG[nd] || []).push(n); });
   const saveHtml = Object.keys(saveG).map(Number).sort((x, y) => ((x - c.d + 7) % 7) - ((y - c.d + 7) % 7)).map(d => `<p class="small" style="margin:6px 0 0"><b>${DF[d]} (${AD[d].theme})</b>: ${saveG[d].join(', ')}</p>`).join('');
   const o = oppOf(c.srv, c.k), opp = o ? o.s : '';
+  const dn = a.doNow.concat(c.d === 1 && typeof EPI_SRV !== 'undefined' && EPI_SRV.includes(c.srv) ? [EPI_TXT] : []); // DEN has epigraphs (Blue, 22 Dec)
   // the alliance's own guides for the duel (leaders set them in 📘 Guide links): Alliance Duel on duel days, raid day guide on Saturday (Blue, 22 Dec)
   const dgl = (typeof gLinks === 'function' && gLinks(c.srv).v) || {}, dgk = [...(c.d >= 1 ? ['ad'] : []), ...(c.d === 6 ? ['raid'] : [])].filter(x => /^https:\/\//.test(dgl[x] || ''));
   const dgHtml = dgk.length ? `<div class="chips" style="margin-top:8px">${dgk.map(x => `<a class="chip gbtn" href="${esc(dgl[x])}" target="_blank" rel="noopener">📘 ${x === 'raid' ? 'Raid day guide' : 'Alliance Duel guide'}</a>`).join('')}</div>` : '';
@@ -161,7 +162,7 @@ function duelCard(c) {
 <div class="theme">${a.theme}</div><div class="muted">${a.sub}</div><div class="muted small">Alliance Duel is called Alliance League on some older servers. Same event.</div>
 <div class="chips"><span class="chip srvc">${SRV[c.srv].al} · server ${c.srv}</span>${opp ? `<span class="chip">⚔️ vs S${esc(opp)}</span>` : ''}<span class="chip">SB rotation day ${SBDAY[c.d]}</span>${dd}</div>${dgHtml}
 <h2 style="margin-top:12px">Speedups today</h2><div class="speed">${speed}</div>
-${a.doNow.length ? `<h2 style="margin-top:12px">${c.d ? 'Duel list' : 'Prep list'}</h2><ul class="plain">${a.doNow.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+${dn.length ? `<h2 style="margin-top:12px">${c.d ? 'Duel list' : 'Prep list'}</h2><ul class="plain">${dn.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
 ${a.points.length ? `<details><summary>What scores today</summary><table><tr><th>Action</th><th style="text-align:right">Base points</th></tr>${a.points.map(p => `<tr><td>${p[0]}</td><td class="n">${p[1].toLocaleString('en-AU')}</td></tr>`).join('')}</table><p class="note">Base points, before your own AD research.</p></details>` : ''}
 <details><summary>Save for later (don’t use today)</summary>${saveHtml}</details>
 </section>`;

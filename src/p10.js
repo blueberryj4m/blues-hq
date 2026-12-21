@@ -9,6 +9,8 @@ const PLAN_GK = { ad: 'Alliance Duel guide', raid: 'Raid day guide', ooc: 'Origi
 // Origin of the Curse, from the guide library (guides-events.md 7): how members earn points
 const OOC_HOW = ['HOW TO EARN POINTS', '- Collect Cursed Potions in the cursed zone. The nearer the Royal City, the more you get', '- Priority: Runic Idols, then Beast Bones, then Healing Kits', '- Bring Bones and Idols home early. Attacks can take them, but the potions you’ve earned are safe', '- Low power: shield in the Outskirts. Mid power: move in for Bones and Idols. High power: gather early, plunder late', '- Never attack our own server. ✏️ Add which servers are fair game'];
 const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
+// servers with Raven epigraphs (Blue, 22 Dec: "376 has epigraphs woo", "yes dens can have it"): their Monday duel posts mention UR epigraph shards
+const EPI_SRV = ['376'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
 const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic' }; // Blue's Clues pictures on the public site
 const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
 const PLAN_AD = { win: 'We’re winning the Alliance Duel comfortably, but keep an eye on it and keep scoring.', push: 'We’re behind in the Alliance Duel and need a push. Every point helps today.', gap: 'We’re behind and the gap is too big to close. Get your max rewards and save your items for next week.' };
@@ -72,16 +74,19 @@ function planDay(srv, k, X) {
 
   // ================= RESET =================
   // Discord: one post with the day's list, need-to-knows and the coachman (Blue: "all the info to be in one post")
+  const epi = d === 1 && EPI_SRV.includes(srv), doNow = (A.doNow || []).concat(epi ? [EPI_TXT] : []);
   R.dc.push(d === 0 ? '🗓️ No Alliance Duel today. ' + A.sub : `⚔️ ${A.n}: ${A.theme}. ${A.sub}`);
+  if (epi) R.dc.push(`🪶 ${EPI_TXT}.`);
   if (dips.length) R.dc.push(`🎯 Double dip: ${dips.join('; ')}`);
   if (on.length) R.dc.push('On today\n' + on.map(x => '• ' + x).join('\n'));
   R.dc.push(`🐪 Coachman today: ${v('coachtag', '…')}`);
   R.mail.push(d === 0 ? 'NO ALLIANCE DUEL TODAY' : `ALLIANCE DUEL: ${A.n.toUpperCase()}, ${A.theme.toUpperCase()}`, '- ' + A.sub);
+  if (epi) R.mail.push('- ' + EPI_TXT);
   if (dips.length) R.mail.push(`- Double dip: ${dips.join('; ')}`);
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
   R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end');
   // the duel notice (Blue: "Notice: alliance duel + double dip"; in KvK weeks the full daily AD guide)
-  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, [`${A.n.toUpperCase()}: ${A.theme.toUpperCase()}`, A.sub, ...(dips.length ? ['', 'DOUBLE DIP', ...dips.map(x => '- ' + x)] : []), '', 'WHAT TO DO', ...(A.doNow || []).map(x => '- ' + x), ...(keep.length ? ['', 'HOLD FOR TOMORROW', '- ' + planList(keep)] : [])], { pic: kwDay || oocDay ? 'today’s AD picture guide' : '' });
+  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, [`${A.n.toUpperCase()}: ${A.theme.toUpperCase()}`, A.sub, ...(dips.length ? ['', 'DOUBLE DIP', ...dips.map(x => '- ' + x)] : []), '', 'WHAT TO DO', ...doNow.map(x => '- ' + x), ...(keep.length ? ['', 'HOLD FOR TOMORROW', '- ' + planList(keep)] : [])], { pic: kwDay || oocDay ? 'today’s AD picture guide' : '' });
 
   // ---- Kingdom War (KvK weeks) ----
   const blightL = 'Hit Demon Blight all 10 times', plunL = `Plunder caravans from server ${v('kvs', '…')} only`;

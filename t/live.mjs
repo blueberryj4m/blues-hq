@@ -413,6 +413,9 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(!!om && om.notices.some(n => n.id === 'ooc' && /ORIGIN OF THE CURSE/.test(n.text) && /§S405§/.test(n.text)) && !om.notices.some(n => /KINGDOM WAR/.test(n.text)) && om.posts.find(p => p.id === 'reset').b.some(l => /Origin of the Curse this week/.test(l))
     && !!km && !km.notices.some(n => n.id === 'ooc') && km.notices.some(n => /KINGDOM WAR/.test(n.text)), 'no-KvK weeks run the same drill with Origin of the Curse');
   ok(!!ob && ob.posts.find(p => p.id === 'reset').b.join('\n').includes('{{ooc}}🌋 Origin of the Curse rounds') && ob.tasks.some(t => t.id === 'oocres' && (t.need || []).includes('ooc')), 'the build marks Origin of the Curse lines for the server to keep only in no-KvK weeks');
+  let e6 = null, e2 = null;
+  try { e6 = ctx.__P('376', '2026-12-28', {}); e2 = ctx.__P('402', '2026-12-28', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  ok(!!e6 && e6.notices.find(n => n.id === 'ad').text.includes('UR epigraph shards score 1,125') && e6.mail.reset.some(l => /epigraph/.test(l)) && !!e2 && !JSON.stringify(e2).includes('epigraph'), 'DEN’s Monday posts mention UR epigraph shards (PRSM’s don’t)');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
 await p.click('[data-plwk]'); await p.waitForTimeout(150);
