@@ -277,7 +277,7 @@ const POLL_SET = 'Poll settings in game: Multiple choice, Public (not anonymous)
 // Canyon Conquest weeks run Monday registration (Blue's 21 Dec schedule), Tuesday matchmaking, rounds Wednesday to Sunday. Weeks it's NOT on, by their Tuesday (Blue, 16 Dec: "neither server has canyon conquest this week")
 const CANYON_OFF = window.__CANYON_OFF || { '376': ['2026-12-15'], '402': ['2026-12-15'] }; // tests can swap the list
 const canyonOn = (sv, k) => { const d = dow(k), t = d === 0 ? add(k, -5) : d >= 1 ? add(k, 2 - d) : ''; return !!t && !(CANYON_OFF[sv] || []).includes(t); };
-const HUNT_ON = { '402': ['2026-12-15'] };
+const HUNT_ON = { '402': ['2026-12-15'], '376': ['2026-12-22'] }; // Blue, 22 Dec: DEN's Hunt Battle, Tue 17:00 server ("we do it on tuesday at 17:00")
 const huntOn = c => (HUNT_ON[c.srv] || []).includes(c.k) && dow(c.k) === 2;
 const weekType = (cfg, k) => { const n = Math.round((kd(wk(k)) - kd(cfg.week0date)) / 6048e5); return n % 2 === 0 ? cfg.week0 : (cfg.week0 === 'thief' ? 'pandemic' : 'thief'); };
 const cheeseDay = (cfg, k) => Math.round((kd(k) - kd(cfg.cheese0)) / 864e5) % 2 === 0;
