@@ -368,6 +368,9 @@ ok(await noSide(p), 'tour choice fits 320 px'); await p.screenshot({ path: shots
   ok(nf === 10 && /Add to Home Screen/.test(tf) && /Turn on notifications/.test(tf) && /gift codes/.test(tf), 'full tour: 10 steps with Home Screen + notifications');
   await close(p); }
 ok(/Today’s duties/.test(await txt(p)), 'Leaders opens on Today’s duties');
+await p.click('[data-dopen="remind"]'); await p.waitForTimeout(200);
+ok(/Already automatic: members get an app ping 10 minutes before each event/.test(await txt(p)) && await p.isVisible('.djauto'), 'duty board marks what the app already does (🤖)');
+await p.click('[data-dopen="remind"]'); await p.waitForTimeout(150);
 await p.click('[data-dopen="car"]'); await p.waitForTimeout(200); await p.click('[data-dset="car|mine"]'); await p.waitForTimeout(400);
 ok(/is on it|helping out/.test(await txt(p)), 'a leader can take a job');
 await p.click('[data-dset="car|done"]'); await p.waitForTimeout(400);
@@ -392,6 +395,7 @@ ok(await noSide(p), 'roles editor fits 320 px');
 await p.click('[data-rlsave]'); await p.waitForTimeout(500);
 ok(/✓ Saved/.test(await txt(p)), 'roles saved');
 await tabTo(p, 'alliance'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
+ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(await p.$$eval('.role .pw.au', e => e.map(x => x.textContent).join(' '))), 'role cards say what is already automatic');
 // Alliance tech (Leaders → Tech) and Stats
 { const RS = () => (DB.docs['376'] || {}).research, lvOf = () => ((RS() || { v: {} }).v.lv || {})['Research Speedup'] || 0, waitFor = async f => { for (let i = 0; i < 30 && !f(); i++) await p.waitForTimeout(150); };
   await tabTo(p, 'lead'); await p.click('[data-lsub="tech"]'); await p.waitForTimeout(300);

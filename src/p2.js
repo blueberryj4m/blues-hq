@@ -109,13 +109,13 @@ function rolesCard2() {
   const r5 = a && a.leaders ? a.leaders.filter(x => x[1] === 'R5').map(x => x[0]) : [];
   const named = new Set(Object.values(R.who).flat().map(nm).concat(R.council.map(nm)));
   const r4 = a && a.leaders ? a.leaders.filter(x => x[1] === 'R4' && !named.has(x[0])).map(x => x[0]) : [];
-  const row = (e, label, names, duties, note, id) => `<details class="role"><summary><span class="re">${e}</span><b>${esc(label)}</b><span class="rn">${names.length ? names.map(esc).join(', ') : '<i class="muted">not picked yet</i>'}</span></summary>${duties ? `<ul class="plain small">${duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small muted" style="margin:6px 0 0">${note}</p>`}${id ? powersHtml(id, 'they') : ''}</details>`;
+  const row = (e, label, names, duties, note, id) => `<details class="role"><summary><span class="re">${e}</span><b>${esc(label)}</b><span class="rn">${names.length ? names.map(esc).join(', ') : '<i class="muted">not picked yet</i>'}</span></summary>${duties ? `<ul class="plain small">${duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p class="small muted" style="margin:6px 0 0">${note}</p>`}${id ? autoHtml(id) + powersHtml(id, 'they') : ''}</details>`;
   return `<section class="card"><h2>🧭 Who does what</h2>${r5.length ? row('👑', 'Leader (R5)', r5, null, 'Runs the alliance.') : ''}${R.defs.map(d => row(roleE(d.name), d.name, (R.who[d.id] || []).map(nm), d.duties, '', d.id)).join('')}${r4.length ? row('🛡️', 'R4', r4, null, 'Leaders without a set role yet.') : ''}${row('🪶', 'Council', R.council.map(nm), ROLE_INFO.Council)}<p class="note">Tap a role to see what they look after. Ask them first for anything in their area.</p></section>`;
 }
 function myRoleCard2() {
   const j = myJobs(); if (!j.length && !isCouncil()) return '';
   const list = j.concat(isCouncil() ? [{ name: 'Council', duties: ROLE_INFO.Council }] : []);
-  return list.map(d => `<section class="card you"><h2>${roleE(d.name)} Your role: ${esc(d.name)}</h2><ul class="plain">${d.duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${powersHtml(d.id, 'you')}</section>`).join('');
+  return list.map(d => `<section class="card you"><h2>${roleE(d.name)} Your role: ${esc(d.name)}</h2><ul class="plain">${d.duties.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${autoHtml(d.id)}${powersHtml(d.id, 'you')}</section>`).join('');
 }
 
 // ---------- Notices: posts from Blue, leaders, server news and ROGUE ----------

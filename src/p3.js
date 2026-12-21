@@ -1,27 +1,27 @@
 // ---------- Leaders' duty board (Blue, 20 Dec): today's leader jobs, who owns each one, who's on it and what's done ----------
 // Jobs come from the role duties plus today's events. Leaders tap a job to say "I'll do it" or "Done". Anyone can help out:
 // it then reads "X is helping out", never as someone falling behind. Only Blue sees the history (op 'dutyhist'), with a search.
-const DJ = (id, role, e, t, more) => ({ id, role, e, t, more });
+const DJ = (id, role, e, t, more, auto) => ({ id, role, e, t, more, auto });
 function dutyJobs(c) {
   const ev = c.ev, has = n => ev.tags.some(t => t.n.startsWith(n)) || ev.rows.some(r => r.n.startsWith(n)), tag = n => ev.tags.find(t => t.n.startsWith(n));
   const timed = ev.rows.map(r => `${tx(c.k, r.h)} ${r.n}`).join(', ');
   const j = [
-    DJ('mail', 'manager', '📮', 'Daily mail and notice', 'Post the daily mail at reset and pin today’s notice. 📣 Posts has them ready to copy.'),
-    DJ('remind', 'manager', '🔔', 'Event reminders', timed ? `Today: ${timed}. Remind in mail, Discord and notices before each one.` : 'Nothing timed today. Remind people about today’s events in chat.'),
-    DJ('car', 'goddess', '🐪', 'Caravan coachman', `The coachman is picked at ${pickTxt(c.cfg, c.k)} server time. Check 🐪 Caravan, post who it is and mark no-shows.`),
-    DJ('recruit', 'recruiter', '👋', 'Welcome new members', 'Accept applications, welcome each new member, explain the rules and share the Discord. Be around in kingdom chat.'),
+    DJ('mail', 'manager', '📮', 'Daily mail and notice', 'Post the daily mail at reset and pin today’s notice. 📣 Posts has them ready to copy.', autoJob('mail')),
+    DJ('remind', 'manager', '🔔', 'Event reminders', timed ? `Today: ${timed}. Remind in ${dcOn('events') ? 'mail and notices' : 'mail, Discord and notices'} before each one.` : 'Nothing timed today. Remind people about today’s events in chat.', autoJob('remind')),
+    DJ('car', 'goddess', '🐪', 'Caravan coachman', `The coachman is picked at ${pickTxt(c.cfg, c.k)} server time. Check 🐪 Caravan, post who it is and mark no-shows.`, autoJob('car')),
+    DJ('recruit', 'recruiter', '👋', 'Welcome new members', 'Accept applications, welcome each new member, explain the rules and share the Discord. Be around in kingdom chat.', autoJob('recruit')),
     DJ('rally', 'progresstracker', '⚔️', 'Rallies and duel points', 'Watch rallies through the day. If someone isn’t rallying right, check in kindly. Keep an eye on duel points.'),
     DJ('diplo', 'diplomat', '🕊️', 'Plunders, attacks and server news', 'Follow up any plunders or attacks on us, and catch up on server chat and Discord.'),
-    DJ('tech', 'shapeshifter', '🏛️', 'Alliance tech and donations', `Check the tech being researched and remind people to donate. Encourage daily rallies.${techNextTxt()} Leaders → 🏛️ Tech keeps the levels.`),
+    DJ('tech', 'shapeshifter', '🏛️', 'Alliance tech and donations', `Check the tech being researched and remind people to donate. Encourage daily rallies.${techNextTxt()} Leaders → 🏛️ Tech keeps the levels.`, autoJob('tech')),
     DJ('chat', 'guide', '💬', 'Questions in chat and notices', 'Answer questions in alliance chat, repost guides when needed and remove old notices. Shout out good effort.'),
   ];
-  if (c.cheese) j.push(DJ('cheese', 'goddess', '🧀', 'Cheese Thief', 'Lead the rallies at 16:00 and 22:00 server time. Main squad until the damage target, then one weak hero for the offliners.'));
+  if (c.cheese) j.push(DJ('cheese', 'goddess', '🧀', 'Cheese Thief', 'Lead the rallies at 16:00 and 22:00 server time. Main squad until the damage target, then one weak hero for the offliners.', autoJob('cheese')));
   if (has('Hunt Battle')) j.push(DJ('hunt', 'goddess', '🎯', 'Hunt Battle', 'Organise and lead the Hunt Battle.'));
   if (has('Undead Siege')) j.push(DJ('siege', 'goddess', '🧟', 'Undead Siege', 'Organise and lead the Undead Siege.'));
   const solo = ['Gold Thieves', 'Pandemic Experience', 'Celia'].filter(has);
   if (solo.length) j.push(DJ('solo', 'goddess', '🎪', 'Solo events', `On today: ${solo.join(', ').replace('Celia', 'Celia’s Hunting Day')}. Remind people and see who’s joining.`));
   const cc = tag('Canyon Conquest'); if (cc) j.push(DJ('canyon', 'godofwar', '🏜️', `Canyon Conquest${cc.note ? ` (${cc.note})` : ''}`, cc.note === 'sign-ups' ? 'Get the sign-ups in today.' : 'Run today’s round and keep the team on track.'));
-  const ex = tag('Elixir Scramble'); if (ex) j.push(DJ('elixir', 'godofwar', '🧪', `Elixir Scramble ${ex.note ? `(${ex.note})` : ''}`.trim(), 'Chase sign-ups and set the teams in 🧪 Elixir.'));
+  const ex = tag('Elixir Scramble'); if (ex) j.push(DJ('elixir', 'godofwar', '🧪', `Elixir Scramble ${ex.note ? `(${ex.note})` : ''}`.trim(), 'Chase sign-ups and set the teams in 🧪 Elixir.', autoJob('elixir')));
   if (c.d === 6) j.push(DJ('kvk', 'godofwar', '🏰', 'KvK battle', 'Share the plan and keep the alliance together for the battle.'));
   const gs = allG().filter(g => g.ev.some(x => has(x)));
   if (gs.length) { const gj = DJ('guides', 'guide', '📘', `Post the ${gs.length > 1 ? 'guides' : 'guide'} for today`, `Repost ${gs.map(g => g.t).join(', ')} in notices and Discord so everyone has it before the event.`); gj.g = gs; j.push(gj); }
@@ -39,11 +39,11 @@ function dutyView() {
   const nDone = list.filter(x => x.s.done).length;
   const def = id => R.defs.find(d => d.id === id);
   const rowH = ({ j, s }) => { const d = def(j.role), owners = (R.who[j.role] || []).map(nm), o = dOpen === j.id;
-    return `<div class="dj${s.done ? ' done' : ''}${mine.has(j.role) ? ' mine' : ''}"><button class="djh" data-dopen="${j.id}" aria-expanded="${o}"><span class="dje">${s.done ? '✅' : j.e}</span><span class="djt"><b>${esc(j.t)}</b><span class="small muted">${d ? `${roleE(d.name)} ${esc(d.name)}${owners.length ? ': ' + owners.map(esc).join(', ') : ''}` : 'Anyone'}</span>${s.txt ? `<span class="small djs">${s.txt}</span>` : ''}</span><span class="djc">${o ? '▴' : '▾'}</span></button>
-${o ? `<div class="djb"><p class="small" style="margin:0 0 8px">${esc(j.more)}</p><div class="chips">${(j.g || []).map(g => `<button class="chip gbtn" data-guide="${g.id}">📘 ${esc(g.t)}</button>`).join('')}${s.done ? (s.mineAny ? `<button class="chip gbtn" data-dset="${j.id}|">↩︎ Not done yet</button>` : '') : `${s.mineOn ? `<button class="chip gbtn" data-dset="${j.id}|">Not me after all</button>` : `<button class="chip gbtn" data-dset="${j.id}|mine">🙋 I’ll do it</button>`}<button class="chip gbtn on" data-dset="${j.id}|done">✓ Done</button>`}</div></div>` : ''}</div>`; };
+    return `<div class="dj${s.done ? ' done' : ''}${mine.has(j.role) ? ' mine' : ''}"><button class="djh" data-dopen="${j.id}" aria-expanded="${o}"><span class="dje">${s.done ? '✅' : j.e}</span><span class="djt"><b>${esc(j.t)}${j.auto ? ' <span class="djauto" title="Partly automatic">🤖</span>' : ''}</b><span class="small muted">${d ? `${roleE(d.name)} ${esc(d.name)}${owners.length ? ': ' + owners.map(esc).join(', ') : ''}` : 'Anyone'}</span>${s.txt ? `<span class="small djs">${s.txt}</span>` : ''}</span><span class="djc">${o ? '▴' : '▾'}</span></button>
+${o ? `<div class="djb"><p class="small" style="margin:0 0 8px">${esc(j.more)}</p>${j.auto ? `<p class="pw small djap">🤖 <b>Already automatic:</b> ${esc(j.auto)}</p>` : ''}<div class="chips">${(j.g || []).map(g => `<button class="chip gbtn" data-guide="${g.id}">📘 ${esc(g.t)}</button>`).join('')}${s.done ? (s.mineAny ? `<button class="chip gbtn" data-dset="${j.id}|">↩︎ Not done yet</button>` : '') : `${s.mineOn ? `<button class="chip gbtn" data-dset="${j.id}|">Not me after all</button>` : `<button class="chip gbtn" data-dset="${j.id}|mine">🙋 I’ll do it</button>`}<button class="chip gbtn on" data-dset="${j.id}|done">✓ Done</button>`}</div></div>` : ''}</div>`; };
   const king = S.role === 'king';
   return `<section class="card"><h2>✅ Today’s duties <small>${esc(SRV[SET.srv].al)} · ${nDone} of ${list.length} done</small></h2><div class="dbar"><span style="width:${list.length ? Math.round(nDone / list.length * 100) : 0}%"></span></div>
-<div class="djl">${list.map(rowH).join('')}</div><p class="note">Tap a job for details. Anyone can pick up a job, so jump in if you see one open.</p>${dMsg ? `<p class="err">${esc(dMsg)}</p>` : ''}${king ? `<button class="btn alt sm" data-dhist style="margin-top:8px">📜 History (only you see this)</button>` : ''}</section>${king && dHist ? dutyHist() : ''}`;
+<div class="djl">${list.map(rowH).join('')}</div><p class="note">Tap a job for details. 🤖 marks jobs the app already does part of, so you only do the rest. Anyone can pick up a job, so jump in if you see one open.</p>${dMsg ? `<p class="err">${esc(dMsg)}</p>` : ''}${king ? `<button class="btn alt sm" data-dhist style="margin-top:8px">📜 History (only you see this)</button>` : ''}</section>${king && dHist ? dutyHist() : ''}`;
 }
 function dutyHist() {
   const q = dq.trim().toLowerCase(), J = {};

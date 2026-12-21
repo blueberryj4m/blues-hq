@@ -208,6 +208,30 @@ document.addEventListener('click', e => {
   if (b.dataset.dcdel) { const k = b.dataset.dcdel; if (dcDel !== k) { dcDel = k; render(); return; } dcDel = ''; dcDo({ a: 'del', k }, '✓ Removed. Nothing posts in that channel now.'); }
 });
 // what posts by itself shows in the app too
+// Blue, 21 Dec: "also make sure in responsibilities you consider what is automated". Role cards and duty board jobs say what the app
+// (and, once posting is on, Discord) already does, so leaders only do the rest. App pings are on now; Discord lines follow feed.auto.
+const dcOn = t => autoOn().includes(t);
+function autoJob(id) {
+  const d = dcOn('events') ? ' and in #announcements on Discord' : '';
+  return ({
+    mail: dcOn('posts') ? 'announcements you post in the app also go to Discord by themselves. The in-game mail and notice are still by hand.' : '',
+    remind: `members get an app ping 10 minutes before each event${d}. The Duel plan after reset and the 30-minute reset warning go out by themselves too.`,
+    car: 'whoever has the caravan today gets an app ping 15 minutes before the coachman pick.',
+    recruit: 'members can tap 🔑 Get my login in our Discord. You get a ping, OK them in 🔑 Logins, and the bot sends their login.',
+    tech: 'the 30-minute reset warning reminds everyone to donate to alliance tech.',
+    cheese: 'everyone who picked a trap in 🙋 Are you in? gets an app ping 15 minutes before it.',
+    elixir: 'once the teams are saved in 🧪 Elixir, each player and sub gets an app ping 30 minutes before their game.'
+  })[id] || '';
+}
+const AUTO_ROLE = {
+  manager: () => `App pings 10 minutes before every event, the Duel plan after reset and the 30-minute reset warning${dcOn('events') ? '. The same reminders post in #announcements on Discord' : ''}. Still by hand: in-game mail and notices${dcOn('events') ? '' : ', and Discord'}.`,
+  goddess: () => 'Cheese Thief players get a ping 15 minutes before the trap they picked, the caravan driver gets a ping before the coachman pick, and event reminders go out by themselves.',
+  godofwar: () => 'Once Elixir teams are saved, each player and sub gets a ping 30 minutes before their game.',
+  recruiter: () => 'Members can get their login from the 🔑 button in Discord. You just OK each one in 🔑 Logins.',
+  shapeshifter: () => 'The 30-minute reset warning reminds everyone to donate to alliance tech.',
+  progresstracker: () => 'The Duel plan for the day goes out by itself after reset.'
+};
+const autoHtml = id => AUTO_ROLE[id] ? `<p class="pw small au"><b>🤖 Already automatic:</b> ${esc(AUTO_ROLE[id]())}</p>` : '';
 { const DV0 = dutyView;
   dutyView = function () { const a = autoOn().map(t => AUL[t]).filter(Boolean);
     return (a.length ? `<section class="card dcn"><p class="small" style="margin:0">🤖 <b>Posting by itself in ${alOf(SET.srv)}’s Discord:</b> ${a.join(', ')}. No need to post these by hand.</p></section>` : '') + DV0(); }; }
