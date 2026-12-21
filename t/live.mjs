@@ -405,6 +405,9 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   let su = [], mo = [];
   try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
+  let fr = [], fr2 = [];
+  try { fr = ctx.__P('376', '2026-12-25', { gl: { raid: 'https://discord.com/channels/1/2' } }).posts; fr2 = ctx.__P('402', '2026-12-25', { gl: {} }).posts; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  ok(fr.some(p => p.id === 'raid' && p.at === 23 && p.b.includes('{{G:raid}}') && (p.need || []).includes('g:raid')) && !fr2.some(p => p.id === 'raid'), 'raid day post an hour before Saturday reset, only where there’s a raid guide');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
 await p.click('[data-plwk]'); await p.waitForTimeout(150);

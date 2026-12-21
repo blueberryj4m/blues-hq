@@ -5,7 +5,7 @@
 // same planner (between the <plan> markers) so the server can post the automatic Discord parts at their times.
 // Things the build can't know are {{placeholders}} the server fills in when it posts (coachman, opponents, Elixir times...).
 // <plan>
-const PLAN_GK = { ad: 'Alliance Duel guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
+const PLAN_GK = { ad: 'Alliance Duel guide', raid: 'Raid day guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
 const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic' }; // Blue's Clues pictures on the public site
 const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
 const PLAN_AD = { win: 'We’re winning the Alliance Duel comfortably, but keep an eye on it and keep scoring.', push: 'We’re behind in the Alliance Duel and need a push. Every point helps today.', gap: 'We’re behind and the gap is too big to close. Get your max rewards and save your items for next week.' };
@@ -91,7 +91,7 @@ function planDay(srv, k, X) {
   }
   if (d >= 2 && d <= 6) R.dc.push(G('ad'), G('blight'), ...(kw ? [KW + G('kw')] : []));
   if (d === 6) {
-    R.dc.push('🛡️ Bubble up and set timers. Blue’s HQ → Today → My timers has 🛡️ shield timers.');
+    R.dc.push('🛡️ Bubble up and set timers. Blue’s HQ → Today → My timers has 🛡️ shield timers.', G('raid'));
     R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)');
     if (kw) {
       R.dc.push(KW + '🏰 How to earn points during KvK: see the notice.', KW + G('kvk'));
@@ -132,6 +132,9 @@ function planDay(srv, k, X) {
     task('reset', 'eliteams', 'goddess', '🧪', 'Post the Elixir teams', 'Post the team list (text and picture) on Discord and notices.', { dc: 'eliteams' });
     notice('eliteams', 'goddess', 'Elixir Scramble teams', ['ELIXIR SCRAMBLE TEAMS', '- ✏️ Paste the team list (and add the picture)'], { pic: 'the team list picture' });
   }
+  // Blue, 22 Dec: "i have a raid day guide on discord if you wanna do an automatic discord post an hour before saturday reset. add it where relevant" (DEN's guide;
+  // the post only goes where the alliance has a raid day guide link in 📘 Guide links)
+  if (d === 5 && (X.ph || (X.gl && X.gl.raid))) post('raid', 23, 'ann', '💥 Raid day starts at reset, in 1 hour', ['Have a read of the raid day guide so you’re ready. Not fighting? Bubble up before reset.', G('raid')], { need: ['g:raid'] });
   if (d === 5) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Plans are posted today. Please read yours before your game time');
     post('eliplans', 0.05, 'ann', '🧪 Elixir Scramble plans', ['✏️ Paste the plans (text and picture).'], { auto: false, role: 'goddess' });
@@ -264,7 +267,7 @@ function undeadTxt(srv, k) {
 }
 function planX(srv, k) {
   const W = planWeek(srv, k), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
-  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), undead: undeadTxt(srv, k) };
+  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), undead: undeadTxt(srv, k), gl: gLinks(srv).v };
 }
 const planPolls = (srv, k) => (weekDoc(srv).v.polls || []).filter(p => p && p.t && (!p.until || p.until >= at(k, 0).toISOString()) && (!p.from || p.from <= at(k, 24).toISOString()));
 // fill the {{...}} bits the planner leaves for live data (the server does the same when it posts)
