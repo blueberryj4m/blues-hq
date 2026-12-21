@@ -862,7 +862,7 @@ async function dpost(h: Hook, text: string, everyone = false, thread = '', users
   if (err !== h.err) { h.err = err; await db.from('hooks').update({ err }).eq('srv', h.srv).eq('k', h.k); }
   return !err;
 }
-const dmsg = (title: string, body: string) => `**${title.replace(/\*/g, '')}**${body ? '\n' + body : ''}\n-# 🤖 Posted automatically by Blue’s HQ · <${SITE}>`;
+const dmsg = (title: string, body: string) => `${title.replace(/\*/g, '')}${body ? '\n' + body : ''}\n-# 🤖 Posted automatically by Blue’s HQ · <${SITE}>`;
 async function dItem(it: Item) {
   const m = /^(ev|duel|reset|rem)-/.exec(it.key); if (!m || it.users || it.pick) return;
   const hs = await hooks();
@@ -892,7 +892,7 @@ async function dUpdates(now: number) {
     // Blue, 21 Dec: "i want my first post in blue’s hq updates ... to big a big announcement with features and everything": doc appnews 'launch'
     const launch = !h.last && typeof v.launch === 'string' ? v.launch.trim() : '';
     if (!fresh.length && !launch) continue;
-    const text = launch ? `${launch}\n-# 🤖 Posted by Blue’s HQ` : `🆕 **What’s new in Blue’s HQ**\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`;
+    const text = launch ? `${launch}\n-# 🤖 Posted by Blue’s HQ` : `🆕 What’s new in Blue’s HQ\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`;
     if (await dpost(h, text, !h.last)) { // the first one (the launch post) pings @everyone
       const last = fresh.length ? Math.max(...fresh.map(r => r.at)) : now, at = new Date(now).toISOString();
       await db.from('hooks').update({ last, posted_at: at }).eq('srv', h.srv).eq('k', h.k); h.last = last; h.posted_at = at;
@@ -942,7 +942,7 @@ async function hookOp(me: Me, b: J) {
   if (!cur) throw new Fail(404, 'That channel isn’t set up yet.');
   if (a === 'del') { await db.from('hooks').delete().eq('srv', srv).eq('k', k); return { ok: true }; }
   if (a === 'test') {
-    const ok = await dpost(cur as Hook, `✅ **Blue’s HQ is connected to this channel.** ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : k === 'lead' ? 'Each day’s leader jobs will post here at reset.' : k === 'chat' ? 'A few reminders Blue asked for in the alliance chat will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
+    const ok = await dpost(cur as Hook, `✅ Blue’s HQ is connected to this channel. ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : k === 'lead' ? 'Each day’s leader jobs will post here at reset.' : k === 'chat' ? 'A few reminders Blue asked for in the alliance chat will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
     return { ok, err: ok ? null : (cur as Hook).err };
   }
   throw new Fail(400, 'Unknown action.');
@@ -977,12 +977,12 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const um = x ? (x.might || SM[x.lvl] || '') : '';
   const undead = x && (x.lvl || um || x.sanc) ? ` (${[x.lvl ? 'Lv ' + x.lvl : '', um ? um + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})` : '';
   const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
-  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach ? `**${coach}**` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', eli, undead };
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', eli, undead };
   const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   return text.split('\n').map(l => {
     if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
-    if (l === '{{polls}}') return polls.map(p => `🗳️ **Poll:** ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
+    if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
     if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); return u ? `📘 ${g[2]}: <${u}>` : null; }
     return l.replace(/\{\{(\w+)\}\}/g, (_m, n) => V[n] || (n === 'undead' ? '' : '…'));
@@ -1009,7 +1009,7 @@ async function leadPost(it: Item, C: DcCtx) {
   const sec = (slot: string, h: string) => { const l = tasks.filter((t: J[]) => t[0] === slot).map((t: J[]) => line(t)).concat(carry.filter((c: J) => c.t[0] === slot).map((c: J) => line(c.t, DNS[new Date(c.day + 'T00:00:00Z').getUTCDay()]))); return l.length ? [h, ...l] : []; };
   const d = new Date(k + 'T00:00:00Z');
   const body = [...sec('reset', '🌅 RESET'), '', ...sec('eod', '🌇 17:00')].join('\n').trim();
-  return `📋 **Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}**\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today · <${SITE}>`;
+  return `📋 Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today · <${SITE}>`;
 }
 // event alerts that moved or were dropped in Blue's or the Goddess's schedule changes, and ones they added
 async function dcFix(list: Item[]) {
@@ -1040,7 +1040,7 @@ function eliAlerts(srv: string, k: string, C: DcCtx): Item[] {
     if (g) for (const id of [...(g.su || []).map((x: J) => x.id), ...Object.values(g.pos || {}).flat()] as string[]) if (id) ids.add(id);
     const tags = [...ids].map(id => playerUser(C, id)).map(u => u && C.dcid.get(u)).filter(Boolean) as string[];
     for (const m of [60, 10]) out.push({ key: `dc-${srv}-${k}-eli${m}-${t}`, at: atS(k, h) - m * 60e3, topic: '', srvs: [srv], title: `🧪 Elixir Scramble Team ${i ? 'B' : 'A'} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '',
-      dc: { ch: 'ann', b: [`Starts at ${t}:00 server time. ${m === 60 ? 'Read your team plan and check your spot in Blue’s HQ.' : 'Get ready!'}`, ...(tags.length ? [tags.map(x => `<@${x}>`).join(' ')] : []), ...(m === 60 ? ['{{G:elixirplan:Elixir team plan:}}'] : [])], k, srv } });
+      dc: { ch: 'ann', b: [`Starts at ${t}:00 server time. ${m === 60 ? 'Read your team plan and check your spot in Blue’s HQ.' : 'See you there.'}`, ...(tags.length ? [tags.map(x => `<@${x}>`).join(' ')] : []), ...(m === 60 ? ['{{G:elixirplan:Elixir team plan:}}'] : [])], k, srv } });
   });
   return out;
 }
@@ -1057,7 +1057,7 @@ async function dcSend(items: Item[]) {
     const h = want.map(k => hs.find(x => x.srv === dc.srv && x.k === k && !hookDead(x))).find(Boolean); if (!h) continue;
     const { error } = await db.from('push_log').insert({ key: it.key }); if (error) continue; // already sent
     const tags: string[] = [];
-    const text = dc.ch === 'lead' ? await leadPost(it, C) : `**${it.title}**\n${dcFill(dc.b.join('\n'), dc.srv, dc.k, C, tags)}\n-# 🤖 Posted automatically by Blue’s HQ`;
+    const text = dc.ch === 'lead' ? await leadPost(it, C) : `${it.title}\n${dcFill(dc.b.join('\n'), dc.srv, dc.k, C, tags)}\n-# 🤖 Posted automatically by Blue’s HQ`;
     for (const m of text.matchAll(/<@(\d{5,25})>/g)) tags.push(m[1]);
     if (await dpost(h, text, !!dc.ping, '', [...new Set(tags)])) n++;
     await db.from('push_log').update({ n: 1 }).eq('key', it.key);
