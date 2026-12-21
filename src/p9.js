@@ -314,3 +314,82 @@ document.addEventListener('click', e => {
       .catch(err => { drMsg = err.message; render(); });
   }
 });
+
+// ---------- 🏆 Event levels, might needed, ratings and comments (server function 'events') ----------
+// Blue, 21 Dec: "it would be good for events to have the level we did (like undead siege, cheese) and the might needed (undead siege) -
+// maybe cheese has a rating for members afterwards based on the level (easy, alright, hard) + a comments section. I really want to have
+// members contribute and be as involved as possible". Leaders set the level (planned before, done after); everyone rates and comments.
+const EURL = API.replace(/\/api$/, '/events');
+const EVT = { 'Cheese Thief 1': 'ch1', 'Cheese Thief 2': 'ch2', 'Undead Siege': 'siege', 'Hunt Battle': 'hunt' };
+const RATEL = [['easy', '😌 Easy'], ['ok', '🙂 Alright'], ['hard', '😤 Hard']];
+let EVD = {}, EVAT = {}, evBusy = {}, evMsg = '', evOpen = '', evEdit = '', evOld = false;
+async function eapi(op, body = {}) {
+  let r;
+  try { r = await fetch(EURL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, tok: TOK || undefined, srv: SET.srv, ...body }) }); }
+  catch { throw new Error('No connection right now. Check your internet and try again.'); }
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401) { sessionEnded(); throw new Error('Your login has ended. Log in again.'); }
+  if (!r.ok) throw new Error(j.err || 'Something went wrong. Try again in a minute.');
+  return j;
+}
+function evLoad(s) {
+  if (evBusy[s]) return; evBusy[s] = true;
+  eapi('evget', { srv: s }).then(r => { EVD[s] = r.ev || {}; EVAT[s] = Date.now(); }).catch(() => { EVD[s] = EVD[s] || {}; EVAT[s] = Date.now(); }).finally(() => { evBusy[s] = false; render(); });
+}
+function evRuns(from, to) { // levelled alliance events from day offset from..to around today (server days)
+  const cfg = SRV[SET.srv], t = today(), d = EVD[SET.srv] || {}, out = [];
+  for (let i = from; i <= to; i++) { const k = add(t, i);
+    for (const r of events(cfg, k).rows) { const id = EVT[r.n]; if (!id) continue; const key = id + '-' + k;
+      if (id === 'hunt' && r.note !== 'scheduled' && !d[key]) continue;
+      out.push({ id, key, k, h: r.h, e: r.e, n: r.n, start: at(k, r.h).getTime() }); } }
+  return out;
+}
+const evMost = x => { const tot = x.easy + x.ok + x.hard; if (tot < 3) return ''; const top = RATEL.map(([k]) => k).sort((a, b) => x[b] - x[a])[0];
+  return { easy: '🔥 Most of you said it was easy. Time to go a level higher? 💪', ok: '👍 Most of you said it was about right.', hard: '😤 Most of you said it was hard. Great effort, everyone!' }[top]; };
+function evRow(r, d) {
+  const x = Object.assign({ easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [] }, d[r.key] || {}), started = now() >= r.start, tot = x.easy + x.ok + x.hard, k = esc(r.key);
+  const info = [x.lvl ? `<span>${started ? '🏆 We did:' : '🗓️ Planned:'} <b>Lv ${x.lvl}</b></span>` : `<span class="muted">${started ? 'Level not added yet' : 'Level not set yet'}</span>`,
+    x.might ? `<span>💪 Might needed: <b>${esc(x.might)}</b></span>` : '', x.note ? `<span>${esc(x.note)}</span>` : ''].filter(Boolean).join(' · ');
+  const most = started ? evMost(x) : '';
+  const rate = started ? `<div class="evrate" role="group" aria-label="How was it?">${RATEL.map(([v, l]) => `<button class="${x.mine === v ? 'on' : ''}" aria-pressed="${x.mine === v}" data-evrate="${k}|${v}">${l}${x[v] ? ` <span class="evn">${x[v]}</span>` : ''}</button>`).join('')}</div>` : '';
+  const com = started ? `<details class="small evc"${evOpen === r.key ? ' open' : ''}><summary data-evopen="${k}">💬 Comments <span class="evn">${x.c.length}</span></summary>
+${x.c.map(c => `<p class="evcm"><b>${esc(c.n)}</b> ${c.r ? RATEL.find(([v]) => v === c.r)[1].split(' ')[0] + ' ' : ''}<span>${esc(c.t)}</span>${isLead() && c.u !== S.u ? ` <button class="lk sm" data-evhide="${k}|${esc(c.u)}">Hide</button>` : ''}</p>`).join('')}
+<div class="dcf"><input id="evc-${k}" maxlength="400" placeholder="Add a comment" value="${esc(x.myc)}" aria-label="Your comment"><button class="btn sm" data-evsay="${k}">Send</button></div><p class="muted" style="margin:4px 0 0">One comment each. Sending again changes yours.</p></details>` : '';
+  const ed = isLead() ? `<details class="small evc"${evEdit === r.key ? ' open' : ''}><summary data-evedit="${k}">✏️ ${x.lvl ? 'Change' : 'Set'} the level${started ? '' : ' (planned)'}</summary>
+<div class="evf"><input id="evl-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Level" value="${x.lvl || ''}" aria-label="Level"><input id="evm-${k}" maxlength="20" placeholder="Might needed, e.g. 9.8M" value="${esc(x.might || '')}" aria-label="Might needed"><input id="evn-${k}" maxlength="120" placeholder="Note (optional)" value="${esc(x.note || '')}" aria-label="Note"><button class="btn sm" data-evsave="${k}">Save</button></div>
+${r.id === 'siege' ? '<p class="muted" style="margin:4px 0 0">From the guides: Lv 1 = 2.4M, Lv 3 = 4.9M, Lv 10 = 24.5M enemy might. Check the game for other levels.</p>' : ''}${tot >= 3 ? `<p class="muted" style="margin:4px 0 0">Leaders: ${x.easy} easy, ${x.ok} alright, ${x.hard} hard.</p>` : ''}</details>` : '';
+  return `<div class="evr"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${dShort(r.k)} · ${tx(r.k, r.h)}</span></p><p class="small evi">${info}</p>${most ? `<p class="small evh">${most}</p>` : ''}${rate}${com}${ed}</div>`;
+}
+function evCard(mode) {
+  if (!ONLINE || !S) return '';
+  const s = SET.srv;
+  if ((!EVD[s] || Date.now() - (EVAT[s] || 0) > 300e3) && !evBusy[s]) setTimeout(() => evLoad(s), 0);
+  const d = EVD[s] || {}, t = today(), n = now();
+  let runs;
+  if (mode === 'today') runs = evRuns(-1, 0).filter(r => r.k === t || (n - r.start < 20 * 3600e3 && !(d[r.key] || {}).mine));
+  else { const all = evRuns(-6, 1); runs = all.filter(r => r.start > n).concat(all.filter(r => r.start <= n).reverse()); }
+  if (!runs.length) return '';
+  // Blue: "try to make everything more condensed so people don't have to scroll as much": the last 2 days show, older ones fold away
+  const old = mode === 'today' ? [] : runs.filter(r => r.k < add(t, -1)); runs = runs.filter(r => !old.includes(r));
+  return `<section class="card" id="evlv"><h2>🏆 ${mode === 'today' ? 'Tonight’s events' : 'Event levels'} <small>${mode === 'today' ? 'rate how it went' : 'last 7 days and next up'}</small></h2>
+<p class="small muted" style="margin:0 0 4px">Leaders add the level we did. After each one, tap how it felt and leave a comment, so we pick the right level next time.</p>
+${evMsg ? `<p class="small tmsg">${esc(evMsg)}</p>` : ''}${!EVD[s] ? '<p class="small muted">Loading…</p>' : runs.map(r => evRow(r, d)).join('') +
+  (old.length ? `<details class="evold"${evOld ? ' open' : ''}><summary data-evold class="small">Earlier this week <span class="evn">${old.length}</span></summary>${evOld ? old.map(r => evRow(r, d)).join('') : ''}</details>` : '')}</section>`;
+}
+async function evDo(op, body, ok) {
+  try { const r = await eapi(op, body); EVD[SET.srv] = r.ev || {}; EVAT[SET.srv] = Date.now(); evMsg = ok || ''; }
+  catch (e) { evMsg = e.message; }
+  render();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-evrate],[data-evopen],[data-evedit],[data-evsay],[data-evsave],[data-evhide],[data-evold]'); if (!b) return;
+  e.preventDefault();
+  if ('evold' in b.dataset) { evOld = !evOld; render(); return; }
+  if (b.dataset.evopen) { evOpen = evOpen === b.dataset.evopen ? '' : b.dataset.evopen; render(); return; }
+  if (b.dataset.evedit) { evEdit = evEdit === b.dataset.evedit ? '' : b.dataset.evedit; render(); return; }
+  if (b.dataset.evrate) { const [key, v] = b.dataset.evrate.split('|'), cur = ((EVD[SET.srv] || {})[key] || {}).mine; evDo('evfb', { key, rate: cur === v ? null : v }); return; }
+  if (b.dataset.evsay) { const key = b.dataset.evsay, inp = document.getElementById('evc-' + key); evOpen = key; evDo('evfb', { key, comment: inp ? inp.value : '' }, inp && inp.value.trim() ? '✓ Comment saved. Thanks!' : '✓ Comment removed.'); return; }
+  if (b.dataset.evsave) { const key = b.dataset.evsave, v = id => ((document.getElementById(id + key) || {}).value || '').trim();
+    evEdit = ''; evDo('evset', { key, lvl: v('evl-'), might: v('evm-'), note: v('evn-') }, '✓ Level saved. Everyone sees it now.'); return; }
+  if (b.dataset.evhide) { const [key, u] = b.dataset.evhide.split('|'); evDo('evhide', { key, u }, '✓ Comment hidden.'); }
+});

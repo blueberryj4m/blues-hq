@@ -17,6 +17,21 @@ const LEADSAVES = [];
 // stand-in for the 'discord' function (Get my login button): same rules as server/discord/index.ts
 const DPM = Object.values(mem).find(m => m.role === 'member' && m.srvs.includes('402'));
 DB.bot = { app: null, posts: {}, links: [{ id: '111111111111', srv: '402', u: DPM.u, typed: '[PRSM] ' + DPM.n, dname: 'TestDiscordName', st: 'pending', at: new Date(Date.now() - 5 * 6e4).toISOString() }] };
+// stand-in for the 'events' function (levels, ratings, comments): same rules as server/events/index.ts
+DB.ev = {};
+function ehandle(b) {
+  const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
+  const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0], lead = ['leader', 'king'].includes(me.role);
+  const E = (DB.ev[srv] = DB.ev[srv] || {}), e = k => (E[k] = E[k] || { fb: {} });
+  const out = () => { const o = {}; for (const [k, v] of Object.entries(E)) { const x = o[k] = { easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [], ...(v.res || {}) };
+    for (const [w, f] of Object.entries(v.fb)) { if (f.rate) x[f.rate]++; if (w === u) { x.mine = f.rate || null; x.myc = f.comment || ''; } if (f.comment) x.c.push({ u: w, n: (mem[w] || { n: w }).n, t: f.comment, r: f.rate, at: new Date().toISOString() }); } } return { ev: o }; };
+  if (b.op === 'evget') return out();
+  if (!/^(ch1|ch2|siege|hunt)-\d{4}-\d\d-\d\d$/.test(b.key || '')) throw new Fail(400, 'That event is too old or not one we track.');
+  if (b.op === 'evset') { if (!lead) throw new Fail(403, 'Only leaders can set the level.'); e(b.key).res = { lvl: +b.lvl || null, might: b.might || null, note: b.note || null }; return out(); }
+  if (b.op === 'evfb') { const f = (e(b.key).fb[u] = e(b.key).fb[u] || {}); if ('rate' in b) f.rate = b.rate; if ('comment' in b) f.comment = String(b.comment || '').trim() || null; return out(); }
+  if (b.op === 'evhide') { if (!lead) throw new Fail(403, 'Leaders only.'); const f = e(b.key).fb[b.u]; if (f) f.comment = null; return out(); }
+  throw new Fail(400, 'Unknown request.');
+}
 function dhandle(b) {
   const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
   const me = withRoles(mem[u]), king = () => { if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up the Discord bot.'); };
@@ -164,6 +179,11 @@ async function phone(name, ua) {
   await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/api', async rt => {
     const body = JSON.parse(rt.request().postData() || '{}');
     try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handle(body)) }); }
+    catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
+  });
+  await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/events', async rt => {
+    const body = JSON.parse(rt.request().postData() || '{}');
+    try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ehandle(body)) }); }
     catch (e) { await rt.fulfill({ status: e.code || 500, contentType: 'application/json', body: JSON.stringify({ err: e.message }) }); }
   });
   await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/discord', async rt => {
@@ -749,6 +769,36 @@ ok(await p.$eval('.drc select', s => s.value) === DPM.u, 'the matching member is
 ok(await noSide(p), 'Discord requests fit 320 px'); await (await p.$('.drc')).screenshot({ path: shots + '/discord-requests.png' });
 await p.click('.drc [data-drok]'); await p.waitForTimeout(600);
 ok(DB.bot.links[0].st === 'ok' && /DMed them their login/.test(await p.textContent('.drc')) && /Linked \(1\)/.test(await p.textContent('.drc')), 'That’s them links the Discord and says the bot DMed them');
+await ctx.close();
+
+// 12) Blue, 21 Dec: event levels, might needed, ratings and comments ("I really want to have members contribute and be as involved as possible")
+({ ctx, p } = await phone('events-lv'));
+await login(p, DPM.u, DPM.pin); await close(p);
+await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+const pastKeys = [...new Set(await p.$$eval('#evlv [data-evrate]', bs => bs.map(b => b.dataset.evrate.split('|')[0])))];
+ok(pastKeys.length > 0 && (await p.$$('#evlv [data-evrate]')).length >= 3, `Events shows 🏆 Event levels with rating buttons for past events (${pastKeys.length})`);
+ok(!(await p.$('#evlv [data-evedit]')), 'members can’t set the level');
+const EK = pastKeys[0], others = Object.values(mem).filter(m => m.srvs.includes('402') && m.u !== DPM.u).slice(0, 2);
+DB.ev['402'] = { [EK]: { res: { lvl: 7, might: '9.8M', note: null }, fb: Object.fromEntries(others.map(m => [m.u, { rate: 'easy', comment: null }])) } };
+const row = `#evlv .evr:has([data-evrate="${EK}|easy"])`;
+await p.click(`[data-evrate="${EK}|easy"]`); await p.waitForTimeout(500);
+ok(/We did:\s*Lv 7/.test(await p.textContent(row)) && /Might needed:\s*9\.8M/.test(await p.textContent(row)), 'the level and might needed show on the event');
+ok(DB.ev['402'][EK].fb[DPM.u].rate === 'easy' && /Most of you said it was easy/.test(await p.textContent(row)), 'rating it easy saves, and 3 easy votes say “time to go a level higher”');
+await p.click(`[data-evopen="${EK}"]`); await p.waitForTimeout(200);
+await p.fill(`#evc-${EK}`, 'cheese was so fun tonight'); await p.click(`[data-evsay="${EK}"]`); await p.waitForTimeout(500);
+ok(DB.ev['402'][EK].fb[DPM.u].comment === 'cheese was so fun tonight' && /cheese was so fun tonight/.test(await p.textContent(row)), 'a member can leave a comment and everyone sees it');
+ok(await noSide(p), 'event levels fit 320 px'); await (await p.$('#evlv')).screenshot({ path: shots + '/event-levels.png' });
+await ctx.close();
+({ ctx, p } = await phone('events-lead'));
+await login(p, 'blue', mem['blue'].pin); await close(p);
+await p.click('[data-srv="402"]').catch(() => {}); await p.waitForTimeout(400);
+await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(400);
+await p.click(`[data-evedit="${EK}"]`); await p.waitForTimeout(200);
+await p.fill(`#evl-${EK}`, '8'); await p.fill(`#evm-${EK}`, '12M'); await p.click(`[data-evsave="${EK}"]`); await p.waitForTimeout(500);
+ok(DB.ev['402'][EK].res.lvl === 8 && /We did:\s*Lv 8/.test(await p.textContent(`#evlv .evr:has([data-evrate="${EK}|easy"])`)), 'a leader sets the level and might needed');
+await p.click(`[data-evopen="${EK}"]`); await p.waitForTimeout(200);
+await p.click(`[data-evhide="${EK}|${DPM.u}"]`); await p.waitForTimeout(500);
+ok(DB.ev['402'][EK].fb[DPM.u].comment === null && DB.ev['402'][EK].fb[DPM.u].rate === 'easy', 'a leader can hide a comment (the rating stays)');
 await ctx.close();
 
 } catch (e) { results.push('CRASH ' + e.message.split('\n').slice(0, 12).join(' / ')); }

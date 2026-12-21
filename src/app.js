@@ -279,9 +279,9 @@ function render() {
     else {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
-      else if (tab === 'today') html += statusCard(c) + codesNudge() + signupCard(c, true) + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + cycCard() + checklistCard(c) + sbCard(c);
+      else if (tab === 'today') html += statusCard(c) + codesNudge() + signupCard(c, true) + evCard('today') + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + cycCard() + checklistCard(c) + sbCard(c);
       else if (tab === 'me') html += meView();
-      else if (tab === 'events') html += signupCard(c, false) + eventsView();
+      else if (tab === 'events') html += signupCard(c, false) + evCard('week') + eventsView();
       else if (tab === 'guides') html += guidesView();
       else if (tab === 'alliance') html += allianceView() + codesCard() + awayCard() + (isLead() ? (ONLINE ? rolesCard2() : rolesCard()) : '') + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '');
       else if (tab === 'lead' && isLead()) html += (ONLINE ? kingCard() + discordCard() + botCard() + myRoleCard2() : myRoleCard()) + leadView();

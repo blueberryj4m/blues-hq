@@ -706,3 +706,29 @@ Couldn’t load the list. Check your connection and try again.	Не удалос
 ⚡ Started a Covert Op? Tap its length for a ping {n} minutes before it ends.	⚡ Начали Covert Op? Нажмите длительность — напоминание придёт за {n0} минуты до конца.	⚡ ¿Empezaste un Covert Op? Toca su duración y te avisamos {n0} minutos antes de que termine.	⚡ Covert Opを始めましたか？長さをタップすると、終わる{n0}分前に通知します。
 🕵️ {n} h op · {n}	🕵️ {n0} ч · {n1}	🕵️ {n0} h · {n1}	🕵️ {n0}時間 · {n1}
 ⏰ It sets a phone alarm too.	⏰ Заодно ставится будильник на телефоне.	⏰ También pone una alarma en el teléfono.	⏰ スマホのアラームも設定します。
+🏆 Tonight’s events	🏆 События сегодня	🏆 Eventos de hoy	🏆 今夜のイベント
+🏆 Event levels	🏆 Уровни событий	🏆 Niveles de eventos	🏆 イベントのレベル
+rate how it went	оцените, как прошло	valora cómo fue	どうだったか評価しよう
+last {n} days and next up	последние {n0} дней и что дальше	últimos {n0} días y lo próximo	過去{n0}日間と次のイベント
+Leaders add the level we did. After each one, tap how it felt and leave a comment, so we pick the right level next time.	Лидеры отмечают пройденный уровень. После каждого события отметьте, как оно прошло, и оставьте комментарий, чтобы в следующий раз выбрать подходящий уровень.	Los líderes añaden el nivel que hicimos. Después de cada uno, toca cómo te fue y deja un comentario, así elegimos el nivel correcto la próxima vez.	リーダーがクリアしたレベルを記録します。終わったら感想をタップしてコメントを残してね。次回のレベル選びに役立ちます。
+🏆 We did:	🏆 Мы прошли:	🏆 Hicimos:	🏆 クリア:
+🗓️ Planned:	🗓️ План:	🗓️ Previsto:	🗓️ 予定:
+Lv {n}	Ур. {n0}	Nv {n0}	Lv {n0}
+💪 Might needed:	💪 Нужная мощь:	💪 Poder necesario:	💪 必要な戦力:
+Level not added yet	Уровень ещё не добавлен	Nivel aún sin añadir	レベルはまだ未記録
+Level not set yet	Уровень ещё не выбран	Nivel aún sin elegir	レベルはまだ未定
+🔥 Most of you said it was easy. Time to go a level higher? 💪	🔥 Большинство сказали, что было легко. Пора на уровень выше? 💪	🔥 La mayoría dijo que fue fácil. ¿Subimos un nivel? 💪	🔥 ほとんどの人が「簡単」と回答。次はレベルを上げる？💪
+👍 Most of you said it was about right.	👍 Большинство сказали, что в самый раз.	👍 La mayoría dijo que estuvo bien.	👍 ほとんどの人が「ちょうどいい」と回答。
+😤 Most of you said it was hard. Great effort, everyone!	😤 Большинство сказали, что было сложно. Отличная работа, все!	😤 La mayoría dijo que fue difícil. ¡Buen esfuerzo, equipo!	😤 ほとんどの人が「難しい」と回答。みんなお疲れさま！
+😌 Easy	😌 Легко	😌 Fácil	😌 簡単
+🙂 Alright	🙂 Нормально	🙂 Bien	🙂 ちょうどいい
+😤 Hard	😤 Сложно	😤 Difícil	😤 難しい
+💬 Comments	💬 Комментарии	💬 Comentarios	💬 コメント
+Add a comment	Добавить комментарий	Añade un comentario	コメントを書く
+Your comment	Ваш комментарий	Tu comentario	あなたのコメント
+One comment each. Sending again changes yours.	Один комментарий на человека. Повторная отправка заменит ваш.	Un comentario por persona. Si envías otro, se cambia el tuyo.	コメントは1人1つ。もう一度送ると書き換わります。
+✓ Comment saved. Thanks!	✓ Комментарий сохранён. Спасибо!	✓ Comentario guardado. ¡Gracias!	✓ コメントを保存しました。ありがとう！
+✓ Comment removed.	✓ Комментарий удалён.	✓ Comentario borrado.	✓ コメントを消しました。
+How was it?	Как прошло?	¿Qué tal fue?	どうだった？
+{d} {n} {m} · {n}	{d0} {n0} {m0} · {n1}	{d0} {n0} {m0} · {n1}	{m0}{n0}日({d0}) · {n1}
+Earlier this week	Ранее на этой неделе	Antes esta semana	今週の前半
