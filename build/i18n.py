@@ -1,5 +1,5 @@
-# Makes site/i18n.js (the ru/es/ja words for Blue's HQ) from src/i18n.tsv.
-# src/i18n.tsv: one line per English key: key<TAB>ru<TAB>es<TAB>ja. Keys use {n} for numbers, {d} for days, {m} for months
+# Makes site/i18n/<lang>.js (the ru/es/ja/fr/pt words for Blue's HQ) from src/i18n.tsv.
+# src/i18n.tsv: one line per English key: key<TAB>ru<TAB>es<TAB>ja<TAB>fr<TAB>pt. Keys use {n} for numbers, {d} for days, {m} for months
 # and {s} for a name; translations put them back as {n0} {n1} …, {d0} …, {m0} … (any order) and {s}. See src/p6.js.
 # Leave a cell empty to keep that line in English. Run: python3 build/i18n.py
 import json, os, re, sys
@@ -16,6 +16,9 @@ for r in rows[1:]:
             if int(i) >= cnt[x]: sys.exit(f'{L}: {{{x}{i}}} is more than the key has: {k}')
         if ('{s}' in v) != ('{s}' in k): sys.exit(f'{L}: {{s}} must match the key: {k}')
         D[L][k] = v
-js = '// Made by build/i18n.py from src/i18n.tsv. Do not edit here.\nwindow.I18N = ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n'
-open(os.path.join(root, 'site', 'i18n.js'), 'w', encoding='utf-8').write(js)
-print('site/i18n.js', {L: len(D[L]) for L in langs}, len(js.encode()), 'bytes')
+# one small file per language (site/i18n/<lang>.js), so a phone only downloads its own words
+os.makedirs(os.path.join(root, 'site', 'i18n'), exist_ok=True)
+for L in langs:
+    js = '// Made by build/i18n.py from src/i18n.tsv. Do not edit here.\n(window.I18N = window.I18N || {})[' + json.dumps(L) + '] = ' + json.dumps(D[L], ensure_ascii=False, separators=(',', ':')) + ';\n'
+    open(os.path.join(root, 'site', 'i18n', L + '.js'), 'w', encoding='utf-8').write(js)
+    print('site/i18n/' + L + '.js', len(D[L]), 'lines', len(js.encode()), 'bytes')

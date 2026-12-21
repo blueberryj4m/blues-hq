@@ -559,7 +559,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       // Blue, 21 Dec: "make sure ... it comes up that a new edition of ROGUE has been posted"
       const ptitle = kind === 'official' ? '🎮 Last Asylum news' + (title ? ': ' + title : '') : kind === 'rogue' ? '💋 New edition of ROGUE' + (title ? ': ' + title : '') : kind === 'recap' ? '🗞️ New server recap' + (title ? ': ' + title : '') : (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name));
       const sent = await push(kind === 'recap' ? { topic: 'leader', srvs: target === 'all' ? SRVS : [target] } : { topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: ptitle, body: body.slice(0, 180), url: SITE + (kind === 'recap' ? '#lead' : '#notices'), tag: 'post-' + data.id });
-      if (kind === 'blue' || kind === 'leader' || kind === 'news') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body); } catch (e) { console.error('dPost', e); } }
+      if (kind === 'blue' || kind === 'leader' || kind === 'news') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body, kind); } catch (e) { console.error('dPost', e); } }
       return { id: data.id, sent };
     }
     case 'unpost': {
@@ -653,7 +653,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'prefs': {
       const p = (b.prefs && typeof b.prefs === 'object' ? b.prefs : {}) as Record<string, unknown>, keep: Record<string, unknown> = { ...me.prefs };
       if (typeof p.avatar === 'string') keep.avatar = clean(p.avatar, 20);
-      if (typeof p.lang === 'string' && /^(en|ru|es|ja)$/.test(p.lang)) keep.lang = p.lang;
+      if (typeof p.lang === 'string' && /^(en|ru|es|fr|pt|ja)$/.test(p.lang)) keep.lang = p.lang;
       if (Array.isArray(p.tips)) keep.tips = p.tips.map(x => clean(x, 30)).slice(0, 100);
       if (Array.isArray(p.seen)) keep.seen = p.seen.map(x => clean(x, 30)).slice(0, 50);
       // which squad is their main one, per alliance (SouthernBay, 21 Dec: "My main squad is actually my squad 2"); the daily build reads it
@@ -814,7 +814,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
 // "add big updates to the den and prsm discord server channels (daily at most) - channels are called blues hq updates.
 //  also would it be possible to automate certain announcements on discord? and then whatever is automated will say so on the app too"
 // Blue pastes each channel's webhook link into Blue's HQ (king only). Links stay in table hooks and never go back to any phone.
-// 'ann' = an announcements channel: the reminder kinds she ticks are posted as they go out. 'upd' = "blues hq updates":
+// 'ann' = an announcements channel: the reminder kinds she ticks are posted as they go out (with @everyone). 'news' = the news channel. 'upd' = "blues hq updates":
 // new rows of doc (all, appnews) are posted together, once a day at most, from 03:00 UTC.
 const HOOK_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/;
 const DTOP = ['events', 'duel', 'reset', 'rem', 'posts'];
@@ -827,11 +827,15 @@ async function hooks(): Promise<Hook[]> {
   HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; return DC_ON ? HOOKS : [];
 }
 const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
-async function dpost(h: Hook, text: string) {
+// Blue, 21 Dec: "for all announcements, @everyone on dc": posts in the 'ann' channel ping @everyone (tests, news and later app updates don't)
+async function dpost(h: Hook, text: string, everyone = false, thread = '') {
   let err: string | null = null;
   try {
-    const r = await fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: text.slice(0, 1990), allowed_mentions: { parse: [] } }) });
+    const send = (tn: string) => fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (everyone ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: everyone ? ['everyone'] : [] }, ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
+    // the news channel can be a forum (each post needs a thread name) or a plain channel (which refuses one)
+    let r = await send(thread);
+    if (thread && r.status === 400) { await r.body?.cancel(); r = await send(''); }
     if (!r.ok) err = String(r.status);
     await r.body?.cancel();
   } catch { err = 'net'; }
@@ -842,10 +846,17 @@ const dmsg = (title: string, body: string) => `**${title.replace(/\*/g, '')}**${
 async function dItem(it: Item) {
   const m = /^(ev|duel|reset|rem)-/.exec(it.key); if (!m || it.users || it.pick) return;
   const t = m[1] === 'ev' ? 'events' : m[1];
-  for (const h of (await hooks()).filter(h => h.k === 'ann' && (it.srvs || []).includes(h.srv) && (h.topics || []).includes(t) && !hookDead(h))) await dpost(h, dmsg(it.title, it.body));
+  for (const h of (await hooks()).filter(h => h.k === 'ann' && (it.srvs || []).includes(h.srv) && (h.topics || []).includes(t) && !hookDead(h))) await dpost(h, dmsg(it.title, it.body), true);
 }
-async function dPost(srvs: string[], title: string, body: string) {
-  for (const h of (await hooks()).filter(h => h.k === 'ann' && srvs.includes(h.srv) && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)));
+// Blue, 21 Dec: "i created the news thread channel in prsm and den. everyone can see this": server news goes to the 'news' channel
+// (its own thread, no @everyone) when that alliance has one; everything else, and news without a news channel, goes to announcements.
+async function dPost(srvs: string[], title: string, body: string, kind = '') {
+  const hs = await hooks();
+  for (const s of srvs) {
+    const nh = kind === 'news' ? hs.find(h => h.k === 'news' && h.srv === s && !hookDead(h)) : undefined;
+    if (nh) { await dpost(nh, dmsg(title, body.slice(0, 1700)), false, title.replace(/^📣\s*/, '')); continue; }
+    for (const h of hs.filter(h => h.k === 'ann' && h.srv === s && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)), true);
+  }
 }
 async function dUpdates(now: number) {
   if (new Date(now).getUTCHours() < 3) return;
@@ -856,7 +867,7 @@ async function dUpdates(now: number) {
   for (const h of hs) {
     const fresh = rows.filter(r => r && r.at > (h.last || 0) && r.t).sort((a, b) => a.at - b.at).slice(-12);
     if (!fresh.length) continue;
-    if (await dpost(h, `🆕 **What’s new in Blue’s HQ**\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`)) {
+    if (await dpost(h, `🆕 **What’s new in Blue’s HQ**\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`, !h.last)) { // the first one (the launch post) pings @everyone
       const last = Math.max(...fresh.map(r => r.at)), at = new Date(now).toISOString();
       await db.from('hooks').update({ last, posted_at: at }).eq('srv', h.srv).eq('k', h.k); h.last = last; h.posted_at = at;
     }
@@ -880,7 +891,7 @@ async function hookOp(me: Me, b: J) {
     HOOKS = null; return { ok: true, live: !!b.on };
   }
   const srv = String(b.srv || ''), k = String(b.k || '');
-  if (!SRVS.includes(srv) || !['ann', 'upd'].includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
+  if (!SRVS.includes(srv) || !['ann', 'upd', 'news'].includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
   HOOKS = null;
   const { data: cur } = await db.from('hooks').select('srv, k, url, topics, last, err, posted_at').eq('srv', srv).eq('k', k).maybeSingle();
   if (a === 'set') {
@@ -899,7 +910,7 @@ async function hookOp(me: Me, b: J) {
   if (!cur) throw new Fail(404, 'That channel isn’t set up yet.');
   if (a === 'del') { await db.from('hooks').delete().eq('srv', srv).eq('k', k); return { ok: true }; }
   if (a === 'test') {
-    const ok = await dpost(cur as Hook, `✅ **Blue’s HQ is connected to this channel.** ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`);
+    const ok = await dpost(cur as Hook, `✅ **Blue’s HQ is connected to this channel.** ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
     return { ok, err: ok ? null : (cur as Hook).err };
   }
   throw new Fail(400, 'Unknown action.');

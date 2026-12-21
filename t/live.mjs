@@ -628,6 +628,21 @@ await p.waitForFunction(() => !!window.I18N, null, { timeout: 8000 }); await p.w
 await tabTo(p, 'today'); ok(/今日のチェックリスト/.test(await txt(p)) && await noSide(p), 'Japanese Today shows and fits');
 await p.screenshot({ path: shots + '/ja-today.png', fullPage: true });
 await tabTo(p, 'events'); ok(await noSide(p), 'Japanese events fits 320 px');
+// French and Portuguese (Blue, 21 Dec: "also add french and portuguese to the app")
+for (const [L, today, ev, head, name] of [['fr', 'Journée', 'Agenda', /Checklist du jour/, 'French'], ['pt', 'Hoje', 'Eventos', /Checklist de hoje/, 'Portuguese']]) {
+  await tabTo(p, 'me'); await Promise.all([p.waitForNavigation(), p.click(`.langs [data-lang="${L}"]`)]);
+  await p.waitForFunction(l => !!(window.I18N && window.I18N[l]), L, { timeout: 8000 }); await p.waitForTimeout(400);
+  const nav = await p.textContent('#nav');
+  ok(nav.includes(today) && nav.includes(ev) && await p.evaluate(l => document.documentElement.lang === l, L), `${name} nav and page language`);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b => b.scrollWidth <= b.clientWidth + 1)), `${name} nav labels fit`);
+  for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) {
+    await tabTo(p, t); await p.waitForTimeout(150); const fits = await noSide(p); ok(fits, `${name} ${t} fits 320 px`);
+    if (!fits) results.push('  (too wide: ' + await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.bnav')).slice(-5).map(e => e.tagName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.textContent || '').trim().slice(0, 60)).join(' | ')) + ')');
+  }
+  await tabTo(p, 'today'); ok(head.test(await txt(p)), `${name} Today headings`);
+  await p.screenshot({ path: shots + `/${L}-today.png`, fullPage: true });
+  ok(await p.evaluate(l => !!window.I18N[l] && !window.I18N.ru, L), `${name}: only its own word file is loaded`);
+}
 await tabTo(p, 'me'); await Promise.all([p.waitForNavigation(), p.click('.langs [data-lang="en"]')]); await p.waitForTimeout(400);
 ok(/Today/.test(await p.textContent('#nav')), 'back to English');
 await ctx.close();
@@ -737,6 +752,10 @@ ok(/Paused/.test(await p.textContent('.dcc')) && !DB.dclive, 'Discord posting st
 await p.click('[data-dclive="1"]'); await p.waitForTimeout(400); ok(DB.dclive && /Posting is on/.test(await p.textContent('.dcc')), '▶️ Start posting turns it on');
 await p.click('[data-dclive="0"]'); await p.waitForTimeout(400); ok(!DB.dclive && /Paused/.test(await p.textContent('.dcc')), '⏸️ Pause posting turns it off again');
 await p.click('[data-dclive="1"]'); await p.waitForTimeout(400);
+// Blue, 21 Dec: "i want some to go into announcements, but then i want the blue hq updates to go into Blue hq updates" + the new news channel
+ok(await p.isVisible('#dcu-ann') && await p.isVisible('#dcu-upd') && await p.isVisible('#dcu-news') && /1️⃣ #announcements[\s\S]*2️⃣ #blues-hq-updates[\s\S]*3️⃣ #news/.test(await p.textContent('.dcc')), 'three clear boxes: announcements, blues hq updates, news');
+await p.fill('#dcu-news', 'https://discord.com/api/webhooks/123456789013/abcdefghijklmnopqrstuvwxyz_NEWS'); await p.click('[data-dcset="news"]'); await p.waitForTimeout(400);
+ok(DB.hooks.some(h => h.k === 'news') && DB.hooks.some(h => h.k === 'ann'), 'the news link saves in its own box, announcements untouched');
 ok(await noSide(p), 'Discord card fits 320 px'); await (await p.$('.dcc')).screenshot({ path: shots + '/discord-card.png' });
 await ctx.close();
 ({ ctx, p } = await phone('discord2'));
