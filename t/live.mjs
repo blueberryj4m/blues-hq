@@ -477,6 +477,11 @@ await p.screenshot({ path: shots + '/b-lead-caravan.png', fullPage: true });
 await p.locator('#ltool [data-act="pick"][data-v="week"]').first().click();
 ok(await p.locator('#ltool img#pic[src^="data:image/png"]').first().waitFor({ timeout: 10000 }).then(() => true, () => false), 'the weekly caravan schedule picture draws in the app');
 await p.locator('#ltool img#pic').first().screenshot({ path: shots + '/b-carpic-week.png' });
+// Blue, 22 Dec: "i wanna be able to edit prev caravan people"
+await p.locator('#ltool [data-act="hed"]').first().click();
+ok(await p.locator('#ltool .card.ed').first().waitFor({ timeout: 5000 }).then(() => true, () => false) && /A past week: pick who drove each day|Plan the rest of this week/.test(await p.locator('#ltool .card.ed').first().innerText()) && await p.locator('#ltool .card.ed select[data-act="c"]').count() === 7, 'Past coachmen: ✏️ Edit opens that week to change who drove');
+await p.screenshot({ path: shots + '/b-car-pastedit.png', fullPage: true });
+await p.locator('#ltool [data-act="wk"][data-v="0"]').first().click();
 ok(await noSide(p), 'caravan fits 320 px');
 const rev0 = DB.docs['376'].lead.rev;
 if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="ed"]').click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);

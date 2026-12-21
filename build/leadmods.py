@@ -86,6 +86,11 @@ PATCH = [
     ('if (!P) return `<section class="card ohero"><h2>Generate the plan</h2>', 'if (!P) return tlockCard(P) + `<section class="card ohero"><h2>Generate the plan</h2>'),
     ('return `<section class="card ohero"><div class="eyebrow">Recommended · ${fDay(W)}</div>', 'return tlockCard(P) + `<section class="card ohero"><div class="eyebrow">Recommended · ${fDay(W)}</div>'),
     ("  else if (a === 'lock') lockIn();\n", TLOCK_ACT + "  else if (a === 'lock') lockIn();\n"),
+    # Blue, 22 Dec: "i wanna be able to edit prev caravan people": ✏️ Edit on each week of Past coachmen opens that week in the leader tools
+    ('<h3>Week of ${fRange(x.w, add(x.w, 6))}</h3>',
+     '<h3 class="row" style="justify-content:space-between">Week of ${fRange(x.w, add(x.w, 6))}${ART && !RO ? ` <button class="btn alt sm" data-act="hed" data-v="${x.w}" aria-label="Edit the week of ${fRange(x.w, add(x.w, 6))}">✏️ Edit</button>` : \'\'}</h3>'),
+    ("  else if (a === 'histall') {",
+     "  else if (a === 'hed') { edOpen = true; ls.set(K + '-caravan-ed', '1'); edWeek = b.dataset.v; tab = 'plan'; ls.set(K + '-caravan-tab', 'plan'); gsOpen = ''; render(); setTimeout(() => { const e = ctx.root.querySelector('.card.ed'); if (e) e.scrollIntoView({ block: 'start' }); }, 50); }\n  else if (a === 'histall') {"),
 ]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
