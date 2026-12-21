@@ -1,59 +1,287 @@
 {
-  "updated": "2026-12-21",
-  "about": "The best guides by other players, picked from everything reviewed in the guide library (YouTube, the Last Asylum: Plague Discord #player-guide, web tools). English only. Keep each 'why' short and in our own words. Kinds: video, web, sheet, doc, discord. 'ev' = event names that put the guide under 'On today'.",
-  "groups": [
-    {"id": "duel", "e": "🏆", "n": "Alliance Duel and daily play", "items": [
-      {"t": "How to dominate Alliance Duels", "by": "Korpez", "k": "video", "url": "https://youtu.be/2LJ11oTk20M", "why": "A day-by-day Duel plan: what to save and when to spend it."},
-      {"t": "Survival Battle: 60K free Skill Badges a week", "by": "Korpez", "k": "video", "url": "https://youtu.be/akt3OGeHXgY", "why": "The low-tier barracks trick, and which missions to skip so you score in the Duel instead."},
-      {"t": "Resources Guide", "by": "Walentyna", "k": "discord", "find": "Resources Guide", "why": "Which speedups and materials to save for which Duel day."},
-      {"t": "20 things to do daily", "by": "Huna LuLu", "k": "video", "url": "https://youtu.be/7-2vGpNHIag", "why": "A simple daily checklist for newer players."},
-      {"t": "Farm 100+ UR shards a week", "by": "Korpez", "k": "video", "url": "https://youtu.be/f1SMeIxLGxw", "why": "Caravans, Covert Ops, Duel chests, shops and VIP: where the free UR shards come from."}
-    ]},
-    {"id": "heroes", "e": "🦸", "n": "Heroes and squads", "items": [
-      {"t": "Beginner hero guide", "by": "Chupper", "k": "video", "url": "https://youtu.be/98MOWm31PqE", "why": "Factions, roles, positions and faction bonuses, explained from the start."},
-      {"t": "Top 5 F2P heroes", "by": "Chupper", "k": "video", "url": "https://youtu.be/YeplIJlVDs0", "why": "Who to build if you don't spend."},
-      {"t": "F2P PvP squad", "by": "Korpez", "k": "video", "url": "https://youtu.be/k-ZE5uEnKMg", "why": "Arthur, Cynthia, Harper, Marlena and Daskal, and why to save 5,000 diamonds for Cynthia."},
-      {"t": "Warrior squad (parts 1 and 2)", "by": "Korpez", "k": "video", "url": "https://youtu.be/CETuCXXdG-M", "why": "Warrior squad build; part 2 covers gear for Daskal, Zoya and Marlena."},
-      {"t": "Ranger guide: Red Lady and Belle", "by": "Korpez", "k": "video", "url": "https://youtu.be/qL2J81xOgtM", "why": "How to build a Ranger squad around Red Lady and Belle."},
-      {"t": "Is Warlock the new meta? (parts 1 and 2)", "by": "Korpez", "k": "video", "url": "https://youtu.be/9emz1DZzNtc", "why": "Annie, Joker, Brian, Billy and Nicole, plus an F2P Warlock squad."},
-      {"t": "Marlena full guide", "by": "Burgas", "k": "video", "url": "https://youtu.be/FLTQ0SgnVYU", "why": "Skills, upgrade order, the 8★ milestone, gear and formation."}
-    ]},
-    {"id": "grow", "e": "⚙️", "n": "Gear, research and buildings", "items": [
-      {"t": "Ultimate Gear Blueprint Guide", "by": "Korpez", "k": "video", "url": "https://youtu.be/_DLu-XLpVH0", "why": "Which gear pieces go to your main damage dealer, tank and second carry, and the blueprint traps to avoid."},
-      {"t": "Research to T10", "by": "Korpez", "k": "video", "url": "https://youtu.be/8ld-gUR5Ad4", "why": "The research path to Tier 10 troops."},
-      {"t": "Research speed to 300%+", "by": "Pro Noobs", "k": "video", "url": "https://youtu.be/7L29zFL17wk", "why": "Every source of research speed in one place."},
-      {"t": "Building roadmap to Sanctuary 27", "by": "Korpez", "k": "video", "url": "https://youtu.be/TIXXXP0BLec", "why": "What to build when, all the way to Sanctuary 27."},
-      {"t": "Troop capacity 2× faster", "by": "Pro Noobs", "k": "video", "url": "https://youtu.be/e5ZMcm9JvoM", "why": "How to raise troop capacity quickly."},
-      {"t": "Ultimate Herb Gathering Guide", "by": "Gau (KillerGau26)", "k": "discord", "find": "Ultimate Herb Gathering Guide", "why": "Herb Garden levels by Sanctuary, Zoe's bonus by star, and the research that adds up to +60%."}
-    ]},
-    {"id": "events", "e": "🧀", "n": "Events", "items": [
-      {"t": "Cheese Trap damage", "by": "Huna LuLu", "k": "video", "url": "https://youtu.be/rxaJkhKzKOE", "why": "How the 35 lures for the 25% bonus work.", "ev": ["Cheese Thief"]},
-      {"t": "Canyon Conquest", "by": "Korpez", "k": "video", "url": "https://youtu.be/Bkh7H8nzVw4", "why": "Lanes, and how matches are won.", "ev": ["Canyon Conquest"]},
-      {"t": "Canyon Conquest guide", "by": "Guide Maker S10", "k": "doc", "url": "https://docs.google.com/document/d/18qbFy4vsTFNxDn1NZ71rsp1YVtmkc1f2F_vJbRFMPvU/edit", "why": "A written guide to the whole event.", "ev": ["Canyon Conquest"]},
-      {"t": "Elixir Scramble event sheet", "by": "PC0101", "k": "sheet", "url": "https://docs.google.com/spreadsheets/d/1mrx4pgivvV23wdzfOFWGorquADvD6jLdL41eZX5Fo5g/edit", "why": "Phases, when each building opens, and the points.", "ev": ["Elixir Scramble"]},
-      {"t": "F2P Crystal Cluster Valley", "by": "Korpez", "k": "video", "url": "https://youtu.be/p_KKq7Gu490", "why": "240K+ points without spending: plague rats and skills.", "ev": ["Crystal Cluster"]},
-      {"t": "Dwarven Mine guide", "by": "Korpez", "k": "video", "url": "https://youtu.be/WCIfyqH0vz0", "why": "Why to save pickaxes for MR blueprints.", "ev": ["Dwarven Mine"]},
-      {"t": "Pandemic Experience", "by": "Korpez", "k": "video", "url": "https://youtu.be/-BM4Rp9hd5U", "why": "War Frenzy, rallies, and keeping losses low.", "ev": ["Pandemic Experience"]},
-      {"t": "Undead Siege", "by": "Huna LuLu", "k": "video", "url": "https://youtu.be/sYEB0UBAs3o", "why": "Clue Points and the Death Prison.", "ev": ["Undead Siege"]},
-      {"t": "Demon Blight max damage", "by": "Huna LuLu", "k": "video", "url": "https://youtu.be/o9pBWAAH5kM", "why": "Tips to hit the Demon King harder.", "ev": ["Demon Blight"]},
-      {"t": "KvK prep", "by": "Korpez", "k": "video", "url": "https://youtu.be/QjtaglYMb8c", "why": "Before the battle: what to buy and how to survive.", "ev": ["KvK battle"]},
-      {"t": "KvK point system", "by": "Chupper", "k": "video", "url": "https://youtu.be/sRdezaXhYL0", "why": "What scores in KvK.", "ev": ["KvK battle"]}
-    ]},
-    {"id": "frozen", "e": "❄️", "n": "Frozen Era (Season 2)", "items": [
-      {"t": "Frozen Era: 7 steps to get started", "by": "DaBay001", "k": "discord", "find": "FROZEN ERA — 7 steps to get started", "why": "A short first-week checklist: the furnace, charcoal, strongholds, and keeping your temperature between −20°C and +40°C."},
-      {"t": "Frozen Era S2 full guide", "by": "Huna LuLu", "k": "video", "url": "https://youtu.be/gs0-Ju12IHs", "why": "The whole season in one video."},
-      {"t": "Mastering the Frozen Era", "by": "Chupper", "k": "video", "url": "https://youtu.be/Mw38b8nPOJE", "why": "Temperature, Fire Crystals and freezing units."},
-      {"t": "S2 Charcoal and upgrades", "by": "Korpez", "k": "video", "url": "https://youtu.be/5q0Vxwfogx8", "why": "Earning Charcoal and which Iron Mine to upgrade first."},
-      {"t": "Field Watch Codex", "by": "VÆTHREN", "k": "web", "url": "https://ashen-axiom-field-watch-web.pages.dev/codex", "why": "Kingship, Faction Honors, the Fire Crystal War and furnace defence."},
-      {"t": "Frozen Era guide", "by": "Sentro (burnfire2)", "k": "web", "url": "https://burnfire2.com/guides/frozen-era", "why": "A clear written guide to Season 2."}
-    ]},
-    {"id": "tools", "e": "🧰", "n": "Tools and calculators", "items": [
-      {"t": "Last Asylum Tracker", "by": "Harris", "k": "web", "url": "https://lastasylumtracker.com", "why": "Live server map and player stats. Blue's HQ gets its daily numbers from here."},
-      {"t": "Hero, gear and skill calculator", "by": "Sirox", "k": "sheet", "url": "https://docs.google.com/spreadsheets/d/1bQr_mqvnSTJ1RO_kNW2hXz6CTgRYq0FCrD2Kp7A99BM/edit", "why": "How many shards, badges, antitoxin and gearstones you still need."},
-      {"t": "Building upgrade calculator", "by": "화수", "k": "web", "url": "https://riamanet.github.io/last-asylum-calculator/", "why": "Pick a Sanctuary target and see every building it needs, with your buffs."},
-      {"t": "Speed-up calculator", "by": "Corlanthis", "k": "sheet", "url": "https://docs.google.com/spreadsheets/d/1_QBCVOMEPCUG3qstRQ3XbAU7SPIQKWxZ966slcPzO18/edit", "why": "Add up your speedups."},
-      {"t": "Minister speed-buff calculator", "by": "Slys", "k": "web", "url": "https://speedbuff.netlify.app/", "why": "How much time a minister buff saves you."},
-      {"t": "Last Asylum: Plague Compendium", "by": "Μισέλ", "k": "sheet", "url": "https://docs.google.com/spreadsheets/d/15NkQEs0zPTN-jpR70UiL-V8CM_LSDrh7zHsZkat5fsE/edit", "why": "Hero data and the UR release schedule (an official contest winner)."}
-    ]}
-  ]
+ "updated": "2026-12-22",
+ "about": "Blue’s HQ External guides: image guides and guide websites only (Blue, 22 Dec). Image guides are in the Last Asylum: Plague Discord, #player-guide; the app says what to search for.",
+ "groups": [
+  {
+   "k": "events",
+   "e": "🏆",
+   "n": "Events",
+   "items": [
+    {
+     "k": "image",
+     "t": "Alliance Caravan: how the new caravan works",
+     "by": "Lilith",
+     "why": "One picture that explains the new alliance caravan.",
+     "find": "New Alliance Caravan Guide"
+    },
+    {
+     "k": "image",
+     "t": "Cheese Thief: how to hit the traps",
+     "by": "FANG",
+     "why": "Trap order and tips for more Cheese Thief damage.",
+     "find": "Cheese Trap Guide",
+     "ev": [
+      "Cheese Thief"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Crystal Cluster Valley: what to focus on",
+     "by": "Morgana",
+     "why": "What to spend your time on in Crystal Cluster Valley.",
+     "find": "Crystal Cluster Valley",
+     "ev": [
+      "Crystal Cluster"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Dwarven Mine: getting to floor 100",
+     "by": "FANG",
+     "why": "How free and low-spend players reach floor 100.",
+     "find": "Dwarven Mine Floor 100",
+     "ev": [
+      "Dwarven Mine"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Elixir Scramble: how it works",
+     "by": "Linde2000 (S163)",
+     "why": "The Elixir Scramble rules and plan in one picture.",
+     "find": "Elixir Scramble guide",
+     "ev": [
+      "Elixir Scramble"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Thief Hunt: what to buy in the exchange shop",
+     "by": "aoife (Noobiversity)",
+     "why": "Best buys for Thief Coins, and the limits to check.",
+     "find": "Thief Hunt Exchange Shop",
+     "ev": [
+      "Thief Hunt"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Alliance Duel and Survival Battle: the weekly plan",
+     "by": "Lothaer",
+     "why": "What to do each day of the week for both events.",
+     "find": "Weekly Survival Battle"
+    },
+    {
+     "k": "image",
+     "t": "Alliance Duel: day-by-day schedule",
+     "by": "BigDetroit",
+     "why": "Each Duel day’s theme and what scores points.",
+     "find": "AD schedule"
+    }
+   ]
+  },
+  {
+   "k": "process",
+   "e": "⚡",
+   "n": "Processes",
+   "items": [
+    {
+     "k": "image",
+     "t": "Kingdom roles and buffs explained",
+     "by": "aoife (Noobiversity)",
+     "why": "What each kingdom role gives, and why to get appointed before you upgrade.",
+     "find": "Kingdom Roles & Buffs 101"
+    },
+    {
+     "k": "image",
+     "t": "Free shields: where to get them",
+     "by": "INSANE",
+     "why": "Every way to get a shield without paying.",
+     "find": "Free shields guide"
+    },
+    {
+     "k": "image",
+     "t": "Resources: how free players should spend them",
+     "by": "aoife (Noobiversity)",
+     "why": "What to save, what to spend, and when.",
+     "find": "F2P Resource Management"
+    },
+    {
+     "k": "web",
+     "t": "Minister speed-buff calculator",
+     "by": "Slys",
+     "why": "Works out how long a minister buff saves you before you apply.",
+     "url": "https://speedbuff.netlify.app/"
+    }
+   ]
+  },
+  {
+   "k": "kvk",
+   "e": "🎖️",
+   "n": "KvK",
+   "items": [
+    {
+     "k": "image",
+     "t": "KvK for small and mid players",
+     "by": "Lilith",
+     "why": "How smaller accounts still help and stay safe in KvK.",
+     "find": "KvK guide"
+    },
+    {
+     "k": "web",
+     "t": "Kingship and war codex",
+     "by": "VÆTHREN",
+     "why": "Website on kingship, factions, Fire Crystal War and furnace defence.",
+     "url": "https://ashen-axiom-field-watch-web.pages.dev/codex"
+    }
+   ]
+  },
+  {
+   "k": "dev",
+   "e": "✅",
+   "n": "Development",
+   "items": [
+    {
+     "k": "image",
+     "t": "New account: what to do first",
+     "by": "FANG",
+     "why": "The order to build and spend on a fresh account.",
+     "find": "What I’d do on a new account"
+    },
+    {
+     "k": "image",
+     "t": "Beginner’s guide",
+     "by": "TheMissMerc",
+     "why": "The basics for new players in one picture.",
+     "find": "Beginners guide"
+    },
+    {
+     "k": "image",
+     "t": "How to grow faster",
+     "by": "NiwSelims",
+     "why": "A full plan for growing your account.",
+     "find": "Master grow guide"
+    },
+    {
+     "k": "image",
+     "t": "Research: what to research first",
+     "by": "aoife (Noobiversity)",
+     "why": "Research order, best first.",
+     "find": "Research Priority"
+    },
+    {
+     "k": "image",
+     "t": "Sanctuary upgrades, level by level",
+     "by": "KrrissGaming (S125)",
+     "why": "What each Sanctuary level needs, up to 30.",
+     "find": "Sanctuary Upgrade Guide"
+    },
+    {
+     "k": "image",
+     "t": "Epigraphs: how to manage them",
+     "by": "Geo",
+     "why": "How to use and keep your epigraphs.",
+     "find": "Epigraph Management"
+    },
+    {
+     "k": "image",
+     "t": "Lord Statues explained",
+     "by": "HottChoklit (K34)",
+     "why": "What Lord Statues do and which to upgrade.",
+     "find": "Lord Statues"
+    },
+    {
+     "k": "image",
+     "t": "Frozen Era (Season 2): complete guide",
+     "by": "bubbeat",
+     "why": "Everything about Season 2 in one picture.",
+     "find": "Frozen Era Complete Guide"
+    },
+    {
+     "k": "image",
+     "t": "Frozen Era: Charcoal and Iron roadmap",
+     "by": "Kylene and Mia (S39)",
+     "why": "How to keep Charcoal and Iron coming in Season 2.",
+     "find": "Charcoal & Iron"
+    },
+    {
+     "k": "web",
+     "t": "Frozen Era guide",
+     "by": "Sentro (burnfire2)",
+     "why": "Website guide to Season 2.",
+     "url": "https://burnfire2.com/guides/frozen-era"
+    },
+    {
+     "k": "web",
+     "t": "Last Asylum Tracker",
+     "by": "Harris",
+     "why": "Look up any player’s might, growth and buildings.",
+     "url": "https://lastasylumtracker.com"
+    },
+    {
+     "k": "web",
+     "t": "Building upgrade calculator",
+     "by": "화수",
+     "why": "Adds up what your next building levels cost.",
+     "url": "https://riamanet.github.io/last-asylum-calculator/"
+    }
+   ]
+  },
+  {
+   "k": "squad",
+   "e": "🥊",
+   "n": "Squad Development",
+   "items": [
+    {
+     "k": "image",
+     "t": "Hero skills: which to level first",
+     "by": "aoife (Noobiversity)",
+     "why": "Which hero skills to put badges into first.",
+     "find": "Hero Skills 101"
+    },
+    {
+     "k": "image",
+     "t": "Hero skills: the cost after level 30",
+     "by": "aoife (Noobiversity)",
+     "why": "Why levels 30 to 40 cost so many more badges.",
+     "find": "Hero Skills 102"
+    },
+    {
+     "k": "image",
+     "t": "Awakening or Exclusive Weapon first?",
+     "by": "FANG",
+     "why": "Which hero upgrade to do first.",
+     "find": "Awakening vs Exclusive Weapon"
+    },
+    {
+     "k": "image",
+     "t": "Hero Awakening explained",
+     "by": "HottChoklit (K34)",
+     "why": "What you get at awakening levels 1, 20, 30 and 40.",
+     "find": "Hero Awakening Explained"
+    },
+    {
+     "k": "image",
+     "t": "Switching to a Ranger squad",
+     "by": "ABolishe$",
+     "why": "When and how to move to Rangers.",
+     "find": "Ranger Pivot"
+    },
+    {
+     "k": "image",
+     "t": "Gear Workshop basics",
+     "by": "aoife (Noobiversity)",
+     "why": "How hero gear upgrades work.",
+     "find": "Gear Workshop 101"
+    },
+    {
+     "k": "image",
+     "t": "Relics guide",
+     "by": "Jen-Jen (S39)",
+     "why": "What relics do and which to build.",
+     "find": "Relic guide"
+    }
+   ]
+  }
+ ]
 }

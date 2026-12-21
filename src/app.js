@@ -248,7 +248,7 @@ function leadView() {
   else if (ONLINE && lsub === 'roles') body = rolesView();
   else if (ONLINE && lsub === 'recaps') body = recapsView();
   else if (ONLINE && lsub === 'posts') body = postsView();
-  else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. A main squad counts as low when its power, compared with the player’s might, is 20% or more under the alliance’s middle player. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? `<p class="dmt">${esc(r[11])}</p><div class="pbar"><span class="small muted">In-game DM</span><button class="btn sm" data-copy="dm:${esc(r[0])}">${copied === 'dm:' + r[0] ? 'Copied ✓' : 'Copy'}</button></div>` : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
+  else if (lsub === 'help') body = `<section class="card"><p class="small muted" style="margin:0">Worst first. A main squad counts as low when its power, compared with the player’s might, is 20% or more under the alliance’s middle player. Each person gets real steps: heroes to level, who to star up, troops to fill, and a short DM to send in game.</p></section>` + flagged.sort((a, b) => b[9] - a[9] || b[3] - a[3]).slice(0, hall ? 999 : 25).map(r => `<section class="card mem"><h2>${esc(r[1])} <small>${esc(r[2])} · ${fm(r[3])} · Sanctuary ${r[4] ?? '–'}</small></h2><div class="chips">${r[10].map(f => `<span class="chip warn">${esc(f)}</span>`).join('')}</div>${r[12].length ? `<p class="small muted" style="margin:8px 0 0">Main squad ${fm(r[8])}: ${r[12].map(h => `${esc(h[0])} ${h[1]}·${h[2]}★`).join(', ')}</p>` : ''}${r[11] ? dmParts(r[11]).map((t, i, A) => `<p class="dmt">${esc(t)}</p><div class="pbar"><span class="small muted">In-game DM${A.length > 1 ? ` · part ${i + 1} of ${A.length}` : ''}</span><button class="btn sm" data-copy="dm:${esc(r[0])}|${i}">${copied === `dm:${r[0]}|${i}` ? 'Copied ✓' : 'Copy'}</button></div>`).join('') : ''}</section>`).join('') + (flagged.length > 25 && !hall ? `<button class="btn alt" data-hall style="width:100%">Show all ${flagged.length}</button>` : '');
   else if (ONLINE && (lsub === 'caravan' || lsub === 'elixir')) body = '<div id="ltslot"></div>'; // p7: the live tools are moved in here
   else if (lsub === 'stats') body = statsView();
   else if (lsub === 'tech') body = techView();
@@ -277,6 +277,18 @@ function loginsView() {
 }
 
 // ---------- render + events ----------
+// A leader, 22 Dec: "This text doesnt fit in game message ... needs to be divided in two messages that can be copied separately".
+// In-game DMs are short (game-mechanics.md gives no exact limit yet), so long ones split at sentence ends into parts of DM_CAP or less, each with its own Copy.
+const DM_CAP = 200;
+function dmParts(t) {
+  const S0 = String(t || '').split(/(?<=[.?!:])\s+/), S1 = [];
+  for (let i = 0; i < S0.length; i++) { let x = S0[i]; if (S1.length && /^\d+\.$/.test(S1[S1.length - 1])) x = S1.pop() + ' ' + x; S1.push(x); } // keep "1." with its step
+  const out = []; let cur = '';
+  const put = x => { if (!cur) cur = x; else if ((cur + ' ' + x).length <= DM_CAP) cur += ' ' + x; else { out.push(cur); cur = x; } };
+  for (let x of S1) { while (x.length > DM_CAP) { let c = x.lastIndexOf(', ', DM_CAP - 1); if (c < DM_CAP / 2) c = x.lastIndexOf(' ', DM_CAP - 1); if (c < 1) c = DM_CAP - 1; put(x.slice(0, c + 1).trim()); if (cur) { out.push(cur); cur = ''; } x = x.slice(c + 1).trim(); } if (x) put(x); }
+  if (cur) out.push(cur);
+  return out.length ? out : [String(t || '')];
+}
 function ctx(k) { const cfg = SRV[SET.srv], d = dow(k); return { k, d, cfg, srv: SET.srv, ad: AD[d], ev: events(cfg, k), cheese: cheeseDay(cfg, k) }; }
 function render() {
   try { bbSync(); } catch {}
@@ -344,7 +356,7 @@ document.addEventListener('click', e => {
   else if ('kcopyall' in b.dataset) { const rows = (ONLINE ? lgRows() : S.KG.logins).filter(r => (ksrv === 'all' || r[3].split('+').includes(ksrv)) && !r[7]); copyText(rows.map(r => `${r[2]} (${r[3].split('+').map(s => SRV[s].al).join('+')}): ${r[0]} / ${r[1]}`).join('\n'), 'all'); }
   else if (b.dataset.copy) {
     const [kind, id] = b.dataset.copy.split(/:(.*)/s);
-    if (kind === 'dm') { const r = S.LD[SET.srv].roster.find(x => String(x[0]) === id); if (r) copyText(r[11], b.dataset.copy); }
+    if (kind === 'dm') { const [u, i] = id.split('|'), r = S.LD[SET.srv].roster.find(x => String(x[0]) === u); if (r) copyText(dmParts(r[11])[+i || 0] || r[11], b.dataset.copy); }
     else if (kind === 'lg') { const r = (ONLINE ? lgRows() : S.KG.logins).find(x => x[0] === id); if (r) copyText(dmLogin(r), b.dataset.copy); }
   }
 });

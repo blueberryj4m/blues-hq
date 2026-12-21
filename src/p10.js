@@ -17,7 +17,12 @@ const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
 // every part, 1,000 bytes at most (Blue, 22 Dec: "the kingdom war notice is shit. i had a rlly good one before", "put paragraph spaces between the notices too")
 const planNote = N => {
   const f = s => [N.t, N.lead, ...s.map(([h, it]) => [h, (it || []).filter(Boolean)]).filter(([, it]) => it.length).map(([h, it]) => `» ${h.toUpperCase()}\n${it.map(x => '• ' + x).join('\n')}`), N.end].filter(Boolean).join('\n\n');
-  const s = (N.secs || []).slice(); let t = f(s); while (planBytes(t) > 1000 && s.length > 1) { s.pop(); t = f(s); } return t; };
+  const s = (N.secs || []).slice(); let t = f(s); while (planBytes(planLinks(t)) > 1000 && s.length > 1) { s.pop(); t = f(s); }
+  // game-mechanics.md, in-game text limits: only single-codepoint emoji survive on the notice board (⚔️ and 🗳️ break), so drop the
+  // two-part ones (✏️ stays: it marks a gap a leader fills in before posting)
+  return t.replace(/(?!\u270F)\p{Extended_Pictographic}\uFE0F ?/gu, ''); };
+// in-game server links work on notices only: §S381§ → <link=500&500&381>S381</link> (her HQ's own format)
+const planLinks = t => String(t).replace(/§S(\d+)§/g, (m, n) => `<link=500&500&${n}>S${n}</link>`).replace(/§S([^§\n]*)§/g, 'S$1');
 const planBytes = t => { let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; }; // UTF-8 bytes (the build's sandbox has no TextEncoder)
 // her "Comment 🦙 so I know you’ve seen this" line (the emoji changes by day and notice)
 const PLAN_E = ['🦙', '🐸', '🍓', '🦄', '🐙', '🍩', '🌵', '🐝', '🦋', '🍉', '🐧', '🌈', '🧁', '🐢'];
@@ -99,7 +104,7 @@ function planDay(srv, k, X) {
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
   R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end');
   // the duel notice (Blue: "Notice: alliance duel + double dip"; in KvK weeks the full daily AD guide)
-  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, { t: `⚔️ Alliance Duel Day ${d}: ${A.theme}`, lead: A.sub, secs: [['What to do', doNow], ['Double dip (server time)', dips.length ? [...dips, 'Use your items in those rounds and they count in Survival Battle too'] : []], ['Hold for tomorrow', keep.map(x => x.charAt(0).toUpperCase() + x.slice(1))]] }, { pic: kwDay || oocDay ? 'today’s AD picture guide' : '' });
+  if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, { t: `🏆 Alliance Duel Day ${d}: ${A.theme}`, lead: A.sub, secs: [['What to do', doNow], ['Double dip (server time)', dips.length ? [...dips, 'Use your items in those rounds and they count in Survival Battle too'] : []], ['Hold for tomorrow', keep.map(x => x.charAt(0).toUpperCase() + x.slice(1))]] }, { pic: kwDay || oocDay ? 'today’s AD picture guide' : '' });
 
   // ---- Kingdom War (KvK weeks) ----
   const blightL = 'Hit Demon Blight all 10 times', plunL = `Plunder caravans from server ${v('kvs', '…')} only`;
@@ -136,7 +141,7 @@ function planDay(srv, k, X) {
     if (kw) {
       R.dc.push(KW + '🏰 How to earn points during KvK: see the notice.', KW + G('kvk'));
       R.mail.push('- How to earn points during KvK: see notices');
-      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '⚔️ KvK today', lead: `KvK points stopped at reset. Today is the battle against §S${v('kvs', '…')}§ 🩵`, secs: [['Today (server time)', ['00:05 relocation', '12:00 protection drops and the assault starts', '16:00 the assault ends. Rankings come out at the end of the day']], ['How to earn points during KvK', ['Follow the KvK plan on Discord (kvk chat) or the notices', '✏️ Add how points are earned in the battle (guide picture once it’s made)']], ['Troops', ['Only lose as many troops as you can realistically train back in a week']]], end: planEng('kvkpts', k) }, { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
+      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `KvK points stopped at reset. Today is the battle against §S${v('kvs', '…')}§ 🩵`, secs: [['Today (server time)', ['00:05 relocation', '12:00 protection drops and the assault starts', '16:00 the assault ends. Rankings come out at the end of the day']], ['How to earn points during KvK', ['Follow the KvK plan on Discord (kvk chat) or the notices', '✏️ Add how points are earned in the battle (guide picture once it’s made)']], ['Troops', ['Only lose as many troops as you can realistically train back in a week']]], end: planEng('kvkpts', k) }, { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
     }
     if (ooc) {
       R.dc.push(OC + '🌋 Origin of the Curse: each round lasts 30 minutes and your best round counts. How to earn points: see the notice.', OC + G('ooc'));
@@ -190,7 +195,7 @@ function planDay(srv, k, X) {
   if (canyon && d === 1) {
     R.dc.push('🏜️ Canyon Conquest: register today. Everyone who registers gets rewards, even if their squad doesn’t fight.', G('canyon'));
     R.mail.push('', 'CANYON CONQUEST', '- Register today. Everyone who registers gets rewards, even if their squad doesn’t fight');
-    notice('canyon', 'godofwar', 'How to register for Canyon Conquest', { t: '🏜️ Canyon Conquest', lead: 'Sign up today 🩵', secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before reset', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Squad', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)']]], end: planEng('canyon', k) }, { pic: 'the Canyon Conquest guide picture' });
+    notice('canyon', 'godofwar', 'How to register for Canyon Conquest', { t: '🌵 Canyon Conquest', lead: 'Sign up today 🩵', secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before reset', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Squad', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)']]], end: planEng('canyon', k) }, { pic: 'the Canyon Conquest guide picture' });
     R.dcE.push('🏜️ Canyon Conquest: register before reset.', G('canyon'));
   }
   if (canyon && (d >= 3 || d === 0)) R.dcE.push('🏜️ Canyon Conquest: update or Edit Squad before reset, so your newest squad fights.', G('canyon'));
@@ -332,7 +337,7 @@ function planFill(text, srv, k, extra) {
     if (l === '{{pollsm}}') return pl.length ? ['', 'POLLS', ...pl.map(p => `- ${p.t}${untilTxt(p)}`)].join('\n') : null;
     const g = /^\{\{G:(\w+)\}\}$/.exec(l); if (g) { const u = gLink(g[1], srv); return u ? `📘 ${PLAN_GK[g[1]] || 'Guide'}: ${u}` : null; }
     return l.replace(/\{\{(\w+)\}\}/g, (m, n) => X[n] != null && X[n] !== '' ? X[n] : n === 'undead' || n === 'adst' ? '' : '…');
-  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim().replace(/§S(\d+)§|§S([^§\n]*)§/g, (m, n, o) => n ? `<link=500&500&${n}>S${n}</link>` : 'S' + o);
 }
 const sDayOf = iso => new Date(Date.parse(iso) - 2 * 3600e3).toISOString().slice(0, 10);
 const srvH = iso => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return d.getUTCHours() + d.getUTCMinutes() / 60; };
@@ -500,7 +505,21 @@ function undeadCard() {
   return `<section class="card"><h2>🧟 Undead Siege today <small>${hm(r.h)}${esc(info)}</small></h2><p class="small" style="margin:0 0 8px">Before you log off, shield up and put your squads on your walls.</p>
 <div class="chips"><button class="chip gbtn${mine[ev] ? ' on' : ''}" data-pick="${ev}|y">${mine[ev] ? '✅' : '🏰'} My squads are on my walls</button><button class="chip gbtn${mine[rq] ? ' on' : ''}" data-pick="${rq}|y">🆘 I meet the Sanctuary level but need reinforcements</button></div>${mine[rq] ? '<p class="small muted" style="margin:6px 0 0">Leaders can see who asked and will send help.</p>' : ''}${lead}</section>`;
 }
-{ const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() : '') + E0(mode); }
+// Blue, 22 Dec: "maybe on undead siege days, it comes up as a pop up reminder w sir cheddar. when you click the events tab" and
+// "if u tick it, it also ticks the current spot": the pop-up's button is the same pick as the card's, so ticking either ticks both.
+// Shows until it's ticked, the siege is over, or Later is pressed (then not again that day on this phone).
+function undeadPop() {
+  if (!S || !ONLINE) return '';
+  const k = today(), r = events(SRV[SET.srv], k).rows.find(x => x.n.startsWith('Undead Siege')) || (window.bhqUndeadTest ? { h: 0.5 } : null); if (!r) return '';
+  const f = F() || {}, mine = f.myPicks || {}, ev = 'walls' + k.replace(/-/g, ''), key = `bhq.undpop.${SET.srv}.${k}`;
+  let off = false; try { off = !!localStorage.getItem(key); } catch {}
+  if (mine[ev] || off || (!window.bhqUndeadTest && Date.now() >= at(k, 17).getTime())) return '';
+  return `<div class="tut" id="undpop" role="dialog" aria-modal="true" aria-labelledby="undh"><div class="tutc"><div class="tutp"><img src="${SPK.rat[0]}" alt="" width="64" height="64"><b>${SPK.rat[1]}</b></div><h2 id="undh">🧟 Undead Siege today at ${hm(r.h)}</h2><p>Before you log off, shield up and put your squads on your walls. Then tick it here so the leaders know.</p>
+<div class="tutn"><button class="btn alt sm" data-undpop="${key}">Later</button><button class="btn sm" data-pick="${ev}|y">🏰 My squads are on my walls</button></div></div></div>`;
+}
+window.bhqUndeadDay = () => 'walls' + today().replace(/-/g, ''); // test hook (t/live.mjs): window.bhqUndeadTest = 1 makes today an Undead day
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-undpop]'); if (!b) return; e.preventDefault(); try { localStorage.setItem(b.dataset.undpop, '1'); } catch {} render(); });
+{ const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() : mode === 'week' ? undeadPop() : '') + E0(mode); }
 // Elixir team builder step 1 (🔒 Lock these times, site/lead.js via build/leadmods.py) saves the times here, so the leaders' jobs,
 // the Friday 1 hour / 10 minute Discord alerts and members' Elixir lines all use them.
 document.addEventListener('bhq-elixir-lock', e => {

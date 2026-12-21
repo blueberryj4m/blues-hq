@@ -24,7 +24,11 @@ function parseLeft(t) {
   return hit && ms > 0 && ms < 8 * 864e5 ? ms : null;
 }
 const tWhen = ms => { const d = new Date(ms); if (SET.local) return `${myDay(d)} ${myTime(d)}`; const x = new Date(ms - 72e5); return `${DN[x.getUTCDay()]} ${hm(x.getUTCHours() + x.getUTCMinutes() / 60)} server`; };
-const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - 5 * 6e4 > now() ? end - 5 * 6e4 : end;
+// Covert Ops ping 3 minutes before (Blue, 22 Dec: "It should be set for 3 mins before the time recorded on the screen. give a chance to go to the app"),
+// the rest 5 minutes before. Covert Ops start on "3 min before" until someone picks another option.
+const earlyMin = kind => ['claim', 'help', 'plunder'].includes(kind) ? 3 : 5;
+const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - earlyMin(kind) * 6e4 > now() ? end - earlyMin(kind) * 6e4 : end;
+const pingDef = kind => DEV.tping || (['claim', 'help', 'plunder'].includes(kind) ? 'early' : 'end');
 
 // Blue, 21 Dec: "i want the timers to say what they are and what server": every timer's name ends with its alliance and server
 // (e.g. "Covert Ops claim · 2 h op · PRSM S402"), so the list, the 🔔 ping, the ⏰ alarm and the 📅 calendar entry all say it.
@@ -36,7 +40,7 @@ async function tmAdd(kind, label, end, ping) {
   const loc = { id: 'L' + now().toString(36) + Math.random().toString(36).slice(2, 5), srv: SET.srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping ? new Date(ping).toISOString() : null, loc: 1 };
   try {
     if (tmOnline()) {
-      try { const r = await api('timer', { kind, label, end: loc.ends_at, ping: loc.ping_at }); tmLocal().push(r.timer); TM.msg = ping ? `⏱️ Added. Your phone gets a ping ${ping < end ? '5 minutes before' : 'when it ends'}.` : '⏱️ Added.'; }
+      try { const r = await api('timer', { kind, label, end: loc.ends_at, ping: loc.ping_at }); tmLocal().push(r.timer); TM.msg = ping ? `⏱️ Added. Your phone gets a ping ${ping < end ? `${Math.round((end - ping) / 6e4)} minutes before` : 'when it ends'}.` : '⏱️ Added.'; }
       catch (e) { if (/connection/i.test(e.message)) { tmLocal().push(loc); TM.msg = 'No connection, so it’s saved on this phone only and won’t ping. 📅 adds it to your calendar instead.'; } else { TM.msg = e.message; return false; } }
     } else { tmLocal().push(loc); TM.msg = '⏱️ Added on this phone. Tap 📅 to get a calendar alert.'; }
     tmSave(); return true;
@@ -146,12 +150,20 @@ ${tmPing()}
 }
 function tmPing() {
   if (!tmOnline()) return '';
-  const p = TF.ping || DEV.tping || 'end';
-  return `<div class="tping small">🔔 Ping me ${[['end', 'when it ends'], ['early', '5 min before'], ['none', 'no ping']].map(([v, t]) => `<button class="chip${p === v ? ' on' : ''}" data-tfp="${v}">${t}</button>`).join('')}</div>`;
+  const p = TF.ping || pingDef(TF.kind);
+  return `<div class="tping small">🔔 Ping me ${[['end', 'when it ends'], ['early', `${earlyMin(TF.kind)} min before`], ['none', 'no ping']].map(([v, t]) => `<button class="chip${p === v ? ' on' : ''}" data-tfp="${v}">${t}</button>`).join('')}</div>`;
 }
 function tmOcrView() {
   if (OCR.state === 'load') return `<p class="small tmsg">📷 Reading the screenshot… ${OCR.first ? 'The first time takes a little longer while the reader downloads (about 5 MB).' : ''}</p>`;
   if (OCR.msg) return `<p class="small bad">${esc(OCR.msg)}</p>`;
+  if (OCR.ops && OCR.ops.length) {
+    const f = OCR.f, L = opsShown(), sel = L.filter(o => o.on), RC = { UR: 'ur', SSR: 'ssr', SR: 'sr' };
+    return `<div class="tfound small" id="opsfound"><b>Found ${OCR.ops.length} ops on your screenshot.</b> <span>Pick which ones to time:</span>
+<div class="pbtns" style="margin-top:6px"><button class="chip${f.up ? ' on' : ''}" data-opf="up">👍 only</button>${['UR', 'SSR', 'SR'].map(r => `<button class="chip${f.r.includes(r) ? ' on' : ''}" data-opf="${r}">${r}</button>`).join('')}</div>
+${L.length ? `<ul class="opl">${L.map(o => `<li><label><input type="checkbox" data-opon="${o.i}"${o.on ? ' checked' : ''}> ${o.rar ? `<span class="rar ${RC[o.rar]}">${o.rar}</span>` : ''}<b translate="no">${esc(o.name || 'No name read')}</b>${o.up ? ' 👍' : ''} <span class="muted">${esc(o.t)}</span></label></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0">None match. Tick another rarity or turn off 👍 only.</p>'}
+<div class="pbtns"><button class="btn sm" data-opsadd${sel.length ? '' : ' disabled'}>Add ${sel.length} timer${sel.length === 1 ? '' : 's'}</button></div>
+<p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one is named after the player and pings you 3 minutes before the time on your screen, so you’ve got time to open the game. Names and rarity are read from the picture, so check them.' : 'Each one is named after the player. Names and rarity are read from the picture, so check them.'}</p></div>`;
+  }
   if (!OCR.found.length) return '';
   return `<div class="tfound small"><b>Found ${OCR.found.length} time${OCR.found.length > 1 ? 's' : ''}.</b> ${OCR.found.length > 1 ? 'Tap the one you want:' : 'Check it matches your screen:'}<div class="pbtns" style="margin-top:4px">${OCR.found.map((f, i) => `<button class="chip${TF && TF.left === f.t ? ' on' : ''}" data-tfo="${i}">${esc(f.t)}${f.ctx ? ` · ${esc(f.ctx)}` : ''}</button>`).join('')}</div></div>`;
 }
@@ -199,21 +211,61 @@ function ocrTimes(lines, H) {
   });
   return out;
 }
+// Blue, 22 Dec (Covert Ops › Alliance Members Quest screenshot): "the option to choose only ... the ops with thumbs up, UR only, (highest on the list first
+// obvi), SSR ... also their name would help. ... It should be set for 3 mins before the time recorded on the screen. give a chance to go to the app".
+// Each timer on the list sits in a row with the player's name above it, the rarity (UR gold, SR blue; SSR read as the other colour or the letters) to
+// the right of the name, and sometimes a red 👍 badge on the picture's top-left corner. Sizes are fractions of the screenshot's width, measured on hers.
+const OPS_R = { UR: 0, SSR: 1, SR: 2 };
+function ocrOps(L, W, H, col) {
+  const px = (x, y) => { const i = (Math.round(y) * W + Math.round(x)) * 4; return [col[i], col[i + 1], col[i + 2]]; };
+  const hueOf = (x0, x1, y0, y1) => { const hs = []; for (let y = Math.max(0, y0); y < Math.min(H, y1); y += 2) for (let x = Math.max(0, x0); x < Math.min(W, x1); x += 2) { const [r, g, b] = px(x, y), mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 90) continue; let h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn); h = (h * 60 + 360) % 360; hs.push(h); } hs.sort((a, b) => a - b); return hs.length > 20 ? hs[hs.length >> 1] : null; };
+  const thumb = (x0, x1, y0, y1) => { let n = 0, a = 1e9, b = -1, c = 1e9, d = -1; for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) { const [r, g, bb] = px(x, y); if (r > 170 && g < 100 && bb < 100) { n++; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } } const bw = b - a + 1, bh = d - c + 1; return n > 0 && bw > 0.033 * W && bw >= 0.75 * bh && n > 0.2 * bw * bh; };
+  const out = [];
+  L.forEach(l => {
+    if (!l.bbox || l.bbox.y1 < H * 0.045) return;
+    for (const t of ocrTimes([l], H)) {
+      const th = Math.max(8, l.bbox.y1 - l.bbox.y0), cy = (l.bbox.y0 + l.bbox.y1) / 2;
+      const nm = L.filter(n => n !== l && n.bbox && /[A-Za-z]{2}/.test(n.text) && !ocrTimes([n], H).length && n.bbox.x0 > 0.1 * W && n.bbox.x0 < 0.6 * W && (n.bbox.y0 + n.bbox.y1) / 2 < cy - 0.6 * th && (n.bbox.y0 + n.bbox.y1) / 2 > cy - 5 * th).sort((a, b) => b.bbox.y1 - a.bbox.y1)[0];
+      const ny0 = nm ? nm.bbox.y0 : cy - 3.4 * th, nh = nm ? Math.max(8, nm.bbox.y1 - nm.bbox.y0) : th;
+      const words = nm ? ((nm.words && nm.words.length ? nm.words.filter(w => w.bbox && w.bbox.x1 < 0.68 * W).map(w => w.text) : [nm.text])).join(' ') : '';
+      const name = words.replace(/[^A-Za-z0-9_~\-. ]+/g, ' ').replace(/\s+(S?S?R|UR)\b.*$/, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+      const rTxt = nm ? (nm.words || []).filter(w => w.bbox && w.bbox.x0 >= 0.66 * W && w.bbox.x1 < 0.83 * W).map(w => w.text).join(' ') : '';
+      const h = hueOf(Math.round(0.69 * W), Math.round(0.81 * W), Math.round(ny0 - 0.3 * nh), Math.round(ny0 + 1.3 * nh));
+      const rar = /SSR/.test(rTxt) ? 'SSR' : h == null ? '' : h >= 15 && h <= 70 ? 'UR' : h >= 180 && h <= 255 ? 'SR' : 'SSR';
+      const up = thumb(Math.round(0.02 * W), Math.round(0.11 * W), Math.round(ny0 - 0.5 * nh), Math.round(ny0 + 2.5 * nh));
+      out.push({ t: t.t, ms: t.ms, name, rar, up, y: cy, on: true });
+    }
+  });
+  return out.sort((a, b) => a.y - b.y);
+}
+const OPS_KIND = ['claim', 'help', 'plunder'];
+// which ops the picker shows: 👍 only (or any), and the rarities ticked (UR + SSR to start); UR first, then SSR, SR, each in screen order
+const opsShown = () => { const f = OCR.f || { up: false, r: ['UR', 'SSR'] }; return (OCR.ops || []).map((o, i) => Object.assign({ i }, o)).filter(o => (!f.up || o.up) && (!o.rar || f.r.includes(o.rar))).sort((a, b) => (OPS_R[a.rar] ?? 3) - (OPS_R[b.rar] ?? 3) || a.y - b.y); };
 async function ocrRead(file) {
-  OCR = { state: 'load', found: [], msg: '', base: 0, first: !OCRP };
+  OCR = { state: 'load', found: [], msg: '', base: 0, first: !OCRP, f: OCR.f };
   const lm = file.lastModified || 0; OCR.base = lm && lm < now() && lm > now() - 6 * 36e5 ? lm : now();
   render();
   try {
     const img = await (window.createImageBitmap ? createImageBitmap(file) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }));
     const w = await ocrWorker();
-    const lines = async light => { const c = ocrCanvas(img, light), r = await w.recognize(c, {}, { blocks: true, text: true }); const L = [];
-      (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push({ text: l.text || '', bbox: l.bbox }))));
-      if (!L.length) (r.data.text || '').split('\n').forEach(t => L.push({ text: t })); return ocrTimes(L, c.height); };
-    let found = await lines(true);
+    const read = async light => { const c = ocrCanvas(img, light), r = await w.recognize(c, {}, { blocks: true, text: true }); const L = [];
+      (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push({ text: l.text || '', bbox: l.bbox, words: (l.words || []).map(x => ({ text: x.text || '', bbox: x.bbox })) }))));
+      if (!L.length) (r.data.text || '').split('\n').forEach(t => L.push({ text: t })); return { L, c }; };
+    const lines = async light => { const { L, c } = await read(light); return ocrTimes(L, c.height); };
+    const isOp = TF && OPS_KIND.includes(TF.kind);
+    let found = [];
+    if (isOp) { // the Covert Ops list: names, rarity and 👍 too (the plain picture reads the dark names best)
+      const { L, c } = await read(false), cc = document.createElement('canvas'); cc.width = c.width; cc.height = c.height;
+      const g = cc.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cc.width, cc.height);
+      const ops = ocrOps(L, cc.width, cc.height, g.getImageData(0, 0, cc.width, cc.height).data);
+      if (ops.length > 1) { OCR.ops = ops; OCR.f = OCR.f || { up: false, r: ['UR', 'SSR'] }; }
+      found = ocrTimes(L, c.height);
+    }
+    if (!found.length) found = await lines(true);
     if (!found.length) found = await lines(false);
     OCR.found = found; OCR.state = '';
     if (!found.length) OCR.msg = 'I couldn’t find a timer in that picture. Type the time left instead.';
-    else if (found.length === 1 && TF) { TF.left = found[0].t; TF.fromShot = 1; if (!TF.note && found[0].ctx && TF.kind !== 'minister') TF.note = found[0].ctx; }
+    else if (found.length === 1 && TF && !OCR.ops) { TF.left = found[0].t; TF.fromShot = 1; if (!TF.note && found[0].ctx && TF.kind !== 'minister') TF.note = found[0].ctx; }
   } catch (e) { OCR.state = ''; OCR.msg = e && e.message === 'load' ? 'The screenshot reader didn’t load. Check your connection and try again.' : 'I couldn’t read that picture. Type the time left instead.'; }
   render();
 }
@@ -224,10 +276,12 @@ function timerClick(b) {
   if (d.tmk) { TF = TF && TF.kind === d.tmk ? null : { kind: d.tmk }; OCR = { state: '', found: [], msg: '', base: 0 }; TM.msg = ''; render(); return true; }
   if ('tfx' in d) { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
+  if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); render(); return true; }
+  if ('opsadd' in d) { opsAdd(); return true; }
   if (d.tfo) { const f = OCR.found[+d.tfo]; if (f && TF) { TF.left = f.t; TF.fromShot = 1; if (f.ctx && !TF.noteTyped) TF.note = f.ctx; } render(); return true; }
   if ('tfadd' in d) {
     if (!TF) return true;
-    const [k, , nm] = tkOf(TF.kind), p = TF.ping || DEV.tping || 'end';
+    const [k, , nm] = tkOf(TF.kind), p = TF.ping || pingDef(TF.kind);
     let end, label;
     if (k === 'minister') { const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))); if (!q) return true; end = now() + q * 5 * 6e4; label = 'Minister: my turn'; }
     else { const ms = parseLeft(TF.left); if (!ms) return true; end = (OCR.base && TF.fromShot ? OCR.base : now()) + ms; const note = (TF.note || '').trim(); label = k === 'other' ? note : nm + (note ? ' · ' + note : ''); if (!label) return true; }
@@ -244,6 +298,23 @@ function timerClick(b) {
   if ('tmclear' in d) { tmLocal().filter(t => Date.parse(t.ends_at) <= now()).forEach(t => tmDel(t.id)); return true; }
   if (d.tmin) { const [ms, r] = d.tmin.split('|'); const end = +ms; if (end > now() + 3e4) tmAdd('minister', `Minister: apply now (${r} round)`, end, tmOnline() ? end : null).then(() => { tab = 'today'; render(); }); return true; }
   return false;
+}
+document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.opon; if (i == null || !OCR.ops || !OCR.ops[+i]) return; OCR.ops[+i].on = e.target.checked; render(); });
+// one timer per ticked op: "Covert Ops Help · <player> · UR", running to the time on the screenshot, ping 3 minutes before it
+// test hook (t/live.mjs): show the picker for a made-up list, since the test can't carry a real screenshot with players' names
+window.bhqOpsTest = (kind, ops) => { TF = { kind }; OCR = { state: '', found: [], msg: '', base: Date.now(), f: { up: false, r: ['UR', 'SSR'] }, ops }; render(); };
+async function opsAdd() {
+  if (!TF || !OCR.ops) return;
+  const [k, , nm] = tkOf(TF.kind), base = OCR.base || now(), L = opsShown().filter(o => o.on);
+  let n = 0, late = 0;
+  for (const o of L) {
+    const end = base + o.ms; if (end <= now() + 3e4) { late++; continue; }
+    const ping = end - 3 * 6e4 > now() ? end - 3 * 6e4 : end;
+    const ok = await tmAdd(k, [nm, o.name || 'op', o.rar].filter(Boolean).join(' · '), end, tmOnline() ? ping : null); if (ok === false) break; if (ok) n++;
+  }
+  TM.msg = n ? `⏱️ Added ${n} timer${n === 1 ? '' : 's'}${tmOnline() ? ', each pinging 3 minutes before' : ''}.${late ? ` ${late} had already finished.` : ''}` : late ? 'Those have already finished.' : TM.msg;
+  if (n) { TF = null; OCR = { state: '', found: [], msg: '', base: 0, f: OCR.f }; }
+  render();
 }
 document.addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.tf; if (!f || !TF) return;

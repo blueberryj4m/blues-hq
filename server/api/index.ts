@@ -467,19 +467,27 @@ function imgBytes(s: unknown, max: number) {
 }
 // A guide is a thread: title, optional text, and any number of pictures in order (pics: [{p, t, w, h}] = picture, thumbnail, size).
 // The app makes the guide first (guideadd), then sends its pictures one by one (guidepic) so no request gets too big.
-type GPic = { p: string; t: string; w: number | null; h: number | null };
+type GPic = { p: string; t: string; w: number | null; h: number | null; d?: string | null };
+// Blue, 22 Dec: guides sit under her Discord forum tags ("categorise everything into these categories"); 'lead' = "Leaders' guides",
+// which only leaders can see ("only leaders can see r4 guides"). "avoid repeat pics": each picture keeps a 64-bit difference hash (d)
+// made on the phone, and a picture that matches one already in any guide (8 bits or fewer apart) is refused.
+const GCATS = ['events', 'process', 'kvk', 'dev', 'lead', 'squad'];
+const hamming = (a: string, b: string) => { let n = 0; for (let i = 0; i < 16; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { n += x & 1; x >>= 1; } } return n; };
+const hashOk = (x: unknown) => /^[0-9a-f]{16}$/.test(String(x || '')) ? String(x) : null;
 const picsOf = (g: J): GPic[] => g && g.pics && g.pics.length ? g.pics : g && g.img ? [{ p: g.img, t: g.thumb, w: g.w, h: g.h }] : [];
 const dim = (x: unknown) => Math.max(0, Math.min(20000, Math.round(Number(x) || 0))) || null;
 const gOut = (g: J) => {
   const pics = picsOf(g);
-  return { id: g.id, t: g.title, e: g.emoji, ev: g.ev || [], srv: g.srv, body: g.body || '', pics: pics.map(x => ({ k: x.p, img: GPUB + x.p, th: GPUB + x.t, w: x.w, h: x.h })),
+  return { id: g.id, t: g.title, e: g.emoji, ev: g.ev || [], srv: g.srv, body: g.body || '', cat: g.cat || (g.ev && g.ev.length ? 'events' : 'process'), pics: pics.map(x => ({ k: x.p, img: GPUB + x.p, th: GPUB + x.t, w: x.w, h: x.h, d: x.d || null })),
     img: pics[0] ? GPUB + pics[0].p : '', th: pics[0] ? GPUB + pics[0].t : '', by: g.by_name, bu: g.by_user, at: g.created_at };
 };
 const cover = (pics: GPic[]) => ({ pics, img: pics[0]?.p ?? null, thumb: pics[0]?.t ?? null, w: pics[0]?.w ?? null, h: pics[0]?.h ?? null });
 async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
   if (op === 'guides') {
     const { data } = await db.from('guides').select('*').order('created_at', { ascending: false }).limit(300);
-    return { rows: (data || []).filter(g => g.srv === 'all' || me.srvs.includes(g.srv)).map(gOut), can: ['all', ...SRVS].filter(x => canGuide(me, x)) };
+    // Blue, 22 Dec: each alliance's guides show in the other one too, under "Other alliance guides"; Leaders' guides stay with leaders
+    const lead = me.role === 'king' || isLead(me);
+    return { rows: (data || []).filter(g => lead || g.cat !== 'lead').map(gOut), can: ['all', ...SRVS].filter(x => canGuide(me, x)), lead };
   }
   const old = op === 'guideadd' ? null : (await db.from('guides').select('*').eq('id', String(b.id || '')).maybeSingle()).data;
   if (op !== 'guideadd' && !old) { if (op === 'guidedel') return { ok: true }; throw new Fail(404, 'That guide was removed.'); }
@@ -493,7 +501,12 @@ async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
   if (op === 'guidepic') {
     if (oldPics.length >= 12) throw new Fail(400, 'That’s 12 pictures already. Start a new guide for more.');
     const img = imgBytes(b.img, 3_500_000), th = imgBytes(b.th, 400_000), n = b64u(crypto.getRandomValues(new Uint8Array(6))).replace(/[-_]/g, 'x');
-    const pic: GPic = { p: `${old.id}-${n}.${img.ext}`, t: `${old.id}-${n}-t.${th.ext}`, w: dim(b.w), h: dim(b.h) };
+    const d = hashOk(b.d);
+    if (d) {
+      const { data: all } = await db.from('guides').select('id,title,pics');
+      for (const g of all || []) for (const x of picsOf(g)) if (x.d && hamming(x.d, d) <= 8) throw new Fail(409, `That picture is already in “${g.title}”.`);
+    }
+    const pic: GPic = { p: `${old.id}-${n}.${img.ext}`, t: `${old.id}-${n}-t.${th.ext}`, w: dim(b.w), h: dim(b.h), d };
     for (const [name, f] of [[pic.p, img], [pic.t, th]] as const) {
       const { error } = await db.storage.from('guides').upload(name, f.u8, { contentType: f.type, cacheControl: '31536000', upsert: false });
       if (error) { console.error(error); throw new Fail(500, 'Couldn’t save the picture. Try again.'); }
@@ -501,13 +514,17 @@ async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
     const { data } = await db.from('guides').update({ ...cover([...oldPics, pic]), updated_at: new Date().toISOString() }).eq('id', old.id).select('*').single();
     return { row: gOut(data) };
   }
-  const gs = ['all', ...SRVS].includes(String(b.for)) ? String(b.for) : 'all';
+  // Blue, 22 Dec: "any guides that i upload to PRSM or DEN, please have it update both"
+  const gs = me.role === 'king' ? 'all' : ['all', ...SRVS].includes(String(b.for)) ? String(b.for) : 'all';
   if (!canGuide(me, gs)) throw new Fail(403, 'Only Blue and the alliance’s Guide can add guides.');
   const title = clean(b.t, 80), emoji = clean(b.e, 8) || '📗', body = String(b.body ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, 4000);
   const ev = (Array.isArray(b.ev) ? b.ev : []).map(x => clean(x, 60)).filter(Boolean).slice(0, 4);
   if (!title) throw new Fail(400, 'Give the guide a title.');
+  // Blue, 22 Dec: "make it so that the guide has to categorise it before posting"
+  const cat = GCATS.includes(String(b.cat)) ? String(b.cat) : old && old.cat ? old.cat : '';
+  if (!cat) throw new Fail(400, 'Pick a category first.');
   if (old) {
-    const upd: Record<string, unknown> = { title, emoji, ev, srv: gs, body: body || null, updated_at: new Date().toISOString() };
+    const upd: Record<string, unknown> = { title, emoji, ev, srv: gs, cat, body: body || null, updated_at: new Date().toISOString() };
     if (Array.isArray(b.order)) {
       const keep = [...new Set((b.order as unknown[]).map(String))].map(k => oldPics.find(x => x.p === k)).filter(Boolean) as GPic[];
       const gone = oldPics.filter(x => !keep.includes(x));
@@ -520,7 +537,7 @@ async function guideOp(me: Me, op: string, b: Record<string, unknown>) {
   const { count } = await db.from('guides').select('id', { count: 'exact', head: true }).eq('by_user', me.username).gte('created_at', new Date(Date.now() - 864e5).toISOString());
   if ((count || 0) >= 20) throw new Fail(429, 'That’s 20 guides today. Add the rest tomorrow.');
   const id = b64u(crypto.getRandomValues(new Uint8Array(9))).replace(/[-_]/g, 'x');
-  const { data, error } = await db.from('guides').insert({ id, title, emoji, ev, srv: gs, body: body || null, pics: [], by_user: me.username, by_name: me.name }).select('*').single();
+  const { data, error } = await db.from('guides').insert({ id, title, emoji, ev, srv: gs, cat, body: body || null, pics: [], by_user: me.username, by_name: me.name }).select('*').single();
   if (error) throw new Fail(500, 'Couldn’t save the guide. Try again.');
   if (me.role !== 'king') {
     const { data: kings } = await db.from('members').select('username').eq('role', 'king');

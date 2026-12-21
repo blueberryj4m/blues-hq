@@ -64,44 +64,93 @@ function onClick3(b) {
 function onInput3(e) { if ('dq' in e.target.dataset) { dq = e.target.value; render(); return true; } return false; }
 
 // ---------- Guides: Blue's Clues guides only (Blue, 20 Dec: "don't add any guides that aren't blues clues") ----------
-// Images live in site/guides (name.webp + name-t.webp thumbnail). ev = event names that link to the guide.
+// Images live in site/guides (name.jpg + name-t.webp thumbnail; big WebP pictures stay black on some iPhones, Blue 22 Dec). ev = event names that
+// link to the guide, cat = category (GCAT), d = picture hash so the same picture never shows twice.
 const GUIDES = [
-  { id: 'elixir-signup', t: 'Elixir Scramble: how to sign up', e: '🧪', ev: ['Elixir Scramble'] },
-  { id: 'elixir-team', t: 'Elixir Scramble: team plan', e: '🧪', ev: ['Elixir Scramble'] },
-  { id: 'canyon', t: 'Canyon Conquest: how to sign up', e: '🏜️', ev: ['Canyon Conquest'] },
-  { id: 'crystal', t: 'Crystal Cluster Valley', e: '💎', ev: ['Crystal Cluster'] },
-  { id: 'hunt', t: 'Hunt Battle', e: '🎯', ev: ['Hunt Battle'] },
-  { id: 'pandemic', t: 'Pandemic Experience', e: '🧬', ev: ['Pandemic Experience'] },
-  { id: 'excavation', t: 'Alliance Excavation etiquette', e: '⛏️', ev: ['Excavation'] },
-  { id: 'dwarven-mine', t: 'Dwarven Mine', e: '💰', ev: ['Dwarven Mine'] },
-  { id: 'might', t: 'Boost your might', e: '💪', ev: [] },
-  { id: 'ladder', t: 'Ladder troop training', e: '🪜', ev: [] },
+  { id: 'elixir-signup', t: 'Elixir Scramble: how to sign up', e: '🧪', ev: ['Elixir Scramble'], cat: 'events', d: '4e0fc5e5a1abcbb9' },
+  { id: 'elixir-team', t: 'Elixir Scramble: team plan', e: '🧪', ev: ['Elixir Scramble'], cat: 'events', d: '66661798182bcd39' },
+  { id: 'canyon', t: 'Canyon Conquest: how to sign up', e: '🏜️', ev: ['Canyon Conquest'], cat: 'events', d: '69452d3db9272c1e' },
+  { id: 'crystal', t: 'Crystal Cluster Valley', e: '💎', ev: ['Crystal Cluster'], cat: 'events', d: 'ed434747674b4f57' },
+  { id: 'hunt', t: 'Hunt Battle', e: '🎯', ev: ['Hunt Battle'], cat: 'events', d: '134f474b5d436b27' },
+  { id: 'pandemic', t: 'Pandemic Experience', e: '🧬', ev: ['Pandemic Experience'], cat: 'events', d: '5ac4dd9698b89cb4' },
+  { id: 'excavation', t: 'Alliance Excavation etiquette', e: '⛏️', ev: ['Excavation'], cat: 'events', d: 'cda6ce88d225869b' },
+  { id: 'dwarven-mine', t: 'Dwarven Mine', e: '💰', ev: ['Dwarven Mine'], cat: 'events', d: '1ac6c0c8cbb9e6c4' },
+  { id: 'might', t: 'Boost your might', e: '💪', ev: [], cat: 'dev', d: '72b0e699ac888897' },
+  { id: 'ladder', t: 'Ladder troop training', e: '🪜', ev: [], cat: 'dev', d: 'ea8e909292be5451' },
 ];
 const guidesFor = name => allG().filter(g => g.ev.some(n => String(name || '').startsWith(n)));
 const gChip = name => guidesFor(name).map(g => `<button class="chip gbtn gch" data-guide="${g.id}">📘 Guide</button>`).slice(0, 1).join('');
 let gView = '';
+// Blue, 22 Dec: "categorise everything into these categories" (her Discord guides-forum tags), "unless there’s less than 6 guides" in total;
+// "only leaders can see r4 guides. maybe rename it to leaders guides"; her own guides show in both alliances, and each alliance's
+// Guide's ones show in the other alliance too, under "Other alliance guides"; "avoid repeat pics".
+const GCAT = [['events', '🏆', 'Events'], ['process', '⚡', 'Processes'], ['kvk', '🎖️', 'KvK'], ['dev', '✅', 'Development'], ['lead', '👑', 'Leaders’ guides'], ['squad', '🥊', 'Squad Development']];
+const gCatOf = g => GCAT.some(c => c[0] === g.cat) ? g.cat : (g.ev || []).length ? 'events' : 'process';
+const gHam = (a, b) => { let n = 0; for (let i = 0; i < 16; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { n += x & 1; x >>= 1; } } return n; };
+// a picture already in a guide: [title] or null
+const gDupOf = d => { if (!d) return null; for (const x of gAll()) for (const p of x.kind === 'bc' ? [{ d: x.g.d }] : x.pics || []) if (p.d && gHam(p.d, d) <= 10) return x.g.t; return null; };
+// every guide the tab shows, in order (Blue's Clues, this alliance, other alliance), with pictures already seen earlier taken out
+function gAll() {
+  const seen = GUIDES.map(g => g.d), out = GUIDES.map(g => ({ g, kind: 'bc' }));
+  const mine = XG.filter(g => g.srv === 'all' || g.srv === SET.srv), other = XG.filter(g => !mine.includes(g));
+  for (const [list, kind] of [[mine, 'mine'], [other, 'other']]) for (const g of list) {
+    if (gCatOf(g) === 'lead' && !isLead()) continue;
+    const pics = gPics(g), keep = pics.filter(p => !p.d || !seen.some(d => gHam(d, p.d) <= 10));
+    keep.forEach(p => p.d && seen.push(p.d));
+    if (pics.length && !keep.length && !(g.body || '').trim()) continue;
+    out.push({ g, kind, pics: keep });
+  }
+  return out;
+}
+let GSHOW = {}, gPop = '';
+// Blue, 22 Dec: "if the guide uploads a guide, have a pop up w sir cheddar saying don’t forget to add this to our discord guides!"
+const gPopView = () => gPop ? `<div class="tut" role="dialog" aria-modal="true" aria-labelledby="gpoph"><div class="tutc"><div class="tutp"><img src="${SPK.rat[0]}" alt="" width="64" height="64"><b>${SPK.rat[1]}</b></div><h2 id="gpoph">Don’t forget to add this to our Discord guides!</h2><p><span>Post</span> <b translate="no">“${esc(gPop)}”</b> <span>in the guides forum on Discord too, with the right tag, so everyone can find it there.</span></p><div class="tutn"><span></span><button class="btn sm" data-gpop>Got it</button></div></div></div>` : '';
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gpop]'); if (!b) return; e.preventDefault(); gPop = ''; render(); });
 function guidesView() {
   xgLoad();
-  return bcView() + xgSection();
-}
-function bcView() {
-  const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n)), now = GUIDES.filter(g => names.some(n => g.ev.some(x => n.startsWith(x))));
-  const card = g => `<button class="gcard" data-guide="${g.id}"><img src="guides/${g.id}-t.webp" alt="" loading="lazy" width="150" height="225"><span>${g.e} ${esc(g.t)}</span></button>`;
-  return `<section class="card"><h2>📘 Blue’s Clues guides <small>${GUIDES.length} guides</small></h2><p class="small muted" style="margin:0 0 10px">Made by Blue. Tap one to open it, then pinch to zoom.</p>${now.length ? `<h3 class="gh">On today</h3><div class="gg">${now.map(card).join('')}</div><h3 class="gh">All guides</h3>` : ''}<div class="gg">${GUIDES.filter(g => !now.includes(g)).map(card).join('')}</div></section>`;
+  const all = gAll(), can = XGcan.length > 0; GSHOW = {}; all.forEach(x => { if (x.pics) GSHOW[x.g.id] = x.pics; });
+  const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n)), on = x => names.some(n => (x.g.ev || []).some(e => n.startsWith(e)));
+  const card = ({ g, kind, pics }) => {
+    const p = kind === 'bc' ? { th: `guides/${g.id}-t.webp` } : (pics || [])[0] || {}, n = kind === 'bc' ? 1 : (pics || []).length;
+    const by = kind === 'bc' ? '' : `<small class="gby"><span>Added by</span> <b translate="no">${esc(g.by)}</b>${kind === 'other' ? ` · <span translate="no">${g.srv === '376' ? 'DEN' : 'PRSM'}</span>` : ''}</small>`;
+    return `<button class="gcard" data-guide="${esc(g.id)}">${p.th ? `<img src="${esc(p.th)}" alt="" loading="lazy" width="150" height="225">` : `<span class="gtx" translate="no"><i>${esc(g.e)}</i>${esc((g.body || '').slice(0, 140))}</span>`}${n > 1 ? `<b class="gcount">📷 ${n}</b>` : ''}<span>${esc(g.e)} ${esc(g.t)}</span>${by}</button>`;
+  };
+  const grid = L => {
+    const a = L.filter(x => x.kind !== 'other'), b = L.filter(x => x.kind === 'other');
+    return (a.length ? `<div class="gg">${a.map(card).join('')}</div>` : '') + (b.length ? `<h3 class="gh gother">Other alliance guides</h3><div class="gg">${b.map(card).join('')}</div>` : '');
+  };
+  const now_ = all.filter(on);
+  const top = `<section class="card" id="gtop"><h2>📘 Guides <small>${all.length}</small></h2><p class="small muted" style="margin:0 0 10px">Blue’s Clues guides by Blue, and guides from the alliances’ Guides. Tap one to open it, then pinch to zoom.</p>`
+    + (now_.length ? `<p class="gtoday"><b>On today:</b> ${now_.map(x => `<button class="chip gbtn" data-guide="${esc(x.g.id)}">📘 ${esc(x.g.t)}</button>`).join(' ')}</p>` : '')
+    + (gNote && can ? `<p class="small" style="margin:0 0 10px;color:var(--ok,#2e6b3a);font-weight:600">${esc(gNote)}</p>` : '')
+    + (can ? (gf ? gForm() : `<p style="margin:0"><button class="btn sm" data-gadd>➕ Add a guide</button></p>`) : '')
+    + (all.length < 6 ? `<div style="margin-top:10px">${grid(all)}</div>` : '') + '</section>';
+  if (all.length < 6) return top + gPopView();
+  return top + gPopView() + GCAT.map(([k, e, n]) => { const L = all.filter(x => gCatOf(x.g) === k); return L.length ? `<section class="card gcat" id="gcat-${k}"><h2>${e} ${n} <small>${L.length}</small></h2>${grid(L)}</section>` : ''; }).join('');
 }
 function guideOpen(id) {
   const g = allG().find(x => x.id === id); if (!g) return;
   let ov = document.getElementById('gov');
   if (!ov) { ov = document.createElement('div'); ov.id = 'gov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.append(ov);
     ov.addEventListener('click', e => { if (e.target.closest('[data-gclose]')) { gDel = ''; ov.hidden = true; document.documentElement.classList.remove('leadopen'); } }); }
-  const pics = gPics(g), tools = g.by ? `<div class="gtools"><span class="small">Added by</span> <b translate="no">${esc(g.by)}</b>${XGcan.includes(g.srv) ? `<button class="btn alt sm" data-gedit="${esc(g.id)}">✏️ Edit</button><button class="btn alt sm" data-gdel="${esc(g.id)}">${gDel === g.id ? 'Tap again to remove' : '🗑️ Remove'}</button>` : ''}</div>` : '';
-  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${esc(g.e)} ${esc(g.t)}</b></div>${tools}${lang() !== 'en' && gPics(g).length ? gTrHelp() : ''}<div class="gimg">${g.body ? `<div class="gbody" translate="no">${gText(g.body)}</div>` : ''}${pics.map((p, i) => `${pics.length > 1 ? `<div class="gpn">${i + 1} / ${pics.length}</div>` : ''}<img src="${esc(p.img)}" alt="${esc(g.t)}${pics.length > 1 ? ' ' + (i + 1) : ''}, guide by ${esc(g.by || 'Blue')}"${i ? ' loading="lazy"' : ''}>`).join('')}</div>`;
+  const pics = GSHOW[g.id] || gPics(g), tools = g.by ? `<div class="gtools"><span class="small">Added by</span> <b translate="no">${esc(g.by)}</b>${XGcan.includes(g.srv) ? `<button class="btn alt sm" data-gedit="${esc(g.id)}">✏️ Edit</button><button class="btn alt sm" data-gdel="${esc(g.id)}">${gDel === g.id ? 'Tap again to remove' : '🗑️ Remove'}</button>` : ''}</div>` : '';
+  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${esc(g.e)} ${esc(g.t)}</b></div>${tools}${lang() !== 'en' && gPics(g).length ? gTrHelp() : ''}<div class="gimg">${g.body ? `<div class="gbody" translate="no">${gText(g.body)}</div>` : ''}${pics.map((p, i) => `${pics.length > 1 ? `<div class="gpn">${i + 1} / ${pics.length}</div>` : ''}<figure class="gfig"${p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}"` : ''}>${p.th ? `<img class="gph" src="${esc(p.th)}" alt="" aria-hidden="true">` : ''}<img class="gfull" src="${esc(p.img)}" alt="${esc(g.t)}${pics.length > 1 ? ' ' + (i + 1) : ''}, guide by ${esc(g.by || 'Blue')}"${i ? ' loading="lazy"' : ''} decoding="async"><figcaption class="gld">Loading the picture…</figcaption><figcaption class="gbad"><span>Couldn’t load this picture.</span> <button type="button" class="btn alt sm" data-gretry>Try again</button> <a class="btn alt sm" href="${esc(p.img)}" target="_blank" rel="noopener">Open it on its own</a></figcaption></figure>`).join('')}</div>`;
   ov.hidden = false; document.documentElement.classList.add('leadopen'); ov.querySelector('.gimg').scrollTop = 0;
+  ov.querySelectorAll('img.gfull').forEach(gWatch);
   try { i18nApply(ov); } catch {}
 }
 // Guide pictures in other languages (Blue, 21 Dec: "make sure that images can also be translate, so that guides and everything make sense").
 // The phone's own picture translation does it: Live Text on iPhone (iOS 15+, Apple support 120004), Google Lens on Android.
 // Google is retiring Lens's link-by-URL endpoint, so the app gives steps instead of a link.
+// Blue, 22 Dec: "the guides don’t open properly" (black screen on her iPhone). The small picture shows at once, the big one covers it when it
+// has loaded, and if it can't load there's Try again and a link that opens the picture on its own.
+function gWatch(im) {
+  const f = im.closest('.gfig'), ok = () => { f.classList.add('ok'); f.classList.remove('bad'); }, bad = () => f.classList.add('bad');
+  im.addEventListener('load', ok); im.addEventListener('error', bad);
+  if (im.complete) (im.naturalWidth ? ok : bad)();
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gretry]'); if (!b) return; e.preventDefault();
+  const f = b.closest('.gfig'), im = f && f.querySelector('img.gfull'); if (!im) return; f.classList.remove('bad'); im.src = im.src.split('#')[0] + '#r' + Date.now(); });
 const gTrHelp = () => `<details class="gtr"><summary>🌐 Translate the pictures</summary><p><b>iPhone:</b> Touch and hold the words on a picture, then tap Translate. If that doesn’t show, take a screenshot, open it in Photos, tap the text button in the corner, then tap Translate.</p><p><b>Android:</b> Take a screenshot, open it in Google Photos, tap Lens, then tap Translate.</p></details>`;
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-guide]'); if (b) { e.preventDefault(); guideOpen(b.dataset.guide); } });
 
@@ -114,7 +163,7 @@ const GMAX = 12;
 let XG = (() => { try { const v = JSON.parse(localStorage.getItem('bhq.xg') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
 let XGcan = [], xgAt = 0, xgBusy = false, gf = null, gfMsg = '', gfBusy = false, gfProg = '', gDel = '', gNote = '';
 const allG = () => GUIDES.concat(XG);
-const gPics = g => g.pics ? g.pics : g.img ? [{ img: g.img, th: g.th }] : g.by ? [] : [{ img: `guides/${g.id}.webp`, th: `guides/${g.id}-t.webp` }];
+const gPics = g => g.pics ? g.pics : g.img ? [{ img: g.img, th: g.th }] : g.by ? [] : [{ img: `guides/${g.id}.jpg`, th: `guides/${g.id}-t.webp`, w: 2, h: 3, d: g.d }];
 const gTh = g => (gPics(g)[0] || {}).th || '';
 const gText = t => esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const gSrvName = x => x === 'all' ? 'Both alliances' : x === '376' ? 'DEN only' : 'PRSM only';
@@ -124,18 +173,6 @@ function xgLoad(force) {
   xgBusy = true; xgAt = Date.now();
   api('guides').then(r => { XG = r.rows || []; XGcan = r.can || []; xgSave(); }).catch(() => {}).finally(() => { xgBusy = false; if (tab === 'guides' && !gfBusy) render(); });
 }
-function xgSection() {
-  const can = XGcan.length > 0;
-  if (!XG.length && !can) return '';
-  const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n)), on = g => names.some(n => g.ev.some(x => n.startsWith(x)));
-  const list = XG.slice().sort((a, b) => on(b) - on(a));
-  const card = g => { const th = gTh(g), n = gPics(g).length;
-    return `<button class="gcard" data-guide="${esc(g.id)}">${th ? `<img src="${esc(th)}" alt="" loading="lazy" width="150" height="225">` : `<span class="gtx" translate="no"><i>${esc(g.e)}</i>${esc((g.body || '').slice(0, 140))}</span>`}${n > 1 ? `<b class="gcount">📷 ${n}</b>` : ''}<span>${esc(g.e)} ${esc(g.t)}</span><small class="gby">${on(g) ? '<em>On today</em> ' : ''}<span>Added by</span> <b translate="no">${esc(g.by)}</b></small></button>`; };
-  return `<section class="card" id="xg"><h2>🧭 Alliance guides <small>${list.length}</small></h2><p class="small muted" style="margin:0 0 10px">Added by your alliance’s Guide. Tap one to open it.</p>`
-    + (gNote && can ? `<p class="small" style="margin:0 0 10px;color:var(--ok,#2e6b3a);font-weight:600">${esc(gNote)}</p>` : '')
-    + (can ? (gf ? gForm() : `<p style="margin:0 0 10px"><button class="btn sm" data-gadd>➕ Add a guide</button></p>`) : '')
-    + (list.length ? `<div class="gg">${list.map(card).join('')}</div>` : (can ? '<p class="small muted">No guides added yet. Add the first one!</p>' : '')) + '</section>';
-}
 function gForm() {
   const f = gf, opts = XGcan.map(x => `<option value="${x}"${f.for === x ? ' selected' : ''}>${gSrvName(x)}</option>`).join('');
   const pics = f.pics.map((p, i) => `<div class="gpic"><img src="${esc(p.th)}" alt="Picture ${i + 1}"><span class="gn">${i + 1}</span><span class="gpa">${i ? `<button type="button" data-gpl="${i}" aria-label="Move picture ${i + 1} earlier">◀</button>` : ''}<button type="button" data-gpx="${i}" aria-label="Remove picture ${i + 1}">✕</button></span></div>`).join('');
@@ -144,7 +181,8 @@ function gForm() {
     + `<div class="glab">Pictures <small>(screenshots, in order, up to ${GMAX})</small></div><div class="gpics">${pics}${f.pics.length < GMAX ? `<label class="gpic gplus">${f.busyPic ? '<i>⏳</i><span>Getting them ready…</span>' : `<i>➕</i><span>${f.pics.length ? 'Add more' : 'Add pictures'}</span>`}<input type="file" accept="image/*" multiple data-gfile class="vh"></label>` : ''}</div>`
     + `<label>Text <small>(optional: steps, tips, links)</small><textarea data-gf="body" rows="5" maxlength="4000" placeholder="Anything that goes with the pictures">${esc(f.body)}</textarea></label>`
     + `<div class="g2"><label>Emoji<input data-gf="e" maxlength="8" value="${esc(f.e)}" placeholder="📗"></label><label>Shows on<select data-gf="ev"><option value="">No event</option>${GEV.map(n => `<option${f.ev === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`
-    + `<label>Who sees it<select data-gf="for">${opts}</select></label>`
+    + `<label>Category <small>(pick one)</small><select data-gf="cat"${f.cat ? '' : ' class="need"'}><option value="">Pick a category…</option>${GCAT.filter(c => c[0] !== 'lead' || isLead()).map(([k, e, n]) => `<option value="${k}"${f.cat === k ? ' selected' : ''}>${e} ${n}</option>`).join('')}</select></label>`
+    + (S && S.role === 'king' ? `<p class="small muted" style="margin:0">Your guides show in both alliances.</p>` : `<label>Who sees it<select data-gf="for">${opts}</select></label><p class="small muted" style="margin:0">The other alliance sees it too, under Other alliance guides.</p>`)
     + `<p class="small muted" style="margin:0">Picking an event puts a 📘 Guide button on that event and on the leaders’ jobs for the day.</p>`
     + `<div class="hrow"><button class="btn"${gfBusy || f.busyPic ? ' disabled' : ''}>${gfBusy ? (gfProg || 'Saving…') : f.id ? 'Save' : 'Add guide'}</button><button type="button" class="btn alt" data-gcancel>Cancel</button></div>`
     + (gfMsg ? `<p class="small" style="margin:0;color:var(--bad,#a33)">${esc(gfMsg)}</p>` : '') + '</form>';
@@ -158,21 +196,30 @@ async function gPic(file) {
   }
   const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight, k = Math.min(1, 2000 / Math.max(sw, sh)), W = Math.round(sw * k), H = Math.round(sh * k);
   const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(src, 0, 0, W, H);
-  let img = gUrl(c, 0.85); if (img.length > 4.4e6) img = gUrl(c, 0.7); if (img.length > 4.6e6) throw new Error('That picture is too big. Try a smaller one.');
+  let img = c.toDataURL('image/jpeg', 0.85); if (img.length > 4.4e6) img = c.toDataURL('image/jpeg', 0.7); if (img.length > 4.6e6) throw new Error('That picture is too big. Try a smaller one.');
   const t = document.createElement('canvas'); t.width = 300; t.height = 450; const z = Math.max(300 / W, 450 / H);
   t.getContext('2d').drawImage(c, (300 - W * z) / 2, 0, W * z, H * z);
-  return { nw: true, img, th: gUrl(t, 0.8), w: W, h: H };
+  return { nw: true, img, th: gUrl(t, 0.8), w: W, h: H, d: gHash(c) };
+}
+// 64-bit difference hash of a picture (9×8 grey, each pixel brighter than the one to its right = 1), so the same picture is spotted
+// even after it was saved again at another size. build: the same sum for Blue's Clues pictures (GUIDES d).
+function gHash(src) {
+  const a = document.createElement('canvas'); a.width = 144; a.height = 128; const ga = a.getContext('2d'); ga.imageSmoothingQuality = 'high'; ga.drawImage(src, 0, 0, 144, 128);
+  const b = document.createElement('canvas'); b.width = 9; b.height = 8; const gb = b.getContext('2d', { willReadFrequently: true }); gb.imageSmoothingQuality = 'high'; gb.drawImage(a, 0, 0, 9, 8);
+  const p = gb.getImageData(0, 0, 9, 8).data, y = i => 0.299 * p[i * 4] + 0.587 * p[i * 4 + 1] + 0.114 * p[i * 4 + 2]; let h = '';
+  for (let r = 0; r < 8; r++) { let v = 0; for (let x = 0; x < 8; x++) v = (v << 1) | (y(r * 9 + x) > y(r * 9 + x + 1) ? 1 : 0); h += v.toString(16).padStart(2, '0'); }
+  return h;
 }
 function gScroll() { requestAnimationFrame(() => { const f = document.getElementById('gaf'); if (f) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); }
 function gClose() { const ov = document.getElementById('gov'); if (ov) ov.hidden = true; document.documentElement.classList.remove('leadopen'); }
 function onClickG(b) {
   const d = b.dataset;
-  if ('gadd' in d) { gNote = ''; gf = { t: '', e: '', ev: '', body: '', pics: [], for: XGcan.includes('all') ? 'all' : XGcan[0] }; gfMsg = ''; render(); gScroll(); return true; }
+  if ('gadd' in d) { gNote = ''; gf = { t: '', e: '', ev: '', cat: '', body: '', pics: [], for: XGcan.includes('all') ? 'all' : XGcan[0] }; gfMsg = ''; render(); gScroll(); return true; }
   if ('gcancel' in d) { gf = null; gfMsg = ''; render(); return true; }
   if (d.gpx && gf) { gf.pics.splice(+d.gpx, 1); render(); return true; }
   if (d.gpl && gf) { const i = +d.gpl; [gf.pics[i - 1], gf.pics[i]] = [gf.pics[i], gf.pics[i - 1]]; render(); return true; }
   if (d.gedit) { const g = XG.find(x => x.id === d.gedit); if (!g) return true;
-    gf = { id: g.id, t: g.t, e: g.e, ev: g.ev[0] || '', body: g.body || '', for: g.srv, pics: gPics(g).map(p => ({ k: p.k, th: p.th })) }; gfMsg = ''; gDel = ''; gNote = '';
+    gf = { id: g.id, t: g.t, e: g.e, ev: g.ev[0] || '', cat: g.cat || '', body: g.body || '', for: g.srv, pics: gPics(g).map(p => ({ k: p.k, th: p.th, d: p.d })) }; gfMsg = ''; gDel = ''; gNote = '';
     gClose(); tab = 'guides'; render(); gScroll(); return true; }
   if (d.gdel) {
     if (gDel !== d.gdel) { gDel = d.gdel; b.textContent = 'Tap again to remove'; return true; }
@@ -191,20 +238,22 @@ document.addEventListener('change', e => {
   (async () => {
     for (const file of files) {
       if (f.pics.length >= GMAX) { gfMsg = `That’s ${GMAX} pictures. Start a new guide for more.`; break; }
-      try { f.pics.push(await gPic(file)); if (!f.t) f.t = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 80); } catch (err) { gfMsg = err.message; }
+      try { const p = await gPic(file), dup = gDupOf(p.d) || (f.pics.some(q => q.d && gHam(q.d, p.d) <= 10) ? 'this guide' : null);
+        if (dup) { gfMsg = dup === 'this guide' ? 'You’ve added that picture already.' : `That picture is already in “${dup}”, so it wasn’t added.`; continue; }
+        f.pics.push(p); if (!f.t) f.t = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 80); } catch (err) { gfMsg = err.message; }
     }
   })().finally(() => { f.busyPic = false; if (gf === f) render(); });
 });
 // guideadd/guideedit first, then each new picture on its own (guidepic), then the order if new ones were moved between old ones.
 // A picture that's uploaded is marked as saved straight away, so pressing Save again after an error never sends it twice.
 async function gSave(f) {
-  const base = { t: f.t.trim(), e: f.e.trim(), ev: f.ev ? [f.ev] : [], for: f.for, body: f.body.trim() };
+  const base = { t: f.t.trim(), e: f.e.trim(), ev: f.ev ? [f.ev] : [], cat: f.cat, for: f.for, body: f.body.trim() };
   let row = f.id ? (await api('guideedit', { id: f.id, ...base, order: f.pics.filter(p => !p.nw).map(p => p.k) })).row : (await api('guideadd', base)).row;
   f.id = row.id;
   const news = f.pics.filter(p => p.nw); let n = 0;
   for (const p of news) {
     gfProg = `Uploading picture ${++n} of ${news.length}…`; render();
-    row = (await api('guidepic', { id: row.id, img: p.img, th: p.th, w: p.w, h: p.h })).row;
+    row = (await api('guidepic', { id: row.id, img: p.img, th: p.th, w: p.w, h: p.h, d: p.d })).row;
     const got = row.pics[row.pics.length - 1]; Object.assign(p, { nw: false, k: got.k, th: got.th, img: undefined });
   }
   const want = f.pics.map(p => p.k);
@@ -217,8 +266,9 @@ function onSubmitG(e) {
   const f = gf, wasEdit = !!f.id; gfMsg = '';
   if (!f.t.trim()) { gfMsg = 'Give the guide a title.'; render(); return true; }
   if (!f.pics.length && !f.body.trim()) { gfMsg = 'Add a picture or some text first.'; render(); return true; }
+  if (!f.cat) { gfMsg = 'Pick a category first.'; render(); return true; }
   gfBusy = true; gfProg = ''; render();
-  gSave(f).then(row => { XG = [row].concat(XG.filter(x => x.id !== row.id)); xgSave(); gf = null; gNote = wasEdit ? 'Saved ✓' : 'Guide added ✓ everyone can see it now'; })
+  gSave(f).then(row => { XG = [row].concat(XG.filter(x => x.id !== row.id)); xgSave(); gf = null; gNote = wasEdit ? 'Saved ✓' : f.cat === 'lead' ? 'Guide added ✓ leaders can see it now' : 'Guide added ✓ everyone can see it now'; if (!wasEdit && S && S.role !== 'king') gPop = row.t; })
     .catch(err => { gfMsg = err.message; if (f.id) XG = XG.filter(x => x.id !== f.id); }).finally(() => { gfBusy = false; gfProg = ''; render(); if (!gf) xgLoad(true); });
   return true;
 }

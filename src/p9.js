@@ -109,7 +109,8 @@ function alarmCard() {
 <li><label><input type="checkbox" data-alarmon${on ? ' checked' : ''}> Show ⏰ alarm buttons</label></li>
 ${on ? '<li><button class="btn alt sm" data-alarmtest>Test it</button> <span class="muted">sets an alarm 2 minutes from now. Tap <b>Open</b> if your iPhone asks.</span></li>' : ''}
 </ol>
-<p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p></section>`;
+<p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p>
+<p class="small" style="margin:8px 0 0"><a class="btn alt sm" href="clock-alarm://">🔔 Change the alarm sound</a> <span class="muted">opens your Clock app’s alarms. Tap Edit, tap an alarm, then Sound.</span></p></section>`;
 }
 document.addEventListener('change', e => { if (!e.target.dataset || !('alarmon' in e.target.dataset)) return; DEV.alarm = e.target.checked ? 1 : 0; saveDev(); render(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-alarmtest]'); if (!b) return; e.preventDefault(); location.href = alarmUrl(now() + 2 * 6e4, 'Blue’s HQ test'); });
@@ -120,7 +121,10 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 // /mnt/project-files/guides/external-guides.json, shared with Unu's app), fetched when the tab opens and kept on the phone.
 // The daily refresh adds new good guides to it. Blue's Clues stays the first and default view.
 let GTAB = 'bc', XEXT = null, xextGot = false, xextBusy = false;
-const XK = { video: ['📺', 'Video'], web: ['🌐', 'Website'], sheet: ['📊', 'Sheet'], doc: ['📄', 'Doc'], discord: ['💬', 'Discord'] };
+// Blue, 22 Dec: "get rid of the video guides ... i only want image guides to be there and it needs to be very clear what the guide is about",
+// "im also happy with guide websites", "no random docs either". Her list is its own (guides/external-guides-blue.json), sorted under her
+// Discord forum tags like the guides tab; Leaders' guides only for leaders.
+const XK = { image: ['🖼️', 'Image guide'], web: ['🌐', 'Website'] };
 function xextLoad() {
   if (!XEXT) try { XEXT = JSON.parse(localStorage.getItem('bhq.xext') || 'null'); } catch {}
   if (xextGot || xextBusy) return;
@@ -132,7 +136,7 @@ function xextLoad() {
 const okUrl = u => /^https:\/\/[^\s"'<>]+$/.test(u || '');
 function extRow(x) {
   const [ic, kn] = XK[x.k] || ['🔗', 'Link'], link = okUrl(x.url);
-  const inner = `<span class="xk" aria-hidden="true">${ic}</span><span class="xt"><b>${esc(x.t)}</b><small><span>${kn}</span> · <span translate="no">${esc(x.by || '')}</span></small><small class="xw">${esc(x.why || '')}</small>${link ? '' : `<small class="xw"><span>Find it in the game’s Discord: #player-guide, search</span> <b translate="no">“${esc(x.find || x.t)}”</b></small>`}</span>`;
+  const inner = `<span class="xk" aria-hidden="true">${ic}</span><span class="xt"><b>${esc(x.t)}</b><small><span>${kn}</span> · <span translate="no">${esc(x.by || '')}</span></small><small class="xw">${esc(x.why || '')}</small>${link ? '' : `<small class="xw"><span>Find it in the Last Asylum Discord: #player-guide, search</span> <b translate="no">“${esc(x.find || x.t)}”</b></small>`}</span>`;
   return link ? `<a class="xgr" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}<span class="xgo" aria-hidden="true">↗</span></a>` : `<div class="xgr">${inner}</div>`;
 }
 function extView() {
@@ -140,15 +144,16 @@ function extView() {
   const d = XEXT;
   if (!d) return `<section class="card" id="xguides"><h2>🌍 External guides</h2><p class="small muted" style="margin:0">${xextGot ? 'Couldn’t load the list. Check your connection and try again.' : 'Loading…'}</p></section>`;
   const c = ctx(today()), names = c.ev.tags.map(t => t.n).concat(c.ev.rows.map(r => r.n));
-  const all = d.groups.flatMap(g => g.items || []), on = all.filter(x => (x.ev || []).some(e => names.some(n => n.startsWith(e))));
-  return `<section class="card" id="xguides"><h2>🌍 External guides <small>${all.length} picks</small></h2><p class="small muted" style="margin:0 0 8px">The best guides by other players, picked from everything shared in the Last Asylum community. Updated ${esc(dShort(d.updated))}.</p>
+  const G = d.groups.map(g => ({ ...g, items: (g.items || []).filter(x => XK[x.k]) })).filter(g => g.items.length && (g.k !== 'lead' || isLead()));
+  const all = G.flatMap(g => g.items), on = all.filter(x => (x.ev || []).some(e => names.some(n => n.startsWith(e))));
+  return `<section class="card" id="xguides"><h2>🌍 External guides <small>${all.length} picks</small></h2><p class="small muted" style="margin:0 0 8px">The best picture guides and guide websites by other players, from the Last Asylum community. Updated ${esc(dShort(d.updated))}.</p>
 ${on.length ? `<h3 class="gh">On today</h3><div class="xgl">${on.map(extRow).join('')}</div>` : ''}
-${d.groups.map(g => `<details class="xg"><summary>${esc(g.e)} ${esc(g.n)} <small class="muted">${(g.items || []).length}</small></summary><div class="xgl">${(g.items || []).map(extRow).join('')}</div></details>`).join('')}
+${all.length < 6 ? `<div class="xgl">${all.map(extRow).join('')}</div>` : G.map(g => `<details class="xg"><summary>${esc(g.e)} ${esc(g.k === 'lead' ? 'Leaders’ guides' : g.n)} <small class="muted">${g.items.length}</small></summary><div class="xgl">${g.items.map(extRow).join('')}</div></details>`).join('')}
 <p class="small muted" style="margin:10px 0 0">Know a great guide? Send it in from 👤 Me → 📮 Mailbox → Send in a guide.</p></section>`;
 }
 { const GV0 = guidesView;
   guidesView = function () {
-    const sw = `<div class="chips gsw" role="tablist">${[['bc', '📘 Blue’s Clues'], ['ext', '🌍 External guides']].map(([k, l]) => `<button class="chip${GTAB === k ? ' on' : ''}" data-gtab="${k}" role="tab" aria-selected="${GTAB === k}">${l}</button>`).join('')}</div>`;
+    const sw = `<div class="chips gsw" role="tablist">${[['bc', '📘 Our guides'], ['ext', '🌍 External guides']].map(([k, l]) => `<button class="chip${GTAB === k ? ' on' : ''}" data-gtab="${k}" role="tab" aria-selected="${GTAB === k}">${l}</button>`).join('')}</div>`;
     return sw + (GTAB === 'ext' ? extView() : GV0());
   }; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gtab]'); if (!b) return; e.preventDefault(); GTAB = b.dataset.gtab === 'ext' ? 'ext' : 'bc'; render(); });
@@ -423,3 +428,22 @@ document.addEventListener('click', e => {
     evEdit = ''; evDo('evset', { key, lvl: v('evl-'), might: v('evm-'), sanc: v('evs-'), note: v('evn-') }, '✓ Level saved. Everyone sees it now.'); return; }
   if (b.dataset.evhide) { const [key, u] = b.dataset.evhide.split('|'); evDo('evhide', { key, u }, '✓ Comment hidden.'); }
 });
+
+// ---------- Bottom bar that floats up while scrolling (Blue, 22 Dec, iPhone Home Screen app) ----------
+// iOS 26 WebKit bug 297779: after the keyboard closes, the page's layout height can stay short while the screen is full height, so a
+// bar pinned to the bottom sits too high and the page shows under it. When the visible screen reaches lower than the layout bottom
+// and nobody is typing, move the bar down by the difference; a tiny scroll after typing also makes Safari measure again.
+(() => {
+  const vv = window.visualViewport; if (!vv) return;
+  let raf = 0;
+  const typing = () => { const a = document.activeElement; return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); };
+  const fix = () => { raf = 0; const n = document.getElementById('nav'); if (!n) return;
+    const d = Math.round(vv.offsetTop + vv.height - window.innerHeight);
+    const t = !typing() && vv.scale <= 1.01 && d > 2 && d < 400 ? `translateY(${d}px)` : '';
+    if (n.style.transform !== t) n.style.transform = t; };
+  const soon = () => { if (!raf) raf = requestAnimationFrame(fix); };
+  vv.addEventListener('resize', soon); vv.addEventListener('scroll', soon);
+  window.addEventListener('scroll', soon, { passive: true }); window.addEventListener('pageshow', soon); window.addEventListener('orientationchange', () => setTimeout(fix, 400));
+  document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1); } fix(); }, 350));
+  window.bhqNavFix = fix;
+})();
