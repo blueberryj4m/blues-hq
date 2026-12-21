@@ -316,7 +316,7 @@ const TASKS = [
   ['timed', 'sb', 'Check Survival Battle (every 4 h)', null, c => SB[c.d].map((r, i) => `${tx(c.k, i * 4)} ${SBN[r][1].split(' ')[1] || SBN[r][1]}`).join(' · ')],
   ['timed', 'raven', 'Rally in the Raven round for alliance gift points, and spend stamina', null, c => roundsTxt(c, 'Raven')],
   ['timed', 'techc', 'Collect tech upgrades in the research round', null, c => roundsTxt(c, 'Tech') + (c.d === 2 ? ' · big research should finish tomorrow (tech day)' : c.d === 3 ? ' · tech day: finish big research today' : '')],
-  ['timed', 'promote', 'Promote troops in 2 × 2 h batches in the Train Soldiers round', null, c => roundsTxt(c, 'Train')],
+  ['timed', 'promote', 'Train Soldiers round: start promotions, claim them, then start more. Points come from starting, not collecting', null, c => roundsTxt(c, 'Train')],
   ['timed', 'caravanj', 'Jump on the alliance caravan', null, c => `coachman picked ${pickTxt(c.cfg, c.k)}`],
   ['timed', 'undead', 'Set Undead Siege', c => c.cheese && c.d !== 1 && c.d !== 0, c => tx(c.k, 16.5)],
   ['day', 'quests', 'Complete daily quests'],

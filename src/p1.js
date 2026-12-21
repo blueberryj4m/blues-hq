@@ -29,7 +29,7 @@ let openTip = '', tut = -1, tutSet = 'm'; // tutSet: 'm' the members' tour, 'l' 
 const ROUND_N = { Build: 'Building', Train: 'Training', Tech: 'Research', Raven: 'Raven', Heroes: 'Heroes' };
 const ROUND_TIP = {
   Build: 'Have upgrades finish inside the round, or hold finished builds and tap them then.',
-  Train: 'Start training so it finishes inside the round. Promote in 2 × 2 h batches.',
+  Train: 'Start promotions, claim them, then start more inside the 4 hours. Points come from training and promoting, not from collecting.', // Blue, 21 Dec
   Tech: 'Time research to finish inside the round, then collect it.',
   Raven: 'Rally and spend your stamina in the round.',
   Heroes: 'Do your hero upgrades in the round.'
@@ -39,15 +39,18 @@ function nextRounds(c) {
   const t = now(), out = [];
   for (const r of Object.keys(SBN)) {
     let hit = null;
-    for (let i = 0; i < 8 && !hit; i++) { const k = add(c.k, i), d = dow(k); SB[d].forEach((x, j) => { if (hit || x !== r) return; const s = +at(k, j * 4); if (s + 4 * 3600e3 > t) hit = { r, k, h: j * 4, s, on: s <= t, dd: AD[d].match.includes(r) }; }); }
+    // a live round also gets the one after it (Blue, 21 Dec: "even if it's training SB rn, i still want to know how many hours til the next one")
+    for (let i = 0; i < 9 && !(hit && (!hit.on || hit.nx)); i++) { const k = add(c.k, i), d = dow(k); SB[d].forEach((x, j) => { if (x !== r) return; const s = +at(k, j * 4);
+      if (!hit) { if (s + 4 * 3600e3 > t) hit = { r, k, h: j * 4, s, on: s <= t, dd: AD[d].match.includes(r) }; }
+      else if (hit.on && !hit.nx && s > hit.s) hit.nx = { k, h: j * 4, s }; }); }
     if (hit) out.push(hit);
   }
   return out.sort((a, b) => (a.on === b.on ? a.s - b.s : a.on ? -1 : 1));
 }
 function roundsCard(c) {
   const rows = nextRounds(c).map(x => {
-    const when = x.on ? `<b>now</b> · ends ${tx(x.k, x.h + 4)}` : `${dayTag(c, x.k)}${tx(x.k, x.h)} · <b>in ${inTxt(x.s - now())}</b>`;
-    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ duel</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${ROUND_TIP[x.r]}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
+    const when = x.on ? `<b>now</b> · ends ${tx(x.k, x.h + 4)}${x.nx ? `<small class="rnx"><span>Next round</span> ${dayTag(c, x.nx.k)}${tx(x.nx.k, x.nx.h)} · <b>in ${inTxt(x.nx.s - now())}</b></small>` : ''}` : `${dayTag(c, x.k)}${tx(x.k, x.h)} · <b>in ${inTxt(x.s - now())}</b>`;
+    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ duel</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${ROUND_TIP[x.r]}${RD_GUIDE[x.r] ? ` <button class="chip gbtn gch" data-guide="${RD_GUIDE[x.r]}">📘 Training guide</button>` : ''}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
   }).join('');
   return `<section class="card"><h2>⏳ Speedup rounds <small>Survival Battle, every 4 h</small></h2><ul class="rds">${rows}</ul>
 <p class="note">Plan ahead: start things so they finish inside the right round. Tap ⓘ for how. ✨ = it scores in the Alliance Duel too.</p></section>`;
@@ -77,6 +80,7 @@ function prepCard(c) {
 
 // ---------- checklist (short lines, tips on tap) ----------
 const CK_GROUPS = [['reset', 'Start of the day'], ['timed', 'At set times'], ['day', 'Any time today'], ['off', 'Before you log off'], ['lead', 'Leaders']];
+const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder' }; // Blue, 21 Dec: "link to the ladder troop training guide"
 const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Daily alliance tech donations help everyone’s research.' };
 function checkItems(c) {
   const lead = isLead();
@@ -91,7 +95,7 @@ function checklistCard(c) {
   const jobs = dayJobs(c, { den: c.srv === '376' }).filter(j => !CANYON_JOB.test(j)); // Canyon's Edit Squad line is under 'Before you log off'
   const grp = CK_GROUPS.map(([g, label]) => { const xs = items.filter(x => x.g === g); if (!xs.length) return '';
     return `<div class="lbl">${label}</div>${xs.map(x => { const on = tick(c.k, x.id), show = all || openTip === x.id;
-      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb"><span class="ckt">${esc(x.name)}</span>${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
+      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb"><span class="ckt">${esc(x.name)}</span>${CK_GUIDE[x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
   return `<section class="card"><h2>✅ Today’s checklist <small>${done} of ${items.length} done</small></h2>
 ${jobs.length ? `<ul class="plain jobs">${jobs.map(j => `<li>${esc(j)}</li>`).join('')}</ul>` : ''}${grp}
 <label class="kp" style="margin-top:10px"><input type="checkbox" data-tipson ${all ? 'checked' : ''}> Always show tips</label>

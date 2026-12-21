@@ -335,6 +335,8 @@ await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes')
 await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
 await tabTo(p, 'today');
 ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')], i = cs.findIndex(x => x.querySelector('.ck')); return i >= 0 && i <= 2; }), 'checklist sits near the top of Today');
+ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')]; return cs.findIndex(x => x.querySelector('.rds')) === 1; }), 'Speedup rounds sit right under the day header');
+ok(await p.evaluate(() => { const on = document.querySelector('.rd.on'); return !on || /Next round/.test(on.textContent) && /in \d/.test(on.querySelector('.rnx').textContent); }), 'a live SB round also says when the next one starts');
 const tipBtn = await p.$('.ck .ti'); if (tipBtn) { await tipBtn.click(); await p.waitForTimeout(150); const ah = await p.$('[data-askhelp]'); ok(!!ah, 'checklist tip has Ask for help'); if (ah) { await ah.click(); await p.waitForTimeout(300); ok((await p.inputValue('#mbs')).startsWith('Help with:'), 'Ask for help opens the Mailbox ready to send'); } }
 await p.reload(); await p.waitForSelector('#nav button', { timeout: 15000 });
 ok(await p.isVisible('.who b'), 'still logged in after reopening');
@@ -396,6 +398,15 @@ ok(await noSide(p), 'preview fits 320 px'); await p.screenshot({ path: shots + '
 await p.click('[data-plprev=""]'); await p.waitForTimeout(250);
 await p.click('[data-plwk]'); await p.waitForTimeout(200);
 ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens'); ok(await noSide(p), 'This week fits 320 px');
+{ // the planner on its own, the way the daily build runs it (no page needed)
+  const { default: vm } = await import('node:vm'), src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), cal = fs.readFileSync(path.join(dir, 'hq.html'), 'utf8');
+  const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
+  const ctx = { window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
+  let su = [], mo = [];
+  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
+  ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
+}
 await p.click('[data-plwk]'); await p.waitForTimeout(150);
 await p.click('[data-dhist]'); await p.waitForTimeout(400);
 ok(/Duty history/.test(await txt(p)) && /✅ /.test(await txt(p)), 'Blue sees the duty history');

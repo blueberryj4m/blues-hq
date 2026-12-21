@@ -281,7 +281,7 @@ function render() {
     else {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
-      else if (tab === 'today') html += statusCard(c) + checklistCard(c) + codesNudge() + signupCard(c, true) + evCard('today') + roundsCard(c) + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + cycCard() + sbCard(c); // checklist right under the day header (Blue: "the checklist is pretty far down")
+      else if (tab === 'today') html += statusCard(c) + roundsCard(c) + checklistCard(c) + codesNudge() + signupCard(c, true) + evCard('today') + duelCard(c) + prepCard(c) + ministerCard(c) + timersCard() + cycCard() + sbCard(c); // SB rounds right under the day header (Blue, 21 Dec: "put this near the top bc it's super important for timing things"), then the checklist (Blue: "the checklist is pretty far down")
       else if (tab === 'me') html += meView();
       else if (tab === 'events') html += evCard('week') + eventsView(); // 🙋 Are you in? is on Today only (Blue, 21 Dec: "why have u got are you in? on multiple pages")
       else if (tab === 'guides') html += guidesView();

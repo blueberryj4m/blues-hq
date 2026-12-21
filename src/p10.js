@@ -226,6 +226,8 @@ function planDay(srv, k, X) {
   task('reset', 'tech', 'shapeshifter', '🏛️', 'Check alliance tech and update the app', 'Check what’s being researched and update Leaders → 🏛️ Tech.');
   task('eod', 'eodmail', 'manager', '🌇', 'Post the end-of-day mail', 'Post it at 17:00. It’s ready below.', { mail: 'eod' });
   task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');
+  // Blue, 21 Dec: "sundays is where goddess does the weekly caravan roster. posting it and the pic to discord announcements and notices."
+  if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.');
   if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the truce poll (24 hours)', 'Post the truce poll in game, open for 24 hours.');
   if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
   if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { carry: 2 });
