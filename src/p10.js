@@ -24,7 +24,12 @@ const planNote = N => {
   const s = (N.secs || []).slice(); let t = f(s); while (planBytes(planLinks(t)) > 1000 && s.length > 1) { s.pop(); t = f(s); }
   // game-mechanics.md, in-game text limits: only single-codepoint emoji survive on the notice board (⚔️ and 🗳️ break), so drop the
   // two-part ones (✏️ stays: it marks a gap a leader fills in before posting)
-  return t.replace(/(?!\u270F)\p{Extended_Pictographic}\uFE0F ?/gu, ''); };
+  return planNoDot(t.replace(/(?!\u270F)\p{Extended_Pictographic}\uFE0F ?/gu, '')); };
+// Blue, 23 Dec: "don’t add a full stop at the end either. That goes for all posts and notices", and "none [emoji] work on mail".
+// planNoDot drops a full stop that ends a line (keeps … and ..., and a closing * or **); planMail also drops emoji (✏️ stays:
+// it marks a gap a leader fills in before sending)
+const planNoDot = t => String(t).split('\n').map(l => l.replace(/(?<![.…])\.(\*{0,2})(\s*)$/, '$1$2')).join('\n');
+const planMail = t => planNoDot(String(t).replace(/(?!\u270F)\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)* ?/gu, '').replace(/\uFE0F/g, '').replace(/[ \t]+$/gm, ''));
 // in-game server links work on notices only: §S381§ → <link=500&500&381>S381</link> (her HQ's own format)
 const planLinks = t => String(t).replace(/§S(\d+)§/g, (m, n) => `<link=500&500&${n}>S${n}</link>`).replace(/§S([^§\n]*)§/g, 'S$1');
 const planBytes = t => { let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; }; // UTF-8 bytes (the build's sandbox has no TextEncoder)
@@ -40,7 +45,7 @@ const PLAN_ELIPOLL = 'ELIXIR - Which times can you make? You still need to sign 
 // have no more raven items to contribute 🙂" / blank / *Tomorrow: Territory Development. Hold your …*. Monday's tip is hers word for word;
 // the other days use the duel day's own line from her HQ (AD[d].sub).
 // Blue, 22 Dec: "alliance duel update option: it’s a close one"
-const PLAN_AD = { win: 'We’re ahead in AD today, nice work.', close: 'It’s a close one in AD today.', push: 'We’re behind in AD today and need a push.', gap: 'We’re behind in AD today and the gap is too big to close.' };
+const PLAN_AD = { win: 'We’re ahead in AD today, nice work', close: 'It’s a close one in AD today', push: 'We’re behind in AD today and need a push', gap: 'We’re behind in AD today and the gap is too big to close' };
 const PLAN_ADTIP = { 1: 'Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' };
 const planAdTip = (st, d) => { const day = PLAN_ADTIP[d] || ((AD[d] || {}).sub ? AD[d].sub.replace(/\.$/, '') + ' 🙂' : '');
   return st === 'win' ? `Keep scoring to stay ahead! ${day}`.trim() : st === 'close' ? `Every point counts! ${day}`.trim() : st === 'push' ? `Every point helps! ${day}`.trim() : st === 'gap' ? 'Get your max rewards, then save your items for next week 🙂' : ''; };
@@ -63,7 +68,7 @@ const planWrap = (t, cap = 26) => String(t).split('\n').map(line => {
 // split mail lines into parts of up to 1,000 characters (numbered when there's more than one), after wrapping them
 function mailParts(lines) {
   const parts = [], cap = 985; let cur = [];
-  lines = lines.flatMap(l => planWrap(l).split('\n'));
+  lines = lines.flatMap(l => planWrap(planMail(l)).split('\n'));
   const len = a => a.join('\n').length;
   for (const l of lines) { if (cur.length && len(cur.concat(l)) > cap) { parts.push(cur); cur = []; } cur.push(l.length > cap ? l.slice(0, cap) : l); }
   if (cur.length) parts.push(cur);
@@ -118,7 +123,7 @@ function planDay(srv, k, X) {
   // ================= RESET =================
   // Discord: one post with the day's list, need-to-knows and the coachman (Blue: "all the info to be in one post")
   const epi = d === 1 && EPI_SRV.includes(srv), doNow = (A.doNow || []).concat(epi ? [EPI_TXT] : []);
-  R.dc.push(d === 0 ? '🗓️ No Alliance Duel today. ' + A.sub : `⚔️ ${A.n}: ${A.theme}. ${A.sub}`);
+  R.dc.push(d === 0 ? '🗓️ No Alliance Duel today, so it’s a calmer one 🩵' : `⚔️ ${A.n}: ${A.theme}. ${A.sub}`);
   if (epi) R.dc.push(`🪶 ${EPI_TXT}.`);
   if (dips.length) R.dc.push(`🎯 Double dip: ${dips.join('; ')}`);
   if (on.length) R.dc.push('On today\n' + on.map(x => '• ' + x).join('\n'));
@@ -183,7 +188,7 @@ function planDay(srv, k, X) {
 
   // ---- Elixir Scramble (sign-ups Mon to Wed, teams Thu, games Fri) ----
   if (d === 1) {
-    R.dc.push('🧪 Elixir Scramble registration is open. The in-game time poll is open for 48 hours, so vote for the times you can make.', G('elixir'));
+    R.dc.push('🧪 Elixir Scramble registration is open! The in-game time poll is open for 48 hours, so vote for the times you can make 🩵', G('elixir'));
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Registration is open', '- The time poll is open in game for 48 hours. Vote for the times you can make');
     notice('eli1', 'goddess', 'How to sign up for Elixir Scramble', { t: '🧪 Elixir Scramble sign-ups are open', lead: `For ${planDd(add(k, 4))} 🩵`, secs: [['How to sign up', ['Events › Elixir Scramble › Select Participants › Request to Battle', 'Tick every time you can make: 09:00, 18:00 or 23:00 (server time)', 'Vote in the in-game poll too. The poll alone doesn’t sign you up']], ['When', ['The two times with the most interest are picked at Wednesday’s reset, so sign up before then', 'Teams are finalised on Wednesday at 17:00']], ['Remember', ['Only people who signed up can play', 'Matchmaking uses your Might even if you don’t show, so only sign up if you’ll be there']]], end: planEng('eli1', k) }, { pic: 'the Elixir sign-up guide picture' });
     task('reset', 'elipoll', 'goddess', '🗳️', 'Make the Elixir time poll in game', 'Poll settings: Multiple choice, Public (not anonymous), open for 48 hours.', { copy: [{ k: 'poll', l: 'In-game poll', text: PLAN_ELIPOLL }] });
@@ -218,10 +223,10 @@ function planDay(srv, k, X) {
 
   // ---- Canyon Conquest (registration Monday, matchmaking Tuesday, rounds Wednesday to Sunday) ----
   if (canyon && d === 1) {
-    R.dc.push('🏜️ Canyon Conquest: register today. Everyone who registers gets rewards, even if their squad doesn’t fight.', G('canyon'));
+    R.dc.push('🏜️ Canyon Conquest sign-ups are open today. Everyone who registers gets rewards, even if their squad doesn’t fight, so it’s worth signing up 🩵', G('canyon'));
     R.mail.push('', 'CANYON CONQUEST', '- Register today. Everyone who registers gets rewards, even if their squad doesn’t fight');
     notice('canyon', 'godofwar', 'How to register for Canyon Conquest', { t: '🌵 Canyon Conquest', lead: 'Sign up today 🩵', secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before reset', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Squad', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)']]], end: planEng('canyon', k) }, { pic: 'the Canyon Conquest guide picture' });
-    R.dcE.push('🏜️ Canyon Conquest: register before reset.', G('canyon'));
+    R.dcE.push('🏜️ Last chance to register for Canyon Conquest before reset. Everyone who signs up gets rewards 🩵', G('canyon'));
   }
   if (canyon && (d >= 3 || d === 0)) R.dcE.push('🏜️ Canyon Conquest: update or Edit Squad before reset, so your newest squad fights.', G('canyon'));
   if (canyon && (d >= 3 || d === 0)) task('reset', 'canfb', 'progresstracker', '🏜️', 'Squad feedback from Canyon Conquest', 'Look at yesterday’s Canyon battles and give friendly squad feedback to anyone who could do better.');
@@ -235,7 +240,7 @@ function planDay(srv, k, X) {
       // from Blue's screenshots of the event (22 Dec): rally quests give Celia shards; starting a rally costs stamina, joining is free
       ['How it works', ['Starting a rally uses stamina. Joining one doesn’t', 'Every rally you start gives you 2 random rewards', 'Joining rallies gives rewards too, up to 20 times', 'Finish the rally quests in the event for Celia shards']],
       ['What to do', ['Join every rally you see, it’s free', 'Got stamina to spare? Start a rally so others can join', 'Claim your quest rewards before it ends']]], end: planEng('celia', k) }, { pic: 'the Celia guide picture (once it’s made)' });
-    if (d === 2) { R.dcE.push('🏹 Celia’s Hunting Day ends at reset. Claim your rewards.', G('celia')); R.mailE.push('', 'CELIA’S HUNTING DAY', '- Ends at reset. Claim your rewards'); }
+    if (d === 2) { R.dcE.push('🏹 Celia’s Hunting Day ends at reset, so claim your rewards before then 🩵', G('celia')); R.mailE.push('', 'CELIA’S HUNTING DAY', '- Ends at reset. Claim your rewards'); }
   }
   // ---- One-off events: a mail reminder on their last day (Blue, 22 Dec: "make sure to add both of these things to mail reminders on their last day"; both end at the Sunday to Monday reset) ----
   for (const o of PLAN_ONCE) if (o.srv === srv && o.last === k) R.mail.push('', o.t, ...o.lines.map(x => '- ' + x));
@@ -244,13 +249,13 @@ function planDay(srv, k, X) {
     if (!on_) continue;
     if (d === 3) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} ${name} is on this week (Wednesday to Friday). ${help}.`, G(id)); R.mail.push('', name.toUpperCase(), '- On this week, Wednesday to Friday', '- ' + help); notice(id, 'goddess', name, { t: `${id === 'thief' ? '💰' : '🧬'} ${name}`, lead: 'Runs Wednesday to Friday (server time) 🩵', secs: [['The plan', id === 'thief' ? ['Defeat Gold Thieves to find bosses', help, 'You still get good rewards when someone else defeats it', 'Trade in your coins for rewards before it ends'] : ['Pick the highest level you can. Higher levels give better rewards', 'Not strong enough? Rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }, { pic: `the ${name} guide picture` }); }
     if (d === 4) R.mail.push('', name.toUpperCase(), '- ' + help, '- Reach out if you need help');
-    if (d === 5) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} Last day of ${name}.${last ? ' ' + last + '.' : ''}`, G(id)); R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
+    if (d === 5) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} Last day of ${name}!${last ? ' ' + last : ''} 🩵`, G(id)); R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
     if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check every Hell Doctor has been summoned and everyone has finished their level.');
     if (id === 'thief') task('reset', 'thiefchk', 'progresstracker', '💰', 'Watch the Thief Hunt leaderboard', 'Keep an eye on the leaderboard today.');
   }
   // ---- Hunt Battle ----
   if (hunt) {
-    R.dc.push(`🎯 Hunt Battle today at ${planHm(hunt.h)}.`, G('hunt'));
+    R.dc.push(`🎯 Hunt Battle today at ${planHm(hunt.h)}, see you there 🩵`, G('hunt'));
     R.mail.push('', 'HUNT BATTLE', `- Today at ${planHm(hunt.h)}. See notices for more`);
     notice('hunt', 'goddess', 'Hunt Battle', { t: '🎯 Hunt Battle', lead: `Today at ${planHm(hunt.h)} server time 🩵`, secs: [ // matches Blue's Hunt Battle guide picture (22 Dec: "make sure hunt battle text guide is accurate"); no stats
       ['How it works', ['5 minutes to get ready, then 5 waves of Blights, each one harder than the last', 'The more Blights we kill before each wave’s time runs out, the better the rewards']],
@@ -261,13 +266,13 @@ function planDay(srv, k, X) {
   if (undead) {
     R.dc.push(`🧟 Undead Siege today (right after Cheese Thief 1)${v('undead', '')}. Shield before you log off. Put your squads on your walls and tick it in Blue’s HQ. Meet the Sanctuary level but still need reinforcements? Ask in the app.`);
     R.mail.push('', 'UNDEAD SIEGE', '- Shield before you log off', '- Put your squads on your walls', '- Meet the Sanctuary level but still need reinforcements? Let us know');
-    R.dcE.push('🧟 Undead Siege is over. You can take your squads off your walls.');
+    R.dcE.push('🧟 Undead Siege is done, thank you all! You can take your squads off your walls now 🩵');
     R.mailE.push('', 'UNDEAD SIEGE', '- It’s over, you can take your squads off your walls');
   }
   if (!cheese.length) task('reset', 'lvls', 'goddess', '🧀', 'Set the next Cheese Thief and Undead Siege', 'Set them in game, then enter the levels in Events → 🏆 Event levels (Undead: level, might needed and lowest Sanctuary level).');
   // ---- Crystal Cluster Valley and Royal City Scramble ----
   if (crystal.length) {
-    R.dc.push(`💎 Crystal Cluster Valley today: ${planList(crystal.map(r => planHm(r.h)))}. Pick one slot.`, G('crystal'));
+    R.dc.push(`💎 Crystal Cluster Valley today: ${planList(crystal.map(r => planHm(r.h)))}. Pick the slot that suits you best 🩵`, G('crystal'));
     R.mail.push('', 'CRYSTAL CLUSTER VALLEY', `- On today at ${planList(crystal.map(r => planHm(r.h)))}. See the guide on notices`);
     notice('crystal', 'guide', 'Crystal Cluster Valley', { t: '💎 Crystal Cluster Valley', lead: `It’s solo, so pick one slot: ${planList(crystal.map(r => planHm(r.h)))} server time 🩵`, secs: [['The plan', ['Don’t attack other players. You lose troops and it isn’t worth it', 'At the start, put your Sanctuary away from others, near a high-ish level cluster, and farm rats in peace', 'When the middle opens, keep sending your main squad there', 'Keep killing rats and keep a squad on a cluster', 'Purple instant clusters are the Lv 4 ones']]] }, { pic: 'the Crystal Cluster guide picture' });
     R.mailE.push('', 'CRYSTAL CLUSTER VALLEY', `- Last slot at ${planHm(crystal[crystal.length - 1].h)}`);
@@ -277,25 +282,25 @@ function planDay(srv, k, X) {
     notice('royal', 'goddess', 'Royal City Scramble', { t: '👑 Royal City Scramble', lead: `${planHm(royal.h)} server time 🩵`, secs: [['Taking the Royal City', [v('royal', '✏️ which alliance')]], ['How to get points', ['It’s usually peaceful', 'Send your troops to a gathering tile in the mud to get points (your troops, not your base)']], ['On our server', ['Only mud tile attacks are allowed while the Royal City Scramble is on']]] }, { pic: 'the Royal City guide picture (if made)' });
   }
   // ---- polls (Blue: "if a poll is posted, briefly mention in mail and discord ... to ask ppl to vote within the timeframe") ----
-  if (d === 3) { R.dc.push('🗳️ Truce poll goes up in game today. Vote within 24 hours.'); R.mail.push('', 'POLL', '- Truce poll goes up in game today. Vote within 24 hours'); }
+  if (d === 3) { R.dc.push('🗳️ The truce poll goes up in game today, so please vote within 24 hours 🩵'); R.mail.push('', 'POLL', '- Truce poll goes up in game today. Vote within 24 hours'); }
   R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
 
   // ================= END OF DAY (17:00) =================
   R.mailE.unshift('END OF DAY', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
   if (d === 1 && kw) {
-    post('blightchat', 17, 'chat', '👹 Demon Blight', ['Hit Demon Blight all 10 times if you haven’t already.'], { need: ['kw'] });
+    post('blightchat', 17, 'chat', '👹 Demon Blight', ['Quick reminder to get your 10 Demon Blight hits in if you haven’t yet 🩵'], { need: ['kw'] });
   }
-  if (d === 0) { R.dcE.push('📅 Get ready for Monday’s duel (gathering). Claim your blight rewards.'); R.mailE.push('', 'TOMORROW', '- Get ready for Monday’s duel (gathering)', '- Claim your blight rewards'); }
+  if (d === 0) { R.dcE.push('📅 Get ready for Monday’s duel (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'TOMORROW', '- Get ready for Monday’s duel (gathering)', '- Claim your blight rewards'); }
 
   // ---- Discord posts with times ----
   post('reset', 0.05, 'ann', `📅 Today in ${al} · ${planDd(k)}`, R.dc);
   if (R.dcE.length) post('eod', 17, 'ann', `🌇 ${al} end of day`, R.dcE);
   const pick = pickH(cfg);
-  post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Coachman: ${v('coachtag', '…')}, the caravan is picked in 15 minutes, so please be online.`], { need: ['coach'] });
+  post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Hey ${v('coachtag', '…')}, the caravan gets picked in 15 minutes, so please hop online 🩵`], { need: ['coach'] });
   post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on whenever you’re ready 🩵']); // Blue's spec: "caravan is set up, jump on" (members join it, they don't send their own)
   // event alerts: 1 hour and 10 minutes before (Blue: Cheese, Crystal, Royal City, Hunt Battle; Elixir games are added by the server from the locked times)
   for (const r of [...cheese, ...crystal, ...(royal ? [royal] : []), ...(hunt ? [hunt] : [])]) for (const m of [60, 10])
-    out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time.`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ev: { n: r.n, h: r.h, m } });
+    out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time, ${m === 60 ? 'see you there' : 'time to jump on'} 🩵`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ev: { n: r.n, h: r.h, m } });
   // manual Alliance Duel status at 17:00 (the leader picks one)
   if (d >= 1 && d <= 6) {
     post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'leader', ad: 1 });
@@ -329,6 +334,8 @@ function planDay(srv, k, X) {
     { k: 'm', l: 'Mail', text: 'ORIGIN OF THE CURSE\n- Our alliance finished ✏️ rank …\n- Thank you all for every potion, idol and bone you brought home' }] });
   if (!kw) out.tasks = out.tasks.filter(t => !(t.need || []).includes('kw'));
   if (!ooc) out.tasks = out.tasks.filter(t => !(t.need || []).includes('ooc'));
+  out.posts.forEach(p => { p.b = p.b.map(planNoDot); });
+  out.tasks.forEach(t => (t.copy || []).forEach(c => { c.text = /^m/.test(c.k) ? planMail(c.text) : c.k === 'poll' ? c.text : planNoDot(c.text); }));
   return out;
 }
 // the daily build: Discord posts and the leaders' task post, with placeholders the server fills in

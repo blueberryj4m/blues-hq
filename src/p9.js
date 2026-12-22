@@ -465,3 +465,32 @@ const APP_SHELL = (() => {
   document.addEventListener('focusout', () => setTimeout(() => { if (!typing()) { window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1); } fix(); }, 350));
   window.bhqNavFix = fix;
 })();
+
+// 🪎 Booty alert (Blue, 23 Dec: "can we have a booty button? maybe it looks like a treasure chest at the top right of the page next to the ?
+// it should send a msg to the chat ... make it say BOOTY ALERT 🪎 and add the image attached. when you press it, it should say:
+// send booty alert to main chat? and you can press confirm or not"). The server posts it to that alliance's main chat (hook 'chat').
+let BOOTY = null; // null | 'ask' | 'busy' | { ok } | { err }
+const BOOTY_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 10V8.6C4 6.6 6 5 8.5 5h7C18 5 20 6.6 20 8.6V10z" fill="#a8714a"/><path d="M3 10h18v8.6c0 .8-.6 1.4-1.4 1.4H4.4c-.8 0-1.4-.6-1.4-1.4z" fill="#8a5a3b"/><path d="M3 9.4h18v2.2H3z" fill="#e0b04a"/><rect x="10.4" y="9" width="3.2" height="5.4" rx=".9" fill="#e0b04a"/><rect x="11.45" y="11.4" width="1.1" height="1.7" rx=".4" fill="#5a3a26"/><path d="M6 5.4v14.6M18 5.4v14.6" stroke="#e0b04a" stroke-width="1.2"/></svg>';
+const bootyBtn = () => S && ONLINE ? `<button class="hb hbooty" data-booty aria-label="Booty alert">${BOOTY_SVG}</button>` : '';
+function bootyView() {
+  if (!BOOTY) return '';
+  const done = BOOTY.ok, err = BOOTY.err;
+  const body = BOOTY === 'busy' ? '<p class="small muted" style="margin:0">Sending…</p>'
+    : done ? '<p style="margin:0">🪎 Sent to main chat.</p>'
+    : err ? `<p class="small" style="margin:0;color:var(--no)">${esc(err)}</p>`
+    : '<p class="small muted" style="margin:0">Posts “BOOTY ALERT 🪎” with the treasure picture in your alliance’s main chat on Discord.</p>';
+  const btns = BOOTY === 'ask' ? '<button class="btn alt sm" data-bootyx>Not now</button><button class="btn sm" data-bootygo>Confirm</button>'
+    : BOOTY === 'busy' ? '' : '<span></span><button class="btn sm" data-bootyx>OK</button>';
+  return `<div class="tut" id="booty" role="dialog" aria-modal="true" aria-labelledby="bootyh"><div class="tutc"><h2 id="bootyh" style="margin:0 0 6px">${done ? 'Booty alert sent' : 'Send booty alert to main chat?'}</h2>${body}<div class="tutn">${btns}</div></div></div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-booty],[data-bootyx],[data-bootygo]'); if (!b) return;
+  e.preventDefault();
+  if (b.hasAttribute('data-booty')) { BOOTY = 'ask'; render(); return; }
+  if (b.hasAttribute('data-bootyx')) { BOOTY = null; render(); return; }
+  if (BOOTY !== 'ask') return;
+  BOOTY = 'busy'; render();
+  try { await api('booty', { srv: SET.srv }); BOOTY = { ok: 1 }; } catch (x) { BOOTY = { err: x.message || 'That didn’t send. Try again in a minute.' }; }
+  render();
+});
+

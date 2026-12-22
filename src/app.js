@@ -92,7 +92,7 @@ function header() {
   if (!S) { $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>DEN · PRSM</span></div></div></div>`; $('#nav').innerHTML = ''; return; }
   const m = myAcc(), tabs = NAV.concat(isLead() ? [['lead', '⭐', 'Leaders']] : [], canLogins() ? [['logins', '🔑', 'Logins']] : []);
   $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>${esc(cfg.al)} · server ${SET.srv}</span></div></div>
-<div class="hbtns">${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}<button class="hb" id="help" aria-label="Help and tour">?</button></div></div>
+<div class="hbtns">${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}${bootyBtn()}<button class="hb" id="help" aria-label="Help and tour">?</button></div></div>
 <div class="who">${avatarOf() ? `<img class="wav" src="${avatarOf()}" alt="" width="40" height="40">` : ''}<div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button></div>`;
   $('#nav').className = 'bnav' + (tabs.length > 7 ? ' n8' : ''); $('#nav').innerHTML = tabs.map(([k, e, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
 }
@@ -331,7 +331,7 @@ function render() {
       html += tipCard() + stamp();
     }
     const y = pageY(), f = document.activeElement && document.activeElement.id, sel = f && document.activeElement.selectionStart, keep = [...document.querySelectorAll('#main details[data-keep][open]')].map(d => d.dataset.keep);
-    $('#main').innerHTML = html; keep.forEach(k => { const d = document.querySelector(`#main details[data-keep="${k}"]`); if (d) d.open = true; }); if (ONLINE) ltPlace(); $('#ov').innerHTML = S ? tutView() : ''; pageTo(y);
+    $('#main').innerHTML = html; keep.forEach(k => { const d = document.querySelector(`#main details[data-keep="${k}"]`); if (d) d.open = true; }); if (ONLINE) ltPlace(); $('#ov').innerHTML = S ? tutView() + bootyView() : ''; pageTo(y);
     if (f && $('#' + f)) { const n = $('#' + f); n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} }
     try { i18nApply(); } catch {}
   } catch (e) { $('#main').innerHTML = `<section class="card"><h2>Something went wrong</h2><p class="muted">Close the app and open it again. (${esc(e.message)})</p></section>`; }

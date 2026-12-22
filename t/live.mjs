@@ -8,7 +8,7 @@ const M = Buffer.from(fs.readFileSync(keyF, 'utf8').trim(), 'base64');
 const derive = l => createHmac('sha256', M).update(l).digest('base64');
 const mem = {};
 for (const r of fs.readFileSync(sqlF, 'utf8').matchAll(/\('([^']*)','((?:[^']|'')*)','(\w+)','\{([^}]*)\}',(\w+),'(\d+)','?([^,']*)'?,/g)) mem[r[1]] = { u: r[1], n: r[2].replace(/''/g, "'"), role: r[3], srvs: r[4].split(','), pin: r[6], rank: r[7] === 'null' ? '' : r[7], prefs: {}, login: null };
-const DB = { hooks: [], dtests: [], schedSay: [], ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1, codes: [{ c: 'TESTCODE1', r: '100 Diamonds, 5m Speedup ×12' }, { c: 'TESTCODE2' }], cmarks: {}, shots: [],
+const DB = { booty: [], hooks: [], dtests: [], schedSay: [], ses: {}, posts: [], box: [], picks: [], docs: {}, sugg: [], duty: [], timers: [], id: 1, codes: [{ c: 'TESTCODE1', r: '100 Diamonds, 5m Speedup ×12' }, { c: 'TESTCODE2' }], cmarks: {}, shots: [],
   guides: [{ id: 'seed1', title: 'Cheese Thief basics', emoji: '🧀', ev: ['Cheese Thief'], srv: 'all', cat: 'events', img: 'guides/canyon.webp', thumb: 'guides/canyon-t.webp', w: 1024, h: 1536, by_user: 'blue', by_name: 'Blue', at: '2026-12-20T00:00:00Z' },
     { id: 'lead1', title: 'Leaders only guide', emoji: '👑', ev: [], srv: 'all', cat: 'lead', body: 'How we run the duty board.', by_user: 'blue', by_name: 'Blue', at: '2026-12-20T00:00:00Z' },
     { id: 'p402', title: 'PRSM only guide', emoji: '📗', ev: [], srv: '402', cat: 'process', img: 'guides/crystal.webp', thumb: 'guides/crystal-t.webp', w: 1024, h: 1536, by_user: 'ojisan', by_name: 'Ojisan', at: '2026-12-20T00:00:00Z' }] };
@@ -107,6 +107,9 @@ function handle(b) {
       if (b.a === 'shot') { if (!/^data:image\//.test(String(b.img))) throw new Fail(400, 'Pick a picture first.'); DB.shots.push({ c, u: me.u }); return { ok: true }; }
       if (b.a === 'set') { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const r = DB.codes.find(x => x.c === c); if (r) Object.assign(r, b.gone != null ? { gone: b.gone } : {}, b.r != null ? { r: b.r } : {}); else DB.codes.unshift({ c, r: b.r || '' }); return { codes: codesOut(me) }; }
       throw new Fail(400, 'Unknown action.'); }
+    case 'booty': { if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.'); // same rules as server booty()
+      const l = DB.booty.filter(x => x.srv === srv).pop(); if (l && Date.now() - l.at < 10 * 60e3) throw new Fail(429, 'A booty alert went out 1 min ago. Try again in a few minutes.');
+      DB.booty.push({ srv, by: me.u, at: Date.now() }); return { ok: true }; }
     case 'away': { const d = (DB.docs[srv] = DB.docs[srv] || {}); const cur = d.away || { v: { rows: [] }, rev: 0 }; let rows = cur.v.rows.slice();
       if (b.a === 'add') { if (!b.from || !b.to || b.to < b.from) throw new Fail(400, 'Pick the days you’ll be away.'); rows.push({ id: 'a' + DB.id++, u: me.u, n: mem[me.u].n, from: b.from, to: b.to, note: b.note || '', src: 'app' }); }
       else if (b.a === 'del') { const r = rows.find(x => x.id === b.id); if (!r || (r.u !== me.u && !lead(me))) throw new Fail(403, 'Only your own.'); rows = rows.filter(x => x !== r); }
@@ -250,6 +253,15 @@ await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
 { // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join). Today tab only.
   await tabTo(p, 'events'); ok(!(await p.$('#signups')), 'Are you in? is not on Events');
+  // Blue, 23 Dec: 🪎 booty button next to ?, "send booty alert to main chat?" → confirm or not
+  { await p.click('[data-booty]'); await p.waitForTimeout(150); const q = await p.textContent('#booty').catch(() => '');
+    ok(/Send booty alert to main chat\?/.test(q) && !!(await p.$('#booty [data-bootygo]')) && !!(await p.$('#booty [data-bootyx]')) && await noSide(p), 'the 🪎 button asks “Send booty alert to main chat?” with Confirm and Not now');
+    await p.click('#booty [data-bootyx]'); await p.waitForTimeout(150); const n0 = DB.booty.length;
+    await p.click('[data-booty]'); await p.waitForTimeout(150); await p.click('#booty [data-bootygo]'); for (let i = 0; i < 20 && DB.booty.length === n0; i++) await p.waitForTimeout(100); await p.waitForTimeout(150);
+    ok(!(await p.$('#booty [data-bootyx]')) || /Sent to main chat/.test(await p.textContent('#booty')), 'Confirm sends it') ; ok(DB.booty.length === n0 + 1 && DB.booty[n0].by === 'farmiwwwa', 'one booty alert sent, by the member who confirmed');
+    await p.screenshot({ path: shots + '/m-booty.png' }); await p.click('#booty [data-bootyx]'); await p.waitForTimeout(150);
+    await p.click('[data-booty]'); await p.waitForTimeout(150); await p.click('#booty [data-bootygo]'); await p.waitForTimeout(500);
+    ok(/Try again in a few minutes/.test(await p.textContent('#booty')) && DB.booty.length === n0 + 1, 'a second alert within 10 minutes is turned away'); await p.click('#booty [data-bootyx]'); await p.waitForTimeout(150); }
   await tabTo(p, 'notices'); ok(!(await p.$('#signups')), 'Are you in? is not on Notices');
   await tabTo(p, 'today'); ok(!(await p.$('#signups [data-pick^="canyon|"]')), 'Canyon Conquest has no I’m in button (Blue: Edit Squad reminder instead)');
   await tabTo(p, 'today');
@@ -272,7 +284,7 @@ await p.click('[data-tmk="claim"]'); await p.fill('#tfl', '2:14:05'); await p.wa
 ok(/Ends /.test(await p.textContent('.tform')), 'typing the time left shows when it ends');
 await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 let t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'claim');
-ok(t1 && /^Covert Ops Claim · (DEN S376|PRSM S402)$/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 18e4 && Math.abs(Date.parse(t1.ends_at) - Date.now() - 8045e3) < 15e3, 'Claim timer saved on the server, pinging 3 minutes before (Covert Ops default), named with its alliance and server');
+ok(t1 && /^Covert Ops Claim · (DEN S376|PRSM S402)$/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 12e4 && Math.abs(Date.parse(t1.ends_at) - Date.now() - 8045e3) < 15e3, 'Claim timer saved on the server, pinging 2 minutes before (Covert Ops default), named with its alliance and server');
 ok(/Covert Ops Claim/.test(await p.textContent('#timers')) && /2h 1[3-5]m/.test(await p.textContent('#timers')), 'the timer shows with its countdown: ' + (await p.textContent('#timers .tmr')).replace(/\s+/g, ' ').slice(0, 80));
 // screenshot reader: a made-up game panel with an op name and a timer
 const shot = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 720; c.height = 1400; const g = c.getContext('2d');
@@ -287,8 +299,8 @@ ok((await p.inputValue('#tfl')) === '05:42:17', 'screenshot reader found the tim
 await p.click('[data-tfp="early"]'); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'plunder');
 ok(/(DEN S376|PRSM S402)/.test(await p.textContent('#timers')), 'My timers shows each timer’s alliance and server');
-ok(t1 && /^Covert Ops Plunder/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 18e4, 'Plunder timer from the screenshot pings 3 minutes early: ' + (t1 && t1.label));
-// Blue, 22 Dec: Covert Ops list screenshot → pick which to time (👍 only, UR, SSR, SR), UR first, named after the player, ping 3 min before.
+ok(t1 && /^Covert Ops Plunder/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 12e4, 'Plunder timer from the screenshot pings 2 minutes early: ' + (t1 && t1.label));
+// Blue, 22 Dec: Covert Ops list screenshot → pick which to time (👍 only, UR, SSR, SR), UR first, named after the player, ping 2 min before (23 Dec: "3 mins too much").
 // The reader's result is set directly here (made-up names; the reading itself was checked on her screenshot outside the repo).
 { await p.evaluate(() => { const t = (h, m, s) => ({ t: `0${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`, ms: ((h * 60 + m) * 60 + s) * 1e3 });
     window.bhqOpsTest('help', [
@@ -306,8 +318,8 @@ ok(t1 && /^Covert Ops Plunder/.test(t1.label) && Date.parse(t1.ends_at) - Date.p
   ok(await noSide(p), 'ops picker fits 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-ops.png' });
   const n0 = DB.timers.length; await p.click('#opsfound [data-opsadd]'); for (let i = 0; i < 30 && DB.timers.length < n0 + 3; i++) await p.waitForTimeout(150);
   const add = DB.timers.slice(n0), a = add.find(x => /AlphaUr/.test(x.label));
-  ok(add.length === 3 && !add.some(x => /GammaUr/.test(x.label)) && !!a && /^Covert Ops Help · AlphaUr · UR · (DEN S376|PRSM S402)$/.test(a.label) && Date.parse(a.ends_at) - Date.parse(a.ping_at) === 18e4 && Math.abs(Date.parse(a.ends_at) - Date.now() - 2192e3) < 15e3,
-    'Add makes one timer per op, named after the player with rarity, pinging 3 minutes before the time on the screen: ' + add.map(x => x.label).join(' / '));
+  ok(add.length === 3 && !add.some(x => /GammaUr/.test(x.label)) && !!a && /^Covert Ops Help · AlphaUr · UR · (DEN S376|PRSM S402)$/.test(a.label) && Date.parse(a.ends_at) - Date.parse(a.ping_at) === 12e4 && Math.abs(Date.parse(a.ends_at) - Date.now() - 2192e3) < 15e3,
+    'Add makes one timer per op, named after the player with rarity, pinging 2 minutes before the time on the screen: ' + add.map(x => x.label).join(' / '));
   ok(/Added 3 timers/.test(await p.textContent('#timers')) && !(await p.$('#opsfound')), 'the picker closes and says how many were added');
   for (const x of add) DB.timers = DB.timers.filter(t => t !== x); }
 await p.click('[data-tmk="minister"]'); await p.fill('#tfq', '3'); await p.waitForTimeout(150); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
@@ -318,10 +330,10 @@ ok(/TRIGGER:PT0S/.test(ics) && /TRIGGER:-PT5M/.test(ics) && /SUMMARY:⏱️ /.te
 const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 8000 }); await p.waitForTimeout(400);
 ok(DB.timers.length === nT - 1, 'a timer can be removed');
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "like 1:57 (because most are 2 hrs long) and then also higher lvl ones are 4 hours long")
-ok(/Started a Covert Op\?/.test(await p.textContent('#timers')) && /2 h op · 1:57/.test(await p.textContent('#timers')) && /4 h op · 3:57/.test(await p.textContent('#timers')), 'My timers has the quick 2 h (1:57) and 4 h (3:57) Covert Ops buttons');
+ok(/Started a Covert Op\?/.test(await p.textContent('#timers')) && /2 h op · 1:58/.test(await p.textContent('#timers')) && /4 h op · 3:58/.test(await p.textContent('#timers')), 'My timers has the quick 2 h (1:58) and 4 h (3:58) Covert Ops buttons');
 { const t0 = Date.now(); await p.click('#timers button[data-tquick="2"]'); await p.waitForTimeout(400);
   const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Covert Ops claim · 2 h op · (DEN S376|PRSM S402)$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
-  ok(!!q && q.kind === 'claim' && Math.abs(e - t0 - 2 * 36e5) < 15e3 && e - pg === 3 * 6e4, 'one tap: a 2 h Covert Ops timer with its ping 3 minutes before the end');
+  ok(!!q && q.kind === 'claim' && Math.abs(e - t0 - 2 * 36e5) < 15e3 && e - pg === 2 * 6e4, 'one tap: a 2 h Covert Ops timer with its ping 2 minutes before the end (Blue, 23 Dec)');
   ok(await noSide(p), 'quick Covert Ops buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-quick.png' }); }
 // 🔁 Repeating timers: the timed buttons from Blue's old HQ
 ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
@@ -474,7 +486,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
   const ctx = { noKvk: () => false, window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
   let su = [], mo = [];
-  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip; globalThis.__M = mailParts;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
   let fr = [], fr2 = [];
   try { fr = ctx.__P('376', '2026-12-25', { gl: { raid: 'https://discord.com/channels/1/2' } }).posts; fr2 = ctx.__P('402', '2026-12-25', { gl: {} }).posts; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
@@ -499,13 +511,28 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(!!cel && /Joining one doesn’t/.test(cel.text) && !/✏️/.test(cel.text), 'Celia’s Hunting Day notice says how it works (from Blue’s screenshots)');
   // Blue, 22 Dec: "this is how i want the dc ad update to look" (+ "it has a tip in there too")
   const ad = mon && mon.posts.find(p => p.id === 'adst');
-  ok(!!ad && ad.t === '⚔️ AD UPDATE 🩵' && ad.b[0] === '\n**{{adst}}**' && ad.b[1] === '{{adtip}}' && /^\n\*Tomorrow: Territory Development\. Hold your .+\.\*$/.test(ad.b[2]), 'the AD update is Blue’s layout: title, blank line, bold status, tip, blank line, italic Tomorrow line: ' + (ad ? JSON.stringify(ad.b) : ''));
+  ok(!!ad && ad.t === '⚔️ AD UPDATE 🩵' && ad.b[0] === '\n**{{adst}}**' && ad.b[1] === '{{adtip}}' && /^\n\*Tomorrow: Territory Development\. Hold your .+[^.]\*$/.test(ad.b[2]), 'the AD update is Blue’s layout: title, blank line, bold status, tip, blank line, italic Tomorrow line: ' + (ad ? JSON.stringify(ad.b) : ''));
   ok(ctx.__A('push', 1) === 'Every point helps! Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' && /^Keep scoring to stay ahead! .+🙂$/.test(ctx.__A('win', 2)) && /save your items for next week/.test(ctx.__A('gap', 3)), 'the AD tip matches Blue’s Monday post, and other days use their own line');
   // Blue, 22 Dec: "alliance duel update option: it’s a close one"
-  ok(/close: 'It’s a close one in AD today\.'/.test(src) && /close: '🟡 It’s a close one'/.test(src) && /^Every point counts! .+🙂$/.test(ctx.__A('close', 2)), 'the AD update has a “close one” option');
+  ok(/close: 'It’s a close one in AD today'/.test(src) && /close: '🟡 It’s a close one'/.test(src) && /^Every point counts! .+🙂$/.test(ctx.__A('close', 2)), 'the AD update has a “close one” option');
   // Blue, 22 Dec: "make sure hunt battle text guide is accurate" (her guide picture: 1 player per Blight, 15 s there and 15 s back, no stats)
   { let hn = null; try { hn = ctx.__P('376', '2026-12-22', { ph: 1 }).notices.find(n => n.id === 'hunt'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
     ok(!!hn && /Attack 1 at a time so everyone gets rewards/.test(hn.text) && /15 seconds there and 15 seconds back/.test(hn.text) && /red button in the top left/.test(hn.text) && !/Hit every Blight|Every wave has 30 Blights|5 times the Alliance Coins|always takes 15 seconds/.test(hn.text + cal), 'the Hunt Battle notice matches Blue’s guide in the app and her HQ'); }
+  // Blue, 23 Dec: "add an emoji and make them seem friendlier ... don’t add a full stop at the end either. That goes for all posts and notices",
+  // "none work on mail": two weeks of both alliances' posts, notices and mails
+  { const dot = [], emo = []; let coach = '';
+    for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) {
+      const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10); let P = null;
+      try { P = ctx.__P(srv, k, { kvs: '381', ado: '405', eli: '09:00 and 18:00' }); } catch (e) { dot.push(k + ' crashed: ' + e.message); continue; }
+      for (const p of P.posts) for (const l of p.b.join('\n').split('\n')) if (/(?<![.…])\.\**\s*$/.test(l)) dot.push(p.id + ': ' + l);
+      for (const n of P.notices) for (const l of n.text.split('\n')) if (/(?<![.…])\.\s*$/.test(l)) dot.push(n.id + ': ' + l);
+      for (const x of ctx.__M(P.mail.reset).concat(ctx.__M(P.mail.eod))) { const L = x.split('\n'); // a line really ends where the next one is a new bullet, a heading, a blank or nothing (not a wrapped line)
+        L.forEach((l, j) => { if (/(?!\u270F)\p{Extended_Pictographic}/u.test(l) || (/(?<![.…])\.\s*$/.test(l) && (L[j + 1] == null || /^(- |$|[A-Z0-9][A-Z0-9 ’'&:-]+$)/.test(L[j + 1])))) emo.push(l.slice(0, 90)); }); }
+      for (const t of P.tasks) for (const c of t.copy || []) if (/^m/.test(c.k) && /(?!\u270F)\p{Extended_Pictographic}/u.test(c.text)) emo.push(t.id + ': ' + c.text.slice(0, 60));
+      coach = coach || ((P.posts.find(p => p.id === 'coach') || {}).b || [''])[0]; }
+    ok(!dot.length, 'no Discord post or notice line ends with a full stop' + (dot.length ? ` (${dot.length}) · ${dot[0]}` : ''));
+    ok(!emo.length, 'mails have no emoji and no full stop at the end of a line' + (emo.length ? ` (${emo.length}) · ${emo[0]}` : ''));
+    ok(/^Hey .+15 minutes, so please hop online 🩵$/.test(coach) && !/please be online/.test(src), 'the coachman post is friendlier: ' + coach); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }
@@ -518,7 +545,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   // Blue, 22 Dec: "add to say reset post to say if we’re attacking or defending"; Royal City "usually peaceful", troops to a gathering tile in the mud
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
-  ok(!!sat && sat.posts.find(p => p.id === 'reset').b.includes('{{kw}}⚔️ KvK today: we’re {{kside}} against server {{kvs}}.') && satv.notices.some(n => n.id === 'kvkpts' && /and we’re defending 🩵/.test(n.text)) && fri.tasks.some(t => t.id === 'kvkside'), 'Saturday’s reset post and KvK notice say if we’re attacking or defending (picked on Friday in This week)');
+  ok(!!sat && sat.posts.find(p => p.id === 'reset').b.includes('{{kw}}⚔️ KvK today: we’re {{kside}} against server {{kvs}}') && satv.notices.some(n => n.id === 'kvkpts' && /and we’re defending 🩵/.test(n.text)) && fri.tasks.some(t => t.id === 'kvkside'), 'Saturday’s reset post and KvK notice say if we’re attacking or defending (picked on Friday in This week)');
   ok(src.includes('Get points by sending your troops to a gathering tile in the mud') && src.includes('It’s usually peaceful') && !/breaking the NAP/.test(src) && satv.notices.some(n => n.id === 'kvkpts' && /Only mud tile attacks between us/.test(n.text) && !/✏️/.test(n.text) && Buffer.byteLength(n.text) <= 1000), 'Royal City: usually peaceful, troops to a gathering tile in the mud; only mud tile attacks on our server during Royal City and KvK');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
@@ -930,8 +957,8 @@ await tabTo(p, 'today'); await p.click('[data-cyc="stam"]'); await p.waitForTime
 { await p.evaluate(() => window.addEventListener('click', e => { const a = e.target.closest('a[data-tquick]'); if (a) { window.__qh = a.href; e.preventDefault(); } })); // after the app's own listener: note the link, stay on the page
   const t0 = Date.now(); await p.click('#timers a[data-tquick="4"]'); await p.waitForTimeout(400);
   const h = await p.evaluate(() => window.__qh || ''), q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Covert Ops claim · 4 h op · (DEN S376|PRSM S402)$/.test(t.label));
-  const at = new Date(t0 + 4 * 36e5 - 3 * 6e4), hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, at.getTime());
-  ok(!!q && /^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h || '') && (h || '').includes('text=' + hh) && /Covert%20Ops%20claim%20%C2%B7%204%20h%20op%2C%203%20min%20left%20%C2%B7%20(DEN%20S376|PRSM%20S402)/.test(h || ''), 'iPhone with alarms on: the 4 h button saves the timer and sets a ⏰ alarm for 3:57 from now');
+  const at = new Date(t0 + 4 * 36e5 - 2 * 6e4), hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, at.getTime());
+  ok(!!q && /^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h || '') && (h || '').includes('text=' + hh) && /Covert%20Ops%20claim%20%C2%B7%204%20h%20op%2C%202%20min%20left%20%C2%B7%20(DEN%20S376|PRSM%20S402)/.test(h || ''), 'iPhone with alarms on: the 4 h button saves the timer and sets a ⏰ alarm for 3:58 from now');
   ok(/It sets a phone alarm too/.test(await p.textContent('#timers')), 'the quick buttons say they set an alarm too'); }
 await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
 ok(!(await p.$('#cyc a.al')), 'turning it off hides the ⏰ buttons');

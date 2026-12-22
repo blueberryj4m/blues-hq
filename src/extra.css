@@ -348,3 +348,6 @@ html.app main{padding-bottom:20px}
 #ltool #rtable tbody td:nth-child(4):empty{display:none}
 #ltool #rtable tbody td:nth-child(5)::before{content:"Show rate ";color:var(--soft)}
 #ltool #rtable tbody td:nth-child(6)::before{content:"Avg ";color:var(--soft)}
+/* 🪎 booty alert button next to ? in the header */
+.hb.hbooty{display:inline-flex;align-items:center;justify-content:center;padding:0}
+@media (max-width:360px){.hbtns{gap:4px}.hbtns .hb{width:32px;height:32px}}

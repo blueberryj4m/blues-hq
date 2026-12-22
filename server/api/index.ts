@@ -567,6 +567,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'code': return await codeOp(me, srv, b);
     case 'hook': return await hookOp(me, b);
     case 'live': return await live(me, srv);
+    case 'booty': return await booty(me, srv, b);
     case 'post': {
       const rogueOnly = !isLead(me) && b.kind === 'rogue' && srv === '376' && (me.jobs['376'] || []).includes('rogue');
       if (!isLead(me) && !rogueOnly) throw new Fail(403, 'Only leaders can post announcements.');
@@ -884,7 +885,27 @@ async function dpost(h: Hook, text: string, everyone = false, thread = '', users
   if (err !== h.err) { h.err = err; await db.from('hooks').update({ err }).eq('srv', h.srv).eq('k', h.k); }
   return !err;
 }
-const dmsg = (title: string, body: string) => `${title.replace(/\*/g, '')}${body ? '\n' + body : ''}\n-# 🤖 Posted automatically by Blue’s HQ · <${SITE}>`;
+// 🪎 Booty alert (Blue, 23 Dec): any member of that alliance, after "Send booty alert to main chat?" → Confirm. Posts "BOOTY ALERT 🪎" and
+// Blue's picture to the alliance's main chat (hook 'chat'). One alert per alliance every 10 minutes, so a double tap can't spam the chat.
+async function booty(me: Me, srv: string, b: Record<string, unknown>) {
+  if (String(b.srv) !== srv || !me.srvs.includes(srv)) throw new Fail(403, 'That isn’t your alliance.');
+  const h = (await hooks()).find(x => x.k === 'chat' && x.srv === srv && !hookDead(x));
+  if (!h) throw new Fail(400, 'Main chat isn’t linked to Blue’s HQ yet. Ask a leader.');
+  const key = 'booty_' + srv, { data: last } = await db.from('app_kv').select('v').eq('k', key).maybeSingle();
+  const lt = last && last.v && typeof last.v === 'object' ? Date.parse(String((last.v as J).at || '')) : NaN;
+  if (lt && Date.now() - lt < 10 * 60e3) throw new Fail(429, `A booty alert went out ${Math.max(1, Math.round((Date.now() - lt) / 60e3))} min ago. Try again in a few minutes.`);
+  await db.from('app_kv').upsert({ k: key, v: { at: new Date().toISOString(), by: me.username }, updated_at: new Date().toISOString() });
+  let ok = false;
+  try {
+    const r = await fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png',
+      content: 'BOOTY ALERT 🪎', embeds: [{ image: { url: SITE + 'art/booty.jpg' }, color: 0xe0b04a }], allowed_mentions: { parse: [] } }) });
+    ok = r.ok; await r.body?.cancel();
+  } catch { ok = false; }
+  if (!ok) { await db.from('app_kv').delete().eq('k', key); throw new Fail(502, 'That didn’t send. Try again in a minute.'); }
+  return { ok: true };
+}
+// Blue, 23 Dec: "can u not have it say posts automatically": no footer under the posts
+const dmsg = (title: string, body: string) => `${title.replace(/\*/g, '')}${body ? '\n' + body : ''}`;
 async function dItem(it: Item) {
   const m = /^(ev|duel|reset|rem)-/.exec(it.key); if (!m || it.users || it.pick) return;
   const hs = await hooks();
@@ -914,7 +935,7 @@ async function dUpdates(now: number) {
     // Blue, 21 Dec: "i want my first post in blue’s hq updates ... to big a big announcement with features and everything": doc appnews 'launch'
     const launch = !h.last && typeof v.launch === 'string' ? v.launch.trim() : '';
     if (!fresh.length && !launch) continue;
-    const text = launch ? `${launch}\n-# 🤖 Posted by Blue’s HQ` : `🆕 What’s new in Blue’s HQ\n${fresh.map(r => '• ' + String(r.t)).join('\n')}\n-# 🤖 Posted by Blue’s HQ · <${SITE}>`;
+    const text = launch ? launch : `🆕 What’s new in Blue’s HQ\n${fresh.map(r => '• ' + String(r.t).replace(/(?<![.…])\.\s*$/, '')).join('\n')}\n-# Open Blue’s HQ 🩵 <${SITE}>`;
     if (await dpost(h, text, !h.last)) { // the first one (the launch post) pings @everyone
       const last = fresh.length ? Math.max(...fresh.map(r => r.at)) : now, at = new Date(now).toISOString();
       await db.from('hooks').update({ last, posted_at: at }).eq('srv', h.srv).eq('k', h.k); h.last = last; h.posted_at = at;
@@ -1035,7 +1056,7 @@ async function leadPost(it: Item, C: DcCtx) {
   const sec = (slot: string, h: string) => { const l = tasks.filter((t: J[]) => t[0] === slot).map((t: J[]) => line(t)).concat(carry.filter((c: J) => c.t[0] === slot).map((c: J) => line(c.t, DNS[new Date(c.day + 'T00:00:00Z').getUTCDay()]))); return l.length ? [h, ...l] : []; };
   const d = new Date(k + 'T00:00:00Z');
   const body = [...sec('reset', '🌅 RESET'), '', ...sec('eod', '🌇 17:00')].join('\n').trim();
-  return `📋 Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today · <${SITE}>`;
+  return `📋 Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today, thank you 🩵 <${SITE}>`;
 }
 // event alerts that moved or were dropped in Blue's or the Goddess's schedule changes, and ones they added
 async function dcFix(list: Item[]) {
@@ -1085,7 +1106,7 @@ async function dcSend(items: Item[]) {
     const h = want.map(k => hs.find(x => x.srv === dc.srv && x.k === k && !hookDead(x))).find(Boolean); if (!h) continue;
     const { error } = await db.from('push_log').insert({ key: it.key }); if (error) continue; // already sent
     const tags: string[] = [];
-    const text = dc.ch === 'lead' ? await leadPost(it, C) : `${it.title}\n${dcFill(dc.b.join('\n'), dc.srv, dc.k, C, tags)}\n-# 🤖 Posted automatically by Blue’s HQ`;
+    const text = dc.ch === 'lead' ? await leadPost(it, C) : `${it.title}\n${dcFill(dc.b.join('\n'), dc.srv, dc.k, C, tags)}`;
     for (const m of text.matchAll(/<@(\d{5,25})>/g)) tags.push(m[1]);
     if (await dpost(h, text, !!dc.ping, '', [...new Set(tags)])) n++;
     await db.from('push_log').update({ n: 1 }).eq('key', it.key);

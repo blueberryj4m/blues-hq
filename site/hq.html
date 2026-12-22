@@ -890,6 +890,8 @@ const PD = s => POSTDATA[s] || (POSTDATA[s] = { saved: {}, fields: {}, loaded: 0
 const pkind = {}; let rewording = '', SMP = null;
 // in-game mail (Blue, 14 Dec, screenshot): emoji don't show, and the game wraps at a fixed width and cuts words in half ("tim / es").
 // So mail loses its emoji, and Copy gives a version with line breaks between words, kept under the narrowest width seen in her screenshot (~28 units; 26 for margin)
+// Blue, 23 Dec: "don’t add a full stop at the end either. That goes for all posts and notices" (keeps … and ..., and a closing * or **)
+const noDot = t => String(t).split('\n').map(l => l.replace(/(?<![.…])\.(\*{0,2})(\s*)$/, '$1$2')).join('\n');
 const noEmoji = t => String(t).replace(/ ?(?:\p{Extended_Pictographic}|\p{Regional_Indicator})\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, '').replace(/\uFE0F/g, '').replace(/^ (?=\S)/gm, '');
 const MCW = ch => /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test(ch) ? 0.62 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.65 : /[A-Z]/.test(ch) ? 1.25 : /\d/.test(ch) ? 1.05 : 1;
 const mwid = x => [...x].reduce((a, ch) => a + MCW(ch), 0);
@@ -917,7 +919,7 @@ const fval = (p, x, k, def, opts) => { const s = x.fields[p.id] || {}, v = p.dai
 const ENG_ON = new Set(['kvkplan', 'elixteams']);
 function postText(p, c, kind) { const x = PD(c.srv), v = { den: c.srv === '376' }, f = {}; pfields(p, c).forEach(([k, , def, opts]) => f[k] = fval(p, x, k, def, opts)); const o = p.gen(c, v, f), eng = (o.eng || p.eng) && ENG_ON.has(p.id) && (kind === 'notice' || kind === 'discord') ? engLine(c, p.id, kind, typeof (p.eng || o.eng) === 'string' ? (p.eng || o.eng) : '') : '';
   const gl = glink(p, c); let starter = o.brief && kind === 'dann' ? `**${o.t}**\n${o.brief}${gl ? '\nGuide: ' + gl : ''}` : o.brief && kind === 'mail' ? `${o.t}\n\n${o.mbrief || o.brief}` : typeof o[kind] === 'string' ? o[kind] + (eng && !o[kind].includes(eng) && kind === 'discord' ? '\n' + eng : '') : kind === 'notice' && (p.fit || o.fit) ? fitNotice(Object.assign({}, o, { end: [o.end, eng].filter(Boolean).join('\n\n') })) : fmtPost(Object.assign({}, o, { end: [o.end, eng].filter(Boolean).join('\n\n') }), kind);
-  starter = starter.replace(/§S(\d+)§/g, (m, n) => kind === 'notice' ? `<link=500&500&${n}>S${n}</link>` : 'S' + n); if (kind === 'mail') starter = noEmoji(starter); const own = x.saved[skey(p.id, kind)], dr = DRAFT[c.srv + ':' + skey(p.id, kind)]; return { starter, text: dr ?? own ?? starter, own: own != null, draft: dr != null }; }
+  starter = starter.replace(/§S(\d+)§/g, (m, n) => kind === 'notice' ? `<link=500&500&${n}>S${n}</link>` : 'S' + n); if (kind === 'mail') starter = noEmoji(starter); if (kind !== 'poll') starter = noDot(starter); const own = x.saved[skey(p.id, kind)], dr = DRAFT[c.srv + ':' + skey(p.id, kind)]; return { starter, text: dr ?? own ?? starter, own: own != null, draft: dr != null }; }
 function postCard(p, c) {
   const kind = pkind[p.id] || p.kinds[0], t = postText(p, c, kind), K = KIND[kind], n = blen(t.text, kind), x = PD(c.srv);
   const when = c.k === today() ? planToday(c).filter(x => x.p.post === p.id) : [];

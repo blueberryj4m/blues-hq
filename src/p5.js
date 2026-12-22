@@ -24,9 +24,10 @@ function parseLeft(t) {
   return hit && ms > 0 && ms < 8 * 864e5 ? ms : null;
 }
 const tWhen = ms => { const d = new Date(ms); if (SET.local) return `${myDay(d)} ${myTime(d)}`; const x = new Date(ms - 72e5); return `${DN[x.getUTCDay()]} ${hm(x.getUTCHours() + x.getUTCMinutes() / 60)} server`; };
-// Covert Ops ping 3 minutes before (Blue, 22 Dec: "It should be set for 3 mins before the time recorded on the screen. give a chance to go to the app"),
-// the rest 5 minutes before. Covert Ops start on "3 min before" until someone picks another option.
-const earlyMin = kind => ['claim', 'help', 'plunder'].includes(kind) ? 3 : 5;
+// Covert Ops ping CO_MIN minutes before (Blue, 22 Dec: "It should be set for 3 mins before the time recorded on the screen"; 23 Dec: "make the covert op timers finish 2 mins before. 3 mins too much"),
+// the rest 5 minutes before. Covert Ops start on "2 min before" until someone picks another option.
+const CO_MIN = 2;
+const earlyMin = kind => ['claim', 'help', 'plunder'].includes(kind) ? CO_MIN : 5;
 const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - earlyMin(kind) * 6e4 > now() ? end - earlyMin(kind) * 6e4 : end;
 const pingDef = kind => DEV.tping || (['claim', 'help', 'plunder'].includes(kind) ? 'early' : 'end');
 
@@ -54,14 +55,14 @@ async function tmDel(id) {
 function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️ ' + tmName(t.label, t.srv), mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
 
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "automatic alarms for covert ops could be like 1:57 (because most are 2 hrs long) and then also
-// higher lvl ones are 4 hours long"): one tap = a 2 h or 4 h timer with a ping 3 minutes before it ends, and a ⏰ alarm then if alarms are on.
+// higher lvl ones are 4 hours long"): one tap = a 2 h or 4 h timer with a ping CO_MIN minutes before it ends, and a ⏰ alarm then if alarms are on.
 const QOPS = [2, 4];
-const qLab = h => `Covert Ops claim · ${h} h op`, qShow = h => `🕵️ ${h} h op · ${h - 1}:57`;
+const qLab = h => `Covert Ops claim · ${h} h op`, qShow = h => `🕵️ ${h} h op · ${h - 1}:${60 - CO_MIN}`;
 function quickOp(h, a) {
   if (!QOPS.includes(h)) return;
-  const end = now() + h * 36e5, ping = end - 3 * 6e4, lab = qLab(h); // the timer runs to the real end; ping and alarm come at 1:57 / 3:57
+  const end = now() + h * 36e5, ping = end - CO_MIN * 6e4, lab = qLab(h); // the timer runs to the real end; ping and alarm come at 1:58 / 3:58
   tmAdd('claim', lab, end, tmOnline() ? ping : null);
-  if (a) a.href = alarmUrl(ping, tmName(lab + ', 3 min left', SET.srv)); // the link opens the alarm shortcut once this click is done
+  if (a) a.href = alarmUrl(ping, tmName(lab + `, ${CO_MIN} min left`, SET.srv)); // the link opens the alarm shortcut once this click is done
 }
 // Blue, 21 Dec schedule: "add a bubble timer option - custom, but also times just under the shield durations you can buy from the ad shop".
 // Known shield lengths: 8 h (the free ones) and 24 h. Other Alliance Duel shop lengths aren't confirmed yet, so "Other" covers them.
@@ -86,7 +87,7 @@ ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
 ${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0 8px">No timers running. Add one so you never miss a claim, a plunder or your minister turn.</p>`}
 ${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
-<div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 3 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
+<div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 2 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
 <div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
@@ -162,7 +163,7 @@ function tmOcrView() {
 <div class="pbtns" style="margin-top:6px"><button class="chip${f.up ? ' on' : ''}" data-opf="up">👍 only</button>${['UR', 'SSR', 'SR'].map(r => `<button class="chip${f.r.includes(r) ? ' on' : ''}" data-opf="${r}">${r}</button>`).join('')}</div>
 ${L.length ? `<ul class="opl">${L.map(o => `<li><label><input type="checkbox" data-opon="${o.i}"${o.on ? ' checked' : ''}> ${o.rar ? `<span class="rar ${RC[o.rar]}">${o.rar}</span>` : ''}<b translate="no">${esc(o.name || 'No name read')}</b>${o.up ? ' 👍' : ''} <span class="muted">${esc(o.t)}</span></label></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0">None match. Tick another rarity or turn off 👍 only.</p>'}
 <div class="pbtns"><button class="btn sm" data-opsadd${sel.length ? '' : ' disabled'}>Add ${sel.length} timer${sel.length === 1 ? '' : 's'}</button></div>
-<p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one is named after the player and pings you 3 minutes before the time on your screen, so you’ve got time to open the game. Names and rarity are read from the picture, so check them.' : 'Each one is named after the player. Names and rarity are read from the picture, so check them.'}</p></div>`;
+<p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one is named after the player and pings you 2 minutes before the time on your screen, so you’ve got time to open the game. Names and rarity are read from the picture, so check them.' : 'Each one is named after the player. Names and rarity are read from the picture, so check them.'}</p></div>`;
   }
   if (!OCR.found.length) return '';
   return `<div class="tfound small"><b>Found ${OCR.found.length} time${OCR.found.length > 1 ? 's' : ''}.</b> ${OCR.found.length > 1 ? 'Tap the one you want:' : 'Check it matches your screen:'}<div class="pbtns" style="margin-top:4px">${OCR.found.map((f, i) => `<button class="chip${TF && TF.left === f.t ? ' on' : ''}" data-tfo="${i}">${esc(f.t)}${f.ctx ? ` · ${esc(f.ctx)}` : ''}</button>`).join('')}</div></div>`;
@@ -300,7 +301,7 @@ function timerClick(b) {
   return false;
 }
 document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.opon; if (i == null || !OCR.ops || !OCR.ops[+i]) return; OCR.ops[+i].on = e.target.checked; render(); });
-// one timer per ticked op: "Covert Ops Help · <player> · UR", running to the time on the screenshot, ping 3 minutes before it
+// one timer per ticked op: "Covert Ops Help · <player> · UR", running to the time on the screenshot, ping CO_MIN minutes before it
 // test hook (t/live.mjs): show the picker for a made-up list, since the test can't carry a real screenshot with players' names
 window.bhqOpsTest = (kind, ops) => { TF = { kind }; OCR = { state: '', found: [], msg: '', base: Date.now(), f: { up: false, r: ['UR', 'SSR'] }, ops }; render(); };
 async function opsAdd() {
@@ -309,10 +310,10 @@ async function opsAdd() {
   let n = 0, late = 0;
   for (const o of L) {
     const end = base + o.ms; if (end <= now() + 3e4) { late++; continue; }
-    const ping = end - 3 * 6e4 > now() ? end - 3 * 6e4 : end;
+    const ping = end - CO_MIN * 6e4 > now() ? end - CO_MIN * 6e4 : end;
     const ok = await tmAdd(k, [nm, o.name || 'op', o.rar].filter(Boolean).join(' · '), end, tmOnline() ? ping : null); if (ok === false) break; if (ok) n++;
   }
-  TM.msg = n ? `⏱️ Added ${n} timer${n === 1 ? '' : 's'}${tmOnline() ? ', each pinging 3 minutes before' : ''}.${late ? ` ${late} had already finished.` : ''}` : late ? 'Those have already finished.' : TM.msg;
+  TM.msg = n ? `⏱️ Added ${n} timer${n === 1 ? '' : 's'}${tmOnline() ? ', each pinging 2 minutes before' : ''}.${late ? ` ${late} had already finished.` : ''}` : late ? 'Those have already finished.' : TM.msg;
   if (n) { TF = null; OCR = { state: '', found: [], msg: '', base: 0, f: OCR.f }; }
   render();
 }
