@@ -359,13 +359,15 @@ function planX(srv, k) {
 }
 const planPolls = (srv, k) => (weekDoc(srv).v.polls || []).filter(p => p && p.t && (!p.until || p.until >= at(k, 0).toISOString()) && (!p.from || p.from <= at(k, 24).toISOString()));
 // fill the {{...}} bits the planner leaves for live data (the server does the same when it posts)
+// Blue, 22 Dec: "the links are too long. can't u tag the guides like #": same as the server's gLine (a Discord channel or forum-post link becomes a #tag)
+const planGLine = (name, u) => { const m = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/\d+\/(\d+)\/?$/.exec(u); return m ? `📘 <#${m[1]}>` : `📘 [${name}](<${u}>)`; };
 function planFill(text, srv, k, extra) {
   const X = Object.assign(planX(srv, k), extra || {}), pl = planPolls(srv, k);
   const untilTxt = p => p.until ? ` (vote by ${fd(sDayOf(p.until))} ${hm(srvH(p.until))})` : '';
   return String(text).split('\n').map(l => {
     if (l === '{{polls}}') return pl.map(p => `🗳️ Poll: ${p.t}${untilTxt(p)}`).join('\n') || null;
     if (l === '{{pollsm}}') return pl.length ? ['', 'POLLS', ...pl.map(p => `- ${p.t}${untilTxt(p)}`)].join('\n') : null;
-    const g = /^\{\{G:(\w+)\}\}$/.exec(l); if (g) { const u = gLink(g[1], srv); return u ? `📘 ${PLAN_GK[g[1]] || 'Guide'}: ${u}` : null; }
+    const g = /^\{\{G:(\w+)\}\}$/.exec(l); if (g) { const u = gLink(g[1], srv); return u ? planGLine(PLAN_GK[g[1]] || 'Guide', u) : null; }
     if (/\{\{(adst|adtip|kside)\}\}/.test(l) && [...l.matchAll(/\{\{(adst|adtip|kside)\}\}/g)].some(m => !X[m[1]])) return null;
     return l.replace(/\{\{(\w+)\}\}/g, (m, n) => X[n] != null && X[n] !== '' ? X[n] : n === 'undead' || n === 'adst' ? '' : '…');
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim().replace(/§S(\d+)§|§S([^§\n]*)§/g, (m, n, o) => n ? `<link=500&500&${n}>S${n}</link>` : 'S' + o);

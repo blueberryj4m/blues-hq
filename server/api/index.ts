@@ -1008,10 +1008,12 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
     if (l.includes('{{kside}}') && !V.kside) return null; // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
     if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
-    if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); return u ? `📘 ${g[2]}: <${u}>` : null; }
+    if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); return u ? gLine(g[2], u) : null; }
     return l.replace(/\{\{(\w+)\}\}/g, (_m, n) => V[n] || (n === 'undead' ? '' : '…'));
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+// Blue, 22 Dec: "the links are too long. can't u tag the guides like #": a Discord channel or forum-post link becomes a #tag, anything else a short masked link
+const gLine = (name: string, u: string) => { const m = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/\d+\/(\d+)\/?$/.exec(u); return m ? `📘 <#${m[1]}>` : `📘 [${name}](<${u}>)`; };
 const DNS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MNS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ROLE_NM: Record<string, string> = { leader: 'Leader', goddess: 'Goddess', godofwar: 'God of War', shapeshifter: 'Shapeshifter', manager: 'Manager', progresstracker: 'Progress Tracker', diplomat: 'Diplomat', guide: 'Guide', recruiter: 'Recruiter' };
 // Blue: "a discord automatic msg with these tasks sent to leadership chat with names attached to the end of tasks. In a colour consistent with that leader."
