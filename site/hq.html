@@ -279,6 +279,9 @@ const CANYON_OFF = window.__CANYON_OFF || { '376': ['2026-12-15'], '402': ['2026
 const canyonOn = (sv, k) => { const d = dow(k), t = d === 0 ? add(k, -5) : d >= 1 ? add(k, 2 - d) : ''; return !!t && !(CANYON_OFF[sv] || []).includes(t); };
 const HUNT_ON = { '402': ['2026-12-15'], '376': ['2026-12-22'] }; // Blue, 22 Dec: DEN's Hunt Battle, Tue 17:00 server ("we do it on tuesday at 17:00")
 const huntOn = c => (HUNT_ON[c.srv] || []).includes(c.k) && dow(c.k) === 2;
+// Triangular Arena: first and last server day (Blue, 22 Dec, DEN: "triangular arena started at reset started, it says 13 days and 1 and a half hour left"); 30 challenges a day while it's on
+const TRI_ON = { '376': ['2026-12-21', '2027-01-03'] };
+const triOn = (sv, k) => { const r = TRI_ON[sv]; return !!r && k >= r[0] && k <= r[1]; };
 const weekType = (cfg, k) => { const n = Math.round((kd(wk(k)) - kd(cfg.week0date)) / 6048e5); return n % 2 === 0 ? cfg.week0 : (cfg.week0 === 'thief' ? 'pandemic' : 'thief'); };
 const cheeseDay = (cfg, k) => Math.round((kd(k) - kd(cfg.cheese0)) / 864e5) % 2 === 0;
 const WEEKN = { thief: '🪙 Thief Week', pandemic: '🦠 Pandemic Week' };
@@ -294,6 +297,7 @@ function events(cfg, k) {
   if (w !== 'thief') { if (d === 1 || d === 2) G('🏹', "Celia's Hunting Day"); if (d >= 3 && d <= 5) G('🧬', 'Pandemic Experience'); } // Pandemic weeks only (fixed 14 Dec: this had come loose from the week check)
   // no Demon Blight on Sundays: it's the Shadow Blight event or Wandering Phantom instead (Blue, 14 Dec)
   if (d === 0) G('👻', 'Shadow Blight or Wandering Phantom', 'whichever is on');
+  { const sv = Object.keys(SRV).find(x => SRV[x] === cfg), e = sv && TRI_ON[sv] ? TRI_ON[sv][1] : ''; if (triOn(sv, k)) G('🔺', 'Triangular Arena', `30 challenges a day, ${k === e ? 'last day' : `until ${DN[dow(e)]} ${kd(e).getUTCDate()} ${MN[kd(e).getUTCMonth()]}`}`); }
   if (d === 0) { R(2, '💎', 'Crystal Cluster Valley', 'slot 1 of 4'); R(9, '💎', 'Crystal Cluster Valley', 'slot 2 of 4'); R(18, '💎', 'Crystal Cluster Valley', 'slot 3 of 4'); R(23, '💎', 'Crystal Cluster Valley', 'slot 4 of 4'); G('🧠', 'Quiz of Wisdom'); G('🛠️', 'Gear upgrade event'); }
   if (d === 5) { R(12, '👑', 'Royal City Scramble'); G('🧪', 'Elixir Scramble', 'two of 09:00, 18:00, 23:00'); }
   if (d === 6) { G('💥', 'Raid', 'all day'); const sv = Object.keys(SRV).find(x => SRV[x] === cfg); if (!(sv && noKvk({ srv: sv, k }))) R(12, '⚔️', 'KvK battle'); else { R(1 / 6, '🌋', 'Origin of the Curse', 'round 1 of 2'); R(12.5, '🌋', 'Origin of the Curse', 'round 2 of 2'); } } // Blue, 22 Dec: no KvK means Origin of the Curse that week (round times from the guides)

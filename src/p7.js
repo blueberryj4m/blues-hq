@@ -129,32 +129,48 @@ async function ltOcrJson(prompt, images) {
       const img = await (window.createImageBitmap ? createImageBitmap(f) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); }));
       for (const light of [false, true]) {
         const r = await w.recognize(ocrCanvas(img, light));
-        let sub = false, last = null; // last: the row just read, for lists that put the number or Online/Offline on the line under the name
-        const put = (o, t) => {
+        let sub = false, last = null, gap = 0; // last: the row just read, for lists that put the number or Online/Offline on the line under the name
+        const put = (o, t, below) => {
           const v = ltBig(t);
-          if (kind === 'pts') o.points = Math.max(o.points || 0, v);
+          if (kind === 'pts') { if (!v) return;
+            // the Personal Points list puts each player's points on the line under the name; the summary at the top of the mail puts a
+            // category score (with a coin the reader can take for a 7) beside the name, so a number from under the name always wins
+            if (below) { o.points = o.src === 'b' ? Math.max(o.points, v) : v; o.src = 'b'; } else if (o.src !== 'b') o.points = Math.max(o.points || 0, v); }
           else if (kind === 'su' && v >= 1e5) { let x = v; const p = (R.find(r => r.n === o.name) || {}).p; // a lost or extra decimal point: 351M read for 35.1M
             if (p) for (const k of [1, 0.1, 10, 0.01, 100]) if (Math.abs(v * k / p - 1) < 0.25) { x = Math.round(v * k); break; }
             o.might = Math.max(o.might || 0, x); }
           else if (/online/i.test(t)) o.status = 'online';
           else if (/offline|ago|\b\d+\s*(?:m|min|h|d)\b/i.test(t) && o.status !== 'online') o.status = 'offline';
         };
+        const done = o => kind === 'pts' ? o.src === 'b' : kind === 'su' ? o.might : o.status !== 'unknown';
         for (const line of String(r.data.text || '').split('\n')) {
           const t = line.trim(); if (!t) continue;
           const m = ltBest(t.replace(/^\s*\d{1,2}[\s.)]+/, ''), R);
           if (!m) {
-            if (kind === 'su' && /\b(sub(stitute)?s?|reserves?)\b/i.test(t)) sub = true; else if (kind === 'su' && /\b(starters?|main)\b/i.test(t)) sub = false;
-            else if (last) { put(last, t); last = null; }
+            if (kind === 'su' && /\b(sub(stitute)?s?|reserves?)\b/i.test(t)) { sub = true; continue; }
+            if (kind === 'su' && /\b(starters?|main)\b/i.test(t)) { sub = false; continue; }
+            // the game puts the rank and bits of the picture between a name and its points: look up to 3 lines down
+            if (last && (kind !== 'pts' || (/\d{1,3}(?:,\d{3})+/.test(t) && (!(last.points > 0) || (t.match(/\p{L}/gu) || []).length <= 5)))) { put(last, t, true); if (done(last)) { last = null; gap = 0; continue; } } // (a line with a name and points on it is another player's row)
+            if (last && ++gap > 2) { last = null; gap = 0; }
+            // a results row whose name isn't in the player list yet (a new member): one word on its own line, points under it
+            // (not while a row above still waits for its points, not on a rank line like "12 |GSed", and never a word from the mail itself)
+            const nm = kind === 'pts' && !last && !/^\d{1,2}\b/.test(t) && !/\d{1,3}(?:,\d{3})+/.test(t) ? t.split(/\s+/).filter(x => !/^[^\p{L}\p{N}]*$/u.test(x)) : [];
+            while (nm.length > 1 && nm[0].length <= 3) nm.shift(); while (nm.length > 1 && nm[nm.length - 1].length <= 3) nm.pop();
+            if (nm.length === 1 && nm[0].length >= 3 && nm[0].length <= 20 && (nm[0].match(/\p{L}/gu) || []).length >= 3 && !/^(win|defeat|victory|draw|score|highest|total|mail|favou?rite|delete|results?|points?|personal|operation|alliance)$/i.test(nm[0].replace(/[^\p{L}]/gu, ''))) {
+              const raw = nm[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}~_\-.|]+$/gu, ''), k = '?' + ltFold(raw);
+              if (k.length > 3) { const o = out.get(k) || { name: raw, unk: 1 }; out.set(k, o); last = o; gap = 0; }
+            }
             continue;
           }
           const o = out.get(m.n) || { name: m.n, ...(kind === 'su' ? { role: sub ? 'sub' : 'starter' } : kind === 'on' ? { status: 'unknown' } : {}) };
-          put(o, t.replace(new RegExp(m.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ''));
-          out.set(m.n, o); last = (kind === 'pts' ? o.points : kind === 'su' ? o.might : o.status !== 'unknown') ? null : o;
+          put(o, t.replace(new RegExp(m.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ''), false);
+          out.set(m.n, o); last = done(o) ? null : o; gap = 0;
         }
       }
     }
   } finally { try { await w.setParameters({ tessedit_pageseg_mode: '11' }); } catch {} }
-  return { players: [...out.values()].filter(o => kind !== 'pts' || o.points > 0) }; // results: a player row always has points on it or under it; a heading never does
+  // results: a player row always has points on it or under it (a heading never does); a name not in the list needs them under it
+  return { players: [...out.values()].filter(o => kind !== 'pts' || (o.points > 0 && (!o.unk || o.src === 'b'))).map(({ src, unk, ...o }) => o) };
 }
 const LT_SMP = { json: (prompt, o) => ltOcrJson(prompt, (o && o.images) || []) };
 const ltBind = st => { st.m.car.bind(st.ROOT.car); st.m.eli.bind(st.ROOT.eli); st.m.opt.bind(st.ROOT.opt); };

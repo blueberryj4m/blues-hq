@@ -88,7 +88,7 @@ const CK_TIPS = { arena1: 'Do half near the start of the day and half near the e
 function checkItems(c) {
   const lead = isLead();
   return TASKS.filter(([g, id, , cond]) => id !== 'arena2' && (g !== 'lead' || lead) && (!cond || cond(c))).map(([g, id, txt, , det]) => {
-    const name = id === 'arena1' ? 'Arena: 10 battles' : txt;
+    const name = id === 'arena1' ? (triOn(c.srv, c.k) ? 'Triangular Arena: 30 challenges' : 'Arena: 10 battles') : txt;
     const tip = [det ? det(c) : '', CK_TIPS[id] || ''].filter(Boolean).join('. ');
     return { g, id, name, tip };
   });

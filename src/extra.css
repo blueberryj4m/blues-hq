@@ -320,3 +320,31 @@ html.app main{padding-bottom:20px}
 .gpl{margin:8px 0 0;padding-left:24px}.gpl li{margin:2px 0}
 .role .rs{display:flex;align-items:center;gap:8px;min-height:36px}
 .role .rcn{font-size:14px;line-height:1.45;color:var(--soft);margin:0 0 8px 34px;overflow-wrap:anywhere}
+/* read-from-screenshot tables (Elixir results, caravan online) stack on a phone instead of scrolling sideways (Blue, 22 Dec: "i don’t wanna have to scroll to the side") */
+#ltool .tw:has(select[data-act="rp"]),#ltool .tw:has(input[data-act="ron"]){overflow:visible}
+#ltool table:has(select[data-act="rp"]) thead,#ltool table:has(input[data-act="ron"]) thead{display:none}
+#ltool table:has(select[data-act="rp"]),#ltool table:has(select[data-act="rp"]) tbody,#ltool table:has(input[data-act="ron"]),#ltool table:has(input[data-act="ron"]) tbody{display:block;width:100%}
+#ltool table:has(select[data-act="rp"]) tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#ltool table:has(input[data-act="ron"]) tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#ltool table:has(select[data-act="rp"]) td,#ltool table:has(input[data-act="ron"]) td{display:block;padding:0;border:0;min-width:0}
+#ltool table:has(select[data-act="rp"]) td:first-child,#ltool table:has(input[data-act="ron"]) td:first-child{grid-column:1/-1;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+#ltool table:has(select[data-act="rp"]) td:first-child::before,#ltool table:has(input[data-act="ron"]) td:first-child::before{content:"Read as "}
+#ltool table:has(select[data-act="rp"]) select,#ltool table:has(input[data-act="ron"]) select{width:100%;min-width:0;max-width:100%}
+#ltool table:has(select[data-act="rp"]) input[data-act="rpts"]{width:5.6em!important;min-width:0;padding-left:6px;padding-right:6px}
+#ltool table:has(select[data-act="rp"]) [data-act="rx"]{min-width:0;padding:6px 10px}
+/* Elixir player records: one player per block with labelled numbers, sort buttons as a row of chips (no sideways scrolling) */
+#ltool .tw:has(#rtable){overflow:visible}
+#ltool #rtable,#ltool #rtable thead,#ltool #rtable tbody{display:block;width:100%}
+#ltool #rtable thead tr{display:flex;flex-wrap:wrap;gap:4px 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#ltool #rtable thead th{display:block;padding:0;border:0}
+#ltool #rtable thead th button{min-height:30px;padding:4px 10px;font-size:13px}
+#ltool #rtable tbody tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:7px 0;border-bottom:1px solid var(--line)}
+#ltool #rtable tbody tr[hidden]{display:none}
+#ltool #rtable tbody td{display:block;padding:0;border:0;font-size:13px;text-align:left}
+#ltool #rtable tbody td:first-child{flex:1 0 100%;font-size:15px;font-weight:500;overflow-wrap:anywhere}
+#ltool #rtable tbody td:nth-child(2)::before{content:"Signed up ";color:var(--soft)}
+#ltool #rtable tbody td:nth-child(3)::before{content:"Played ";color:var(--soft)}
+#ltool #rtable tbody td:nth-child(4)::before{content:"No-shows ";color:var(--soft)}
+#ltool #rtable tbody td:nth-child(4):empty{display:none}
+#ltool #rtable tbody td:nth-child(5)::before{content:"Show rate ";color:var(--soft)}
+#ltool #rtable tbody td:nth-child(6)::before{content:"Avg ";color:var(--soft)}

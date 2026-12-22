@@ -241,6 +241,8 @@ ok(await noSide(p), 'member Notices fits 320 px');
   ok(/only antitoxin counts for the duel/.test(src) && /Claim all your Falcon Quests/.test(src) && /Falcon Tower limit so none go to waste/.test(src), 'game fixes present: claim Falcon Quests, Falcon Tower limit, only antitoxin on Monday');
   // Blue, 22 Dec: "leave antitoxin upgrades til the last SB ... antitoxin is the push, otherwise it can be saved for thursday"
   ok(/leave it for the last Enhance Heroes round, and if Raven items already have us ahead, save it for Thursday/.test(src) && /Antitoxin is the push: leave it for the last Heroes round/.test(src), 'Monday antitoxin: keep it for the last Heroes round, save it for Thursday if we’re ahead');
+  // Blue, 22 Dec (DEN): "triangular arena started at reset started, it says 13 days and 1 and a half hour left"
+  ok(/const TRI_ON = \{ '376': \['2026-12-21', '2027-01-03'\] \}/.test(src) && /G\('🔺', 'Triangular Arena'/.test(src) && /'Triangular Arena: 30 challenges'/.test(src), 'Triangular Arena dates for DEN: on the calendar and the arena task says 30 challenges');
   ok(!/\['Construction speedups', \[2, 5, 6\]\]/.test(src) && /press the hammer above your construction upgrades/.test(src), 'hammer line instead of saving construction speedups'); }
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
@@ -596,15 +598,19 @@ ok(await noSide(p), 'Elixir fits 320 px');
   ok(!!(await p.$(`#ltool #eli input[data-act="sushots"]`)), '…and 📷 Add team list screenshots');
   const pick = await p.evaluate(() => window.__LT['376'].ROOT.players.filter(x => !x.gone && /^[A-Za-z][A-Za-z0-9 ]{5,13}$/.test(x.name)).slice(0, 3).map((x, i) => [x.name, 4810233 - i * 1234567]));
   const sp = await p.context().newPage(); await sp.setViewportSize({ width: 390, height: 600 });
-  await sp.setContent(`<body style="margin:0;background:#1d1f24;color:#e9e6dc;font:15px Helvetica,Arial,sans-serif"><div style="padding:12px;font-weight:700;text-align:center">Operation Results</div><div style="padding:8px 12px;color:#f2c14e;font-weight:700">Personal Points</div>${pick.map(([n, v], i) => `<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #333"><b style="width:20px;color:#f2c14e">${i + 1}</b><div style="width:40px;height:40px;border-radius:8px;background:#6a4b8a"></div><div style="flex:1">${n}</div><div style="color:#9fd36b">${v.toLocaleString('en-US')}</div></div>`).join('')}</body>`);
+  // laid out like the real Operation Results mail (Blue's screenshots, 22 Dec): rank, picture, the name with its points on the line under it,
+  // light rows on a dark frame; plus one made-up name that isn't in the player list
+  pick.push(['Quillfeatherz', 98765]);
+  await sp.setContent(`<body style="margin:0;background:#2b3442;font:16px Helvetica,Arial,sans-serif"><div style="padding:14px;color:#fff;font-weight:700">[Elixir Scramble] Operation Results</div><div style="padding:4px;text-align:center;color:#334">Personal Points</div>${pick.map(([n, v], i) => `<div style="display:flex;gap:12px;align-items:center;margin:6px 8px;padding:8px 10px;border-radius:8px;background:#d5dee8;color:#2a3442"><b style="width:26px;text-align:center">${i + 1}</b><div style="width:44px;height:44px;border-radius:6px;background:linear-gradient(135deg,#7a4b2a,#c08a4a)"></div><div><div style="font-size:17px">${n}</div><div style="color:#56606c;font-weight:700;margin-top:6px">${v.toLocaleString('en-US')}</div></div></div>`).join('')}</body>`);
   const png = await sp.screenshot({ scale: 'device' }); await sp.close();
   await p.setInputFiles(`#ltool #eli input[data-act="shots"][data-v="${g0}"]`, { name: 'results.png', mimeType: 'image/png', buffer: png });
   await p.waitForFunction(() => /Read \d+ player|Couldn't find|Couldn’t/.test(document.querySelector('#ltool #eli').innerText), null, { timeout: 90000 }).catch(() => {});
   const got = await p.evaluate(() => [...document.querySelectorAll('#ltool #eli tr')].map(tr => [tr.querySelector('td') && tr.querySelector('td').textContent, ((s => s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : '')(tr.querySelector('select[data-act="rp"]'))), (tr.querySelector('input[inputmode="numeric"]') || {}).value]).filter(r => r[0]));
-  const readOk = pick.length === 3 && pick.every(([n, v], i) => got.some(r => String(r[1]).split(' · ')[0] === n && String(r[2]).replace(/\D/g, '') === String(v)));
-  ok(readOk, 'a results screenshot is read on the phone: names matched and points filled' + (readOk ? '' : ' ' + (process.env.LT_DEBUG ? JSON.stringify({ pick, got: got.slice(0, 5) }) : JSON.stringify(got.slice(0, 5).map(r => [r[1] ? 'matched' : '?', r[2]])))));
+  const readOk = pick.length === 4 && pick.slice(0, 3).every(([n, v]) => got.some(r => String(r[1]).split(' · ')[0] === n && String(r[2]).replace(/\D/g, '') === String(v)))
+    && got.some(r => /Quillfeatherz/.test(r[0]) && String(r[2]).replace(/\D/g, '') === '98765');
+  ok(readOk, 'a results screenshot is read on the phone: names matched, points from the line under each name, a new name kept' + (readOk ? '' : ' ' + (process.env.LT_DEBUG ? JSON.stringify({ pick, got: got.slice(0, 5) }) : JSON.stringify(got.slice(0, 5).map(r => [r[1] ? 'matched' : '?', r[2]])))));
   await p.screenshot({ path: shots + '/b-eli-read.png', fullPage: true });
-  ok(await noSide(p), 'the read results fit 320 px');
+  ok(await noSide(p) && await p.evaluate(() => [...document.querySelectorAll('#ltool .tw')].every(t => t.scrollWidth <= t.clientWidth + 1)), 'the read results fit 320 px with no sideways scrolling');
 }
 await p.click('[data-ltesub="opt"]'); await p.locator('#ltool #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/Team builder/.test(await p.locator('#ltool').innerText()) && await p.isVisible('[data-ltesub="eli"]'), 'the team builder is part of Elixir');
@@ -638,7 +644,8 @@ await p.screenshot({ path: shots + '/b-lead-posts.png' });
 await p.click('[data-srv="376"]'); await p.waitForTimeout(600);
 await tabTo(p, 'logins'); await p.waitForTimeout(400);
 ok((await p.$$('.lg')).length > 100, 'Logins lists everyone');
-await p.click('[data-reset="akirafarmageddon"]'); await p.waitForTimeout(150); ok(/Tap again/.test(await p.textContent('[data-reset="akirafarmageddon"]')), 'New PIN asks for a second tap'); await p.click('[data-reset="akirafarmageddon"]'); await p.waitForTimeout(400); ok(!/Tap again/.test(await p.textContent('[data-reset="akirafarmageddon"]')), 'second tap resets the PIN');
+{ const rs = `[data-reset="${await p.getAttribute('.lg [data-reset]:not([data-reset="blue"])', 'data-reset')}"]`; // a player from the record, picked at run time
+await p.click(rs); await p.waitForTimeout(150); ok(/Tap again/.test(await p.textContent(rs)), 'New PIN asks for a second tap'); await p.click(rs); await p.waitForTimeout(400); ok(!/Tap again/.test(await p.textContent(rs)), 'second tap resets the PIN'); }
 await p.screenshot({ path: shots + '/b-logins.png' });
 ok(await noSide(p), 'Logins fits 320 px');
 await ctx.close();
