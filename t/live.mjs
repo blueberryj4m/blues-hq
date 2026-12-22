@@ -202,7 +202,9 @@ async function phone(name, ua) {
   return { ctx, p };
 }
 const login = async (p, u, pin) => { await p.fill('#lu', u); await p.fill('#lp', pin); await p.click('#lf button[type=submit]'); await p.waitForSelector('#nav button', { timeout: 15000 }); await p.waitForTimeout(300); };
-const tabTo = async (p, t) => { await p.click(`#nav [data-tab="${t}"]`); await p.waitForTimeout(250); };
+const tabTo = async (p, t) => { await p.click(`#nav [data-tab="${t}"]`); await p.waitForTimeout(250);
+  // on a real Undead Siege day Sir Cheddar's reminder covers Events: tap Later unless a test is looking at it
+  if (t === 'events' && await p.$('#undpop') && !(await p.evaluate(() => window.bhqUndeadTest))) { await p.click('#undpop [data-undpop]'); await p.waitForTimeout(150); } };
 const noSide = async p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const txt = async p => p.textContent('#main');
 const close = async p => { if (await p.isVisible('.tut')) { await p.click('[data-tut="done"]'); await p.waitForTimeout(150); } };
@@ -381,6 +383,7 @@ ok(!(await p.isVisible('#gov .gtr')), 'no translate steps in English');
 await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes');
 // Blue, 22 Dec: on Undead Siege days, Events opens with Sir Cheddar's reminder; its tick is the same as the Today card's
 { await tabTo(p, 'events');
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('bhq.undpop.')) localStorage.removeItem(k); }); // earlier steps may have tapped Later on a real Undead day
   const pop = async () => { await p.evaluate(() => { window.bhqUndeadTest = 1; }); await tabTo(p, 'today'); await tabTo(p, 'events'); const on = !!(await p.$('#undpop')); return on; };
   ok(await pop() && /Sir Cheddar/.test(await p.textContent('#undpop')) && /Undead Siege today/.test(await p.textContent('#undpop')) && await noSide(p), 'Events shows Sir Cheddar’s Undead Siege reminder on Undead days');
   await p.screenshot({ path: shots + '/undead-pop.png' });
@@ -500,6 +503,9 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(ctx.__A('push', 1) === 'Every point helps! Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' && /^Keep scoring to stay ahead! .+🙂$/.test(ctx.__A('win', 2)) && /save your items for next week/.test(ctx.__A('gap', 3)), 'the AD tip matches Blue’s Monday post, and other days use their own line');
   // Blue, 22 Dec: "alliance duel update option: it’s a close one"
   ok(/close: 'It’s a close one in AD today\.'/.test(src) && /close: '🟡 It’s a close one'/.test(src) && /^Every point counts! .+🙂$/.test(ctx.__A('close', 2)), 'the AD update has a “close one” option');
+  // Blue, 22 Dec: one-off events get a mail reminder on their last day (Strange Bazaar PRSM, Surprise Encounter DEN, until Sun 27 Dec)
+  { let m1 = null, m2 = null, m0 = null; try { m1 = ctx.__P('402', '2026-12-27', { ph: 1 }).mail.reset.join('\n'); m2 = ctx.__P('376', '2026-12-27', { ph: 1 }).mail.reset.join('\n'); m0 = ctx.__P('402', '2026-12-26', { ph: 1 }).mail.reset.join('\n'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+    ok(!!m1 && /STRANGE BAZAAR\n- Last day today/.test(m1) && !/SURPRISE ENCOUNTER/.test(m1) && /SURPRISE ENCOUNTER\n- Last day today\n- Do your free Encounter/.test(m2) && !/STRANGE BAZAAR/.test(m2) && !/STRANGE BAZAAR/.test(m0), 'one-off events get a last-day line in that alliance’s daily mail only'); }
   // Blue, 22 Dec: "add to say reset post to say if we’re attacking or defending"; Royal City "usually peaceful", troops to a gathering tile in the mud
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }

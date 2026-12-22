@@ -5,6 +5,10 @@
 // same planner (between the <plan> markers) so the server can post the automatic Discord parts at their times.
 // Things the build can't know are {{placeholders}} the server fills in when it posts (coachman, opponents, Elixir times...).
 // <plan>
+// One-off events with a last-day line in that alliance's daily mail (server dates)
+const PLAN_ONCE = [
+  { srv: '402', last: '2026-12-27', t: 'STRANGE BAZAAR', lines: ['Last day today', 'Unused Strange Coins carry over to the next Bazaar'] },
+  { srv: '376', last: '2026-12-27', t: 'SURPRISE ENCOUNTER', lines: ['Last day today', 'Do your free Encounter, claim the free pack in Encounter Offer and spend your Surprise Coins in the Encounter Shop'] }];
 const PLAN_GK = { ad: 'Alliance Duel guide', raid: 'Raid day guide', ooc: 'Origin of the Curse guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
 // Origin of the Curse, from the guide library (guides-events.md 7): how members earn points
 const OOC_HOW = ['Collect Cursed Potions in the cursed zone. The nearer the Royal City, the more you get', 'Priority: Runic Idols, then Beast Bones, then Healing Kits', 'Bring Bones and Idols home early. Attacks can take them, but the potions you’ve earned are safe', 'Low power: shield in the Outskirts. Mid power: move in for Bones and Idols. High power: gather early, plunder late', 'Never attack our own server. ✏️ Add which servers are fair game'];
@@ -233,6 +237,8 @@ function planDay(srv, k, X) {
       ['What to do', ['Join every rally you see, it’s free', 'Got stamina to spare? Start a rally so others can join', 'Claim your quest rewards before it ends']]], end: planEng('celia', k) }, { pic: 'the Celia guide picture (once it’s made)' });
     if (d === 2) { R.dcE.push('🏹 Celia’s Hunting Day ends at reset. Claim your rewards.', G('celia')); R.mailE.push('', 'CELIA’S HUNTING DAY', '- Ends at reset. Claim your rewards'); }
   }
+  // ---- One-off events: a mail reminder on their last day (Blue, 22 Dec: "make sure to add both of these things to mail reminders on their last day"; both end at the Sunday to Monday reset) ----
+  for (const o of PLAN_ONCE) if (o.srv === srv && o.last === k) R.mail.push('', o.t, ...o.lines.map(x => '- ' + x));
   // ---- Pandemic Experience and Thief Hunt (Wednesday to Friday) ----
   for (const [on_, id, name, help, last] of [[pan, 'pandemic', 'Pandemic Experience', 'Pick the highest level you can, and rally it if you need to', ''], [thief, 'thief', 'Thief Hunt', 'Thieves too strong for you? Send their coordinates to alliance chat or kingdom chat', 'Trade in your coins for rewards before it ends']]) {
     if (!on_) continue;
