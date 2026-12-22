@@ -68,7 +68,7 @@ TLOCK_ACT = r'''  else if (a === 'tlock') { const P0 = wR(W).plan; if (P0) { con
 '''
 PATCH = [
     ("Add screenshots of who's online (the alliance member list). Claude reads the names and matches them to your players.",
-     "Paste who's online (names from the alliance member list) and they're matched to your players."),
+     "Add screenshots of who's online (the alliance member list), or paste the names. Screenshots are read on this phone and matched to your players."),
     ("${IMG ? '' : ' (screenshots need Claude, which this view can’t reach)'}", ""),
     ('<h2 class="th">🧮 Elixir optimizer</h2>', '<h2 class="th">✨ Team builder</h2>'),
     ('aria-label="Optimizer sections"', 'aria-label="Team builder sections"'),
@@ -106,6 +106,9 @@ PATCH = [
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
     m2 = m2.replace(a, b)
+# screenshots are read on the phone in Blue's HQ (p7.js LT_SMP), not by Claude (Blue, 22 Dec: "why can’t i add elixir teams and results by screenshot anymore")
+if '(the first time, Claude asks if this page may use it)' not in m2: sys.exit('STOP: tool text changed, check the screenshot wording')
+m2 = m2.replace('(the first time, Claude asks if this page may use it)', '(the first time takes a little longer)')
 r1, r2 = rules(css1), rules(css2)
 css = ''.join(scoped(p, b) for p, b in r1)
 if len(r1) == len(r2):

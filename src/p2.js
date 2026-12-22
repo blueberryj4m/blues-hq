@@ -250,7 +250,8 @@ ${king ? '' : o ? `<form class="lform sgf" data-sgid="${d.id}" style="margin-top
   return `<section class="card"><h2>🧭 Roles <small>${esc(SRV[SET.srv].al)}</small></h2>${list}${row2('🪶', 'Council', R.council.map(u => R.names[u] || u))}
 ${king ? `<button class="btn sm" data-rledit style="margin-top:10px">✏️ Edit roles and people</button>` : '<p class="note">Suggestions only change anything once Blue approves them.</p>'}${rlMsg ? `<p class="${/^✓/.test(rlMsg) ? 'okm' : 'err'}">${esc(rlMsg)}</p>` : ''}</section>${sg ? `<section class="card"><h2>✏️ Suggestions</h2>${sg}</section>` : ''}`;
 }
-const row2 = (e, label, names) => `<div class="role"><div class="rs"><span class="re">${e}</span><b>${esc(label)}</b><span class="rn">${names.length ? names.map(esc).join(', ') : '<i class="muted">none yet</i>'}</span></div></div>`;
+// names go on their own line under the label (Blue, 22 Dec: "council text is funny": five names ran over the word Council)
+const row2 = (e, label, names) => `<div class="role"><div class="rs"><span class="re">${e}</span><b>${esc(label)}</b></div><div class="rcn">${names.length ? names.map(esc).join(', ') : '<i class="muted">none yet</i>'}</div></div>`;
 function rolesEditor() {
   if (!LG) { loadLG(); return '<section class="card"><p class="muted">Loading members…</p></section>'; }
   const E = rlEdit, srv = SET.srv, mem = LG.filter(x => x.srvs.includes(srv)), leads = mem.filter(x => x.role !== 'member');

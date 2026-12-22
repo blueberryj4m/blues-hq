@@ -32,8 +32,11 @@ const ROUND_TIP = {
   Train: 'Start promotions, claim them, then start more inside the 4 hours. Points come from training and promoting, not from collecting.', // Blue, 21 Dec
   Tech: 'Time research to finish inside the round, then collect it.',
   Raven: 'Rally and spend your stamina in the round.',
-  Heroes: 'Do your hero upgrades in the round.'
+  Heroes: 'Recruiting heroes and using antitoxin both give SB points in the round.'
 };
+// Monday's Heroes rounds (Blue, 22 Dec): "today only antitoxin counts towards [the duel] ... leave antitoxin upgrades til the last SB ... antitoxin is the push, otherwise it can be saved for thursday"
+const HERO_MON = 'Recruiting and antitoxin both give SB points, but today only antitoxin counts for the duel. Antitoxin is the push: leave it for the last Heroes round, and if Raven items already have us ahead, save it for Thursday.';
+const roundTip = x => x.r === 'Heroes' && dow(x.k) === 1 ? HERO_MON : ROUND_TIP[x.r];
 const dayTag = (c, k) => SET.local || k === c.k ? '' : `${DN[dow(k)]} `;
 function nextRounds(c) {
   const t = now(), out = [];
@@ -50,7 +53,7 @@ function nextRounds(c) {
 function roundsCard(c) {
   const rows = nextRounds(c).map(x => {
     const when = x.on ? `<b>now</b> · ends ${tx(x.k, x.h + 4)}${x.nx ? `<small class="rnx"><span>Next round</span> ${dayTag(c, x.nx.k)}${tx(x.nx.k, x.nx.h)} · <b>in ${inTxt(x.nx.s - now())}</b></small>` : ''}` : `${dayTag(c, x.k)}${tx(x.k, x.h)} · <b>in ${inTxt(x.s - now())}</b>`;
-    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ duel</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${ROUND_TIP[x.r]}${RD_GUIDE[x.r] ? ` <button class="chip gbtn gch" data-guide="${RD_GUIDE[x.r]}">📘 Training guide</button>` : ''}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
+    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ duel</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${roundTip(x)}${RD_GUIDE[x.r] ? ` <button class="chip gbtn gch" data-guide="${RD_GUIDE[x.r]}">📘 Training guide</button>` : ''}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
   }).join('');
   return `<section class="card"><h2>⏳ Speedup rounds <small>Survival Battle, every 4 h</small></h2><ul class="rds">${rows}</ul>
 <p class="note">Plan ahead: start things so they finish inside the right round. Tap ⓘ for how. ✨ = it scores in the Alliance Duel too.</p></section>`;

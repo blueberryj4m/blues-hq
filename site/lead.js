@@ -442,7 +442,7 @@ function edOnline() {
   const opt = (r, i) => { const cands = r.cands.length ? r.cands : null; const list = cands ? cands.map(id => PM.get(id)).filter(Boolean) : S.players.filter(p => !p.gone).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     return `<select data-act="rp" data-i="${i}" aria-label="Player for ${esc(r.raw)}"><option value="">${cands ? 'Which one?' : 'Not in the list'}</option>${list.map(p => `<option value="${p.id}"${p.id === r.pid ? ' selected' : ''}>${esc(p.name)} · ${p.rank || '–'} · ${fM(p.sq)}</option>`).join('')}${cands ? '<option value="*">Someone else…</option>' : ''}</select>`; };
   const t = today();
-  return `<p class="muted small">Paste who's online (names from the alliance member list) and they're matched to your players. Look-alike names (same name, different letters) need you to choose.</p>
+  return `<p class="muted small">Add screenshots of who's online (the alliance member list), or paste the names. Screenshots are read on this phone and matched to your players. Look-alike names (same name, different letters) need you to choose.</p>
 <div class="row">${IMG ? `<label class="btn" style="cursor:pointer">📷 Add screenshots<input type="file" accept="${esc(IMG.mediaTypes.join(','))}" multiple data-act="shots" hidden></label>` : SMP ? '' : ''}${reads.length ? '<button class="btn alt sm" data-act="rclear">Start again</button>' : ''}</div>
 ${readMsg ? `<p class="msg">${esc(readMsg)}</p>` : ''}
 <details${IMG ? '' : ' open'}><summary class="small">Or paste names</summary><textarea id="pastenames" style="min-height:110px" placeholder="One name per line"></textarea><button class="btn alt sm" data-act="paste">Match names</button></details>
@@ -491,7 +491,7 @@ function count(el) { const n = $('#' + el.id + '-n'); if (!n) return; const lim 
 async function readShots(files) {
   if (!SMP || !files.length) return;
   const max = IMG ? IMG.maxCount : 1, list = Array.from(files).slice(0, max);
-  readBusy = true; readMsg = `Reading ${list.length} screenshot${list.length === 1 ? '' : 's'}… (the first time, Claude asks if this page may use it)`; render();
+  readBusy = true; readMsg = `Reading ${list.length} screenshot${list.length === 1 ? '' : 's'}… (the first time takes a little longer)`; render();
   const roster = S.players.filter(p => !p.gone).map(p => p.name).join('\n');
   const prompt = `These are screenshots from the mobile game Last Asylum: Plague, most likely the alliance member list. List every player name you can read in them.
 For each name say whether the screenshot shows that player as online right now ("online", e.g. an Online label or a green dot), offline ("offline", e.g. Offline or a last-seen time such as 3h ago), or "unknown" if it doesn't show.
@@ -953,7 +953,7 @@ function byMight(ids, might) {
 async function readSignups(g, files) {
   if (!SMP || !files.length) return;
   const list = Array.from(files).slice(0, IMG ? IMG.maxCount : 1);
-  busy = g.id; suMsg[g.id] = `Reading ${list.length} screenshot${list.length === 1 ? '' : 's'}… (the first time, Claude asks if this page may use it)`; render();
+  busy = g.id; suMsg[g.id] = `Reading ${list.length} screenshot${list.length === 1 ? '' : 's'}… (the first time takes a little longer)`; render();
   const roster = S.players.filter(p => !p.gone).map(p => p.name + (p.pw ? ` (${fM(p.pw)})` : '')).join('\n');
   const prompt = `These are screenshots of an Elixir Scramble team list in the mobile game Last Asylum: Plague: the players signed up for one team. List every player shown.
 For each player give their name; whether they are a "starter" or a "sub" (only if the screen splits main players from substitutes or reserves, otherwise "starter"); and their Might (power) if it is shown, as a whole number (35.7M = 35700000).
@@ -981,7 +981,7 @@ function takeResults(g, rows) {
 async function readShots(g, files) {
   if (!SMP || !files.length) return;
   const list = Array.from(files).slice(0, IMG ? IMG.maxCount : 1);
-  busy = g.id; readMsg[g.id] = `Reading ${list.length} screenshot${list.length === 1 ? '' : 's'}… (the first time, Claude asks if this page may use it)`; render();
+  busy = g.id; readMsg[g.id] = `Reading ${list.length} screenshot${list.length === 1 ? '' : 's'}… (the first time takes a little longer)`; render();
   const roster = S.players.filter(p => !p.gone).map(p => p.name).join('\n');
   const prompt = `These are screenshots of the "Operation Results" mail for Elixir Scramble in the mobile game Last Asylum: Plague. Read the "Personal Points" list: every player row's name and points.
 Skip anything above the "Personal Points" header (the summary row at the top is not part of the list). If the screenshots overlap, list each player once.
@@ -1460,7 +1460,7 @@ function applyAdj(w, P, x) {
 }
 async function askClaude(lines, P) {
   if (!SMP || aiBusy) return;
-  aiBusy = true; aiMsg = 'Asking Claude… (the first time, Claude asks if this page may use it)'; render();
+  aiBusy = true; aiMsg = 'Asking Claude… (the first time takes a little longer)'; render();
   const roster = live().map(p => p.name).join('\n');
   const prompt = `You turn a game leader's notes into roster changes for an Elixir Scramble plan (times 9:00, 18:00, 23:00 server time; two teams, A at ${P ? TT[P.A.s] : '?'} and B at ${P ? TT[P.B.s] : '?'}).
 Allowed actions (use the player's exact name from the list):

@@ -318,3 +318,5 @@ html.app main{padding-bottom:20px}
 .wkb .wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.wkb .ok{color:#3e7a46}
 .gpk{margin-top:10px}.gpk>summary{list-style:none;display:inline-flex}.gpk>summary::-webkit-details-marker{display:none}
 .gpl{margin:8px 0 0;padding-left:24px}.gpl li{margin:2px 0}
+.role .rs{display:flex;align-items:center;gap:8px;min-height:36px}
+.role .rcn{font-size:14px;line-height:1.45;color:var(--soft);margin:0 0 8px 34px;overflow-wrap:anywhere}

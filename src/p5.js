@@ -180,7 +180,7 @@ function ocrWorker() {
   return OCRP;
 }
 function ocrCanvas(img, light) {
-  const W = img.width, H = img.height, sc = Math.min(1, 2240 / Math.max(W, H)), c = document.createElement('canvas');
+  const W = img.width, H = img.height, sc = Math.min(W < 900 ? 2 : 1, 2240 / Math.max(W, H)), c = document.createElement('canvas'); // small pictures are enlarged: the reader misses digits in small text
   c.width = Math.round(W * sc); c.height = Math.round(H * sc);
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data;

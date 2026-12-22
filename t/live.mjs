@@ -239,6 +239,8 @@ ok(await noSide(p), 'member Notices fits 320 px');
 // Blue, 21 Dec: claim Falcon Quests on Mon/Wed/Fri and hold them on other days under the Falcon Tower limit; only antitoxin counts in Monday's Enhance Heroes rounds; "don’t press the hammer above your construction upgrades yet", not "save building speedups"
 { const src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   ok(/only antitoxin counts for the duel/.test(src) && /Claim all your Falcon Quests/.test(src) && /Falcon Tower limit so none go to waste/.test(src), 'game fixes present: claim Falcon Quests, Falcon Tower limit, only antitoxin on Monday');
+  // Blue, 22 Dec: "leave antitoxin upgrades til the last SB ... antitoxin is the push, otherwise it can be saved for thursday"
+  ok(/leave it for the last Enhance Heroes round, and if Raven items already have us ahead, save it for Thursday/.test(src) && /Antitoxin is the push: leave it for the last Heroes round/.test(src), 'Monday antitoxin: keep it for the last Heroes round, save it for Thursday if we’re ahead');
   ok(!/\['Construction speedups', \[2, 5, 6\]\]/.test(src) && /press the hammer above your construction upgrades/.test(src), 'hammer line instead of saving construction speedups'); }
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
@@ -521,6 +523,8 @@ await p.screenshot({ path: shots + '/b-roles-edit.png', fullPage: true });
 ok(await noSide(p), 'roles editor fits 320 px');
 await p.click('[data-rlsave]'); await p.waitForTimeout(500);
 ok(/✓ Saved/.test(await txt(p)), 'roles saved');
+// Blue, 22 Dec: "council text is funny" (the names ran over the word Council)
+ok(await p.evaluate(() => [...document.querySelectorAll('.role .rcn')].every(n => n.getBoundingClientRect().top >= n.previousElementSibling.getBoundingClientRect().bottom - 1)) && await p.isVisible('.role .rcn'), 'council names sit under the Council label');
 await tabTo(p, 'alliance'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
 ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(await p.$$eval('.role .pw.au', e => e.map(x => x.textContent).join(' '))), 'role cards say what is already automatic');
 // Alliance tech (Leaders → Tech) and Stats
@@ -580,6 +584,26 @@ await p.click('[data-ltesub="eli"]'); await p.locator('#ltool #eli .top').first(
 ok(/Elixir Scramble/.test(await p.locator('#ltool').innerText()), 'Elixir opens');
 await p.screenshot({ path: shots + '/b-lead-elixir.png', fullPage: true });
 ok(await noSide(p), 'Elixir fits 320 px');
+// Blue, 22 Dec: "why can’t i add elixir teams and results by screenshot anymore": screenshots are read on the phone now (no Claude in the app).
+// The test makes its own results screenshot from three players in the record, so no names are stored here.
+{
+  const g0 = await p.evaluate(() => { const g = window.__LT['376'].ROOT.eli.games || []; return g.length ? g[g.length - 1].id : ''; });
+  if (!(await p.$(`#ltool #eli input[data-act="shots"][data-v="${g0}"]`))) await p.locator(`#ltool #eli [data-act="edg"][data-v="${g0}"]`).first().click();
+  await p.waitForTimeout(300);
+  ok(!!(await p.$(`#ltool #eli input[data-act="shots"][data-v="${g0}"]`)) && /📷 Add results screenshots/.test(await p.locator('#ltool #eli').innerText()) && !/need Claude/.test(await p.locator('#ltool').innerText()), 'Elixir has 📷 Add results screenshots again');
+  ok(!!(await p.$(`#ltool #eli input[data-act="sushots"]`)), '…and 📷 Add team list screenshots');
+  const pick = await p.evaluate(() => window.__LT['376'].ROOT.players.filter(x => !x.gone && /^[A-Za-z][A-Za-z0-9 ]{5,13}$/.test(x.name)).slice(0, 3).map((x, i) => [x.name, 4810233 - i * 1234567]));
+  const sp = await p.context().newPage(); await sp.setViewportSize({ width: 390, height: 600 });
+  await sp.setContent(`<body style="margin:0;background:#1d1f24;color:#e9e6dc;font:15px Helvetica,Arial,sans-serif"><div style="padding:12px;font-weight:700;text-align:center">Operation Results</div><div style="padding:8px 12px;color:#f2c14e;font-weight:700">Personal Points</div>${pick.map(([n, v], i) => `<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #333"><b style="width:20px;color:#f2c14e">${i + 1}</b><div style="width:40px;height:40px;border-radius:8px;background:#6a4b8a"></div><div style="flex:1">${n}</div><div style="color:#9fd36b">${v.toLocaleString('en-US')}</div></div>`).join('')}</body>`);
+  const png = await sp.screenshot({ scale: 'device' }); await sp.close();
+  await p.setInputFiles(`#ltool #eli input[data-act="shots"][data-v="${g0}"]`, { name: 'results.png', mimeType: 'image/png', buffer: png });
+  await p.waitForFunction(() => /Read \d+ player|Couldn't find|Couldn’t/.test(document.querySelector('#ltool #eli').innerText), null, { timeout: 90000 }).catch(() => {});
+  const got = await p.evaluate(() => [...document.querySelectorAll('#ltool #eli tr')].map(tr => [tr.querySelector('td') && tr.querySelector('td').textContent, ((s => s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : '')(tr.querySelector('select[data-act="rp"]'))), (tr.querySelector('input[inputmode="numeric"]') || {}).value]).filter(r => r[0]));
+  const readOk = pick.length === 3 && pick.every(([n, v], i) => got.some(r => String(r[1]).split(' · ')[0] === n && String(r[2]).replace(/\D/g, '') === String(v)));
+  ok(readOk, 'a results screenshot is read on the phone: names matched and points filled' + (readOk ? '' : ' ' + (process.env.LT_DEBUG ? JSON.stringify({ pick, got: got.slice(0, 5) }) : JSON.stringify(got.slice(0, 5).map(r => [r[1] ? 'matched' : '?', r[2]])))));
+  await p.screenshot({ path: shots + '/b-eli-read.png', fullPage: true });
+  ok(await noSide(p), 'the read results fit 320 px');
+}
 await p.click('[data-ltesub="opt"]'); await p.locator('#ltool #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/Team builder/.test(await p.locator('#ltool').innerText()) && await p.isVisible('[data-ltesub="eli"]'), 'the team builder is part of Elixir');
 await p.screenshot({ path: shots + '/b-lead-opt.png', fullPage: true });

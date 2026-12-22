@@ -77,8 +77,86 @@ function ltMount(st, L) {
     const u = URL.createObjectURL(data), a = document.createElement('a');
     a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
   } } };
-  for (const m of [car, eli, opt]) m.caps(caps);
+  for (const m of [car, eli]) m.caps(Object.assign({}, caps, can ? { SMP: LT_SMP, IMG: LT_IMG } : {})); // screenshots read on the phone
+  opt.caps(caps);
 }
+// Screenshots for the caravan and Elixir tools are read ON THE PHONE (Blue, 22 Dec: "why can’t i add elixir teams and results by
+// screenshot anymore"). The leaders' tools ask SMP.json(prompt, {images}) the way they asked Claude on the old leadership pages;
+// here the same call reads each picture with Tesseract (p5 ocrWorker, site/ocr/) and matches every line to the member list that
+// the prompt carries, so the tools' own matching, look-alike choices and Save work as before.
+const LT_IMG = { mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/heic', 'image/heif'], maxCount: 10 };
+const ltFold = x => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// edit distance between a member's name and the closest stretch of the line (the rank, picture noise and points around it are free)
+function ltSemi(t, r) {
+  let p = new Array(t.length + 1).fill(0);
+  for (let i = 1; i <= r.length; i++) { const q = [i]; for (let j = 1; j <= t.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (r[i - 1] === t[j - 1] ? 0 : 1)); p = q; }
+  return Math.min(...p);
+}
+// the member list in the prompt: the lines after "...matches one:" up to the blank line before "Reply"
+function ltRoster(prompt) {
+  const a = prompt.lastIndexOf('one:\n'), b = prompt.indexOf('\n\nReply', a);
+  if (a < 0 || b < 0) return [];
+  return prompt.slice(a + 5, b).split('\n').map(x => { const m = x.match(/^(.*?)\s+\(([^()]*)\)\s*$/); return m ? { n: m[1].trim(), p: ltBig(m[2]) } : { n: x.trim(), p: 0 }; })
+    .filter(x => x.n).map(x => ({ ...x, f: ltFold(x.n) })).filter(x => x.f.length >= 3);
+}
+// the member whose name is closest to a stretch of this line: at most 30% of the letters off (none for names of 4 or fewer)
+function ltBest(text, R) {
+  const t = ltFold(text); if (t.length < 3) return null;
+  // the line's letters once numbers and list words are out: a name has to be at least half of them, so a heading like
+  // "Personal Points" or "Operation Results" never counts as a player whose name hides inside it
+  const rest = ltFold(String(text).replace(/\d+/g, ' ').replace(/\b(online|offline|ago|might|power|points?|pts|lv|level|[smhd])\b/gi, ' ')).replace(/\d/g, '').length;
+  let best = null, bs = 0;
+  for (const r of R) {
+    if (r.f.replace(/\d/g, '').length * 2 < rest) continue;
+    const d = ltSemi(t, r.f), tol = r.f.length <= 4 ? 0 : Math.floor(r.f.length * 0.3); if (d > tol) continue;
+    const s = 1 - d / r.f.length; if (s > bs || (s === bs && r.f.length > best.f.length)) { bs = s; best = r; }
+  }
+  return best;
+}
+const ltBig = t => { // points or might on the line: "5,099,967", "5099967", "35.7M", "1.2B"
+  let v = 0; const S = String(t);
+  for (const m of S.matchAll(/(\d+(?:[.,]\d+)?)\s*([KMB])\b/gi)) v = Math.max(v, Math.round(parseFloat(m[1].replace(',', '.')) * { k: 1e3, m: 1e6, b: 1e9 }[m[2].toLowerCase()]));
+  for (const m of S.matchAll(/\d{1,3}(?:[,.' ]\d{3})+|\d{4,}/g)) v = Math.max(v, +m[0].replace(/\D/g, ''));
+  return v;
+};
+async function ltOcrJson(prompt, images) {
+  if (!images || !images.length) { const e = new Error('text only'); e.code = 'sampling_disabled'; throw e; }
+  const kind = /"points"/.test(prompt) ? 'pts' : /"role"/.test(prompt) ? 'su' : 'on', R = ltRoster(prompt), out = new Map();
+  const w = await ocrWorker();
+  await w.setParameters({ tessedit_pageseg_mode: '6' }); // rows of a list: keep each row's name and number together
+  try {
+    for (const f of images) {
+      const img = await (window.createImageBitmap ? createImageBitmap(f) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); }));
+      for (const light of [false, true]) {
+        const r = await w.recognize(ocrCanvas(img, light));
+        let sub = false, last = null; // last: the row just read, for lists that put the number or Online/Offline on the line under the name
+        const put = (o, t) => {
+          const v = ltBig(t);
+          if (kind === 'pts') o.points = Math.max(o.points || 0, v);
+          else if (kind === 'su' && v >= 1e5) { let x = v; const p = (R.find(r => r.n === o.name) || {}).p; // a lost or extra decimal point: 351M read for 35.1M
+            if (p) for (const k of [1, 0.1, 10, 0.01, 100]) if (Math.abs(v * k / p - 1) < 0.25) { x = Math.round(v * k); break; }
+            o.might = Math.max(o.might || 0, x); }
+          else if (/online/i.test(t)) o.status = 'online';
+          else if (/offline|ago|\b\d+\s*(?:m|min|h|d)\b/i.test(t) && o.status !== 'online') o.status = 'offline';
+        };
+        for (const line of String(r.data.text || '').split('\n')) {
+          const t = line.trim(); if (!t) continue;
+          const m = ltBest(t.replace(/^\s*\d{1,2}[\s.)]+/, ''), R);
+          if (!m) {
+            if (kind === 'su' && /\b(sub(stitute)?s?|reserves?)\b/i.test(t)) sub = true; else if (kind === 'su' && /\b(starters?|main)\b/i.test(t)) sub = false;
+            else if (last) { put(last, t); last = null; }
+            continue;
+          }
+          const o = out.get(m.n) || { name: m.n, ...(kind === 'su' ? { role: sub ? 'sub' : 'starter' } : kind === 'on' ? { status: 'unknown' } : {}) };
+          put(o, t.replace(new RegExp(m.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ''));
+          out.set(m.n, o); last = (kind === 'pts' ? o.points : kind === 'su' ? o.might : o.status !== 'unknown') ? null : o;
+        }
+      }
+    }
+  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '11' }); } catch {} }
+  return { players: [...out.values()].filter(o => kind !== 'pts' || o.points > 0) }; // results: a player row always has points on it or under it; a heading never does
+}
+const LT_SMP = { json: (prompt, o) => ltOcrJson(prompt, (o && o.images) || []) };
 const ltBind = st => { st.m.car.bind(st.ROOT.car); st.m.eli.bind(st.ROOT.eli); st.m.opt.bind(st.ROOT.opt); };
 const ltDraft = st => ltStore(ltKey(st.s), JSON.stringify({ rev: st.rev, state: st.ROOT }));
 function ltChange(st, fn) {
