@@ -496,6 +496,8 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   const ad = mon && mon.posts.find(p => p.id === 'adst');
   ok(!!ad && ad.t === '⚔️ AD UPDATE 🩵' && ad.b[0] === '\n**{{adst}}**' && ad.b[1] === '{{adtip}}' && /^\n\*Tomorrow: Territory Development\. Hold your .+\.\*$/.test(ad.b[2]), 'the AD update is Blue’s layout: title, blank line, bold status, tip, blank line, italic Tomorrow line: ' + (ad ? JSON.stringify(ad.b) : ''));
   ok(ctx.__A('push', 1) === 'Every point helps! Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' && /^Keep scoring to stay ahead! .+🙂$/.test(ctx.__A('win', 2)) && /save your items for next week/.test(ctx.__A('gap', 3)), 'the AD tip matches Blue’s Monday post, and other days use their own line');
+  // Blue, 22 Dec: "alliance duel update option: it’s a close one"
+  ok(/close: 'It’s a close one in AD today\.'/.test(src) && /close: '🟡 It’s a close one'/.test(src) && /^Every point counts! .+🙂$/.test(ctx.__A('close', 2)), 'the AD update has a “close one” option');
   // Blue, 22 Dec: "add to say reset post to say if we’re attacking or defending"; Royal City "usually peaceful", troops to a gathering tile in the mud
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }

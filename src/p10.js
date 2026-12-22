@@ -35,11 +35,12 @@ const PLAN_ELIPOLL = 'ELIXIR - Which times can you make? You still need to sign 
 // "⚔ AD UPDATE 🩵" / blank / **We’re behind in AD today and need a push.** / "Every point helps! Hero antitoxin will boost us today if you
 // have no more raven items to contribute 🙂" / blank / *Tomorrow: Territory Development. Hold your …*. Monday's tip is hers word for word;
 // the other days use the duel day's own line from her HQ (AD[d].sub).
-const PLAN_AD = { win: 'We’re ahead in AD today, nice work.', push: 'We’re behind in AD today and need a push.', gap: 'We’re behind in AD today and the gap is too big to close.' };
+// Blue, 22 Dec: "alliance duel update option: it’s a close one"
+const PLAN_AD = { win: 'We’re ahead in AD today, nice work.', close: 'It’s a close one in AD today.', push: 'We’re behind in AD today and need a push.', gap: 'We’re behind in AD today and the gap is too big to close.' };
 const PLAN_ADTIP = { 1: 'Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' };
 const planAdTip = (st, d) => { const day = PLAN_ADTIP[d] || ((AD[d] || {}).sub ? AD[d].sub.replace(/\.$/, '') + ' 🙂' : '');
-  return st === 'win' ? `Keep scoring to stay ahead! ${day}`.trim() : st === 'push' ? `Every point helps! ${day}`.trim() : st === 'gap' ? 'Get your max rewards, then save your items for next week 🙂' : ''; };
-const PLAN_ADL = { win: '🟢 Winning comfortably', push: '🟠 Behind, need to push', gap: '🔴 Gap too big, save for next week' };
+  return st === 'win' ? `Keep scoring to stay ahead! ${day}`.trim() : st === 'close' ? `Every point counts! ${day}`.trim() : st === 'push' ? `Every point helps! ${day}`.trim() : st === 'gap' ? 'Get your max rewards, then save your items for next week 🙂' : ''; };
+const PLAN_ADL = { win: '🟢 Winning comfortably', close: '🟡 It’s a close one', push: '🟠 Behind, need to push', gap: '🔴 Gap too big, save for next week' };
 const planHm = h => hm(((h % 24) + 24) % 24);
 const planList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const planDd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;
