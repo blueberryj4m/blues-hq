@@ -509,6 +509,9 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }
+  // Blue, 22 Dec: "wdym send yours out that doesn’t make sense" (the 18:00 caravan post)
+  { let cp = null; try { cp = ctx.__P('376', '2026-12-23', { ph: 1 }).posts.find(p => p.id === 'car'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+    ok(!!cp && cp.t === '🐪 The caravan is set up' && cp.b.join(' ') === 'Jump on whenever you’re ready 🩵' && !/send yours/.test(src), 'the caravan post just says it’s set up, jump on'); }
   // Blue, 22 Dec: one-off events get a mail reminder on their last day (Strange Bazaar PRSM, Surprise Encounter DEN, until Sun 27 Dec)
   { let m1 = null, m2 = null, m0 = null; try { m1 = ctx.__P('402', '2026-12-27', { ph: 1 }).mail.reset.join('\n'); m2 = ctx.__P('376', '2026-12-27', { ph: 1 }).mail.reset.join('\n'); m0 = ctx.__P('402', '2026-12-26', { ph: 1 }).mail.reset.join('\n'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
     ok(!!m1 && /STRANGE BAZAAR\n- Last day today/.test(m1) && !/SURPRISE ENCOUNTER/.test(m1) && /SURPRISE ENCOUNTER\n- Last day today\n- Do your free Encounter/.test(m2) && !/STRANGE BAZAAR/.test(m2) && !/STRANGE BAZAAR/.test(m0), 'one-off events get a last-day line in that alliance’s daily mail only'); }

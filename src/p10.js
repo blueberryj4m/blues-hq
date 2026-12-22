@@ -292,7 +292,7 @@ function planDay(srv, k, X) {
   if (R.dcE.length) post('eod', 17, 'ann', `🌇 ${al} end of day`, R.dcE);
   const pick = pickH(cfg);
   post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Coachman: ${v('coachtag', '…')}, the caravan is picked in 15 minutes, so please be online.`], { need: ['coach'] });
-  post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on and send yours out whenever you’re ready 🚚']);
+  post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on whenever you’re ready 🩵']); // Blue's spec: "caravan is set up, jump on" (members join it, they don't send their own)
   // event alerts: 1 hour and 10 minutes before (Blue: Cheese, Crystal, Royal City, Hunt Battle; Elixir games are added by the server from the locked times)
   for (const r of [...cheese, ...crystal, ...(royal ? [royal] : []), ...(hunt ? [hunt] : [])]) for (const m of [60, 10])
     out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time.`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ev: { n: r.n, h: r.h, m } });
