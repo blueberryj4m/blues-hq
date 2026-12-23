@@ -1166,9 +1166,10 @@ await p.click('[data-dclive="1"]'); await p.waitForTimeout(400); ok(DB.dclive &&
 await p.click('[data-dclive="0"]'); await p.waitForTimeout(400); ok(!DB.dclive && /Paused/.test(await p.textContent('.dcc')), '⏸️ Pause posting turns it off again');
 await p.click('[data-dclive="1"]'); await p.waitForTimeout(400);
 // Blue, 21 Dec: "i want some to go into announcements, but then i want the blue hq updates to go into Blue hq updates" + the new news channel
-ok(await p.isVisible('#dcu-ann') && await p.isVisible('#dcu-upd') && await p.isVisible('#dcu-news') && /1️⃣ #announcements[\s\S]*2️⃣ #blues-hq-updates[\s\S]*3️⃣ #news/.test(await p.textContent('.dcc')), 'three clear boxes: announcements, blues hq updates, news');
-await p.fill('#dcu-news', 'https://discord.com/api/webhooks/123456789013/abcdefghijklmnopqrstuvwxyz_NEWS'); await p.click('[data-dcset="news"]'); await p.waitForTimeout(400);
-ok(DB.hooks.some(h => h.k === 'news') && DB.hooks.some(h => h.k === 'ann'), 'the news link saves in its own box, announcements untouched');
+// Blue, 23 Dec (channels renamed): app updates → ꜱᴛᴀᴛᴜꜱ・ᴜᴘᴅᴀᴛᴇꜱ, no news channel, schedule picture → ɴᴏᴛɪᴄᴇꜱ, reinforcement asks → ᴇᴠᴇɴᴛ・ᴜᴘᴅᴀᴛᴇꜱ
+ok(await p.isVisible('#dcu-ann') && await p.isVisible('#dcu-upd') && await p.isVisible('#dcu-sched') && await p.isVisible('#dcu-ev') && !(await p.isVisible('#dcu-news')) && /1️⃣ #announcements[\s\S]*2️⃣ ꜱᴛᴀᴛᴜꜱ・ᴜᴘᴅᴀᴛᴇꜱ[\s\S]*3️⃣ ɴᴏᴛɪᴄᴇꜱ → ᴇᴠᴇɴᴛ ꜱᴄʜᴇᴅᴜʟᴇ[\s\S]*6️⃣ ᴇᴠᴇɴᴛ・ᴜᴘᴅᴀᴛᴇꜱ/.test(await p.textContent('.dcc')), 'clear boxes: announcements, status updates, notices (schedule), event updates; no news');
+await p.fill('#dcu-ev', 'https://discord.com/api/webhooks/123456789013/abcdefghijklmnopqrstuvwxyz_EVUP'); await p.click('[data-dcset="ev"]'); await p.waitForTimeout(400);
+ok(DB.hooks.some(h => h.k === 'ev') && DB.hooks.some(h => h.k === 'ann'), 'the event updates link saves in its own box, announcements untouched');
 ok(await noSide(p), 'Discord card fits 320 px'); await (await p.$('.dcc')).screenshot({ path: shots + '/discord-card.png' });
 await ctx.close();
 ({ ctx, p } = await phone('discord2'));

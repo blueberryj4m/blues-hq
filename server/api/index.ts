@@ -630,8 +630,11 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const event = clean(b.event, 20), choice = clean(b.choice, 40);
       if (!/^[a-z0-9]{2,20}$/.test(event)) throw new Fail(400, 'Unknown event.'); // cheese, elixir, caravan + the optional events the app lists (Blue, 21 Dec)
       const week = /^ch\d{8}$/.test(event) ? weekKey(new Date(`${event.slice(2, 6)}-${event.slice(6, 8)}-${event.slice(8, 10)}T12:00:00Z`)) : weekKey();
+      const ask = !!choice && /^reinf\d{8}$/.test(event);
+      const { data: had } = ask ? await db.from('picks').select('choice').match({ srv, event, week, username: me.username }).maybeSingle() : { data: null };
       if (!choice) await db.from('picks').delete().match({ srv, event, week, username: me.username });
       else await db.from('picks').upsert({ srv, event, week, username: me.username, choice, at: new Date().toISOString() });
+      if (ask && !had) { try { await reinfAsk(me, srv); } catch (e) { console.error('reinfAsk', e); } }
       return { ok: true };
     }
     case 'sub': {
@@ -872,6 +875,8 @@ async function hooks(): Promise<Hook[]> {
   const [{ data }, { data: on }, { data: up }, { data: pl }] = await Promise.all([db.from('hooks').select('srv, k, url, topics, last, err, posted_at'), db.from('app_kv').select('v').eq('k', 'dc_on').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_upd').maybeSingle(), db.from('app_kv').select('v').eq('k', 'dc_plan').maybeSingle()]);
   HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; DC_UPD = !!up && up.v === '1'; DC_PLAN = !!pl && pl.v === '1'; return pick();
 }
+// sched = the ɴᴏᴛɪᴄᴇꜱ forum (schedule picture in its event schedule thread), ev = ᴇᴠᴇɴᴛ・ᴜᴘᴅᴀᴛᴇꜱ (Undead Siege reinforcement asks). Blue, 23 Dec.
+const HOOK_KS = ['ann', 'upd', 'lead', 'chat', 'sched', 'ev'];
 const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
 // Blue, 21 Dec: "for all announcements, @everyone on dc": posts in the 'ann' channel ping @everyone (tests, news and later app updates don't)
 async function dpost(h: Hook, text: string, everyone = false, thread = '', users: string[] = []) {
@@ -909,6 +914,16 @@ async function booty(me: Me, srv: string, b: Record<string, unknown>) {
   if (!ok) { await db.from('app_kv').delete().eq('k', key); throw new Fail(502, 'That didn’t send. Try again in a minute.'); }
   return { ok: true };
 }
+// Blue, 23 Dec: "the only thing that goes into event updates is if someone needs help reinforcing for undead siege (for now)": the first
+// time a member taps 🆘 on an Undead Siege day, the alliance's ᴇᴠᴇɴᴛ・ᴜᴘᴅᴀᴛᴇꜱ channel (hook 'ev') gets one post, tagging them if their
+// Discord is linked. Nothing else posts there.
+async function reinfAsk(me: Me, srv: string) {
+  const h = (await hooks()).find(x => x.k === 'ev' && x.srv === srv && !hookDead(x)); if (!h) return;
+  const { data: dl } = await db.from('dc_links').select('discord_id').eq('srv', srv).eq('username', me.username).eq('status', 'ok').maybeSingle();
+  const id = dl && /^\d{15,22}$/.test(String(dl.discord_id)) ? String(dl.discord_id) : '';
+  const who = (me.name || me.username).replace(/[*_~`|<>@#]/g, '');
+  await dpost(h, `🧟 **${who}**${id ? ` (<@${id}>)` : ''} meets the Sanctuary level but needs reinforcements for Undead Siege today. Can anyone send a squad? 🩵`, false, '', id ? [id] : []);
+}
 // Blue, 23 Dec: "can u not have it say posts automatically": no footer under the posts
 const dmsg = (title: string, body: string) => `${title.replace(/\*/g, '')}${body ? '\n' + body : ''}`;
 async function dItem(it: Item) {
@@ -923,38 +938,41 @@ async function dItem(it: Item) {
 async function dPost(srvs: string[], title: string, body: string, kind = '', urgent = false) {
   const hs = await hooks();
   for (const s of srvs) {
-    const nh = kind === 'news' ? hs.find(h => h.k === 'news' && h.srv === s && !hookDead(h)) : undefined;
-    if (nh) { await dpost(nh, dmsg(title, body.slice(0, 1700)), false, title.replace(/^📣\s*/, '')); continue; }
+    // Blue, 23 Dec: "i got rid of news altogether": server news posts in announcements like everything else
     for (const h of hs.filter(h => h.k === 'ann' && h.srv === s && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)), urgent);
   }
 }
-// Blue, 23 Dec: "can u delete the old event pic and post the new one to these threads … when i make updates". The daily build remakes each
-// alliance's schedule picture and writes art/schedule.json (a fingerprint of what the picture says). Once an hour the bot looks; when an
-// alliance's fingerprint changes it posts the new picture in that alliance's schedule thread, then deletes its old post.
-const SCHED_TH: Record<string, string> = { '376': '1585144656662892585', '402': '1585144180760649830' };
+// Blue, 23 Dec: "can u delete the old event pic and post the new one to these threads … when i make updates", then "in notices - i have
+// event schedule. post the event scheduke with no other text there. update it when i change it by deleting the old one". The daily build
+// remakes each alliance's schedule picture and writes art/schedule.json (a fingerprint of what the picture says). Once an hour the server
+// looks; when an alliance's fingerprint changes it posts the new picture alone (no text) in the ᴇᴠᴇɴᴛ ꜱᴄʜᴇᴅᴜʟᴇ thread of its ɴᴏᴛɪᴄᴇꜱ forum
+// through that forum's webhook (hook 'sched'), then deletes its old one. The thread is the hook's first topic, else SCHED_TH.
+const SCHED_TH: Record<string, string> = { '376': '1585174291283058792', '402': '' };
 async function schedSync(now: number) {
-  const { data: kv } = await db.from('app_kv').select('k, v').in('k', ['schedpost', 'dcapp']);
-  const st = ((kv || []).find(r => r.k === 'schedpost') || {} as J).v || {}, tok = (((kv || []).find(r => r.k === 'dcapp') || {} as J).v || {}).tok;
-  if (!tok || (st.chk && now - st.chk < 55 * 60e3)) return;
+  const { data: kv } = await db.from('app_kv').select('v').eq('k', 'schedpost').maybeSingle();
+  const st = (((kv || {}) as J).v || {}) as J;
+  if (st.chk && now - st.chk < 55 * 60e3) return;
   st.chk = now;
   const save = () => db.from('app_kv').upsert({ k: 'schedpost', v: st, updated_at: new Date().toISOString() });
+  const hs = (await hooks()).filter(h => h.k === 'sched' && !hookDead(h));
+  if (!hs.length) { await save(); return; }
   const r = await fetch(SITE + 'art/schedule.json?t=' + now);
   if (!r.ok) { await save(); return; }
   const sig = await r.json() as Record<string, { sig: string; from: string }>;
   for (const srv of SRVS) {
-    const want = sig[srv], th = SCHED_TH[srv], cur = st[srv] || {};
-    if (!want || !want.sig || !th || cur.sig === want.sig || (cur.bad === want.sig && now - (cur.at || 0) < 3 * 3600e3)) continue;
+    const h = hs.find(x => x.srv === srv), want = sig[srv], th = h ? String((h.topics || [])[0] || SCHED_TH[srv] || '') : '', cur = (st[srv] || {}) as J;
+    if (!h || !/^\d{15,22}$/.test(th) || !want || !want.sig || (cur.sig === want.sig && cur.th === th) || (cur.bad === want.sig && now - (cur.at || 0) < 3 * 3600e3)) continue;
     const img = await fetch(SITE + `art/schedule-${srv}-full.jpg?v=${want.sig.slice(0, 12)}`);
     if (!img.ok) continue;
-    const d = new Date(want.from + 'T12:00:00Z'), from = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-    const fd = new FormData();
-    fd.append('payload_json', JSON.stringify({ content: `🗓️ Our event schedule for the two weeks from ${from}, in server time 🩵`, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: `event-schedule-${srv}.jpg` }] }));
-    fd.append('files[0]', new Blob([await img.arrayBuffer()], { type: 'image/jpeg' }), `event-schedule-${srv}.jpg`);
-    const p = await fetch(`https://discord.com/api/v10/channels/${th}/messages`, { method: 'POST', headers: { authorization: 'Bot ' + tok }, body: fd });
-    if (!p.ok) { const err = `${p.status} ${(await p.text()).slice(0, 160)}`; console.error('schedSync post', srv, err); st[srv] = { ...cur, err, at: now, ...(p.status === 403 || p.status === 404 ? { bad: want.sig } : {}) }; continue; }
+    const fd = new FormData(), fn = `event-schedule-${srv}.jpg`;
+    fd.append('payload_json', JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
+    fd.append('files[0]', new Blob([await img.arrayBuffer()], { type: 'image/jpeg' }), fn);
+    const p = await fetch(`${h.url}?wait=true&thread_id=${th}`, { method: 'POST', body: fd });
+    if (!p.ok) { const err = `${p.status} ${(await p.text()).slice(0, 160)}`; console.error('schedSync post', srv, err); st[srv] = { ...cur, err, at: now, ...(p.status >= 400 && p.status < 500 ? { bad: want.sig } : {}) }; continue; }
     const msg = (await p.json()).id;
-    if (cur.msg) { const del = await fetch(`https://discord.com/api/v10/channels/${th}/messages/${cur.msg}`, { method: 'DELETE', headers: { authorization: 'Bot ' + tok } }); if (!del.ok && del.status !== 404) console.error('schedSync delete', srv, del.status); }
-    st[srv] = { sig: want.sig, from: want.from, msg, at: now };
+    // only a picture this webhook posted can be deleted by it (the bot's older posts stay where they were)
+    if (cur.msg && cur.via === 'hook' && cur.th) { const del = await fetch(`${h.url}/messages/${cur.msg}?thread_id=${cur.th}`, { method: 'DELETE' }); if (!del.ok && del.status !== 404) console.error('schedSync delete', srv, del.status); await del.body?.cancel(); }
+    st[srv] = { sig: want.sig, from: want.from, msg, at: now, via: 'hook', th };
   }
   await save();
 }
@@ -1001,7 +1019,7 @@ async function hookOp(me: Me, b: J) {
     HOOKS = null; return { ok: true, live: !!b.on };
   }
   const srv = String(b.srv || ''), k = String(b.k || '');
-  if (!SRVS.includes(srv) || !['ann', 'upd', 'news', 'lead', 'chat'].includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
+  if (!SRVS.includes(srv) || !HOOK_KS.includes(k)) throw new Fail(400, 'Pick an alliance and a channel.');
   HOOKS = null;
   const { data: cur } = await db.from('hooks').select('srv, k, url, topics, last, err, posted_at').eq('srv', srv).eq('k', k).maybeSingle();
   if (a === 'set') {
@@ -1020,6 +1038,8 @@ async function hookOp(me: Me, b: J) {
   if (!cur) throw new Fail(404, 'That channel isn’t set up yet.');
   if (a === 'del') { await db.from('hooks').delete().eq('srv', srv).eq('k', k); return { ok: true }; }
   if (a === 'test') {
+    if (k === 'sched') { let ok = false; try { const r = await fetch((cur as Hook).url); ok = r.ok; await r.body?.cancel(); } catch { ok = false; } return { ok, err: ok ? null : 'link' }; }
+    if (k === 'ev') { const ok = await dpost(cur as Hook, '✅ Blue’s HQ is connected to this channel. When someone meets the Sanctuary level but needs reinforcements for Undead Siege, it posts here 🧟'); return { ok, err: ok ? null : (cur as Hook).err }; }
     const ok = await dpost(cur as Hook, `✅ Blue’s HQ is connected to this channel. ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : k === 'lead' ? 'Each day’s leader jobs will post here at reset.' : k === 'chat' ? 'A few reminders Blue asked for in the alliance chat will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
     return { ok, err: ok ? null : (cur as Hook).err };
   }
