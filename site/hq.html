@@ -620,9 +620,9 @@ const SAVE_TXT = d => { const s = []; if (!FALCON.includes(d)) s.push('Falcon Qu
 // Blue, 13 Dec: no pet names, nothing cringe, and a Discord, notice and mail version for each.
 const fmtPost = (o, kind) => {
   const secs = (o.secs || []).filter(s => s && s[1] && s[1].length);
-  if (kind === 'notice') return [o.t, o.lead, ...secs.map(([h, it]) => `» ${h.toUpperCase()}\n${it.map(x => '• ' + x).join('\n')}`), o.end].filter(Boolean).join('\n\n');
+  if (kind === 'notice') return [o.t, o.lead, ...secs.map(([h, it]) => `» ${h.toUpperCase()}\n${it.map(x => '・ ' + x).join('\n')}`), o.end].filter(Boolean).join('\n\n');
   if (kind === 'discord') return [`# ${o.t}${o.lead ? '\n' + o.lead : ''}`, ...secs.map(([h, it]) => `**${h}**\n${it.map(x => '- ' + x).join('\n')}`), o.end].filter(Boolean).join('\n\n');
-  if (kind === 'mail') return [o.t, o.lead, ...secs.map(([h, it]) => `» ${h.toUpperCase()}\n${it.map(x => '• ' + x).join('\n')}`), o.end].filter(Boolean).join('\n\n'); // Blue, 23 Dec: headings and bullets look the same everywhere
+  if (kind === 'mail') return [o.t, o.lead, ...secs.map(([h, it]) => `» ${h.toUpperCase()}\n${it.map(x => '・ ' + x).join('\n')}`), o.end].filter(Boolean).join('\n\n'); // Blue, 23 Dec: headings and bullets look the same everywhere ("i want the small dot points pls")
   return '';
 };
 const K3 = ['notice', 'discord', 'mail'];
@@ -893,7 +893,7 @@ const pkind = {}; let rewording = '', SMP = null;
 // Blue, 23 Dec: "don’t add a full stop at the end either. That goes for all posts and notices" (keeps … and ..., and a closing * or **)
 const noDot = t => String(t).replace(/[\u3164\u115F\u1160\uFFA0\u2800\u200B\u200C\u2060-\u2064\uFEFF\u180E\u00AD]/g, '').split('\n').map(l => l.replace(/(?<![.…])\.(\*{0,2})(\s*)$/, '$1$2')).join('\n');
 const noEmoji = t => String(t).replace(/ ?(?:(?![\u2665\u25B6\u26A0])\p{Extended_Pictographic}|\p{Regional_Indicator})\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu, '').replace(/\uFE0F/g, '').replace(/^ (?=\S)/gm, '');
-const MCW = ch => /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test(ch) ? 0.62 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.65 : /[A-Z]/.test(ch) ? 1.25 : /\d/.test(ch) ? 1.05 : 1;
+const MCW = ch => ch === '・' ? 2 : /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test(ch) ? 0.62 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.65 : /[A-Z]/.test(ch) ? 1.25 : /\d/.test(ch) ? 1.05 : 1;
 const mwid = x => [...x].reduce((a, ch) => a + MCW(ch), 0);
 const wrapMail = (t, cap = 26) => String(t).split('\n').map(line => { if (mwid(line) <= cap) return line; const ind = /^[-•・»] /.test(line) ? '  ' : '', out = []; let cur = '';
   for (const wd of line.split(' ')) { const nx = cur ? cur + ' ' + wd : wd; if (cur && cur.trim() && mwid(nx) > cap) { out.push(cur); cur = ind + wd; } else cur = nx; } if (cur) out.push(cur); return out.join('\n'); }).join('\n');

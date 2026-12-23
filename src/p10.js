@@ -33,7 +33,8 @@ const planNote = N => {
 const PLAN_SPACERS = /[\u3164\u115F\u1160\uFFA0\u2800\u200B\u200C\u2060-\u2064\uFEFF\u180E\u00AD]/g;
 // Blue, 23 Dec: "stay consistent with certain things. like subheadings should always look the same. dot points etc.": every mail
 // and notice uses the same heading mark and bullet (the notice style she liked on 22 Dec: "the » is nice")
-const PLAN_H = '» ', PLAN_B = '• ';
+// Blue picked the bullet on 23 Dec: "i want the small dot points pls" (・, from her list of symbols that work in game)
+const PLAN_H = '» ', PLAN_B = '・ ';
 const planNoDot = t => String(t).replace(PLAN_SPACERS, '').split('\n').map(l => l.replace(/(?<![.…])\.(\*{0,2})(\s*)$/, '$1$2')).join('\n');
 // a mail line: "- x" → bullet, ">> Heading" or a CAPS line → heading (once; a line already marked stays as it is)
 const planMailLine = l => /^- /.test(l) ? PLAN_B + l.slice(2) : /^>> /.test(l) ? PLAN_H + l.slice(3).toUpperCase()
@@ -66,7 +67,7 @@ const planDd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth(
 // In-game mail wraps at a fixed width and cuts words in half (Blue's screenshots 14 and 22 Dec: "yo / u", "Ho / ld"), so every mail
 // the app gives breaks its own lines between words. Rough letter widths from her screenshots: a mail line holds about 28 units, so
 // lines stay at 26 or less, and a bullet carries on indented by two spaces.
-const PLAN_MCW = ch => /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test(ch) ? 0.62 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.65 : /[A-Z]/.test(ch) ? 1.25 : /\d/.test(ch) ? 1.05 : 1;
+const PLAN_MCW = ch => ch === '・' ? 2 : /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test(ch) ? 0.62 : /[mw]/.test(ch) ? 1.5 : /[MW]/.test(ch) ? 1.65 : /[A-Z]/.test(ch) ? 1.25 : /\d/.test(ch) ? 1.05 : 1;
 const planMw = x => [...x].reduce((a, ch) => a + PLAN_MCW(ch), 0);
 const planWrap = (t, cap = 26) => String(t).split('\n').map(line => {
   if (planMw(line) <= cap) return line;

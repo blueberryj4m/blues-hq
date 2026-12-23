@@ -511,8 +511,8 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   // Blue, 22 Dec: "the kingdom war notice is shit. i had a rlly good one before", "also the elixir poll. it was perfectly set up before", "put paragraph spaces between the notices too"
   let NL = [], mon = null;
   try { for (const sv of ['376', '402']) for (const k of ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']) for (const X of [{ kvs: '401', ado: '405' }, { ph: 1 }, { nokvk: true, ado: '405' }]) NL.push(...ctx.__P(sv, k, X).notices); mon = ctx.__P('402', '2026-12-28', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
-  const badN = NL.filter(n => Buffer.byteLength(n.text) > 1000 || /^- |\n- /.test(n.text) || !/^\S+ [A-Z][a-z]/.test(n.text) || n.text.split('\n').some((l, i, a) => l.startsWith('» ') && a[i - 1] !== '') || !/\n» [A-Z]/.test(n.text));
-  ok(NL.length > 30 && !badN.length && NL.find(n => n.id === 'kw').text.includes('This week’s KvK opponent is:\n\n🩵 §S401§ 🩵 < click here to teleport'), 'notices use Blue’s layout: title, opening line, » headings, • bullets, a blank line between parts, 1,000 bytes max' + (badN.length ? ' · ' + badN[0].id : ''));
+  const badN = NL.filter(n => Buffer.byteLength(n.text) > 1000 || /^[-•] |\n[-•] /.test(n.text) || !/^\S+ [A-Z][a-z]/.test(n.text) || n.text.split('\n').some((l, i, a) => l.startsWith('» ') && a[i - 1] !== '') || !/\n» [A-Z]/.test(n.text));
+  ok(NL.length > 30 && !badN.length && NL.find(n => n.id === 'kw').text.includes('This week’s KvK opponent is:\n\n🩵 §S401§ 🩵 < click here to teleport'), 'notices use Blue’s layout: title, opening line, » headings, ・ bullets, a blank line between parts, 1,000 bytes max' + (badN.length ? ' · ' + badN[0].id : ''));
   const ep = mon && mon.tasks.find(t => t.id === 'elipoll');
   ok(!!ep && ep.copy[0].text.startsWith('ELIXIR - Which times can you make? You still need to sign up in game.\n\n○ 09:00\n○ 09:00 (reserve)') && ep.copy[0].text.endsWith('○ 23:00 (reserve)') && /Multiple choice, Public \(not anonymous\), open for 48 hours/.test(ep.more) && !mon.notices.some(n => n.id === 'eli2'), 'Monday’s Elixir time poll is Blue’s own (wording, reserves, settings)');
   ok(!!su && su.some(t => t.id === 'carweek' && t.carpic) && src.includes('data-plcarpic'), 'Sunday’s caravan roster job opens the weekly caravan picture');
@@ -546,7 +546,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   // and Cheese Thief review asks only when they ran for that alliance ("undead wasn’t on today on 402", "cheese didnt either")
   { let den = '', prsm = '', mon = '';
     try { den = ctx.__M(ctx.__P('376', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); prsm = ctx.__M(ctx.__P('402', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); mon = ctx.__M(ctx.__P('376', '2026-12-28', { ph: 1 }).mail.eod).join('\n'); } catch (e) { console.log('  (eod mail: ' + e.message + ')'); }
-    ok(/^We’re near the end of the day <3\n\n» REMINDERS\n• Hit Demon Blight all 10 times\n  if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')) && den.endsWith('\n\nSee you at reset! ʕ•́ᴥ•̀ʔっ♡') && prsm.endsWith('See you at reset! ʕ•́ᴥ•̀ʔっ♡'),
+    ok(/^We’re near the end of the day <3\n\n» REMINDERS\n・ Hit Demon Blight all 10\n  times if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')) && den.endsWith('\n\nSee you at reset! ʕ•́ᴥ•̀ʔっ♡') && prsm.endsWith('See you at reset! ʕ•́ᴥ•̀ʔっ♡'),
       'the end of day mail uses Blue’s layout and asks for Undead and Cheese reviews on DEN’s Undead day: ' + den.slice(0, 60));
     ok(!/Undead|Cheese/.test(prsm) && /Did you do Cheese Thief 1 today\?/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
   // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"; and a mail part never starts
@@ -554,8 +554,8 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   { const bad = []; let tech = 0, n = 0;
     for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10); let P = null;
       try { P = ctx.__P(srv, k, { kvs: '381', ado: '405', eli: '09:00 and 18:00' }); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
-      const ps = ctx.__M(P.mail.reset); n++; if (/» ALLIANCE TECH\n• Don’t forget to donate to\n  alliance tech today/.test(ps.join('\n'))) tech++;
-      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^\(\d\/\d\)\n(  |• )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`); }); }
+      const ps = ctx.__M(P.mail.reset); n++; if (/» ALLIANCE TECH\n・ Don’t forget to donate to\n  alliance tech today/.test(ps.join('\n'))) tech++;
+      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^\(\d\/\d\)\n(  |・ )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`); }); }
     ok(tech === n && !bad.length, `every reset mail reminds people to donate to alliance tech (${tech}/${n}), and mail parts stay whole and under 1,000` + (bad.length ? ' · ' + bad[0] : '')); }
   // Blue, 23 Dec: her text symbols. "remove any invisible spacer characters (like the blank space before your ♡) first, as the notice
   // filter is stricter than alliance chat" and "stay consistent ... subheadings should always look the same. dot points etc."
@@ -565,12 +565,12 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
       const mails = ['reset', 'eod'].flatMap(m => ctx.__M(P.mail[m])), notes = P.notices.map(n => n.text || '');
       for (const t of [...mails, ...notes]) for (const l of t.split('\n')) {
         if (SP.test(l) || BOX.test(l)) bad.push(`${srv} ${k} spacer or box symbol: ${l}`);
-        if (/^- /.test(l)) bad.push(`${srv} ${k} old bullet: ${l}`);
+        if (/^[-•] /.test(l)) bad.push(`${srv} ${k} old bullet: ${l}`);
         if (/^>>|^[A-Z][A-Z ’:,0-9]+$/.test(l)) bad.push(`${srv} ${k} unmarked heading: ${l}`); } }
     let pm = '', pn = '';
     try { pm = ctx.__PM('KVK RESULT\n- We won ♥\nSee you at reset! \u3164♡\n▶ ⚠ 🩵'); pn = ctx.__PN({ t: '🧪 Test', lead: 'Hi\u3164 there', secs: [['Plan', ['one\u200B']]] }); } catch (e) { bad.push('helpers: ' + e.message); }
-    ok(!bad.length && pm === '» KVK RESULT\n• We won ♥\nSee you at reset! ♡\n▶ ⚠' && pn === '🧪 Test\n\nHi there\n\n» PLAN\n• one',
-      'mails and notices use » headings and • bullets, keep ♥ ▶ ⚠, and drop invisible spacers' + (bad.length ? ' · ' + bad[0] : ` · ${JSON.stringify(pm)}`)); }
+    ok(!bad.length && pm === '» KVK RESULT\n・ We won ♥\nSee you at reset! ♡\n▶ ⚠' && pn === '🧪 Test\n\nHi there\n\n» PLAN\n・ one',
+      'mails and notices use » headings and ・ bullets (Blue: “the small dot points”), keep ♥ ▶ ⚠, and drop invisible spacers' + (bad.length ? ' · ' + bad[0] : ` · ${JSON.stringify(pm)}`)); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }
