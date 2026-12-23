@@ -316,6 +316,21 @@ ok(/(DEN S376|PRSM S402)/.test(await p.textContent('#timers')), 'My timers shows
 // Blue, 23 Dec: "make sure the first thing the timers say is SERVER NUMBER: HELP/CLAIM blab blah"
 ok(await p.evaluate(() => { const b = [...document.querySelectorAll('#timers .tmr .tl b')].map(x => x.textContent); return b.length > 0 && b.every(x => /^(376|402): /.test(x)) && b.some(x => /^(376|402): (CLAIM|PLUNDER|HELP)\b/.test(x)); }), 'every timer starts with its server number, then CLAIM, HELP or PLUNDER for Covert Ops');
 ok(t1 && /^(376|402): PLUNDER/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 12e4, 'Plunder timer from the screenshot pings 2 minutes early: ' + (t1 && t1.label));
+// Blue, 23 Dec: "make sure the screenshot timer thing can read pics like this" (Covert Ops on the map: white outlined digits on green, several at once)
+{ const map = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1950; const g = c.getContext('2d');
+    g.fillStyle = '#4f7a4a'; g.fillRect(0, 0, 900, 1950); g.fillStyle = '#8a6a3c'; for (const [x, y] of [[260, 260], [300, 900], [560, 1650]]) g.fillRect(x, y, 300, 220);
+    g.font = 'bold 46px sans-serif'; g.lineWidth = 8; g.strokeStyle = '#111'; g.fillStyle = '#fff';
+    for (const [t, x, y] of [['01:32:52', 330, 180], ['00:53:55', 330, 290], ['01:17:32', 330, 880], ['00:22:36', 580, 1600]]) { g.strokeText(t, x, y); g.fillText(t, x, y); }
+    g.font = '26px sans-serif'; g.fillText('2:39', 60, 50); return c.toDataURL('image/png').split(',')[1]; });
+  await p.click('[data-tmk="help"]'); await p.waitForTimeout(150);
+  await p.setInputFiles('[data-tshot]', { name: 'map.png', mimeType: 'image/png', buffer: Buffer.from(map, 'base64') });
+  await p.waitForFunction(() => /Found|couldn/.test(document.querySelector('#timers').textContent), null, { timeout: 90000 });
+  const tx = await p.textContent('#timers'), got = ['01:32:52', '00:53:55', '01:17:32', '00:22:36'].filter(t => tx.includes(t));
+  ok(/Found \d timers on the map/.test(tx) && got.length >= 3, `a Covert Ops map screenshot lists its timers to pick from (${got.join(', ')})`);
+  const n0 = DB.timers.length; await p.click('#opsfound [data-opsadd]'); await p.waitForTimeout(800);
+  const add = DB.timers.slice(n0);
+  ok(add.length === got.length && add.every(t => /^(376|402): HELP map op \d$/.test(t.label) && Date.parse(t.ends_at) - Date.parse(t.ping_at) === 2 * 6e4), 'Add makes one HELP timer per map timer, each pinging 2 minutes before: ' + add.map(t => t.label).join(' / '));
+  for (const t of add) await p.evaluate(id => { const b = document.querySelector(`[data-tmdel="${id}"]`); if (b) b.click(); }, String(t.id)); await p.waitForTimeout(400); }
 // Blue, 22 Dec: Covert Ops list screenshot → pick which to time (👍 only, UR, SSR, SR), UR first, named after the player, ping 2 min before (23 Dec: "3 mins too much").
 // The reader's result is set directly here (made-up names; the reading itself was checked on her screenshot outside the repo).
 { await p.evaluate(() => { const t = (h, m, s) => ({ t: `0${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`, ms: ((h * 60 + m) * 60 + s) * 1e3 });

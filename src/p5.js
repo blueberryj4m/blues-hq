@@ -203,6 +203,10 @@ function tmOcrView() {
   if (OCR.msg) return `<p class="small bad">${esc(OCR.msg)}</p>`;
   if (OCR.ops && OCR.ops.length) {
     const f = OCR.f, L = opsShown(), sel = L.filter(o => o.on), RC = { UR: 'ur', SSR: 'ssr', SR: 'sr' };
+    if (OCR.map) return `<div class="tfound small" id="opsfound"><b>Found ${OCR.ops.length} timers on the map.</b> <span>Pick which ones to time:</span>
+<ul class="opl">${OCR.ops.map((o, i) => `<li><label><input type="checkbox" data-opon="${i}"${o.on ? ' checked' : ''}> <b>${esc(o.t)}</b> <span class="muted">${esc(tWhen((OCR.base || now()) + o.ms))}</span></label></li>`).join('')}</ul>
+<div class="pbtns"><button class="btn sm" data-opsadd${OCR.ops.some(o => o.on) ? '' : ' disabled'}>Add ${OCR.ops.filter(o => o.on).length} timer${OCR.ops.filter(o => o.on).length === 1 ? '' : 's'}</button></div>
+<p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one pings you 2 minutes before it ends. ' : ''}A timer half hidden behind a pop-up can’t be read, so close pop-ups first. Check the times match your screen.</p></div>`;
     return `<div class="tfound small" id="opsfound"><b>Found ${OCR.ops.length} ops on your screenshot.</b> <span>Pick which ones to time:</span>
 <div class="pbtns" style="margin-top:6px"><button class="chip${f.up ? ' on' : ''}" data-opf="up">👍 only</button>${['UR', 'SSR', 'SR'].map(r => `<button class="chip${f.r.includes(r) ? ' on' : ''}" data-opf="${r}">${r}</button>`).join('')}</div>
 ${L.length ? `<ul class="opl">${L.map(o => `<li><label><input type="checkbox" data-opon="${o.i}"${o.on ? ' checked' : ''}> ${o.rar ? `<span class="rar ${RC[o.rar]}">${o.rar}</span>` : ''}<b translate="no">${esc(o.name || 'No name read')}</b>${o.up ? ' 👍' : ''} <span class="muted">${esc(o.t)}</span></label></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0">None match. Tick another rarity or turn off 👍 only.</p>'}
@@ -231,6 +235,33 @@ function ocrCanvas(img, light) {
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
   for (let i = 0; i < p.length; i += 4) { const y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2], v = light ? (y > 170 ? 0 : 255) : y; p[i] = p[i + 1] = p[i + 2] = v; }
   g.putImageData(d, 0, 0); return c;
+}
+// Blue, 23 Dec: "make sure the screenshot timer thing can read pics like this": Covert Ops on the map, white digits with a black outline
+// over green ground, several at once. A map shot is spotted by how much of it is map green; then only near-white pixels are kept and
+// the reader looks for digits and colons alone. A colon it takes for a digit is put back (01532:52 → 01:32:52, 00:22136 → 00:22:36).
+function ocrIsMap(img) {
+  const c = document.createElement('canvas'); c.width = 66; c.height = Math.max(1, Math.round(66 * img.height / img.width));
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
+  const p = g.getImageData(0, 0, c.width, c.height).data; let n = 0;
+  for (let i = 0; i < p.length; i += 4) if (p[i + 1] > p[i] + 15 && p[i + 1] > p[i + 2] + 10 && p[i + 1] > 60 && p[i + 1] < 200) n++;
+  return n / (p.length / 4) > 0.3;
+}
+function ocrWhiteCanvas(img) {
+  const c = ocrCanvas(img, false), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const mn = Math.min(p[i], p[i + 1], p[i + 2]), mx = Math.max(p[i], p[i + 1], p[i + 2]), v = mn > 200 && mx - mn < 40 ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; }
+  g.putImageData(d, 0, 0); return c;
+}
+function ocrClock(raw) { // one reading of a map timer, or null
+  const s = String(raw).replace(/\s+/g, ''); const m = s.match(/^(\d{1,2}):(\d\d):(\d\d)$/) || (s.length === 8 && s.includes(':') && s.match(/^(\d\d)[\d:](\d\d)[\d:](\d\d)$/));
+  if (!m || +m[2] > 59 || +m[3] > 59 || +m[1] > 47) return null;
+  const t = `${m[1].padStart(2, '0')}:${m[2]}:${m[3]}`; return { t, ms: parseLeft(t) };
+}
+function ocrMapTimes(L, H) {
+  const out = [], seen = new Set();
+  for (const l of L) { if (l.bbox && l.bbox.y1 < H * 0.045) continue;
+    for (const tok of (l.text || '').match(/[\d:][\d: ]{5,9}\d/g) || []) { const c = ocrClock(tok); if (c && c.ms && !seen.has(c.t)) { seen.add(c.t); out.push({ ...c, ctx: '', y: l.bbox ? (l.bbox.y0 + l.bbox.y1) / 2 : 0 }); } } }
+  return out.sort((a, b) => a.y - b.y);
 }
 const OCR_RX = [/(\d{1,2})\s*d\s*(\d{1,2})[:.](\d{2})[:.](\d{2})/g, /(\d{1,3})[:.](\d{2})[:.](\d{2})/g, /(\d{1,2})\s*d\s*(\d{1,2})\s*h(?:\s*(\d{1,2})\s*m)?/g, /(\d{1,2})\s*h\s*(\d{1,2})\s*m(?:\s*(\d{1,2})\s*s)?/g, /(\d{1,2})\s*m\s*(\d{1,2})\s*s/g];
 function ocrTimes(lines, H) {
@@ -297,9 +328,17 @@ async function ocrRead(file) {
       (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push({ text: l.text || '', bbox: l.bbox, words: (l.words || []).map(x => ({ text: x.text || '', bbox: x.bbox })) }))));
       if (!L.length) (r.data.text || '').split('\n').forEach(t => L.push({ text: t })); return { L, c }; };
     const lines = async light => { const { L, c } = await read(light); return ocrTimes(L, c.height); };
-    const isOp = TF && OPS_KIND.includes(TF.kind);
+    const isOp = TF && OPS_KIND.includes(TF.kind), map = ocrIsMap(img);
     let found = [];
-    if (isOp) { // the Covert Ops list: names, rarity and 👍 too (the plain picture reads the dark names best)
+    if (map) { // Covert Ops on the map: digits only, then back to the reader's usual settings
+      await w.setParameters({ tessedit_char_whitelist: '0123456789:' });
+      try { const c = ocrWhiteCanvas(img), r = await w.recognize(c, {}, { blocks: true, text: true }), L = [];
+        (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push({ text: l.text || '', bbox: l.bbox }))));
+        found = ocrMapTimes(L, c.height); }
+      finally { await w.setParameters({ tessedit_char_whitelist: '' }); }
+      if (isOp && found.length > 1) { OCR.ops = found.map((x, i) => ({ t: x.t, ms: x.ms, name: `map op ${i + 1}`, rar: '', up: false, y: x.y, on: true })); OCR.map = 1; OCR.f = OCR.f || { up: false, r: ['UR', 'SSR'] }; }
+    }
+    if (isOp && !map) { // the Covert Ops list: names, rarity and 👍 too (the plain picture reads the dark names best)
       const { L, c } = await read(false), cc = document.createElement('canvas'); cc.width = c.width; cc.height = c.height;
       const g = cc.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cc.width, cc.height);
       const ops = ocrOps(L, cc.width, cc.height, g.getImageData(0, 0, cc.width, cc.height).data);
@@ -353,7 +392,7 @@ document.addEventListener('change', e => { const i = e.target.dataset && e.targe
 window.bhqOpsTest = (kind, ops) => { TF = { kind }; OCR = { state: '', found: [], msg: '', base: Date.now(), f: { up: false, r: ['UR', 'SSR'] }, ops }; render(); };
 async function opsAdd() {
   if (!TF || !OCR.ops) return;
-  const [k, , nm] = tkOf(TF.kind), base = OCR.base || now(), L = opsShown().filter(o => o.on);
+  const [k, , nm] = tkOf(TF.kind), base = OCR.base || now(), L = OCR.map ? OCR.ops.filter(o => o.on) : opsShown().filter(o => o.on);
   let n = 0, late = 0;
   for (const o of L) {
     const end = base + o.ms; if (end <= now() + 3e4) { late++; continue; }

@@ -290,8 +290,10 @@ function planDay(srv, k, X) {
     if (d === 3) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} ${name} is on this week (Wednesday to Friday). ${help}.`, G(id)); R.mail.push('', name.toUpperCase(), '- On this week, Wednesday to Friday', '- ' + help); notice(id, 'goddess', name, { t: `${id === 'thief' ? '💰' : '🧬'} ${name}`, lead: 'Runs Wednesday to Friday (server time) 🩵', secs: [['The plan', id === 'thief' ? ['Defeat Gold Thieves to find bosses', help, 'You still get good rewards when someone else defeats it', 'Trade in your coins for rewards before it ends'] : ['Pick the highest level you can. Higher levels give better rewards', 'Not strong enough? Rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }, { pic: `the ${name} guide picture` }); }
     if (d === 4) R.mail.push('', name.toUpperCase(), '- ' + help, '- Reach out if you need help');
     if (d === 5) { R.dc.push(`${id === 'thief' ? '💰' : '🧬'} Last day of ${name}!${last ? ' ' + last : ''} 🩵`, G(id)); R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
-    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check every Hell Doctor has been summoned and everyone has finished their level.');
-    if (id === 'thief') task('reset', 'thiefchk', 'progresstracker', '💰', 'Watch the Thief Hunt leaderboard', 'Keep an eye on the leaderboard today.');
+    // Blue, 23 Dec: "add check thief hunt leaderboard to end of day", "also add check member pandemic experience player process for eod too"
+    if (id === 'pandemic' && d !== 5) task('eod', 'panprog', 'progresstracker', '🧬', 'Check members’ Pandemic Experience progress', 'See who still has their level to do, and help them with a rally or a carry before reset.');
+    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check members’ progress: every Hell Doctor summoned and everyone has finished their level.');
+    if (id === 'thief') task('eod', 'thiefchk', 'progresstracker', '💰', 'Check the Thief Hunt leaderboard', 'See where we are on the leaderboard before the day ends.');
   }
   // ---- Hunt Battle ----
   if (hunt) {
