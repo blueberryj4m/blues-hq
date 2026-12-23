@@ -322,7 +322,7 @@ function render() {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
       else if (tab === 'today') html += statusCard(c) + roundsCard(c) + checklistCard(c) + timersCard() + cycCard() + codesNudge() + evCard('today') + duelCard(c) + prepCard(c) + ministerCard(c) + sbCard(c); // SB rounds right under the day header (Blue, 21 Dec: "put this near the top bc it's super important for timing things"), then the checklist (Blue: "the checklist is pretty far down"), then ⏱️ My timers (Blue, 23 Dec: "add timers a little higher up so i dont have to struggle to find them")
-      else if (tab === 'me') html += bbCard() + meView(); // Blue, 22 Dec: "where is the battle builder???": its own card at the top of Me
+      else if (tab === 'me') html += bbCard() + meView() + (isLead() ? '' : awayCard()); // Blue, 22 Dec: "where is the battle builder???": its own card at the top of Me. Members add their own 🏖️ time off here (only leaders see everyone's, on Alliance)
       else if (tab === 'events') html += signupCard(c, false) + evCard('week') + eventsView() + schedPicCard(); // 🙋 Are you in? lives on Events only (Blue, 23 Dec: "i think the events are you in? should be in events tab"; 21 Dec: not on several pages)
       else if (tab === 'guides') html += guidesView();
       else if (tab === 'alliance') html += allianceView() + codesCard() + (isLead() ? awayCard() : '') + (isLead() ? (ONLINE ? rolesCard2() : rolesCard()) : '') + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '');

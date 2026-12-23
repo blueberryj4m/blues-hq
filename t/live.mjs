@@ -98,7 +98,7 @@ function handle(b) {
   const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
   const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0];
   switch (b.op) {
-    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead')); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
+    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead').map(([k, d]) => [k, k === 'away' && !lead(me) ? { v: { rows: d.v.rows.filter(r => r.u === me.u) }, rev: d.rev } : d])); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
     case 'logout': delete DB.ses[b.tok]; return { ok: true };
     case 'hook': { if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up Discord.');
       if (b.a === 'get') return { rows: DB.hooks.map(({ url, ...r }) => r), live: !!DB.dclive };
@@ -119,7 +119,7 @@ function handle(b) {
     case 'away': { const d = (DB.docs[srv] = DB.docs[srv] || {}); const cur = d.away || { v: { rows: [] }, rev: 0 }; let rows = cur.v.rows.slice();
       if (b.a === 'add') { if (!b.from || !b.to || b.to < b.from) throw new Fail(400, 'Pick the days you’ll be away.'); rows.push({ id: 'a' + DB.id++, u: me.u, n: mem[me.u].n, from: b.from, to: b.to, note: b.note || '', src: 'app' }); }
       else if (b.a === 'del') { const r = rows.find(x => x.id === b.id); if (!r || (r.u !== me.u && !lead(me))) throw new Fail(403, 'Only your own.'); rows = rows.filter(x => x !== r); }
-      d.away = { v: { rows }, rev: cur.rev + 1 }; return { rows, rev: d.away.rev }; }
+      d.away = { v: { rows }, rev: cur.rev + 1 }; return { rows: lead(me) ? rows : rows.filter(x => x.u === me.u), rev: d.away.rev }; }
     case 'post': { if (!lead(me) && !(b.kind === 'rogue' && (me.jobs['376'] || []).includes('rogue'))) throw new Fail(403, 'Only leaders can post announcements.'); const kind = b.kind === 'recap' && lead(me) ? 'recap' : me.role === 'king' ? (['news', 'rogue', 'official'].includes(b.kind) ? b.kind : 'blue') : (['news', 'rogue'].includes(b.kind) ? b.kind : 'leader'); const p = { id: DB.id++, srv: b.srv === 'all' && me.role === 'king' ? 'all' : srv, author: me.u, kind, title: b.title || null, body: b.body, urgent: me.role === 'king' && !!b.urgent, at: new Date().toISOString() }; DB.posts.push(p); return { id: p.id, sent: 0 }; }
     case 'unpost': { const p = DB.posts.find(x => x.id === b.id); if (!p || (p.author !== me.u && me.role !== 'king')) throw new Fail(403, 'You can only remove your own posts.'); p.del = true; return { ok: true }; }
     case 'send': { if (!String(b.body || '').trim()) throw new Fail(400, 'Write something first.'); DB.box.push({ id: DB.id++, u: me.u, srv, kind: b.kind, lead: b.kind === 'safehouse' && !!b.aboutLeader, subject: b.subject || null, body: b.body, status: 'new', reply: null, at: new Date().toISOString() }); return { id: DB.id - 1 }; }
@@ -977,6 +977,21 @@ ok(/Away now/.test(await p.textContent('#away')) && /holiday/.test(await p.textC
 ok(await noSide(p), 'Alliance tab with codes and time off fits 320 px'); await p.screenshot({ path: shots + '/codes-away.png', fullPage: true });
 await p.click('#away [data-awdel]'); await p.waitForTimeout(300); ok(/Nobody has time off/.test(await p.textContent('#away')), 'a leader removes time off');
 await ctx.close();
+// Blue, 23 Dec: "don’t let everyone see players time off. just leaders": a member sees and adds only their own, on Me
+{ const M = Object.values(mem).find(m => m.role === 'member' && m.srvs.includes('376') && !JSON.stringify((DB.docs['376'] || {}).roles || {}).includes(`"${m.u}"`));
+  DB.docs['376'].away = { v: { rows: [{ id: 'xb1', u: 'blue', n: 'Blue', from: sday(), to: sday(), note: 'zzsecrettrip', src: 'app' }] }, rev: 50 };
+  ({ ctx, p } = await phone('away-member'));
+  await login(p, M.u, M.pin); await close(p); await p.click('[data-srv="376"]').catch(() => {}); await p.waitForTimeout(300);
+  const lst = await p.isVisible('#nav [data-tab="lead"]');
+  await tabTo(p, 'alliance'); const onAl = !!(await p.$('#away'));
+  await tabTo(p, 'me'); const t0 = await p.textContent('#away').catch(() => '');
+  await p.click('#away [data-awopen]'); await p.waitForTimeout(200); await p.fill('#awf [name="note"]', 'zzexamweek'); await p.click('#awf button.pri'); await p.waitForTimeout(300);
+  const t1 = await p.textContent('#away'), mine = DB.docs['376'].away.v.rows;
+  ok(!lst && !onAl && /My time off/.test(t0) && /no time off coming up/.test(t0) && /zzexamweek/.test(t1) && !/zzsecrettrip/.test(t0 + t1 + JSON.stringify(await p.evaluate(() => localStorage))) && mine.length === 2,
+    'a member only sees their own time off (on Me), can add it, and never gets anyone else’s');
+  ok(await noSide(p), 'Me tab with My time off fits 320 px'); await p.screenshot({ path: shots + '/away-member.png', fullPage: true });
+  DB.docs['376'].away = { v: { rows: [] }, rev: 52 };
+  await ctx.close(); }
 // cheese: next one only, with a joining-offline option and no "Both"
 ({ ctx, p } = await phone('cheese'));
 await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p);
@@ -1021,24 +1036,10 @@ await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p
 ok(/On Android, tap 📅/.test(await txt(p)) && !(await p.$('[data-alarmon]')), 'not iPhone: a note about 📅 instead of the switch');
 await ctx.close();
 
-// 9) Blue, 21 Dec: "add a tab that says external guides and add the best ones you’ve seen"
+// 9) Blue, 23 Dec: "get rid of the external guides section" (it was added 21 Dec)
 ({ ctx, p } = await phone('xguides'));
 await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p, 'guides');
-ok(await p.isVisible('[data-gtab="bc"].on') && await p.isVisible('[data-gtab="ext"]') && !!(await p.$('#gtop')), 'Guides opens on 📘 Our guides with a 🌍 External guides switch');
-await p.click('[data-gtab="ext"]'); await p.waitForSelector('#xguides .xg', { timeout: 8000 }).catch(() => {});
-{ const t = await p.textContent('#xguides').catch(() => '');
-  const XN = Object.values(JSON.parse(fs.readFileSync(path.join(dir, 'xguides.json'), 'utf8')).groups || {}).reduce((a, g) => a + ((g && g.items) || g || []).length, 0);
-  ok(new RegExp(`\\b${XN} picks`).test(t) && /Lilith/.test(t) && !(await p.$('#gtop')), `External guides lists all ${XN} picks with authors, without our guides`);
-  // Blue, 22 Dec: image guides and guide websites only, under her Discord tags
-  ok(await p.evaluate(() => [...document.querySelectorAll('#xguides details.xg summary')].map(x => x.firstChild.textContent.trim()).join('|')) === '🏆 Events|⚡ Processes|🎖️ KvK|✅ Development|🥊 Squad Development', 'External guides sit under Blue’s Discord tags');
-  ok(!/Video|youtu|docs\.google|📺|📄|📊/.test(await p.innerHTML('#xguides')) && /Image guide/.test(t) && /Website/.test(t), 'no videos, docs or sheets: only image guides and websites');
-  for (const d of await p.$$('#xguides details.xg summary')) await d.click(); await p.waitForTimeout(200);
-  const links = await p.$$eval('#xguides a.xgr', as => as.map(a => [a.getAttribute('href'), a.target, a.rel]));
-  ok(links.length >= 5 && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)), 'each website opens in a new tab');
-  ok(/Find it in the Last Asylum Discord: #player-guide, search/.test(await p.textContent('#xguides')) && /New Alliance Caravan Guide/.test(await p.textContent('#xguides')), 'image guides say what to search for in the Discord');
-  ok(await noSide(p), 'External guides fits 320 px'); await p.screenshot({ path: shots + '/xguides.png' }); }
-await p.click('[data-gtab="bc"]'); await p.waitForTimeout(200);
-ok(!!(await p.$('#gtop')), 'switching back shows our guides again');
+ok(!!(await p.$('#gtop')) && !(await p.$('[data-gtab]')) && !(await p.$('#xguides')) && !/External guides/.test(await txt(p)), 'Guides has no External guides section, just our guides');
 await ctx.close();
 
 // 10) Blue, 21 Dec: Discord automation (webhooks) and 🤖 notes in the app

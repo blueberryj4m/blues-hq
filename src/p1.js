@@ -172,7 +172,7 @@ const TUT = [
   ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
   ['blue', '☀️ Today', 'The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.'],
   ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],
-  ['blue', '🛡️ Alliance', 'The caravan, the Elixir teams, 🎁 gift codes to try, and 🏖️ time off so leaders know when you’re away.'],
+  ['blue', '🛡️ Alliance', 'The caravan, the Elixir teams and 🎁 gift codes to try.'],
   ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
   ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
   ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']

@@ -252,11 +252,14 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 }
 
 // ---------- shared docs (roles, caravan, elixir, research...) ----------
-const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|glinks|week)$/; // away: leaders only (Blue, 22 Dec: "only leaders should be able to see time off") // glinks: members see their alliance's guide links on the duel card; week: no-KvK weeks show Origin of the Curse (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
+const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|glinks|week)$/; // away: leaders see everyone's, members only their own (Blue, 22 Dec: "only leaders should be able to see time off"; 23 Dec: "don’t let everyone see players time off. just leaders") // glinks: members see their alliance's guide links on the duel card; week: no-KvK weeks show Origin of the Curse (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
 async function docs(me: Me, srv: string) {
   const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
-  return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k)).map(d => [d.k, { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
+  return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k) || d.k === 'away').map(d => [d.k, d.k === 'away' && !isLead(me)
+    ? { v: { rows: awayMine(me, ((d.v || {}).rows || []) as J[]) }, rev: d.rev }
+    : { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
 }
+const awayMine = (me: Me, rows: J[]) => isLead(me) ? rows : rows.filter(r => r.u === me.username); // a member never gets anyone else's time off
 const canSched = (me: Me, srv: string) => me.role === 'king' || (isLead(me) && me.srvs.includes(srv) && (me.jobs[srv] || []).includes('goddess'));
 async function putDoc(me: Me, srv: string, k: string, v: unknown, rev: unknown) {
   if (k === 'sched') { if (!canSched(me, srv)) throw new Fail(403, 'Only Blue and the alliance’s Goddess can change the schedule.'); }
@@ -730,7 +733,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
         const { data: cur } = await db.from('docs').select('v, rev').eq('srv', srv).eq('k', 'away').maybeSingle();
         const rows: J[] = ((cur?.v || {}).rows || []).filter((r: J) => r.to >= addD(today, -7));
         if (b.a === 'del') {
-          const r = rows.find(x => x.id === String(b.id)); if (!r) return { rows };
+          const r = rows.find(x => x.id === String(b.id)); if (!r) return { rows: awayMine(me, rows) };
           if (r.u !== me.username && !isLead(me)) throw new Fail(403, 'You can only remove your own time off.');
           rows.splice(rows.indexOf(r), 1);
         } else {
@@ -745,7 +748,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
         const v = { rows }, nr = (cur?.rev || 0) + 1, at = new Date().toISOString();
         if (cur) { const { data: upd } = await db.from('docs').update({ v, rev: nr, updated_by: me.username, updated_at: at }).eq('srv', srv).eq('k', 'away').eq('rev', cur.rev).select('rev'); if (!upd || !upd.length) continue; }
         else { const { error } = await db.from('docs').insert({ srv, k: 'away', v, rev: nr, updated_by: me.username, updated_at: at }); if (error) continue; }
-        return { rows, rev: nr };
+        return { rows: awayMine(me, rows), rev: nr };
       }
       throw new Fail(409, 'Busy right now. Try again.');
     }

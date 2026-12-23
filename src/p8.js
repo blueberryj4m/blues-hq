@@ -137,12 +137,13 @@ const awayRows = () => { const f = F(), d = f && f.docs && f.docs.away; return (
 const dShort = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;
 function awayCard() {
   if (!ONLINE || !F()) return '';
-  const t = today(), rows = awayRows().filter(r => r.to >= t), now = rows.filter(r => r.from <= t), soon = rows.filter(r => r.from > t);
+  // Blue, 23 Dec: "don’t let everyone see players time off. just leaders": a member only ever sees their own (the server sends no one else's)
+  const lead = isLead(), t = today(), rows = awayRows().filter(r => r.to >= t && (lead || r.u === S.u)), now = rows.filter(r => r.from <= t), soon = rows.filter(r => r.from > t);
   const line = r => `<li class="awr"><span><b>${esc(r.n)}</b> <span class="small muted">${r.from === r.to ? dShort(r.from) : `${dShort(r.from)} – ${dShort(r.to)}`}${r.note ? ' · ' + esc(r.note) : ''}${r.src === 'discord' ? ' · from Discord' : ''}</span></span>${r.u === S.u || isLead() ? `<button class="lk sm" data-awdel="${esc(r.id)}" aria-label="Remove ${esc(r.n)}’s time off">Remove</button>` : ''}</li>`;
-  return `<section class="card" id="away"><h2>🏖️ Time off <small>planned inactivity</small></h2>
-${now.length ? `<p class="small" style="margin:0 0 4px"><b>Away now</b></p><ul class="plain aw">${now.map(line).join('')}</ul>` : ''}${soon.length ? `<p class="small" style="margin:8px 0 4px"><b>Coming up</b></p><ul class="plain aw">${soon.map(line).join('')}</ul>` : ''}${rows.length ? '' : '<p class="small muted" style="margin:0">Nobody has time off coming up.</p>'}
+  return `<section class="card" id="away"><h2>${lead ? '🏖️ Time off <small>planned inactivity</small>' : '🏖️ My time off <small>only leaders see it</small>'}</h2>
+${now.length ? `<p class="small" style="margin:0 0 4px"><b>Away now</b></p><ul class="plain aw">${now.map(line).join('')}</ul>` : ''}${soon.length ? `<p class="small" style="margin:8px 0 4px"><b>Coming up</b></p><ul class="plain aw">${soon.map(line).join('')}</ul>` : ''}${rows.length ? '' : `<p class="small muted" style="margin:0">${lead ? 'Nobody has time off coming up.' : 'You have no time off coming up.'}</p>`}
 ${awOpen ? `<form id="awf" class="awf"><label>First day away<input type="date" name="from" min="${t}" value="${t}" required></label><label>Last day away<input type="date" name="to" min="${t}" value="${t}" required></label><input name="note" maxlength="120" placeholder="Note, e.g. holiday, low activity, shield up"><div class="btnrow"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-awopen>Cancel</button></div></form>` : `<button class="btn sm" data-awopen>+ Add my time off</button>`}
-${awMsg ? `<p class="err small">${esc(awMsg)}</p>` : ''}<p class="note">So leaders know you’re not inactive. Posts in your Discord’s #timeoff get added here at each refresh.</p></section>`;
+${awMsg ? `<p class="err small">${esc(awMsg)}</p>` : ''}<p class="note">${lead ? 'Only leaders see everyone’s time off. Members see just their own, on their Me tab. ' : 'So leaders know you’re not inactive. '}Posts in your Discord’s #timeoff get added here at each refresh.</p></section>`;
 }
 async function awaySend(body) {
   if (awBusy) return; awBusy = true; awMsg = '';
