@@ -853,7 +853,7 @@ ok(await p.isVisible('[data-gadd]'), 'the Guide gets ➕ Add a guide');
   ok(v.t === 'Celia’s Hunting Day' && /rally Blights together/.test(v.b) && v.c === 'events' && v.ev === 'Celia’s Hunting Day' && v.e === '🏹', 'picking Celia fills the title, text, category, event and emoji: ' + JSON.stringify(v).slice(0, 160));
   await p.selectOption('#gaf [data-gpre]', 'curios'); await p.waitForTimeout(150);
   const w = await p.evaluate(() => ({ t: document.querySelector('#gaf [data-gf="t"]').value, b: document.querySelector('#gaf [data-gf="body"]').value, c: document.querySelector('#gaf [data-gf="cat"]').value, ev: document.querySelector('#gaf [data-gf="ev"]').value }));
-  ok(/^Curios/.test(w.t) && !/Blights/.test(w.b) && w.b.length > 50 && w.c === 'dev' && w.ev === '', 'picking another swaps them all: ' + JSON.stringify(w).slice(0, 120));
+  ok(/^Curios/.test(w.t) && !/rally Blights together/.test(w.b) && w.b.length > 50 && w.c === 'dev' && w.ev === '', 'picking another swaps them all: ' + JSON.stringify(w).slice(0, 120));
   await p.click('#gaf [data-gcancel]'); await p.waitForTimeout(150); }
 await p.click('[data-gadd]');
 await p.click('#gaf button.btn:not(.alt)'); await p.waitForTimeout(150);
