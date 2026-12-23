@@ -104,12 +104,16 @@ function optRows(c, soon) {
     if (!hits.length || (soon && !hits.some(x => x.k <= add(c.k, 1)))) continue;
     const k0 = hits[0].k, dset = [...new Set(hits.map(x => x.k))];
     let ch = [['in', '✋ I’m in'], ['no', 'Can’t make it']], when = dset.map(k => k === c.k ? 'today' : DN[dow(k)]).join(', ');
-    if (o.id === 'crystal') { const sl = hits.filter(x => x.k === k0); ch = sl.map((x, i) => ['s' + (i + 1), `Slot ${i + 1} · ${tx(k0, x.h)}`]).concat([['no', 'Can’t make it']]); }
+    // Blue, 24 Dec: "say it’s for sunday" (then "i lie, you can show all the events for the whole week there"): Crystal Cluster Valley shows all week,
+    // with its day in full
+    if (o.id === 'crystal') { const sl = hits.filter(x => x.k === k0); ch = sl.map((x, i) => ['s' + (i + 1), `Slot ${i + 1} · ${tx(k0, x.h)}`]).concat([['no', 'Can’t make it']]); when = k0 === c.k ? `${DF[dow(k0)]} (today)` : DF[dow(k0)]; }
     else if (!o.tag) { const x = hits[0]; when += ' · ' + tx(x.k, x.h); }
     out.push({ ...o, ch, when });
   }
   return out;
 }
+// the day goes first in bold, then the time (Blue, 24 Dec: "make sure the day its on is in bold letters")
+const whenB = w => { const [d0, ...rest] = String(w || '').split(' · '); return `<b class="od">${esc(d0.charAt(0).toUpperCase() + d0.slice(1))}</b>${rest.length ? ' · ' + esc(rest.join(' · ')) : ''}`; };
 function signupCard(c, soon, only) {
   const f = F(); if (!ONLINE || !f) return '';
   const rows = optRows(c, soon).filter(r => !only || r.id === only); if (!rows.length) return '';
@@ -118,7 +122,7 @@ function signupCard(c, soon, only) {
     const by = k => ps.filter(p => p.choice === k).map(p => p.who);
     return `<details class="small lsum"><summary>Leaders: ${r.ch.filter(([k]) => by(k).length).map(([k, l]) => `${l.split(' · ')[0]} ${by(k).length}`).join(' · ')}</summary>${r.ch.map(([k, l]) => by(k).length ? `<p style="margin:4px 0 0"><b>${esc(l.split(' · ')[0])}</b>: ${by(k).map(esc).join(', ')}</p>` : '').join('')}</details>`; };
   return `<section class="card"${only ? '' : ' id="signups"'}><h2>${only ? '🧀 Cheese Thief' : '🙋 Are you in?'} <small>${only ? esc(rows[0].when) : soon ? 'today and tomorrow' : 'this week'}</small></h2><p class="small muted" style="margin:0 0 4px">Tap what you’ll join so leaders can plan. Tap again to undo. Cheese Thief picks are for the next one only and clear once it’s over; the rest reset each Monday.</p>
-${rows.map(r => `<div class="opt"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${esc(r.when)}</span></p><div class="seg wrap" role="group" aria-label="${esc(r.n)}">${r.ch.map(([k, l]) => `<button class="${mine[r.pk || r.id] === k ? 'on' : ''}" aria-pressed="${mine[r.pk || r.id] === k}" data-pick="${r.pk || r.id}|${k}">${esc(l)}</button>`).join('')}</div>${lsum(r)}</div>`).join('')}</section>`;
+${rows.map(r => `<div class="opt"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${whenB(r.when)}</span></p><div class="seg wrap" role="group" aria-label="${esc(r.n)}">${r.ch.map(([k, l]) => `<button class="${mine[r.pk || r.id] === k ? 'on' : ''}" aria-pressed="${mine[r.pk || r.id] === k}" data-pick="${r.pk || r.id}|${k}">${esc(l)}</button>`).join('')}</div>${lsum(r)}</div>`).join('')}</section>`;
 }
 
 // ---- what only each role can do (Blue, 21 Dec: "it could be good to add for a specific leader what permissions u have that others dont") ----

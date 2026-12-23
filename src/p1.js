@@ -66,7 +66,7 @@ function ministerCard(c) {
   const targets = [];
   if (r) for (let i = 0; i < 2; i++) { const k = add(c.k, i); rounds(k, r).forEach(h => { const s = +at(k, h); if (s + 4 * 3600e3 > now()) targets.push({ k, h, s }); }); }
   const lines = targets.slice(0, 3).map(x => { const apply = x.s - wait * 6e4, late = apply < now();
-    return `<li>${SBN[r][1]} round ${dayTag(c, x.k)}${tx(x.k, x.h)}: ${late ? `<b>apply now</b> <span class="muted small">(the round has started or is too close)</span>` : `apply at <b>${tms(apply)}</b> <span class="cd">in ${inTxt(apply - now())}</span> <button class="chip tmin" data-tmin="${apply}|${esc(SBN[r][1])}" aria-label="Add a timer">🔔 Remind me</button>${alarmBtn(apply, 'Minister: ' + SBN[r][1], 'chip al')}`}</li>`; }).join('');
+    return `<li>${SBN[r][1]} round ${dayTag(c, x.k)}${tx(x.k, x.h)}: ${late ? `<b>apply now</b> <span class="muted small">(the round has started or is too close)</span>` : `apply at <b>${tms(apply)}</b> <span class="cd">in ${inTxt(apply - now())}</span> <button class="chip tmin" data-tmin="${apply}|${esc(SBN[r][1])}|${esc(title)}" aria-label="Add a timer">⏱️ Add timer</button>${alarmBtn(apply, 'Minister: ' + SBN[r][1], 'chip al')}`}</li>`; }).join('');
   return `<details class="card"><summary><h2 style="display:inline">👑 Minister timing</h2></summary>
 <p class="small" style="margin:8px 0 6px">Today’s pick: <b>${esc(title)}</b>, for ${esc(why)}.</p>
 <label class="mq">People in the queue ahead of you <input id="mq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-mq></label>

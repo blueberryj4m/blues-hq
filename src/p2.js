@@ -205,7 +205,7 @@ function notifCard() {
   else if (!pushOK()) body = '<p class="small muted" style="margin:0">This browser can’t get notifications. Try Chrome or Safari.</p>';
   else body = `<p class="small" style="margin:0 0 8px">${on ? 'On for this phone. Pick what you get:' : 'Get a ping for the things you pick:'}</p><div class="tg">${PUSH_T.concat(extra).map(([k, l]) => `<label class="kp"><input type="checkbox" data-pt="${k}"${ts.includes(k) ? ' checked' : ''}> ${l}</label>`).join('')}</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${on ? '<button class="btn sm" data-push="save">Save</button><button class="btn alt sm" data-push="test">Send a test</button><button class="btn alt sm" data-push="off">Turn off</button>' : '<button class="btn sm" data-push="on">Turn on notifications</button>'}</div>`;
-  return `<section class="card"><h2>🔔 Notifications</h2>${body}${pushMsg ? `<p class="${/^✓/.test(pushMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(pushMsg)}</p>` : ''}</section>`;
+  return `<section class="card"><h2>🔔 Notifications</h2>${body}${ON_WEB ? '<p class="small muted" style="margin:8px 0 0">Want a ping at an exact time? Tap ⏱️ next to any event in 📅 Events, or use ⏱️ My timers on 🏠 Today.</p>' : ''}${pushMsg ? `<p class="${/^✓/.test(pushMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(pushMsg)}</p>` : ''}</section>`;
 }
 
 // ---------- account: avatar, username, PIN ----------

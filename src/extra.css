@@ -369,3 +369,6 @@ html.app main{padding-bottom:20px}
 .subnav .ltile .lte{font-size:17px}
 .wk.one .day{margin:0}
 .evp .small{display:inline}
+
+/* Are you in?: the day each event is on, in bold and full colour (Blue, 24 Dec) */
+.opt .ot .od{color:var(--ink)}

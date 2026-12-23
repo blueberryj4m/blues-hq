@@ -513,7 +513,7 @@ function planTaskRow(t, srv, k, ro) {
     }
     if (!ro) {
       const later = slotAt(t.day, t.slot) > Date.now();
-      bits.push(`<div class="chips">${done ? (mineAny ? `<button class="chip gbtn" data-plset="${t.day}|${t.id}|">↩︎ Not done yet</button>` : '') : `${mineOn ? `<button class="chip gbtn" data-plset="${t.day}|${t.id}|">Not me after all</button>` : `<button class="chip gbtn" data-plset="${t.day}|${t.id}|mine">🙋 I’ll do it</button>`}<button class="chip gbtn on" data-plset="${t.day}|${t.id}|done">✓ Done</button>`}${later && !done ? `<button class="chip gbtn" data-plrem="${t.day}|${t.slot}|${esc(t.t)}">🔔 Remind me at ${t.slot === 'reset' ? 'reset' : '17:00'}</button>` : ''}</div>`);
+      bits.push(`<div class="chips">${done ? (mineAny ? `<button class="chip gbtn" data-plset="${t.day}|${t.id}|">↩︎ Not done yet</button>` : '') : `${mineOn ? `<button class="chip gbtn" data-plset="${t.day}|${t.id}|">Not me after all</button>` : `<button class="chip gbtn" data-plset="${t.day}|${t.id}|mine">🙋 I’ll do it</button>`}<button class="chip gbtn on" data-plset="${t.day}|${t.id}|done">✓ Done</button>`}${later && !done ? `<button class="chip gbtn" data-plrem="${t.day}|${t.slot}|${esc(t.t)}">⏱️ Timer for ${t.slot === 'reset' ? 'reset' : '17:00'}</button>` : ''}</div>`);
       if (S.role === 'king') bits.push(`<div class="plrole small"><span class="muted">Whose job:</span> ${Object.keys(PL_ROLE).filter(r => r !== 'any').map(r => `<button class="chip gbtn${W.role === r ? ' on' : ''}" data-plrole="${t.id}|${r}">${esc(PL_ROLE[r])}</button>`).join('')}</div>`);
     }
     body = `<div class="djb">${bits.join('')}</div>`;
@@ -594,7 +594,8 @@ function onClick10(b) {
   if (d.plad) { const [k, x] = d.plad.split('|'); plAd[k] = x; render(); return true; }
   if (d.plcarpic) { lsub = 'caravan'; render(); let n = 0; const go = () => { const w = document.querySelector('#ltool [data-act="pick"][data-v="week"]'); if (!w) { if (++n < 40) setTimeout(go, 150); return; } w.click(); setTimeout(() => { const c = document.querySelector('#ltool .card.pic'); if (c) c.scrollIntoView({ block: 'start' }); }, 350); }; go(); return true; }
   if (d.plset) { const [day, task, state] = d.plset.split('|'); plMsg = ''; act(async () => { const r = await api('dutyset', { srv: SET.srv, day, task, state }); if (f) f.duty = r.duty; }, m => { plMsg = m; }); return true; }
-  if (d.plrem) { const [k, slot, t] = d.plrem.split('|'), end = slotAt(k, slot); act(async () => { await api('timer', { kind: 'other', label: `${t} · ${SRV[SET.srv].al}`.slice(0, 60), end: new Date(end).toISOString(), ping: new Date(end).toISOString() }); plMsg = ''; }, m => { plMsg = m; }); plMsg = ''; return true; }
+  // Blue, 24 Dec: "have the option to create a timer also wherever you can request a ping": the job's reminder is a ⏱️ My timers timer (shows straight away, pings when due)
+  if (d.plrem) { const [k, slot, t] = d.plrem.split('|'), end = slotAt(k, slot); if (end > now() + 3e4) tmAdd('other', t, end, tmOnline() ? end : null).then(ok => { plMsg = ok ? '⏱️ Added to My timers on 🏠 Today.' : TM.msg; render(); }); return true; }
   if (d.plrole) { const [id, role] = d.plrole.split('|'), R = rolesDoc(), v = { ...rolesRaw() }; v.taskRole = { ...(v.taskRole || {}), [id]: role }; act(async () => { await planPut('roles', v, R.rev); }, m => { plMsg = m; }); return true; }
   if (d.pldc) {
     const [k, id, ping] = d.pldc.split('|'), p = planDay(SET.srv, k, planX(SET.srv, k)).posts.find(x => x.id === id); if (!p) return true;

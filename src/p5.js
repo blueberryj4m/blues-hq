@@ -29,7 +29,7 @@ const tWhen = ms => { const d = new Date(ms); if (SET.local) return `${myDay(d)}
 const CO_MIN = 2;
 const earlyMin = kind => ['claim', 'help', 'plunder'].includes(kind) ? CO_MIN : 5;
 const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - earlyMin(kind) * 6e4 > now() ? end - earlyMin(kind) * 6e4 : end;
-const pingDef = kind => DEV.tping || (['claim', 'help', 'plunder'].includes(kind) ? 'early' : 'end');
+const pingDef = kind => DEV.tping || (['claim', 'help', 'plunder', 'minister'].includes(kind) ? 'early' : 'end');
 
 // Blue, 21 Dec: "i want the timers to say what they are and what server": every timer's name ends with its alliance and server
 // (e.g. "Covert Ops claim · 2 h op · PRSM S402"), so the list, the 🔔 ping, the ⏰ alarm and the 📅 calendar entry all say it.
@@ -79,24 +79,25 @@ function shieldOp(h, a) {
   tmAdd('other', lab, end, tmOnline() ? ping : null);
   if (a) a.href = alarmUrl(ping, tmName(lab + ', 5 min left', SET.srv));
 }
-// ⚔️ Survival Battle training round (Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of
-// training SB no matter what time it is"): one tap = a timer to the end of the next Train Soldiers round (SB rotation, rounds()), with its
-// ping 5 or 10 minutes before. "Next" is the first round whose ping time is still ahead, so tapping during a round sets this round.
-// "also i want it to say how much time between that time": the card shows when it ends and a countdown to it.
-const QSB = [10, 5], sbLab = 'Survival Battle training round';
-function sbNext(r, mins) {
+// ⚔️ Survival Battle round (Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of training SB no
+// matter what time it is", "also i want it to say how much time between that time"; 24 Dec: "with the training timer ending before sb ends. can u
+// just change that to be the current sb round. add in whatever sb round is currently happening"): one tap = a timer to the end of the round
+// that's on now, whatever it is, named after it (e.g. "376: SB Train Soldiers round ⚔️"), ping 5 or 10 minutes before. Once that ping time
+// has passed it moves on to the next round.
+const QSB = [10, 5], sbLabOf = r => `SB ${SBN[r][1]} round ${SBN[r][0]}`;
+function sbCur(mins) {
   const n = now(), t0 = kd(today()).getTime();
-  for (let i = 0; i < 8; i++) { const k = dk(new Date(t0 + i * 864e5));
-    for (const h of rounds(k, r)) { const start = Date.parse(k + 'T00:00:00Z') + (h + 2) * 36e5, end = start + 4 * 36e5; if (end - mins * 6e4 > n) return { start, end }; } } // server time is UTC-2
+  for (let i = 0; i < 3; i++) { const k = dk(new Date(t0 + i * 864e5)), L = SB[dow(k)];
+    for (let j = 0; j < L.length; j++) { const start = Date.parse(k + 'T00:00:00Z') + (j * 4 + 2) * 36e5, end = start + 4 * 36e5; if (end - mins * 6e4 > n) return { start, end, r: L[j] }; } } // server time is UTC-2
   return null;
 }
 function sbOp(mins, a) {
   if (!QSB.includes(mins)) return;
-  const R = sbNext('Train', mins); if (!R) return;
-  const ping = R.end - mins * 6e4, have = tmLocal().some(t => t.srv === SET.srv && isLab(t.label, sbLab) && Date.parse(t.ends_at) === R.end && Date.parse(t.ping_at || 0) === ping);
-  if (have) { TM.msg = 'That training round already has this timer.'; render(); return; }
-  tmAdd('other', sbLab, R.end, tmOnline() ? ping : null);
-  if (a) a.href = alarmUrl(ping, tmName(sbLab + `, ${mins} min left`, SET.srv));
+  const R = sbCur(mins); if (!R) return;
+  const ping = R.end - mins * 6e4, have = tmLocal().some(t => t.srv === SET.srv && /^(\d{3}: )?(SB |Survival Battle)/.test(t.label) && Date.parse(t.ends_at) === R.end && Date.parse(t.ping_at || 0) === ping);
+  if (have) { TM.msg = 'That round already has this timer.'; render(); return; }
+  tmAdd('other', sbLabOf(R.r), R.end, tmOnline() ? ping : null);
+  if (a) a.href = alarmUrl(ping, tmName(`SB ${SBN[R.r][1]}, ${mins} min left`, SET.srv));
 }
 // ⏱️ next to each event on the Events tab (Blue, 23 Dec: "have the option to set timers next to the individual events for 5 or 10 mins before"):
 // tap ⏱️, then 10 or 5 min: a timer to the event's start with its ping that many minutes before (and a ⏰ alarm on iPhone if alarms are on)
@@ -105,7 +106,7 @@ const evtLab = r => `${r.e} ${r.n}`.slice(0, 44);
 const evtHas = (start, lab, mins) => tmLocal().some(t => t.srv === SET.srv && isLab(t.label, lab) && Date.parse(t.ends_at) === start && (t.ping_at ? Date.parse(t.ping_at) === start - mins * 6e4 : mins === 10));
 function evtRow(k, r) {
   const start = +at(k, r.h), lab = evtLab(r);
-  return `<li class="evtm"><span class="small">Ping me before it starts:</span>${[10, 5].filter(m => start - m * 6e4 > now()).map(m => { const has = evtHas(start, lab, m), t = `${has ? '✓ ' : ''}${m} min`;
+  return `<li class="evtm"><span class="small">⏱️ Timer, ping me before it starts:</span>${[10, 5].filter(m => start - m * 6e4 > now()).map(m => { const has = evtHas(start, lab, m), t = `${has ? '✓ ' : ''}${m} min`;
     return DEV.alarm && IOS && !has ? `<a class="chip tk" href="#" data-evtm="${k}|${r.h}|${m}">${t}</a>` : `<button class="chip tk${has ? ' on' : ''}" data-evtm="${k}|${r.h}|${m}"${has ? ' disabled' : ''}>${t}</button>`; }).join('')}</li>`;
 }
 function evtOp(key, a) {
@@ -131,7 +132,8 @@ ${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0
 ${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
 <div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 2 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
-${(() => { const R = sbNext('Train', 5); return R ? `<div class="tquick" id="tsb"><span class="small">⚔️ Survival Battle training round: tap for a ping before the next one ends.</span><span class="small muted">${R.start <= now() ? '<span>On now, ends</span>' : '<span>Next one ends</span>'} <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">⚔️ ${m} min before</a>` : `<button class="chip tk" data-tsb="${m}">⚔️ ${m} min before</button>`).join('')}</div>` : ''; })()}
+${(() => { const R = sbCur(5); if (!R) return ''; const [e, nm] = SBN[R.r];
+  return `<div class="tquick" id="tsb"><span class="small">${e} Survival Battle round: tap for a ping before it ends.</span><span class="small muted"><span>${R.start <= now() ? 'On now:' : 'Next:'}</span> <b>${esc(nm)}</b> <span>ends</span> <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">${e} ${m} min before</a>` : `<button class="chip tk" data-tsb="${m}">${e} ${m} min before</button>`).join('')}</div>`; })()}
 <div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
@@ -173,15 +175,41 @@ ${tmOnline() ? `<label class="small cyp"><input type="checkbox" data-cycping${pi
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
 </section>`;
 }
+// 👑 Minister turns (Blue, 24 Dec: "wanna be able to set minister timers via screenshot for a certain time. also read the minister name /
+// i want it to say (SERVER): Minister of xxxx 🔨(emoji that suits)"). A screenshot of the post (after closing and opening it again) shows its
+// title at the top and "Your expected appointment time is 2026-12-24 11:56:10" at the bottom. That time is the phone's own time (the game's
+// "Local Time"), checked on hers: 33 in the queue × 5 min from 09:11 = 11:56. The timer runs to that time and is named after the post.
+const MIN_POSTS = [['Minister of Construction', '🔨', /minister\W*of\W*constr/i], ['Minister of Development', '🔬', /minister\W*of\W*devel/i], ['Minister of War', '⚔️', /minister\W*of\W*war\b/i],
+  ['Minister of Strategy', '🩹', /minister\W*of\W*strat/i], ['Minister of the Inner Court', '🌾', /inner\W*court/i], ['Chief of Affairs', '🏛️', /chief\W*of\W*affair/i], ['Chief of War', '🛡️', /chief\W*of\W*war\b/i], ['Queen', '👑', /\bqueen\b/i]];
+const minPostOf = t => MIN_POSTS.find(x => x[0] === String(t || '').replace(/\s*\(.*$/, '').trim());
+const minPost = () => (TF && minPostOf(TF.post)) || minPostOf((AD[dow(today())] || { buff: [''] }).buff[0]) || MIN_POSTS[1]; // today's pick to start
+const minLab = P => `${P[0]} ${P[1]}`;
+function ocrMinister(L, H, base) {
+  const byY = L.filter(l => l.text).slice().sort((a, b) => ((a.bbox || {}).y0 || 0) - ((b.bbox || {}).y0 || 0));
+  const fix = t => t.replace(/[0-9OoIl|:.\-]{6,}/g, m => m.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1')).replace(/\s+/g, ' ');
+  const txt = fix(byY.map(l => l.text).join(' ')), top = fix(byY.filter(l => !l.bbox || l.bbox.y0 < H * 0.3).map(l => l.text).join(' ')); // the title is near the top
+  const P = MIN_POSTS.find(x => x[2].test(top)) || MIN_POSTS.slice(0, -1).find(x => x[2].test(txt));
+  const i = txt.search(/expected|appoint\w*\s*time|time\s*is\s*20\d\d/i), m = i < 0 ? null : /(20\d\d)\s*[-–.]\s*(\d{1,2})\s*[-–.]\s*(\d{1,2})\s+(\d{1,2})\s*[:.]\s*(\d{2})\s*[:.]\s*(\d{2})/.exec(txt.slice(i, i + 90));
+  let at = 0;
+  if (m) { const [Y, Mo, D, h, mi, sc] = m.slice(1).map(Number), loc = new Date(Y, Mo - 1, D, h, mi, sc).getTime(), srv = Date.UTC(Y, Mo - 1, D, h, mi, sc) + 2 * 36e5;
+    const fits = t => t > base - 10 * 6e4 && t < base + 6 * 36e5; // a queue holds 50 people, 5 minutes each
+    at = fits(loc) ? loc : fits(srv) ? srv : loc; }
+  return { post: P ? P[0] : '', at };
+}
 function tmForm() {
   const [k, ic, nm] = tkOf(TF.kind);
   if (k === 'minister') {
-    const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0)));
+    const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))), P = minPost(), at = TF.at && TF.at > now() ? TF.at : 0;
     return `<div class="tform"><b>${ic} Minister: my turn</b>
-<label class="fl">People in the queue ahead of you <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
-<p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use 🔔 in 👑 Minister timing.</p>
+<label class="fl">Post <select id="tfpost" data-tf="post">${MIN_POSTS.map(x => `<option value="${esc(x[0])}"${x === P ? ' selected' : ''}>${x[1]} ${esc(x[0])}</option>`).join('')}</select></label>
+<div class="pbtns" style="margin:6px 0"><label class="btn alt sm shot">📷 Read a screenshot<input type="file" accept="image/*" data-tshot hidden></label></div>
+${tmOcrView()}
+${at ? `<p class="small tfound" id="minfound">📷 Your expected appointment: <b>${esc(tWhen(at))}</b> · <span class="cd">in ${inTxt(at - now())}</span> <button class="chip" data-tfmq>Use the queue count instead</button></p>`
+  : `<p class="small muted" style="margin:0 0 4px">📷 Screenshot your post once it shows “Your expected appointment time” (close it and open it again), and I’ll time it to that.</p>
+<label class="fl">Or: people in the queue ahead of you <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
+<p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use 🔔 in 👑 Minister timing.</p>`}
 ${tmPing()}
-<div class="pbtns"><button class="btn sm" data-tfadd ${q ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
+<div class="pbtns"><button class="btn sm" data-tfadd ${at || q ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
   }
   const ms = parseLeft(TF.left), base = OCR.base && TF.fromShot ? OCR.base : now();
   return `<div class="tform"><b>${ic} ${esc(nm)}</b>
@@ -328,6 +356,15 @@ async function ocrRead(file) {
       (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => L.push({ text: l.text || '', bbox: l.bbox, words: (l.words || []).map(x => ({ text: x.text || '', bbox: x.bbox })) }))));
       if (!L.length) (r.data.text || '').split('\n').forEach(t => L.push({ text: t })); return { L, c }; };
     const lines = async light => { const { L, c } = await read(light); return ocrTimes(L, c.height); };
+    if (TF && TF.kind === 'minister') { // a minister post: its title and "Your expected appointment time is …"
+      let M = { post: '', at: 0 };
+      for (const light of [false, true]) { const { L, c } = await read(light), r = ocrMinister(L, c.height, OCR.base); M = { post: M.post || r.post, at: r.at }; if (r.at) break; }
+      OCR.state = '';
+      if (M.post) TF.post = M.post;
+      if (M.at > now() + 3e4) { TF.at = M.at; TF.fromShot = 1; }
+      else OCR.msg = M.at ? 'That appointment time has already passed.' : `I couldn’t find “Your expected appointment time” in that picture${M.post ? ` (I did read ${M.post})` : ''}. Close the post and open it again so it shows, then take the screenshot.`;
+      render(); return;
+    }
     const isOp = TF && OPS_KIND.includes(TF.kind), map = ocrIsMap(img);
     let found = [];
     if (map) { // Covert Ops on the map: digits only, then back to the reader's usual settings
@@ -362,12 +399,13 @@ function timerClick(b) {
   if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
   if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); render(); return true; }
   if ('opsadd' in d) { opsAdd(); return true; }
+  if ('tfmq' in d) { if (TF) { TF.at = 0; TF.fromShot = 0; } OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfo) { const f = OCR.found[+d.tfo]; if (f && TF) { TF.left = f.t; TF.fromShot = 1; if (f.ctx && !TF.noteTyped) TF.note = f.ctx; } render(); return true; }
   if ('tfadd' in d) {
     if (!TF) return true;
     const [k, , nm] = tkOf(TF.kind), p = TF.ping || pingDef(TF.kind);
     let end, label;
-    if (k === 'minister') { const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))); if (!q) return true; end = now() + q * 5 * 6e4; label = 'Minister: my turn'; }
+    if (k === 'minister') { const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))); if (TF.at && TF.at > now()) end = TF.at; else if (q) end = now() + q * 5 * 6e4; else return true; label = minLab(minPost()); }
     else { const ms = parseLeft(TF.left); if (!ms) return true; end = (OCR.base && TF.fromShot ? OCR.base : now()) + ms; const note = (TF.note || '').trim(); label = k === 'other' ? note : nm + (note ? ' · ' + note : ''); if (!label) return true; }
     if (end <= now() + 3e4) { TM.msg = 'That timer has already finished.'; render(); return true; }
     tmAdd(k, label.slice(0, 60), end, tmOnline() ? pingOf(k, p, end) : null).then(ok => { if (ok) { if (OCR.found.length > 1) { TF = { kind: TF.kind, ping: TF.ping }; } else { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; } render(); } });
@@ -383,7 +421,7 @@ function timerClick(b) {
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }
   if ('tmicsall' in d) { tmIcs(tmLocal().filter(t => Date.parse(t.ends_at) > now())); return true; }
   if ('tmclear' in d) { tmLocal().filter(t => Date.parse(t.ends_at) <= now()).forEach(t => tmDel(t.id)); return true; }
-  if (d.tmin) { const [ms, r] = d.tmin.split('|'); const end = +ms; if (end > now() + 3e4) tmAdd('minister', `Minister: apply now (${r} round)`, end, tmOnline() ? end : null).then(() => { tab = 'today'; render(); }); return true; }
+  if (d.tmin) { const [ms, r, t] = d.tmin.split('|'), P = minPostOf(t), end = +ms; if (end > now() + 3e4) tmAdd('minister', P ? `${minLab(P)} · apply now` : `Minister: apply now (${r} round)`, end, tmOnline() ? end : null).then(() => { tab = 'today'; render(); }); return true; }
   return false;
 }
 document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.opon; if (i == null || !OCR.ops || !OCR.ops[+i]) return; OCR.ops[+i].on = e.target.checked; render(); });

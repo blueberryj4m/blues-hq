@@ -358,7 +358,25 @@ ok(t1 && /^(376|402): PLUNDER/.test(t1.label) && Date.parse(t1.ends_at) - Date.p
   for (const x of add) DB.timers = DB.timers.filter(t => t !== x); }
 await p.click('[data-tmk="minister"]'); await p.fill('#tfq', '3'); await p.waitForTimeout(150); await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'minister');
-ok(t1 && /^(376|402): Minister: my turn$/.test(t1.label) && Math.abs(Date.parse(t1.ends_at) - Date.now() - 9e5) < 15e3, 'Minister timer counts 5 minutes per person ahead');
+ok(t1 && /^(376|402): (Minister of [A-Za-z ]+|Chief of \w+|Queen) \S+$/.test(t1.label) && Math.abs(Date.parse(t1.ends_at) - Date.now() - 9e5) < 15e3, 'Minister timer counts 5 minutes per person ahead, named after the post: ' + (t1 && t1.label));
+// Blue, 24 Dec: "wanna be able to set minister timers via screenshot for a certain time. also read the minister name / i want it to say (SERVER): Minister of xxxx 🔨"
+{ const want = Date.now() + 65 * 6e4 + 20e3, d = new Date(want), two = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+  const before = new Date(want - 5 * 6e4), st0 = `${before.getFullYear()}-${two(before.getMonth() + 1)}-${two(before.getDate())} ${two(before.getHours())}:${two(before.getMinutes())}:${two(before.getSeconds())}`;
+  const shotM = await p.evaluate(([a, b]) => { const c = document.createElement('canvas'); c.width = 900; c.height = 1950; const g = c.getContext('2d');
+    g.fillStyle = '#1d2b44'; g.fillRect(0, 0, 900, 1950); g.fillStyle = '#c9d6e6'; g.fillRect(30, 320, 840, 1300);
+    g.font = 'bold 44px sans-serif'; g.fillStyle = '#fff'; g.fillText('Minister of War', 60, 290);
+    g.fillStyle = '#26303d'; g.font = '34px sans-serif'; g.fillText('#376 [WDY] SomePlayer', 200, 520); g.fillText('Time in office: 00:02:12', 260, 570);
+    g.fillText('#376 [ABC] Another', 190, 1000); g.fillText(b, 190, 1060);
+    g.fillStyle = '#5b6878'; g.fillText('Your expected appointment', 240, 1450); g.fillText('time is ' + a, 240, 1500);
+    g.fillStyle = '#fff'; g.font = '26px sans-serif'; g.fillText('9:11', 60, 50); return c.toDataURL('image/png').split(',')[1]; }, [stamp, st0]);
+  await p.click('[data-tmk="minister"]'); await p.waitForTimeout(150);
+  await p.setInputFiles('[data-tshot]', { name: 'minister.png', mimeType: 'image/png', buffer: Buffer.from(shotM, 'base64') });
+  await p.waitForFunction(() => document.querySelector('#minfound') || /couldn|passed/.test(document.querySelector('#timers').textContent), null, { timeout: 90000 });
+  ok(/Your expected appointment/.test(await p.textContent('#timers')) && (await p.inputValue('#tfpost')) === 'Minister of War', 'a minister screenshot gives the expected appointment time and the post: ' + (await p.textContent('.tform')).replace(/\s+/g, ' ').slice(0, 160));
+  const n0 = DB.timers.length; await p.click('[data-tfadd]'); await p.waitForTimeout(500); const m = DB.timers.slice(n0)[0];
+  ok(!!m && /^(376|402): Minister of War ⚔️$/.test(m.label) && Math.abs(Date.parse(m.ends_at) - want) < 1500, 'the timer runs to that time, named "<server>: Minister of War ⚔️": ' + (m && m.label + ' ' + (Date.parse(m.ends_at) - want)));
+  if (m) DB.timers = DB.timers.filter(t => t !== m); }
 const dl = p.waitForEvent('download'); await p.click('#timers [data-tmics]'); const ics = fs.readFileSync(await (await dl).path(), 'utf8');
 ok(/TRIGGER:PT0S/.test(ics) && /TRIGGER:-PT5M/.test(ics) && /SUMMARY:(376|402): /.test(ics), 'calendar file alerts at the end and 5 minutes before' + (/PT0S/.test(ics) ? '' : ' ' + ics.replace(/\r?\n/g, ' | ').slice(0, 400)));
 const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 8000 }); await p.waitForTimeout(400);
@@ -373,16 +391,19 @@ ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards =
   ok(await noSide(p), 'quick Covert Ops buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-quick.png' }); }
 // Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of training SB no matter what time it is",
 // "also i want it to say how much time between that time"
+// 24 Dec: "with the training timer ending before sb ends. can u just change that to be the current sb round. add in whatever sb round is currently happening"
 { const tx = await p.textContent('#tsb').catch(() => '');
-  ok(/Survival Battle training round/.test(tx) && /⚔️ 10 min before/.test(tx) && /⚔️ 5 min before/.test(tx) && /(Next one|On now,) ends/.test(tx) && /\d+[mhd]\b.*to go/.test(tx), 'My timers has the ⚔️ training round buttons (10 or 5 min before) with when it ends and a countdown');
-  await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(400);
-  const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): Survival Battle training round$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
   const SBT = (0, eval)('(' + fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/const SB = (\{[^;]*\});/)[1] + ')'); // the app's SB rotation table
-  const isTrain = !!q && (() => { const st = new Date(e - 4 * 36e5 - 72e5), k = st.toISOString().slice(0, 10); return st.getUTCMinutes() === 0 && st.getUTCHours() % 4 === 0 && SBT[new Date(k + 'T12:00Z').getUTCDay()][st.getUTCHours() / 4] === 'Train'; })();
-  ok(!!q && e - pg === 10 * 6e4 && pg > Date.now() && isTrain && e - Date.now() < 3 * 864e5, 'one tap: a timer to the end of the next Survival Battle training round, ping 10 minutes before');
+  const NM = { Build: 'Build Territory', Train: 'Train Soldiers', Tech: 'Technology Research', Raven: 'Enhance Raven', Heroes: 'Enhance Heroes' };
+  const cur = (() => { const st = new Date(Date.now() - 72e5), k = st.toISOString().slice(0, 10), h = Math.floor(st.getUTCHours() / 4) * 4; return { r: SBT[new Date(k + 'T12:00Z').getUTCDay()][h / 4], end: Date.parse(k + 'T00:00Z') + (h + 6) * 36e5 }; })();
+  ok(/Survival Battle round/.test(tx) && /10 min before/.test(tx) && /5 min before/.test(tx) && /(On now:|Next:)/.test(tx) && /\d+[mhd]\b.*to go/.test(tx) && (cur.end - Date.now() < 6e5 || tx.includes(NM[cur.r])), 'My timers has the Survival Battle round buttons (10 or 5 min before) for the round on now, with when it ends and a countdown: ' + tx.replace(/\s+/g, ' ').slice(0, 120));
+  await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(400);
+  const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): SB .+ round \S+$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
+  const rd = !!q && (() => { const st = new Date(e - 4 * 36e5 - 72e5), k = st.toISOString().slice(0, 10); return st.getUTCMinutes() === 0 && st.getUTCHours() % 4 === 0 ? SBT[new Date(k + 'T12:00Z').getUTCDay()][st.getUTCHours() / 4] : ''; })();
+  ok(!!q && e - pg === 10 * 6e4 && pg > Date.now() && !!rd && q.label.includes(NM[rd]) && (cur.end - 10 * 6e4 > Date.now() ? e === cur.end : e === cur.end + 4 * 36e5), 'one tap: a timer to the end of the round on now, named after it, ping 10 minutes before: ' + (q && q.label));
   const n1 = DB.timers.length; await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(300);
   ok(DB.timers.length === n1 && /already has this timer/.test(await p.textContent('#timers')), 'tapping it twice doesn’t add the same timer again');
-  ok(await noSide(p), 'training round buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-sb.png' }); }
+  ok(await noSide(p), 'Survival Battle round buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-sb.png' }); }
 // Blue, 23 Dec: "add 24 hr time as an option next to sever time/ local": a 12h / 24h switch next to 🕒 for your own time
 { const own = async () => (await p.textContent('#main .stat > div:nth-child(2) b')).trim(), b0 = (await p.textContent('#clk')).trim(), t0 = await own();
   await p.click('#clk'); await p.waitForTimeout(250); const b1 = (await p.textContent('#clk')).trim(), t1 = await own();
@@ -472,14 +493,15 @@ await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to g
 await tabTo(p, 'today');
 ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')], i = cs.findIndex(x => x.querySelector('.ck')); return i >= 0 && i <= 2; }), 'checklist sits near the top of Today');
 // Blue, 23 Dec: "put all the event stuff in “today” into events. in the relevant section"
-ok(await p.evaluate(() => !document.querySelector('#main .rds, #main .hero, #main .subnav') && !!document.querySelector('#main .evp')), 'Today has no duel or SB cards, just a line that opens Events');
+// 24 Dec: "add the duel and survival battle tab to “today” instead of events"
+ok(await p.evaluate(() => !document.querySelector('#main .rds, #main .hero') && !!document.querySelector('.subnav [data-sub="today|day"].on') && !!document.querySelector('.subnav [data-sub="today|duel"]') && !document.querySelector('[data-sub="events|duel"]') && !!document.querySelector('#main .evp')), 'Today opens on ✅ My day (no duel or SB cards), with a ⚔️ Duel & SB tile and a line that opens Events');
 await p.click('#main .evp'); await p.waitForTimeout(250);
 ok(await p.evaluate(() => !!document.querySelector('.subnav [data-sub="events|today"].on') && !!document.querySelector('#main .wk.one')), 'that line opens Events → Today');
-await subTo(p, 'events', 'duel');
-ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('#main section.card')]; return cs[0] && cs[0].matches('.hero') && cs.findIndex(x => x.querySelector('.rds')) === 1; }), 'Events → Duel & SB: the duel plan, then the speedup rounds');
+await subTo(p, 'today', 'duel');
+ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('#main section.card')]; return cs[0] && cs[0].matches('.hero') && cs.findIndex(x => x.querySelector('.rds')) === 1; }), 'Today → Duel & SB: the duel plan, then the speedup rounds');
 ok(await p.evaluate(() => { const on = document.querySelector('.rd.on'); return !on || /Next round/.test(on.textContent) && /in \d/.test(on.querySelector('.rnx').textContent); }), 'a live SB round also says when the next one starts');
 ok(await noSide(p), 'Duel & SB fits 320 px'); await p.screenshot({ path: shots + '/m-duelsb.png', fullPage: true });
-await tabTo(p, 'today');
+await subTo(p, 'today', 'day');
 // Blue, 23 Dec: the checklist's categories, lines taken out and moved, the garrison tip, and lines that open their tab
 { const lbls = await p.$$eval('#main .card .lbl', xs => xs.map(x => x.textContent.trim()));
   const txt = await p.evaluate(() => [...document.querySelectorAll('#main .ck .ckt')].map(x => x.textContent.trim()).join('|'));
@@ -500,7 +522,7 @@ await tabTo(p, 'today');
   // ⏱️ next to each event: a ping 10 or 5 min before
   const ev = await p.$('#main .ev [data-evt]');
   if (ev) { const key = await ev.getAttribute('data-evt'); await ev.click(); await p.waitForTimeout(200);
-    ok(await p.isVisible('#main li.evtm') && /Ping me before it starts/.test(await p.textContent('#main li.evtm')), 'tapping ⏱️ next to an event shows 10 and 5 min buttons');
+    ok(await p.isVisible('#main li.evtm') && /Timer, ping me before it starts/.test(await p.textContent('#main li.evtm')), 'tapping ⏱️ next to an event shows 10 and 5 min buttons');
     const n0 = DB.timers.length; const b10 = await p.$(`#main li.evtm [data-evtm="${key}|10"]`); if (b10) { await b10.click(); await p.waitForTimeout(400); }
     const t = DB.timers[DB.timers.length - 1], [k, h] = key.split('|');
     ok(!!b10 && DB.timers.length === n0 + 1 && /^(376|402): /.test(t.label) && Date.parse(t.ends_at) - Date.parse(t.ping_at) === 10 * 6e4 && /✓ 10 min/.test(await p.textContent('#main li.evtm')), 'an event timer pings 10 minutes before it starts: ' + (t && t.label));
