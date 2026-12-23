@@ -6,8 +6,12 @@ const APP_URL = /(^|\.)github\.io$/.test(location.hostname) ? location.origin + 
 const LS = 'allianceapp.v1';
 const store = { get() { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem(LS, JSON.stringify(o)); } catch {} } };
 let DEV = store.get(); // this device only: {local, srv, keep: {u, k}}
-const SET = { local: !!DEV.local, srv: DEV.srv || '402', res: {} };
-const saveDev = () => { DEV.local = SET.local; DEV.srv = SET.srv; store.set(DEV); };
+const SET = { local: !!DEV.local, srv: DEV.srv || '402', res: {}, clk: DEV.clk === '12' || DEV.clk === '24' ? DEV.clk : '' };
+const saveDev = () => { DEV.local = SET.local; DEV.srv = SET.srv; DEV.clk = SET.clk; store.set(DEV); };
+// 12h / 24h clock for your own time (Blue, 23 Dec: "add 24 hr time as an option next to sever time/ local"). Until someone picks,
+// it follows the phone's own setting. Server time is always 24-hour, like the game.
+const PHONE24 = (() => { try { return ['h23', 'h24'].includes(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle); } catch { return false; } })();
+function clk24() { return SET.clk ? SET.clk === '24' : PHONE24; }
 let S = null; // session: {u, n, role, srvs, me, AL, LD, KG}
 let tab = 'notices', lsub = ONLINE ? 'duty' : 'help', lq = '', lsort = ['might', -1], lopen = '', kq = '', ksrv = 'all', wsel = 0, msg = '', hall = false, busy = false, lerr = '', copied = '';
 
@@ -93,7 +97,7 @@ function header() {
   const m = myAcc(), tabs = NAV.concat(isLead() ? [['lead', '⭐', 'Leaders']] : [], canLogins() ? [['logins', '🔑', 'Logins']] : []);
   $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>${esc(cfg.al)} · server ${SET.srv}</span></div></div>
 <div class="hbtns">${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}${bootyBtn()}<button class="hb" id="help" aria-label="Help and tour">?</button></div></div>
-<div class="who">${avatarOf() ? `<img class="wav" src="${avatarOf()}" alt="" width="40" height="40">` : ''}<div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button></div>`;
+<div class="who">${avatarOf() ? `<img class="wav" src="${avatarOf()}" alt="" width="40" height="40">` : ''}<div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button><button class="tz clk" id="clk" aria-label="${clk24() ? 'Your own time shows as 24-hour. Switch to 12-hour' : 'Your own time shows as 12-hour. Switch to 24-hour'}">${clk24() ? '24h' : '12h'}</button></div>`;
   $('#nav').className = 'bnav' + (tabs.length > 7 ? ' n8' : ''); $('#nav').innerHTML = tabs.map(([k, e, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
 }
 function stamp() {
@@ -359,6 +363,7 @@ document.addEventListener('click', e => {
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
   else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; if (tab === 'lead' && isLead() && !DEV.tutl && tut < 0) { tut = 0; tutSet = 'l'; } render(); pageTo(0); if (ONLINE) refresh2(); }
   else if (b.id === 'tz') { SET.local = !SET.local; saveDev(); render(); }
+  else if (b.id === 'clk') { SET.clk = clk24() ? '12' : '24'; saveDev(); render(); }
   else if (b.id === 'help') { tut = 0; tutSet = 'm'; render(); }
   else if (b.id === 'inst') { const ev = instEv; instEv = null; if (ev) { ev.prompt(); ev.userChoice.finally(render); } }
   else if (b.id === 'instx') { DEV.inst = 1; saveDev(); render(); }

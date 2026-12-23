@@ -19,6 +19,10 @@ shared += '\n' + h[t0:t1] + '\n' + h[r0:r1] + h[p0:p1] + '\n'
 shared = re.sub(r", uid: '\d+' \}", " }", shared)
 shared = shared.replace("const CANYON_OFF = window.__CANYON_OFF || {", "const CANYON_OFF = (window.APPDATA && APPDATA.cal && APPDATA.cal.canyonOff) || window.__CANYON_OFF || {")
 shared = shared.replace("const HUNT_ON = {", "const HUNT_ON = (window.APPDATA && APPDATA.cal && APPDATA.cal.huntOn) || {")
+# Blue, 23 Dec: "add 24 hr time as an option next to sever time/ local": your own time uses the 🕒 12h / 24h switch (clk24() in app.js)
+_mt = "const myTime = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });"
+assert shared.count(_mt) == 1, 'myTime moved'
+shared = shared.replace(_mt, "const myTime = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hourCycle: clk24() ? 'h23' : 'h12' });")
 assert 'APPDATA.cal.canyonOff' in shared and 'APPDATA.cal.huntOn' in shared
 js = ''.join(open(f, encoding='utf-8').read() + '\n' for f in extras) + open(appjs, encoding='utf-8').read()
 x = open(extra, encoding='utf-8').read()

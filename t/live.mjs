@@ -363,6 +363,14 @@ ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards =
   const n1 = DB.timers.length; await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(300);
   ok(DB.timers.length === n1 && /already has this timer/.test(await p.textContent('#timers')), 'tapping it twice doesn’t add the same timer again');
   ok(await noSide(p), 'training round buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-sb.png' }); }
+// Blue, 23 Dec: "add 24 hr time as an option next to sever time/ local": a 12h / 24h switch next to 🕒 for your own time
+{ const own = async () => (await p.textContent('#main .stat > div:nth-child(2) b')).trim(), b0 = (await p.textContent('#clk')).trim(), t0 = await own();
+  await p.click('#clk'); await p.waitForTimeout(250); const b1 = (await p.textContent('#clk')).trim(), t1 = await own();
+  await p.click('#clk'); await p.waitForTimeout(250); const b2 = (await p.textContent('#clk')).trim(), t2 = await own();
+  const is24 = t => /^\d{1,2}:\d\d$/.test(t), is12 = t => /^\d{1,2}:\d\d\s?[ap]\.?\s?m\.?$/i.test(t);
+  ok(/^(12|24)h$/.test(b0) && b1 !== b0 && b2 === b0 && t2 === t0 && (b1 === '24h' ? is24(t1) && is12(t0) : is12(t1) && is24(t0)) && JSON.parse(await p.evaluate(() => localStorage.getItem('allianceapp.v1') || '{}')).clk === (b0 === '24h' ? '24' : '12'),
+    `the 12h / 24h switch next to 🕒 changes your own time (${t0} → ${t1}) and is remembered`);
+  ok(await noSide(p), 'header with the 12h / 24h switch fits 320 px'); await (await p.$('.who')).screenshot({ path: shots + '/clk.png' }); }
 // 🔁 Repeating timers: the timed buttons from Blue's old HQ
 ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
 await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
