@@ -351,6 +351,18 @@ ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards =
   const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Covert Ops claim · 2 h op · (DEN S376|PRSM S402)$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
   ok(!!q && q.kind === 'claim' && Math.abs(e - t0 - 2 * 36e5) < 15e3 && e - pg === 2 * 6e4, 'one tap: a 2 h Covert Ops timer with its ping 2 minutes before the end (Blue, 23 Dec)');
   ok(await noSide(p), 'quick Covert Ops buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-quick.png' }); }
+// Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of training SB no matter what time it is",
+// "also i want it to say how much time between that time"
+{ const tx = await p.textContent('#tsb').catch(() => '');
+  ok(/Survival Battle training round/.test(tx) && /⚔️ 10 min before/.test(tx) && /⚔️ 5 min before/.test(tx) && /(Next one|On now), ends?/.test(tx) && /\d+[mhd]\b.*to go/.test(tx), 'My timers has the ⚔️ training round buttons (10 or 5 min before) with when it ends and a countdown');
+  await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(400);
+  const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Survival Battle training round · (DEN S376|PRSM S402)$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
+  const SBT = (0, eval)('(' + fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/const SB = (\{[^;]*\});/)[1] + ')'); // the app's SB rotation table
+  const isTrain = !!q && (() => { const st = new Date(e - 4 * 36e5 - 72e5), k = st.toISOString().slice(0, 10); return st.getUTCMinutes() === 0 && st.getUTCHours() % 4 === 0 && SBT[new Date(k + 'T12:00Z').getUTCDay()][st.getUTCHours() / 4] === 'Train'; })();
+  ok(!!q && e - pg === 10 * 6e4 && pg > Date.now() && isTrain && e - Date.now() < 3 * 864e5, 'one tap: a timer to the end of the next Survival Battle training round, ping 10 minutes before');
+  const n1 = DB.timers.length; await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(300);
+  ok(DB.timers.length === n1 && /already has this timer/.test(await p.textContent('#timers')), 'tapping it twice doesn’t add the same timer again');
+  ok(await noSide(p), 'training round buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-sb.png' }); }
 // 🔁 Repeating timers: the timed buttons from Blue's old HQ
 ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
 await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);

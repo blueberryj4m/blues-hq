@@ -73,7 +73,26 @@ function shieldOp(h, a) {
   tmAdd('other', lab, end, tmOnline() ? ping : null);
   if (a) a.href = alarmUrl(ping, tmName(lab + ', 5 min left', SET.srv));
 }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); const b = e.target.closest && e.target.closest('a[data-tshield]'); if (b) shieldOp(+b.dataset.tshield, b); });
+// ⚔️ Survival Battle training round (Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of
+// training SB no matter what time it is"): one tap = a timer to the end of the next Train Soldiers round (SB rotation, rounds()), with its
+// ping 5 or 10 minutes before. "Next" is the first round whose ping time is still ahead, so tapping during a round sets this round.
+// "also i want it to say how much time between that time": the card shows when it ends and a countdown to it.
+const QSB = [10, 5], sbLab = 'Survival Battle training round';
+function sbNext(r, mins) {
+  const n = now(), t0 = kd(today()).getTime();
+  for (let i = 0; i < 8; i++) { const k = dk(new Date(t0 + i * 864e5));
+    for (const h of rounds(k, r)) { const start = Date.parse(k + 'T00:00:00Z') + (h + 2) * 36e5, end = start + 4 * 36e5; if (end - mins * 6e4 > n) return { start, end }; } } // server time is UTC-2
+  return null;
+}
+function sbOp(mins, a) {
+  if (!QSB.includes(mins)) return;
+  const R = sbNext('Train', mins); if (!R) return;
+  const ping = R.end - mins * 6e4, have = tmLocal().some(t => t.srv === SET.srv && isLab(t.label, sbLab) && Date.parse(t.ends_at) === R.end && Date.parse(t.ping_at || 0) === ping);
+  if (have) { TM.msg = 'That training round already has this timer.'; render(); return; }
+  tmAdd('other', sbLab, R.end, tmOnline() ? ping : null);
+  if (a) a.href = alarmUrl(ping, tmName(sbLab + `, ${mins} min left`, SET.srv));
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); const b = e.target.closest && e.target.closest('a[data-tshield]'); if (b) shieldOp(+b.dataset.tshield, b); const c = e.target.closest && e.target.closest('a[data-tsb]'); if (c) sbOp(+c.dataset.tsb, c); });
 function timersCard() {
   if (!S) return '';
   if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
@@ -88,6 +107,7 @@ ${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0
 ${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
 <div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 2 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
+${(() => { const R = sbNext('Train', 5); return R ? `<div class="tquick" id="tsb"><span class="small">⚔️ Survival Battle training round: tap for a ping before the next one ends.</span><span class="small muted">${R.start <= now() ? '<span>On now, ends</span>' : '<span>Next one ends</span>'} <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">⚔️ ${m} min before</a>` : `<button class="chip tk" data-tsb="${m}">⚔️ ${m} min before</button>`).join('')}</div>` : ''; })()}
 <div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
@@ -292,6 +312,7 @@ function timerClick(b) {
   }
   if (d.tquick) { quickOp(+d.tquick, null); return true; }
   if (d.tshield) { shieldOp(+d.tshield, null); return true; }
+  if (d.tsb) { sbOp(+d.tsb, null); return true; }
   if (d.cyc) { cyCollect(d.cyc); return true; }
   if (d.tmdel) { tmDel(d.tmdel); return true; }
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }
