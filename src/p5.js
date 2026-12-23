@@ -133,7 +133,7 @@ ${done.length ? `<details class="tdone"><summary class="small muted">${done.leng
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
 <div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 2 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
 ${(() => { const R = sbCur(5); if (!R) return ''; const [e, nm] = SBN[R.r];
-  return `<div class="tquick" id="tsb"><span class="small">${e} Survival Battle round: tap for a ping before it ends.</span><span class="small muted"><span>${R.start <= now() ? 'On now:' : 'Next:'}</span> <b>${esc(nm)}</b> <span>ends</span> <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">${e} ${m} min before</a>` : `<button class="chip tk" data-tsb="${m}">${e} ${m} min before</button>`).join('')}</div>`; })()}
+  return `<div class="tquick" id="tsb"><span class="small">${e} <span>Survival Battle round: tap for a ping before it ends.</span></span><span class="small muted"><span>${R.start <= now() ? 'On now:' : 'Next:'}</span> <b>${esc(nm)}</b> <span>ends</span> <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">${e} <span>${m} min before</span></a>` : `<button class="chip tk" data-tsb="${m}">${e} <span>${m} min before</span></button>`).join('')}</div>`; })()}
 <div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
@@ -201,12 +201,12 @@ function tmForm() {
   if (k === 'minister') {
     const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))), P = minPost(), at = TF.at && TF.at > now() ? TF.at : 0;
     return `<div class="tform"><b>${ic} Minister: my turn</b>
-<label class="fl">Post <select id="tfpost" data-tf="post">${MIN_POSTS.map(x => `<option value="${esc(x[0])}"${x === P ? ' selected' : ''}>${x[1]} ${esc(x[0])}</option>`).join('')}</select></label>
+<label class="fl"><span>Post</span> <select id="tfpost" data-tf="post" translate="no">${MIN_POSTS.map(x => `<option value="${esc(x[0])}"${x === P ? ' selected' : ''}>${x[1]} ${esc(x[0])}</option>`).join('')}</select></label>
 <div class="pbtns" style="margin:6px 0"><label class="btn alt sm shot">📷 Read a screenshot<input type="file" accept="image/*" data-tshot hidden></label></div>
 ${tmOcrView()}
-${at ? `<p class="small tfound" id="minfound">📷 Your expected appointment: <b>${esc(tWhen(at))}</b> · <span class="cd">in ${inTxt(at - now())}</span> <button class="chip" data-tfmq>Use the queue count instead</button></p>`
+${at ? `<p class="small tfound" id="minfound"><span>📷 Your expected appointment:</span> <b>${esc(tWhen(at))}</b> · <span class="cd">in ${inTxt(at - now())}</span> <button class="chip" data-tfmq>Use the queue count instead</button></p>`
   : `<p class="small muted" style="margin:0 0 4px">📷 Screenshot your post once it shows “Your expected appointment time” (close it and open it again), and I’ll time it to that.</p>
-<label class="fl">Or: people in the queue ahead of you <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
+<label class="fl"><span>Or: people in the queue ahead of you</span> <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
 <p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use 🔔 in 👑 Minister timing.</p>`}
 ${tmPing()}
 <div class="pbtns"><button class="btn sm" data-tfadd ${at || q ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
@@ -362,7 +362,7 @@ async function ocrRead(file) {
       OCR.state = '';
       if (M.post) TF.post = M.post;
       if (M.at > now() + 3e4) { TF.at = M.at; TF.fromShot = 1; }
-      else OCR.msg = M.at ? 'That appointment time has already passed.' : `I couldn’t find “Your expected appointment time” in that picture${M.post ? ` (I did read ${M.post})` : ''}. Close the post and open it again so it shows, then take the screenshot.`;
+      else OCR.msg = M.at ? 'That appointment time has already passed.' : 'I couldn’t find “Your expected appointment time” in that picture. Close the post and open it again so it shows, then take the screenshot.';
       render(); return;
     }
     const isOp = TF && OPS_KIND.includes(TF.kind), map = ocrIsMap(img);

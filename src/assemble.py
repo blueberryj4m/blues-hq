@@ -29,6 +29,8 @@ x = open(extra, encoding='utf-8').read()
 page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a1e19"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-64.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Blue’s HQ"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Blue’s HQ</title>
+<!-- Blue’s HQ © 2026 blueberryj4m. All rights reserved. Not open source: no copying, reuse, rebuilding or imitating of this app, and no use of it to train or prompt AI systems, without written permission. See LICENSE in the repository. -->
+<meta name="robots" content="noai, noimageai"><meta name="copyright" content="© 2026 Blue’s HQ. All rights reserved.">
 <meta name="claude:search" content="A members app for two alliances in a mobile strategy game. Members log in with a username and PIN to see today's duel plan and speedup advice, the event schedule, their own account and squad tips, their caravan days and their Elixir Scramble spot; leaders also get the roster and who needs help. Espresso and linen look, like a planner or team portal.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">

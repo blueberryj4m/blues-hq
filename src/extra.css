@@ -372,3 +372,5 @@ html.app main{padding-bottom:20px}
 
 /* Are you in?: the day each event is on, in bold and full colour (Blue, 24 Dec) */
 .opt .ot .od{color:var(--ink)}
+/* 🧬 Pandemic Experience level + completed (Blue, 24 Dec) */
+.panf{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.panf .fl{flex:1 1 140px;margin:0}.panf input{max-width:120px}.tutc .panf{margin:8px 0}

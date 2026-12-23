@@ -489,6 +489,17 @@ await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes')
   await p.click('#undpop [data-pick]'); for (let i = 0; i < 30 && !DB.picks.some(x => x.u === 'farmiwwwa' && x.event === ev); i++) await p.waitForTimeout(100);
   ok(DB.picks.some(x => x.u === 'farmiwwwa' && x.event === ev && x.choice === 'y') && !(await pop()), 'ticking it in the pop-up ticks My squads are on my walls (same tick as the Today card)');
   await p.evaluate(() => { window.bhqUndeadTest = 0; }); DB.picks = DB.picks.filter(x => x.event !== ev); }
+// Blue, 24 Dec: "add an option where u can select what level you did of pandemic and then also click when you’ve completed it. it should come up with a pop up at reset on the last day of the event. in the events tab"
+{ await subTo(p, 'events', 'today'); // pick the section first: the pop-up covers the section tiles
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('bhq.panpop.')) localStorage.removeItem(k); window.bhqPanTest = 'last'; }); await tabTo(p, 'today'); await tabTo(p, 'events');
+  ok(!!(await p.$('#panpop')) && /Sir Cheddar/.test(await p.textContent('#panpop')) && !!(await p.$('#pancard')) && await noSide(p), 'on Pandemic Experience’s last day, Events → Today has the 🧬 card and Sir Cheddar asks which level you did');
+  await p.screenshot({ path: shots + '/pandemic-pop.png' });
+  ok(await p.$eval('#panpop [data-pandone]', b => b.disabled), 'Completed waits until a level is in');
+  await p.$eval('#panpop [data-panlv]', i => { i.value = '7'; i.dispatchEvent(new Event('change', { bubbles: true })); }); for (let i = 0; i < 30 && !DB.picks.some(x => x.u === 'farmiwwwa' && x.event === 'pandemic'); i++) await p.waitForTimeout(100);
+  ok(DB.picks.some(x => x.u === 'farmiwwwa' && x.event === 'pandemic' && x.choice === 'L7'), 'putting in the level saves it');
+  await p.click('#panpop [data-pandone]'); for (let i = 0; i < 30 && !DB.picks.some(x => x.u === 'farmiwwwa' && x.choice === 'L7d'); i++) await p.waitForTimeout(100);
+  ok(DB.picks.some(x => x.u === 'farmiwwwa' && x.event === 'pandemic' && x.choice === 'L7d') && !(await p.$('#panpop')) && /Completed/.test(await p.textContent('#pancard')), 'ticking it saves Completed, closes the pop-up, and the card shows ✅ Completed');
+  await p.evaluate(() => { window.bhqPanTest = 0; }); DB.picks = DB.picks.filter(x => x.event !== 'pandemic'); await tabTo(p, 'today'); }
 await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
 await tabTo(p, 'today');
 ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')], i = cs.findIndex(x => x.querySelector('.ck')); return i >= 0 && i <= 2; }), 'checklist sits near the top of Today');

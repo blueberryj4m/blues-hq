@@ -1,0 +1,13 @@
+Copyright (c) 2026 blueberryj4m (Blue's HQ). All rights reserved.
+
+This repository and the Blue's HQ app it builds (code, text, pictures, guides and
+data) are not open source. No licence is granted to copy, modify, publish,
+distribute, sell or reuse them, in whole or in part, without written permission
+from the owner.
+
+That includes using any part of this repository or the live app to train,
+fine-tune or prompt machine-learning or AI systems, or to have such systems copy,
+rebuild or imitate it.
+
+Third-party parts keep their own licences, for example Tesseract.js in site/ocr
+(see site/ocr/LICENSE-tesseract.js.md).

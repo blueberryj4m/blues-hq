@@ -271,15 +271,15 @@ function planDay(srv, k, X) {
     post('eli3', 0.05, 'ann', '🧪 Elixir Scramble: last day to sign up', [`The time poll is closed. This week’s times: ${v('eli', '…')} (server time).`, 'Want to change your availability or register for one of these times? Do it before 17:00, when teams are finalised.', G('elixir')], { auto: false, role: 'goddess' });
     task('reset', 'elitimes', 'goddess', '🧪', 'Pick the two Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the two times. Post them on Discord and notices.', { eli: 1, dc: 'eli3' });
     notice('elitimes', 'goddess', 'Elixir Scramble times', { t: '🧪 Elixir Scramble times', lead: `This week’s times: ${v('eli', '…')} (server time) 🩵`, secs: [['Want to change?', ['Want to change your availability, or sign up for one of these times? Do it before 17:00 today', 'Teams are finalised at 17:00']]], end: planEng('elitimes', k) });
-    R.mailE.push('', 'Elixir Scramble teams are set! Teams and plans go up at reset. Need a change before then? Message the Goddess and we’ll do our best to fit you in');
-    R.dcE.push('🧪 Elixir teams are being finalised now. Teams and plans go up at reset. Need a change before then? We’ll do our best, so message the Goddess.');
+    R.mailE.push('', 'Elixir Scramble teams are set! Teams and plans go up at reset. Need a change before then? Message our Goddess and we’ll do our best to fit you in');
+    R.dcE.push('🧪 Elixir teams are being finalised now. Teams and plans go up at reset. Need a change before then? We’ll do our best, so message our Goddess.');
     task('eod', 'elifinal', 'goddess', '🧪', 'Finalise the Elixir teams', `Open 🧪 Elixir → ✨ Team builder, step 2: take in sign-up changes since the times went out, then make the team list and plan pictures. Send them to ${srv === '376' ? 'event planning' : 'leadership chat'} ready for reset.`);
   }
   if (d === 4) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Teams are posted today. Check notices to see your team');
     post('eliteams', 0.05, 'ann', '🧪 Elixir Scramble teams', ['✏️ Paste the team list (text and picture).'], { auto: false, role: 'goddess' });
     task('reset', 'eliteams', 'goddess', '🧪', 'Post the Elixir teams', 'Post the team list (text and picture) on Discord and notices.', { dc: 'eliteams' });
-    notice('eliteams', 'goddess', 'Elixir Scramble teams', { t: '🧪 Elixir Scramble teams', lead: `For ${planDd(add(k, 1))} 🩵`, secs: [['Times (server)', [v('eli', '…')]], ['Teams', ['✏️ Paste the team list (and add the picture)']], ['Before you play', ['Your team and position are on the team sheet', 'Go everywhere in pairs', 'When the Elixir Castle opens, everyone heads there']]], end: 'Can’t make it anymore? Message the Goddess or an R4.\n\n' + planEng('eliteams', k, 'so we know you’ve seen your team') }, { pic: 'the team list picture' });
+    notice('eliteams', 'goddess', 'Elixir Scramble teams', { t: '🧪 Elixir Scramble teams', lead: `For ${planDd(add(k, 1))} 🩵`, secs: [['Times (server)', [v('eli', '…')]], ['Teams', ['✏️ Paste the team list (and add the picture)']], ['Before you play', ['Your team and position are on the team sheet', 'Go everywhere in pairs', 'When the Elixir Castle opens, everyone heads there']]], end: 'Can’t make it anymore? Message our Goddess or an R4.\n\n' + planEng('eliteams', k, 'so we know you’ve seen your team') }, { pic: 'the team list picture' });
   }
   // Blue, 22 Dec: "i have a raid day guide on discord if you wanna do an automatic discord post an hour before saturday reset. add it where relevant" (DEN's guide;
   // the post only goes where the alliance has a raid day guide link in 📘 Guide links)
@@ -320,7 +320,9 @@ function planDay(srv, k, X) {
     if (d === 5) { R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
     // Blue, 23 Dec: "add check thief hunt leaderboard to end of day", "also add check member pandemic experience player process for eod too"
     if (id === 'pandemic' && d !== 5) task('eod', 'panprog', 'progresstracker', '🧬', 'Check members’ Pandemic Experience progress', 'See who still has their level to do, and help them with a rally or a carry before reset.');
-    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check members’ progress: every Hell Doctor summoned and everyone has finished their level.');
+    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check everyone has finished their level (🧬 on 📅 Events shows who has).');
+    // Blue, 24 Dec: "add leader task on pandemic days, that eod the goddess checks all hell doctors from pandemic event have been summoned"
+    if (id === 'pandemic') task('eod', 'panhd', 'goddess', '🧬', 'Check every Hell Doctor has been summoned', 'Before reset, check all the Hell Doctors we’ve unlocked in Pandemic Experience have been summoned, so everyone gets the rewards.');
     if (id === 'thief') task('eod', 'thiefchk', 'progresstracker', '💰', 'Check the Thief Hunt leaderboard', 'See where we are on the leaderboard before the day ends.');
   }
   // ---- Hunt Battle ----
@@ -356,7 +358,7 @@ function planDay(srv, k, X) {
   R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
 
   // ================= END OF DAY (17:00) =================
-  R.mailE.unshift('We’re near the end of the day <3', '', '>> Reminders', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
+  R.mailE.unshift('We’re near the end of the day <3', '', '>> Reminders', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), ...((typeof FALCON !== 'undefined' ? FALCON : [1, 3, 5]).includes(d) ? ['- Collect your Falcon Quests before reset'] : []), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
   if (d === 1 && kw) {
     post('blightchat', 17, 'chat', '👹 Demon Blight', ['Quick reminder to get your 10 Demon Blight hits in if you haven’t yet 🩵'], { need: ['kw'] });
   }
@@ -652,9 +654,40 @@ function undeadPop() {
   return `<div class="tut" id="undpop" role="dialog" aria-modal="true" aria-labelledby="undh"><div class="tutc"><div class="tutp"><img src="${SPK.rat[0]}" alt="" width="64" height="64"><b>${SPK.rat[1]}</b></div><h2 id="undh">🧟 Undead Siege today at <span translate="no">${hm(r.h)}</span></h2><p>Before you log off, shield up and put your squads on your walls. Then tick it here so the leaders know.</p>
 <div class="tutn"><button class="btn alt sm" data-undpop="${key}">Later</button><button class="btn sm" data-pick="${ev}|y">🏰 My squads are on my walls</button></div></div></div>`;
 }
-window.bhqUndeadDay = () => 'walls' + today().replace(/-/g, ''); // test hook (t/live.mjs): window.bhqUndeadTest = 1 makes today an Undead day
+window.bhqUndeadDay = () => 'walls' + today().replace(/-/g, '');
+// 🧬 Pandemic Experience (Blue, 24 Dec: "add an option where u can select what level you did of pandemic and then also click when you’ve completed it.
+// it should come up with a pop up at reset on the last day of the event. in the events tab"). One pick a week ('pandemic'): "L7" = level 7,
+// "L7d" = level 7, completed. Leaders see everyone's on the card. On Friday (its last day) Sir Cheddar asks from reset until it's ticked or Later.
+const panOn = k => events(SRV[SET.srv], k).tags.some(t => t.n === 'Pandemic Experience') || !!window.bhqPanTest;
+const panMine = () => { const m = /^L(\d{1,3})(d?)$/.exec(((F() || {}).myPicks || {}).pandemic || ''); return m ? { lv: +m[1], done: !!m[2] } : { lv: 0, done: false }; };
+const panForm = () => { const { lv, done } = panMine();
+  return `<div class="panf"><label class="fl"><span>Level you did</span> <input type="number" inputmode="numeric" min="1" max="999" placeholder="e.g. 7" value="${lv || ''}" data-panlv></label><button class="chip gbtn${done ? ' on' : ''}" data-pandone${lv ? '' : ' disabled'}>${done ? '✅ Completed' : '✓ I’ve completed it'}</button></div>`; };
+function panCard() {
+  if (!S || !ONLINE) return '';
+  const k = today(); if (!panOn(k)) return '';
+  const f = F() || {}, last = dow(k) === 5 || window.bhqPanTest === 'last';
+  const lead = isLead() && f.picks ? (() => { const ps = f.picks.filter(p => p.event === 'pandemic').map(p => { const m = /^L(\d+)(d?)$/.exec(p.choice || '') || []; return { who: p.who, lv: +m[1] || 0, done: !!m[2] }; }).sort((a, b) => b.lv - a.lv);
+    const dn = ps.filter(p => p.done), td = ps.filter(p => !p.done), nm = l => l.map(p => `${esc(p.who)} <span class="muted">Lv ${p.lv}</span>`).join(', ');
+    return `<details class="small lsum"><summary>Leaders: ✅ ${dn.length} completed · ⏳ ${td.length} still going</summary>${dn.length ? `<p style="margin:4px 0 0"><b>Completed</b>: ${nm(dn)}</p>` : ''}${td.length ? `<p style="margin:4px 0 0"><b>Still going</b>: ${nm(td)}</p>` : ''}${ps.length ? '' : '<p style="margin:4px 0 0" class="muted">Nobody has answered yet.</p>'}</details>`; })() : '';
+  return `<section class="card" id="pancard"><h2>🧬 Pandemic Experience <small>${last ? 'last day today' : 'until Friday'}</small></h2><p class="small" style="margin:0 0 8px">Pick the highest level you can. Put in the level you did, then tick it once you’ve completed it so the leaders know.</p>${panForm()}${lead}</section>`;
+}
+function panPop() {
+  if (!S || !ONLINE) return '';
+  const k = today(); if (!panOn(k) || !(dow(k) === 5 || window.bhqPanTest === 'last')) return '';
+  const key = `bhq.panpop.${SET.srv}.${k}`; let off = false; try { off = !!localStorage.getItem(key); } catch {}
+  if (off || panMine().done) return '';
+  return `<div class="tut" id="panpop" role="dialog" aria-modal="true" aria-labelledby="panh"><div class="tutc"><div class="tutp"><img src="${SPK.rat[0]}" alt="" width="64" height="64"><b>${SPK.rat[1]}</b></div><h2 id="panh">🧬 Last day of Pandemic Experience</h2><p>Which level did you do? Put it in, then tick it once you’ve completed it so the leaders know.</p>${panForm()}
+<div class="tutn"><button class="btn alt sm" data-undpop="${key}">Later</button></div></div></div>`;
+}
+function panSave(choice) {
+  const f = F(); if (!f) return; f.myPicks = { ...(f.myPicks || {}), pandemic: choice };
+  if (f.picks) { f.picks = f.picks.filter(p => !(p.event === 'pandemic' && p.who === S.n)); if (choice) f.picks.push({ event: 'pandemic', who: S.n, choice }); }
+  render(); api('pick', { event: 'pandemic', choice }).catch(e => { msg = e.message; render(); });
+}
+document.addEventListener('change', e => { if (!e.target.dataset || !('panlv' in e.target.dataset)) return; const n = Math.max(0, Math.min(999, Math.floor(+e.target.value || 0))); panSave(n ? `L${n}${panMine().done ? 'd' : ''}` : ''); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pandone]'); if (!b) return; e.preventDefault(); const { lv, done } = panMine(); if (lv) panSave(`L${lv}${done ? '' : 'd'}`); }); // test hook (t/live.mjs): window.bhqUndeadTest = 1 makes today an Undead day
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-undpop]'); if (!b) return; e.preventDefault(); try { localStorage.setItem(b.dataset.undpop, '1'); } catch {} render(); });
-{ const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() : mode === 'week' ? undeadPop() : '') + E0(mode); }
+{ const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() + panCard() : mode === 'week' ? undeadPop() : '') + E0(mode); }
 // Elixir team builder step 1 (🔒 Lock these times, site/lead.js via build/leadmods.py) saves the times here, so the leaders' jobs,
 // the Friday 1 hour / 10 minute Discord alerts and members' Elixir lines all use them.
 document.addEventListener('bhq-elixir-lock', e => {
