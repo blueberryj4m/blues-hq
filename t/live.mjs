@@ -374,7 +374,7 @@ ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards =
 // Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of training SB no matter what time it is",
 // "also i want it to say how much time between that time"
 { const tx = await p.textContent('#tsb').catch(() => '');
-  ok(/Survival Battle training round/.test(tx) && /⚔️ 10 min before/.test(tx) && /⚔️ 5 min before/.test(tx) && /(Next one|On now), ends?/.test(tx) && /\d+[mhd]\b.*to go/.test(tx), 'My timers has the ⚔️ training round buttons (10 or 5 min before) with when it ends and a countdown');
+  ok(/Survival Battle training round/.test(tx) && /⚔️ 10 min before/.test(tx) && /⚔️ 5 min before/.test(tx) && /(Next one|On now,) ends/.test(tx) && /\d+[mhd]\b.*to go/.test(tx), 'My timers has the ⚔️ training round buttons (10 or 5 min before) with when it ends and a countdown');
   await p.click('#timers button[data-tsb="10"]'); await p.waitForTimeout(400);
   const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): Survival Battle training round$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
   const SBT = (0, eval)('(' + fs.readFileSync(path.join(dir, 'index.html'), 'utf8').match(/const SB = (\{[^;]*\});/)[1] + ')'); // the app's SB rotation table
@@ -662,9 +662,10 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), d = new Date(k + 'T12:00Z').getUTCDay(); let m = '';
       try { m = ctx.__M(ctx.__P(srv, k, { kvs: '381', ado: '405' }).mail.reset).join('\n').replace(/\n\(\d\/\d\)\n/g, '\n').replace(/\n {2}/g, ' '); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
       const has = /\n» DOUBLE DIP\n・ [A-Z][a-z]+ [A-Z][a-z]+: \d\d:00 to \d\d:00( and \d\d:00 to \d\d:00)? server time\n・ \S/.test(m);
-      if (d >= 1 && d <= 5) { n++; if (!has) bad.push(`${srv} ${k} has no double dip times`); } else if (/DOUBLE DIP/.test(m)) bad.push(`${srv} ${k} has a double dip on a day without one`); }
-    let wed = ''; try { wed = ctx.__M(ctx.__P('376', '2026-12-23', {}).mail.reset).join('\n').replace(/\n {2}/g, ' '); } catch (e) { /* counted above */ }
-    ok(n === 20 && !bad.length && /» DOUBLE DIP\n・ Technology Research: 04:00 to 08:00 server time\n・ Save your research speedups for this window so they count twice/.test(wed), `every duel day’s mail (Mon to Fri) has a » DOUBLE DIP part with the round times and what to use (${n})` + (bad.length ? ' · ' + bad[0] : '')); }
+      if (d >= 1 && d <= 6) { n++; if (!has) bad.push(`${srv} ${k} has no double dip times`); } else if (/DOUBLE DIP/.test(m)) bad.push(`${srv} ${k} has a double dip on a day without one`); }
+    let wed = '', sat = ''; try { wed = ctx.__M(ctx.__P('376', '2026-12-23', {}).mail.reset).join('\n').replace(/\n {2}/g, ' '); sat = ctx.__M(ctx.__P('376', '2026-12-26', {}).mail.reset).join('\n').replace(/\n {2}/g, ' '); } catch (e) { /* counted above */ }
+    // Saturday (DEN's 7 Day Plan): leftover speedups in the Build, Train and Tech rounds
+    ok(n === 24 && !bad.length && /» DOUBLE DIP\n・ Technology Research: 04:00 to 08:00 server time\n・ Save your research speedups for this window so they count twice/.test(wed) && /» DOUBLE DIP\n・ Build Territory: 04:00 to 08:00 server time\n・ Leftover construction speedups count twice\n・ Train Soldiers: 08:00 to 12:00 server time\n・ Leftover training speedups count twice\n・ Technology Research: 12:00 to 16:00 server time\n・ Leftover research speedups count twice/.test(sat), `every duel day’s mail (Mon to Sat) has a » DOUBLE DIP part with the round times and what to use (${n})` + (bad.length ? ' · ' + bad[0] : '')); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGTag = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '<#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '[Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }

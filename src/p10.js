@@ -73,6 +73,12 @@ const PLAN_DIP_USE = {
 };
 // Monday (Blue, 22 Dec): "today only antitoxin counts towards SB ... leave antitoxin upgrades til the last SB ... otherwise it can be saved for thursday"
 const PLAN_DIP_HERO_MON = 'Only antitoxin counts for the duel today. Leave it for the last Heroes round, or save it for Thursday if Raven items have us ahead';
+// Saturday (raid day): only speedups score in the duel, so the double dip is leftover speedups in their own round (DEN 7 Day Plan)
+const PLAN_DIP_SAT = {
+  Build: 'Leftover construction speedups count twice',
+  Train: 'Leftover training speedups count twice',
+  Tech: 'Leftover research speedups count twice'
+};
 const planList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const planDd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;
 // In-game mail wraps at a fixed width and cuts words in half (Blue's screenshots 14 and 22 Dec: "yo / u", "Ho / ld"), so every mail
@@ -157,7 +163,7 @@ function planDay(srv, k, X) {
   const dipW = r => planList(rounds(k, r).map(h => `${planHm(h)} to ${planHm(h + 4)}`));
   const dipR = A.match.filter(r => rounds(k, r).length).sort((x, y) => rounds(k, x)[0] - rounds(k, y)[0]); // in time order
   const dips = dipR.map(r => `${SBN[r][1]} ${dipW(r)}`);
-  const dipM = dipR.flatMap(r => [`- ${SBN[r][1]}: ${dipW(r)} server time`, `- ${d === 1 && r === 'Heroes' ? PLAN_DIP_HERO_MON : PLAN_DIP_USE[r]}`]);
+  const dipM = dipR.flatMap(r => [`- ${SBN[r][1]}: ${dipW(r)} server time`, `- ${d === 1 && r === 'Heroes' ? PLAN_DIP_HERO_MON : d === 6 ? PLAN_DIP_SAT[r] : PLAN_DIP_USE[r]}`]);
   const keep = SAVE.filter(([, ds]) => ds.includes((d + 1) % 7) && !ds.includes(d)).map(([n]) => n.replace(/ \(.*\)$/, '').replace(/^[A-Z][a-z]+(?= [a-z])/, w => w.toLowerCase())).slice(0, 3);
   const steps = (A.doNow || []).slice(0, 3);
   const kwDay = kw && d >= 2 && d <= 6, oocDay = ooc && d >= 2 && d <= 6, blightL0 = 'Hit Demon Blight all 10 times';
