@@ -337,6 +337,8 @@ const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 80
 ok(DB.timers.length === nT - 1, 'a timer can be removed');
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "like 1:57 (because most are 2 hrs long) and then also higher lvl ones are 4 hours long")
 ok(/Started a Covert Op\?/.test(await p.textContent('#timers')) && /2 h op · 1:58/.test(await p.textContent('#timers')) && /4 h op · 3:58/.test(await p.textContent('#timers')), 'My timers has the quick 2 h (1:58) and 4 h (3:58) Covert Ops buttons');
+// Blue, 23 Dec: "add timers a little higher up so i dont have to struggle to find them": ⏱️ My timers comes before signups, events and the duel
+ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards = [...document.querySelectorAll('#main > section.card')], i = cards.indexOf(t); return i >= 0 && i <= 4 && !cards.slice(0, i).some(c => c.id === 'evlv'); }), '⏱️ My timers sits near the top of Today, before Tonight’s events');
 { const t0 = Date.now(); await p.click('#timers button[data-tquick="2"]'); await p.waitForTimeout(400);
   const q = DB.timers.find(t => t.username === 'farmiwwwa' && /^Covert Ops claim · 2 h op · (DEN S376|PRSM S402)$/.test(t.label)), e = q && Date.parse(q.ends_at), pg = q && Date.parse(q.ping_at);
   ok(!!q && q.kind === 'claim' && Math.abs(e - t0 - 2 * 36e5) < 15e3 && e - pg === 2 * 6e4, 'one tap: a 2 h Covert Ops timer with its ping 2 minutes before the end (Blue, 23 Dec)');
