@@ -20,7 +20,7 @@ const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
 // Blue's in-game notice layout (her HQ, 14 Dec): title, opening line, then » CAPS headings with • bullets, a blank line between
 // every part, 1,000 bytes at most (Blue, 22 Dec: "the kingdom war notice is shit. i had a rlly good one before", "put paragraph spaces between the notices too")
 const planNote = N => {
-  const f = s => [N.t, N.lead, ...s.map(([h, it]) => [h, (it || []).filter(Boolean)]).filter(([, it]) => it.length).map(([h, it]) => `» ${h.toUpperCase()}\n${it.map(x => '• ' + x).join('\n')}`), N.end].filter(Boolean).join('\n\n');
+  const f = s => [N.t, N.lead, ...s.map(([h, it]) => [h, (it || []).filter(Boolean)]).filter(([, it]) => it.length).map(([h, it]) => `${PLAN_H}${h.toUpperCase()}\n${it.map(x => PLAN_B + x).join('\n')}`), N.end].filter(Boolean).join('\n\n');
   const s = (N.secs || []).slice(); let t = f(s); while (planBytes(planLinks(t)) > 1000 && s.length > 1) { s.pop(); t = f(s); }
   // game-mechanics.md, in-game text limits: only single-codepoint emoji survive on the notice board (⚔️ and 🗳️ break), so drop the
   // two-part ones (✏️ stays: it marks a gap a leader fills in before posting)
@@ -28,8 +28,18 @@ const planNote = N => {
 // Blue, 23 Dec: "don’t add a full stop at the end either. That goes for all posts and notices", and "none [emoji] work on mail".
 // planNoDot drops a full stop that ends a line (keeps … and ..., and a closing * or **); planMail also drops emoji (✏️ stays:
 // it marks a gap a leader fills in before sending)
-const planNoDot = t => String(t).split('\n').map(l => l.replace(/(?<![.…])\.(\*{0,2})(\s*)$/, '$1$2')).join('\n');
-const planMail = t => planNoDot(String(t).replace(/(?!\u270F)\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)* ?/gu, '').replace(/\uFE0F/g, '').replace(/[ \t]+$/gm, ''));
+// Blue, 23 Dec: "remove any invisible spacer characters (like the blank space before your ♡) first, as the notice filter is stricter
+// than alliance chat" (Hangul fillers, braille blank, zero-width spaces, soft hyphen; the zero-width joiner stays for Discord emoji)
+const PLAN_SPACERS = /[\u3164\u115F\u1160\uFFA0\u2800\u200B\u200C\u2060-\u2064\uFEFF\u180E\u00AD]/g;
+// Blue, 23 Dec: "stay consistent with certain things. like subheadings should always look the same. dot points etc.": every mail
+// and notice uses the same heading mark and bullet (the notice style she liked on 22 Dec: "the » is nice")
+const PLAN_H = '» ', PLAN_B = '• ';
+const planNoDot = t => String(t).replace(PLAN_SPACERS, '').split('\n').map(l => l.replace(/(?<![.…])\.(\*{0,2})(\s*)$/, '$1$2')).join('\n');
+// a mail line: "- x" → bullet, ">> Heading" or a CAPS line → heading (once; a line already marked stays as it is)
+const planMailLine = l => /^- /.test(l) ? PLAN_B + l.slice(2) : /^>> /.test(l) ? PLAN_H + l.slice(3).toUpperCase()
+  : !l.startsWith(PLAN_H) && !/^\s/.test(l) && !/\p{Ll}/u.test(l) && /\p{Lu}.*\p{Lu}/u.test(l) && !/^[({]/.test(l) ? PLAN_H + l : l;
+// game mail shows no emoji, but Blue's text symbols work (her chat test, 23 Dec): ♥ ▶ ⚠ stay, like ✏️ (a gap a leader fills in)
+const planMail = t => planNoDot(String(t).replace(/(?![\u270F\u2665\u25B6\u26A0])\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)* ?/gu, '').replace(/\uFE0F/g, '').replace(/[ \t]+$/gm, '')).split('\n').map(planMailLine).join('\n');
 // in-game server links work on notices only: §S381§ → <link=500&500&381>S381</link> (her HQ's own format)
 const planLinks = t => String(t).replace(/§S(\d+)§/g, (m, n) => `<link=500&500&${n}>S${n}</link>`).replace(/§S([^§\n]*)§/g, 'S$1');
 const planBytes = t => { let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; }; // UTF-8 bytes (the build's sandbox has no TextEncoder)
@@ -60,7 +70,7 @@ const PLAN_MCW = ch => /[il'’.,:;!| ]/.test(ch) ? 0.45 : /[tfrj()\-\[\]]/.test
 const planMw = x => [...x].reduce((a, ch) => a + PLAN_MCW(ch), 0);
 const planWrap = (t, cap = 26) => String(t).split('\n').map(line => {
   if (planMw(line) <= cap) return line;
-  const ind = /^- /.test(line) ? '  ' : '', out = []; let cur = '';
+  const ind = /^[-•・»] /.test(line) ? '  ' : '', out = []; let cur = '';
   // a short last word (“<3”, “x”) may use the last 2 units of the line instead of sitting alone on a line of its own
   const ws = line.split(' ');
   ws.forEach((wd, i) => { const nx = cur ? cur + ' ' + wd : wd, room = i === ws.length - 1 && [...wd].length <= 2 ? cap + 2 : cap; if (cur.trim() && planMw(nx) > room) { out.push(cur); cur = ind + wd; } else cur = nx; });
@@ -140,7 +150,7 @@ function planDay(srv, k, X) {
   if (dips.length) R.dc.push(`🎯 Double dip: ${dips.join('; ')}`);
   if (on.length) R.dc.push('On today\n' + on.map(x => '• ' + x).join('\n'));
   R.dc.push(`🐪 Coachman today: ${v('coachtag', '…')}`);
-  R.mail.push(d === 0 ? 'NO ALLIANCE DUEL TODAY' : `ALLIANCE DUEL: ${A.n.toUpperCase()}, ${A.theme.toUpperCase()}`, d === 0 ? '- No duel today, so it’s a calmer one' : '- ' + A.sub);
+  R.mail.push(d === 0 ? 'ALLIANCE DUEL' : `ALLIANCE DUEL ${A.n.replace(/^AD /, '').toUpperCase()}`, d === 0 ? '- No duel today, so it’s a calmer one' : `- ${A.theme}: ${A.sub}`); // short headings: with the » mark the long ones wrapped mid-name
   if (epi) R.mail.push('- ' + EPI_TXT);
   if (dips.length) R.mail.push(`- Double dip: ${dips.join('; ')}`);
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));

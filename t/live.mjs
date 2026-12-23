@@ -257,8 +257,9 @@ ok(await noSide(p), 'member Notices fits 320 px');
   ok(!/\['Construction speedups', \[2, 5, 6\]\]/.test(src) && /press the hammer above your construction upgrades/.test(src), 'hammer line instead of saving construction speedups'); }
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
-{ // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join). Today tab only.
-  await tabTo(p, 'events'); ok(!(await p.$('#signups')), 'Are you in? is not on Events');
+{ // 🙋 Are you in? (Blue, 21 Dec: everyone picks which cheese / optional events they'll join). Events tab only (Blue, 23 Dec:
+  // "i think the events are you in? should be in events tab")
+  await tabTo(p, 'today'); ok(!(await p.$('#signups')), 'Are you in? is not on Today');
   // Blue, 23 Dec: 🪎 booty button next to ?, "send booty alert to main chat?" → confirm or not
   { await p.click('[data-booty]'); await p.waitForTimeout(150); const q = await p.textContent('#booty').catch(() => '');
     ok(/Send booty alert to main chat\?/.test(q) && !!(await p.$('#booty [data-bootygo]')) && !!(await p.$('#booty [data-bootyx]')) && await noSide(p), 'the 🪎 button asks “Send booty alert to main chat?” with Confirm and Not now');
@@ -269,12 +270,12 @@ await mainSq(p, 'farmiwwwa');
     await p.click('[data-booty]'); await p.waitForTimeout(150); await p.click('#booty [data-bootygo]'); await p.waitForTimeout(500);
     ok(/Try again in a few minutes/.test(await p.textContent('#booty')) && DB.booty.length === n0 + 1, 'a second alert within 10 minutes is turned away'); await p.click('#booty [data-bootyx]'); await p.waitForTimeout(150); }
   await tabTo(p, 'notices'); ok(!(await p.$('#signups')), 'Are you in? is not on Notices');
-  await tabTo(p, 'today'); ok(!(await p.$('#signups [data-pick^="canyon|"]')), 'Canyon Conquest has no I’m in button (Blue: Edit Squad reminder instead)');
-  await tabTo(p, 'today');
+  await tabTo(p, 'events'); ok(!(await p.$('#signups [data-pick^="canyon|"]')), 'Canyon Conquest has no I’m in button (Blue: Edit Squad reminder instead)');
   if (await p.$('#signups')) {
+    ok(await p.$eval('#signups', e => !e.previousElementSibling || !e.previousElementSibling.matches('section.card')), 'Are you in? is the first card on Events');
     const btn = await p.$('#signups [data-pick]'), [ev, ch] = (await btn.getAttribute('data-pick')).split('|');
     await btn.click(); for (let i = 0; i < 20 && !DB.picks.some(x => x.event === ev && x.u === 'farmiwwwa'); i++) await p.waitForTimeout(100);
-    ok(DB.picks.some(x => x.event === ev && x.choice === ch && x.u === 'farmiwwwa') && await p.$eval(`#signups [data-pick="${ev}|${ch}"]`, b => b.classList.contains('on')), `member signs up for ${ev} (${ch}) on the Today tab`);
+    ok(DB.picks.some(x => x.event === ev && x.choice === ch && x.u === 'farmiwwwa') && await p.$eval(`#signups [data-pick="${ev}|${ch}"]`, b => b.classList.contains('on')), `member signs up for ${ev} (${ch}) on the Events tab`);
     await p.screenshot({ path: shots + '/m-signups.png' });
     ok(await noSide(p), 'sign-ups fit 320 px');
     ok(!(await p.$('[data-schd]')), 'members can’t change the schedule');
@@ -494,7 +495,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
   const ctx = { noKvk: () => false, window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
   let su = [], mo = [];
-  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip; globalThis.__M = mailParts;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip; globalThis.__M = mailParts; globalThis.__PM = planMail; globalThis.__PN = planNote;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
   let fr = [], fr2 = [];
   try { fr = ctx.__P('376', '2026-12-25', { gl: { raid: 'https://discord.com/channels/1/2' } }).posts; fr2 = ctx.__P('402', '2026-12-25', { gl: {} }).posts; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
@@ -545,7 +546,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   // and Cheese Thief review asks only when they ran for that alliance ("undead wasn’t on today on 402", "cheese didnt either")
   { let den = '', prsm = '', mon = '';
     try { den = ctx.__M(ctx.__P('376', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); prsm = ctx.__M(ctx.__P('402', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); mon = ctx.__M(ctx.__P('376', '2026-12-28', { ph: 1 }).mail.eod).join('\n'); } catch (e) { console.log('  (eod mail: ' + e.message + ')'); }
-    ok(/^We’re near the end of the day <3\n\n>> Reminders\n- Hit Demon Blight all 10 times\n  if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')) && den.endsWith('\n\nSee you at reset! ʕ•́ᴥ•̀ʔっ♡') && prsm.endsWith('See you at reset! ʕ•́ᴥ•̀ʔっ♡'),
+    ok(/^We’re near the end of the day <3\n\n» REMINDERS\n• Hit Demon Blight all 10 times\n  if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')) && den.endsWith('\n\nSee you at reset! ʕ•́ᴥ•̀ʔっ♡') && prsm.endsWith('See you at reset! ʕ•́ᴥ•̀ʔっ♡'),
       'the end of day mail uses Blue’s layout and asks for Undead and Cheese reviews on DEN’s Undead day: ' + den.slice(0, 60));
     ok(!/Undead|Cheese/.test(prsm) && /Did you do Cheese Thief 1 today\?/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
   // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"; and a mail part never starts
@@ -553,9 +554,23 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   { const bad = []; let tech = 0, n = 0;
     for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10); let P = null;
       try { P = ctx.__P(srv, k, { kvs: '381', ado: '405', eli: '09:00 and 18:00' }); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
-      const ps = ctx.__M(P.mail.reset); n++; if (/ALLIANCE TECH\n- Don’t forget to donate to\n  alliance tech today/.test(ps.join('\n'))) tech++;
-      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^\(\d\/\d\)\n(  |- )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`); }); }
+      const ps = ctx.__M(P.mail.reset); n++; if (/» ALLIANCE TECH\n• Don’t forget to donate to\n  alliance tech today/.test(ps.join('\n'))) tech++;
+      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^\(\d\/\d\)\n(  |• )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`); }); }
     ok(tech === n && !bad.length, `every reset mail reminds people to donate to alliance tech (${tech}/${n}), and mail parts stay whole and under 1,000` + (bad.length ? ' · ' + bad[0] : '')); }
+  // Blue, 23 Dec: her text symbols. "remove any invisible spacer characters (like the blank space before your ♡) first, as the notice
+  // filter is stricter than alliance chat" and "stay consistent ... subheadings should always look the same. dot points etc."
+  { const bad = [], SP = /[\u3164\u115F\u1160\uFFA0\u2800\u200B\u200C\u2060\uFEFF\u00AD]/, BOX = /[✧✦✩✰❥꒰꒱ᐟ૮ა]/;
+    for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10); let P = null;
+      try { P = ctx.__P(srv, k, { kvs: '381', ado: '405', eli: '09:00 and 18:00' }); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
+      const mails = ['reset', 'eod'].flatMap(m => ctx.__M(P.mail[m])), notes = P.notices.map(n => n.text || '');
+      for (const t of [...mails, ...notes]) for (const l of t.split('\n')) {
+        if (SP.test(l) || BOX.test(l)) bad.push(`${srv} ${k} spacer or box symbol: ${l}`);
+        if (/^- /.test(l)) bad.push(`${srv} ${k} old bullet: ${l}`);
+        if (/^>>|^[A-Z][A-Z ’:,0-9]+$/.test(l)) bad.push(`${srv} ${k} unmarked heading: ${l}`); } }
+    let pm = '', pn = '';
+    try { pm = ctx.__PM('KVK RESULT\n- We won ♥\nSee you at reset! \u3164♡\n▶ ⚠ 🩵'); pn = ctx.__PN({ t: '🧪 Test', lead: 'Hi\u3164 there', secs: [['Plan', ['one\u200B']]] }); } catch (e) { bad.push('helpers: ' + e.message); }
+    ok(!bad.length && pm === '» KVK RESULT\n• We won ♥\nSee you at reset! ♡\n▶ ⚠' && pn === '🧪 Test\n\nHi there\n\n» PLAN\n• one',
+      'mails and notices use » headings and • bullets, keep ♥ ▶ ⚠, and drop invisible spacers' + (bad.length ? ' · ' + bad[0] : ` · ${JSON.stringify(pm)}`)); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }
