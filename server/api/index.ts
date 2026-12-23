@@ -587,7 +587,8 @@ async function handle(b: Record<string, unknown>, ip: string) {
       // Blue, 21 Dec: "make sure ... it comes up that a new edition of ROGUE has been posted"
       const ptitle = kind === 'official' ? '🎮 Last Asylum news' + (title ? ': ' + title : '') : kind === 'rogue' ? '💋 New edition of ROGUE' + (title ? ': ' + title : '') : kind === 'recap' ? '🗞️ New server recap' + (title ? ': ' + title : '') : (urgent ? '❗ ' : '📣 ') + (title || (kind === 'blue' ? 'From Blue' : 'From ' + me.name));
       const sent = await push(kind === 'recap' ? { topic: 'leader', srvs: target === 'all' ? SRVS : [target] } : { topic: urgent ? 'urgent' : 'news', srvs: target === 'all' ? SRVS : [target] }, { title: ptitle, body: body.slice(0, 180), url: SITE + (kind === 'recap' ? '#lead' : '#notices'), tag: 'post-' + data.id });
-      if (kind === 'blue' || kind === 'leader' || kind === 'news') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body, kind, urgent); } catch (e) { console.error('dPost', e); } }
+      // Blue, 23 Dec (app news posts): "yeah no discord": news stays in the app and push only
+      if (kind === 'blue' || kind === 'leader') { try { await dPost(target === 'all' ? SRVS : [target], ptitle, body, kind, urgent); } catch (e) { console.error('dPost', e); } }
       return { id: data.id, sent };
     }
     case 'unpost': {
