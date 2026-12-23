@@ -308,7 +308,7 @@ function planDay(srv, k, X) {
     notice('royal', 'goddess', 'Royal City Scramble', { t: '👑 Royal City Scramble', lead: `${planHm(royal.h)} server time 🩵`, secs: [['Taking the Royal City', [v('royal', '✏️ which alliance')]], ['How to get points', ['It’s usually peaceful', 'Send your troops to a gathering tile in the mud to get points (your troops, not your base)']], ['On our server', ['Only mud tile attacks are allowed while the Royal City Scramble is on']]] }, { pic: 'the Royal City guide picture (if made)' });
   }
   // ---- polls (Blue: "if a poll is posted, briefly mention in mail and discord ... to ask ppl to vote within the timeframe") ----
-  if (d === 3) { R.dc.push('🗳️ The truce poll goes up in game today, so please vote within 24 hours 🩵'); R.mail.push('', 'POLL', '- Truce poll goes up in game today. Vote within 24 hours'); }
+  if (d === 3) { R.dc.push('🗳️ The Alliance Duel truce poll goes up in game today, so please vote within 24 hours 🩵'); R.mail.push('', 'POLL', '- Alliance Duel truce poll goes up in game today. Vote within 24 hours'); } // Blue, 23 Dec: "specify that the truce poll is for AD"
   R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
 
   // ================= END OF DAY (17:00) =================
@@ -345,7 +345,7 @@ function planDay(srv, k, X) {
   task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');
   // Blue, 21 Dec: "sundays is where goddess does the weekly caravan roster. posting it and the pic to discord announcements and notices."
   if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.', { post: 1, carpic: 1 });
-  if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the truce poll (24 hours)', 'Post the truce poll in game, open for 24 hours.', { post: 1 });
+  if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our duel opponent on raid day), open for 24 hours.', { post: 1 });
   if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
   if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
   if (d === 5 && kw) task('eod', 'kvkside', 'godofwar', '⚔️', 'Pick: are we attacking or defending in KvK?', 'Once you know if we’re attacking or defending on Saturday, pick it in 🗓️ This week. The Saturday reset post, mail and KvK notice then say it. Not picked = they leave it out.', { need: ['kw'] });
