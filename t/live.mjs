@@ -211,6 +211,7 @@ async function phone(name, ua) {
   return { ctx, p };
 }
 const login = async (p, u, pin) => { await p.fill('#lu', u); await p.fill('#lp', pin); await p.click('#lf button[type=submit]'); await p.waitForSelector('#nav button', { timeout: 15000 }); await p.waitForTimeout(300); };
+const subTo = async (p, t, k) => { if (!(await p.$(`[data-sub="${t}|${k}"]`))) await tabTo(p, t); await p.click(`.subnav [data-sub="${t}|${k}"]`); await p.waitForTimeout(250); };
 const tabTo = async (p, t) => { await p.click(`#nav [data-tab="${t}"]`); await p.waitForTimeout(250);
   // on a real Undead Siege day Sir Cheddar's reminder covers Events: tap Later unless a test is looking at it
   if (t === 'events' && await p.$('#undpop') && !(await p.evaluate(() => window.bhqUndeadTest))) { await p.click('#undpop [data-undpop]'); await p.waitForTimeout(150); } };
@@ -272,12 +273,14 @@ await mainSq(p, 'farmiwwwa');
   await tabTo(p, 'notices'); ok(!(await p.$('#signups')), 'Are you in? is not on Notices');
   await tabTo(p, 'events'); ok(!(await p.$('#signups [data-pick^="canyon|"]')), 'Canyon Conquest has no I’m in button (Blue: Edit Squad reminder instead)');
   // Blue, 23 Dec: "can u put these schedules (and change them with updates) on the event page pls at the end? so we can save them"
+  await subTo(p, 'events', 'week');
   { const last = await p.$eval('#main, main, body', m => { const cs = [...m.querySelectorAll('section.card')]; return cs.length ? cs[cs.length - 1].id : ''; }).catch(() => '');
     await p.$eval('#schedpic img', i => i.scrollIntoView()).catch(() => {}); await p.waitForTimeout(600);
     const im = await p.$eval('#schedpic img', i => [i.getAttribute('src'), i.naturalWidth, Math.round(i.getBoundingClientRect().width)]).catch(() => ['', 0, 0]);
     const full = await p.$eval('#schedpic a', a => a.getAttribute('href')).catch(() => '');
     ok(last === 'schedpic' && /^art\/schedule-(376|402)\.jpg/.test(im[0]) && im[1] === 1080 && /^art\/schedule-(376|402)-full\.jpg/.test(full) && await noSide(p), `the event schedule picture is the last card on Events, loads and fits the screen (${im.join(' ')})`);
     await p.screenshot({ path: shots + '/m-schedpic.png' }); }
+  await subTo(p, 'events', 'today');
   if (await p.$('#signups')) {
     ok(await p.$eval('#signups', e => !e.previousElementSibling || !e.previousElementSibling.matches('section.card')), 'Are you in? is the first card on Events');
     const btn = await p.$('#signups [data-pick]'), [ev, ch] = (await btn.getAttribute('data-pick')).split('|');
@@ -468,8 +471,15 @@ await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes')
 await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
 await tabTo(p, 'today');
 ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')], i = cs.findIndex(x => x.querySelector('.ck')); return i >= 0 && i <= 2; }), 'checklist sits near the top of Today');
-ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')]; return cs.findIndex(x => x.querySelector('.rds')) === 1; }), 'Speedup rounds sit right under the day header');
+// Blue, 23 Dec: "put all the event stuff in “today” into events. in the relevant section"
+ok(await p.evaluate(() => !document.querySelector('#main .rds, #main .hero, #main .subnav') && !!document.querySelector('#main .evp')), 'Today has no duel or SB cards, just a line that opens Events');
+await p.click('#main .evp'); await p.waitForTimeout(250);
+ok(await p.evaluate(() => !!document.querySelector('.subnav [data-sub="events|today"].on') && !!document.querySelector('#main .wk.one')), 'that line opens Events → Today');
+await subTo(p, 'events', 'duel');
+ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('#main section.card')]; return cs[0] && cs[0].matches('.hero') && cs.findIndex(x => x.querySelector('.rds')) === 1; }), 'Events → Duel & SB: the duel plan, then the speedup rounds');
 ok(await p.evaluate(() => { const on = document.querySelector('.rd.on'); return !on || /Next round/.test(on.textContent) && /in \d/.test(on.querySelector('.rnx').textContent); }), 'a live SB round also says when the next one starts');
+ok(await noSide(p), 'Duel & SB fits 320 px'); await p.screenshot({ path: shots + '/m-duelsb.png', fullPage: true });
+await tabTo(p, 'today');
 // Blue, 23 Dec: the checklist's categories, lines taken out and moved, the garrison tip, and lines that open their tab
 { const lbls = await p.$$eval('#main .card .lbl', xs => xs.map(x => x.textContent.trim()));
   const txt = await p.evaluate(() => [...document.querySelectorAll('#main .ck .ckt')].map(x => x.textContent.trim()).join('|'));
@@ -698,12 +708,19 @@ await p.click('[data-rlsave]'); await p.waitForTimeout(500);
 ok(/✓ Saved/.test(await txt(p)), 'roles saved');
 // Blue, 22 Dec: "council text is funny" (the names ran over the word Council)
 ok(await p.evaluate(() => [...document.querySelectorAll('.role .rcn')].every(n => n.getBoundingClientRect().top >= n.previousElementSibling.getBoundingClientRect().bottom - 1)) && await p.isVisible('.role .rcn'), 'council names sit under the Council label');
-await tabTo(p, 'alliance'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
+await subTo(p, 'alliance', 'roles'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
 ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(await p.$$eval('.role .pw.au', e => e.map(x => x.textContent).join(' '))), 'role cards say what is already automatic');
 // Alliance tech (Leaders → Tech) and Stats
 { const RS = () => (DB.docs['376'] || {}).research, lvOf = () => ((RS() || { v: {} }).v.lv || {})['Research Speedup'] || 0, waitFor = async f => { for (let i = 0; i < 30 && !f(); i++) await p.waitForTimeout(150); };
+  // Blue's DEN screenshots, 23 Dec: all 30 techs; levels saved under the app's old names carry over to the in-game names
+  DB.docs['376'] = DB.docs['376'] || {}; DB.docs['376'].research = { v: { lv: { 'Garrison ATK & HP': 2, 'Coordinates Training': 4 } }, rev: 90 };
   await tabTo(p, 'lead'); await p.click('[data-lsub="tech"]'); await p.waitForTimeout(300);
-  ok(/Next: Research Speedup to Lv 3/.test(await txt(p)), 'Tech shows the guide’s first step');
+  await p.click('[data-srv="376"]'); await p.waitForTimeout(600); // a server tap reloads everything from the server
+  const tLv = n => p.$$eval('.tt', (ts, n) => { const t = ts.find(x => x.querySelector('b').textContent.replace('👍 ', '') === n); return t ? t.querySelector('span').textContent : ''; }, n);
+  ok((await p.$$('.tt')).length === 30 && /Lv 2/.test(await tLv('Garrison Attack')) && /Lv 2/.test(await tLv('Garrison HP')) && /Lv 4/.test(await tLv('Coordinated Training')) && !/Garrison ATK|Coordinates/.test(await txt(p)), 'Tech shows all 30 techs and carries old names over');
+  ok(/Next: Auto Rally to Lv 1/.test(await txt(p)), 'Tech shows the guide’s first step');
+  await p.click('[data-tlv="Auto Rally|1"]'); await waitFor(() => ((RS() || { v: {} }).v.lv || {})['Auto Rally'] === 1);
+  ok(RS().v.lv['Auto Rally'] === 1 && RS().v.lv['Garrison HP'] === 2 && !('Garrison ATK & HP' in RS().v.lv) && /Next: Research Speedup to Lv 3/.test(await txt(p)) && await p.$eval('[data-tlv="Auto Rally|1"]', b => b.disabled), 'Auto Rally stops at Lv 1 (max), saves with the in-game names, next is Research Speedup');
   await p.click('[data-tlv="Research Speedup|1"]'); await waitFor(() => lvOf() === 1);
   ok(lvOf() === 1, 'a tech level saves to the server');
   await p.click('[data-tlv="Research Speedup|1"]'); await p.click('[data-tlv="Research Speedup|1"]'); await waitFor(() => lvOf() === 3);
@@ -713,7 +730,8 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
   ok(RS().v.plan.length === 2 && /Next: Troop March to Lv 2/.test(await txt(p)), 'leaders can change the plan');
   await p.click('.tpl summary').catch(() => {}); if (!(await p.isVisible('[data-tedit]'))) await p.click('.tpl summary'); await p.click('[data-tedit]'); await p.click('[data-tdef]'); await waitFor(() => RS() && !RS().v.plan);
   ok(!RS().v.plan && /Next: Enhance Help/.test(await txt(p)), 'plan goes back to the guide’s order');
-  await tabTo(p, 'alliance'); ok(/We’re researching ⭐ Enhance Help/.test(await txt(p)), 'Alliance tab shows the tech being researched');
+  await subTo(p, 'alliance', 'caravan'); ok(/We’re researching 👍 Enhance Help/.test(await txt(p)), 'Alliance tab shows the tech being researched');
+  await subTo(p, 'alliance', 'tech'); ok((await p.$$('.tt')).length === 30 && /Next: Enhance Help/.test(await txt(p)), 'Alliance → Tech shows the whole tree'); ok(await noSide(p), 'Alliance → Tech fits 320 px'); await p.screenshot({ path: shots + '/m-tech.png', fullPage: true });
   await tabTo(p, 'lead'); await p.click('[data-lsub="stats"]'); await p.waitForTimeout(300);
   ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows'); ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true }); }
 // leaders' tools: Caravan and Elixir (with the team builder inside) are pages of the Leaders tab and save through the server
@@ -1050,14 +1068,14 @@ for (let i = 0; i < 20 && !DB.shots.length; i++) await p.waitForTimeout(150);
 ok(DB.shots.some(x => x.c === 'TESTCODE2'), 'send a rewards screenshot for a code');
 ok(!!(await p.$('.gcadd')) === (await p.isVisible('#nav [data-tab="lead"]')), 'only leaders get “Add a code”');
 // Blue, 22 Dec: "only leaders should be able to see time off"
-ok(!!(await p.$('#away')) === (await p.isVisible('#nav [data-tab="lead"]')), 'only leaders see the Time off card (this player is on the council by now)');
+ok(!!(await p.$('.subnav [data-sub="alliance|away"]')) === (await p.isVisible('#nav [data-tab="lead"]')), 'only leaders see Time off (this player is on the council by now)');
 ok(await noSide(p), 'Alliance tab with codes fits 320 px');
 await tabTo(p, 'me'); await p.click('[data-laopen]'); await p.fill('#laf input', 'German'); await p.click('#laf button.btn'); await p.waitForTimeout(300);
 ok(DB.box.some(x => x.kind === 'lang' && /German/.test(x.subject)), 'ask for another language');
 ok(await p.isVisible('[data-mbk="rank"]'), 'mailbox has Rank or leadership');
 await ctx.close();
 ({ ctx, p } = await phone('away-lead'));
-await login(p, 'blue', mem['blue'].pin); await close(p); await p.click('[data-srv="376"]').catch(() => {}); await p.waitForTimeout(300); await tabTo(p, 'alliance');
+await login(p, 'blue', mem['blue'].pin); await close(p); await p.click('[data-srv="376"]').catch(() => {}); await p.waitForTimeout(300); await subTo(p, 'alliance', 'away');
 await p.click('#away [data-awopen]'); await p.waitForTimeout(200);
 await p.fill('#awf [name="note"]', 'holiday'); await p.click('#awf button.pri'); await p.waitForTimeout(300);
 ok(/Away now/.test(await p.textContent('#away')) && /holiday/.test(await p.textContent('#away')), 'a leader adds time off');
@@ -1070,7 +1088,7 @@ await ctx.close();
   ({ ctx, p } = await phone('away-member'));
   await login(p, M.u, M.pin); await close(p); await p.click('[data-srv="376"]').catch(() => {}); await p.waitForTimeout(300);
   const lst = await p.isVisible('#nav [data-tab="lead"]');
-  await tabTo(p, 'alliance'); const onAl = !!(await p.$('#away'));
+  await tabTo(p, 'alliance'); const onAl = !!(await p.$('#away, .subnav [data-sub="alliance|away"]'));
   await tabTo(p, 'me'); const t0 = await p.textContent('#away').catch(() => '');
   await p.click('#away [data-awopen]'); await p.waitForTimeout(200); await p.fill('#awf [name="note"]', 'zzexamweek'); await p.click('#awf button.pri'); await p.waitForTimeout(300);
   const t1 = await p.textContent('#away'), mine = DB.docs['376'].away.v.rows;
@@ -1094,7 +1112,7 @@ await p.click('[data-lsub="recaps"]'); await p.waitForTimeout(300);
 ok(/Server 376 this week/.test(await txt(p)) && /main leadership chat/.test(await txt(p)), 'leaders read recaps in Leaders → Recaps');
 await p.click('[data-lsub="duty"]'); await p.waitForTimeout(300);
 ok(/Vote: KvK start time/.test(await txt(p)), 'Discord poll shows on leaders’ duties');
-await tabTo(p, 'alliance'); ok(await p.isVisible('#gcf') || await p.isVisible('.gcadd'), 'leaders can add gift codes');
+await subTo(p, 'alliance', 'codes'); ok(await p.isVisible('#gcf') || await p.isVisible('.gcadd'), 'leaders can add gift codes');
 await ctx.close();
 
 // 8) Blue, 21 Dec: alarms that ring on silent (iPhone Shortcut) — "yah add the shortcut thing as an option"
@@ -1154,7 +1172,7 @@ ok(await noSide(p), 'Discord card fits 320 px'); await (await p.$('.dcc')).scree
 await ctx.close();
 ({ ctx, p } = await phone('discord2'));
 await login(p, 'blue', mem['blue'].pin); await close(p);
-await tabTo(p, 'events'); ok(/post by themselves in our Discord/.test(await txt(p)), 'Events says event reminders post in Discord by themselves');
+await subTo(p, 'events', 'week'); ok(/post by themselves in our Discord/.test(await txt(p)), 'Events → Week says event reminders post in Discord by themselves');
 await tabTo(p, 'lead'); await close(p); await p.click('[data-lsub="duty"]').catch(() => {}); await p.waitForTimeout(300);
 ok(/Posting by itself in .*Discord/.test(await txt(p)) && /event reminders 10 min before/.test(await txt(p)), 'leaders’ duties say what posts by itself');
 await ctx.close();
@@ -1187,7 +1205,7 @@ await ctx.close();
 // 12) Blue, 21 Dec: event levels, might needed, ratings and comments ("I really want to have members contribute and be as involved as possible")
 ({ ctx, p } = await phone('events-lv'));
 await login(p, DPM.u, DPM.pin); await close(p);
-await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+await subTo(p, 'events', 'levels'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
 if (await p.$('#evlv [data-evold]') && (await p.$$('#evlv [data-evrate]')).length < 3) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); } // e.g. on Mondays, past ones sit under 'Earlier this week'
 const pastKeys = [...new Set(await p.$$eval('#evlv [data-evrate]', bs => bs.map(b => b.dataset.evrate.split('|')[0])))];
 ok(pastKeys.length > 0 && (await p.$$('#evlv [data-evrate]')).length >= 3, `Events shows 🏆 Event levels with rating buttons for past events (${pastKeys.length})`);
@@ -1207,7 +1225,7 @@ await ctx.close();
 ({ ctx, p } = await phone('events-lead'));
 await login(p, 'blue', mem['blue'].pin); await close(p);
 await p.click('[data-srv="402"]').catch(() => {}); await p.waitForTimeout(400);
-await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(400);
+await subTo(p, 'events', 'levels'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(400);
 if (!(await p.$(`[data-evedit="${EK}"]`)) && await p.$('#evlv [data-evold]')) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); }
 await p.click(`[data-evedit="${EK}"]`); await p.waitForTimeout(200);
 await p.fill(`#evl-${EK}`, '8'); await p.fill(`#evm-${EK}`, '12M'); await p.click(`[data-evsave="${EK}"]`); await p.waitForTimeout(500);
@@ -1221,7 +1239,7 @@ await ctx.close();
 // Comments and screenshots each stay folded until tapped
 { ({ ctx, p } = await phone('events-siege'));
   await login(p, DPM.u, DPM.pin); await close(p);
-  await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+  await subTo(p, 'events', 'levels'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
   if (await p.$('#evlv [data-evold]') && !(await p.$('#evlv [data-evwave]'))) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); }
   const SK = await p.$$eval('#evlv [data-evwave]', bs => (bs[0] ? bs[0].dataset.evwave.split('|')[0] : ''));
   if (!SK) ok(false, 'an Undead Siege row in the last 7 days asks about the 20 waves (none found)');
@@ -1240,7 +1258,7 @@ await ctx.close();
     ({ ctx, p } = await phone('events-siege-lead'));
     await login(p, 'blue', mem['blue'].pin); await close(p);
     await p.click('[data-srv="402"]').catch(() => {}); await p.waitForTimeout(400);
-    await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+    await subTo(p, 'events', 'levels'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
     if (await p.$('#evlv [data-evold]') && !(await p.$(`[data-evwave^="${SK}|"]`))) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); }
     ok((await p.textContent(`#evlv .evr:has([data-evwave^="${SK}|"])`)).includes(`Leaders: burned ${DPM.n} (wave 12)`), 'leaders see who burned at which wave');
   }

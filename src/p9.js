@@ -37,7 +37,7 @@ function onClickGC(b) {
   if ('gccopy' in d) { (navigator.clipboard ? navigator.clipboard.writeText(d.gccopy) : Promise.reject()).then(() => { gcNote = `Copied ${d.gccopy}`; render(); }).catch(() => {}); return true; }
   if ('laopen' in d) { laOpen = !laOpen; laMsg = ''; render(); return true; }
   if ('gcgone' in d) { gcDo({ a: 'set', c: d.gcgone, gone: true }); return true; }
-  if ('gcgo' in d) { const t = document.querySelector('[data-tab="alliance"]'); if (t) t.click(); setTimeout(() => { const el = document.getElementById('codes'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); return true; }
+  if ('gcgo' in d) { subSel.alliance = 'codes'; const t = document.querySelector('[data-tab="alliance"]'); if (t) t.click(); return true; } // Alliance → 🎁 Codes
   return false;
 }
 document.addEventListener('change', async e => {

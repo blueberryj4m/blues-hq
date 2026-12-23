@@ -361,3 +361,11 @@ html.app main{padding-bottom:20px}
 /* battle report screenshots (Undead Siege): small tiles, tap for the full picture */
 .evpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin:6px 0}.evpics figure{margin:0;min-width:0}.evpics img{display:block;width:100%;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.evpics figcaption{font-size:11px;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}.evup{display:inline-block;margin-top:4px}
 .schedpic{display:block;width:100%;height:auto;border-radius:12px;background:var(--line,#e8dccb);-webkit-touch-callout:default}
+
+/* sub-tabs on Events and Alliance (Blue, 23 Dec: "rn i have to scroll way too much"): Leaders-menu tiles, pinned under the header */
+.subnav{display:grid;gap:6px;margin:0 -2px 10px;padding:6px 2px;background:var(--bg)}
+#scr .subnav{position:sticky;top:0;z-index:4} /* the Home Screen app scrolls inside #scr, under the header */
+.subnav .ltile{min-height:50px;font-size:12.5px}
+.subnav .ltile .lte{font-size:17px}
+.wk.one .day{margin:0}
+.evp .small{display:inline}

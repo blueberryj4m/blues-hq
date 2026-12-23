@@ -199,16 +199,16 @@ const TUT = [
   ['rat', '🏠 Put it on your Home Screen', 'iPhone: open this page in Safari, tap Share (the square with the arrow), then Add to Home Screen. Android: tap ⋮ in Chrome, then Add to Home screen or Install app. Then open Blue’s HQ from its icon, like any app.'],
   ['blue', '🔔 Turn on notifications', 'Open the app from your Home Screen icon, go to 👤 Me → 🔔 Notifications, tap Turn on and press Allow. Then pick what you want: urgent notices, your caravan turn, Cheese Thief and more. On iPhone this only works from the Home Screen icon.'],
   ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
-  ['blue', '☀️ Today', 'The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.'],
-  ['rat', '📅 Events', 'The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.'],
-  ['blue', '🛡️ Alliance', 'The caravan, the Elixir teams and 🎁 gift codes to try.'],
+  ['blue', '☀️ Today', 'Your checklist, your timers and the time until reset. Tap ⓘ on a checklist line for a tip.'],
+  ['rat', '📅 Events', 'Tap the buttons at the top: 📍 Today for sign-ups and today’s events, ⚔️ Duel & SB for the duel plan and speedup rounds, 🗓️ Week for the whole week, 🏆 Levels for event levels and ratings.'],
+  ['blue', '🛡️ Alliance', 'The caravan, the Elixir teams, alliance tech and 🎁 gift codes, each under its own button at the top.'],
   ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
   ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
   ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
 ];
 // the quick tour: the must-dos, then one card for where things are
 const TUTQ = [TUT[0], TUT[1], TUT[2],
-  ['rat', '🗺️ Where things are', '📣 Notices: urgent news and what’s on. ☀️ Today: the duel plan and your checklist. 📅 Events: the week ahead. 🛡️ Alliance: caravan, Elixir and gift codes. 👤 Me: your account, mailbox and notifications.'],
+  ['rat', '🗺️ Where things are', '📣 Notices: urgent news and what’s on. ☀️ Today: your checklist and timers. 📅 Events: today’s events, the duel plan and the week ahead. 🛡️ Alliance: caravan, Elixir, tech and gift codes. 👤 Me: your account, mailbox and notifications.'],
   TUT[TUT.length - 1]];
 // the leaders' tour (Blue, 21 Dec: "can u also add a leader tutorial"): on a leader's first visit to the Leaders tab, and from 🎓 Tour there
 const TUTL = [
