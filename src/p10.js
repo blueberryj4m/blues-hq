@@ -290,7 +290,7 @@ function planDay(srv, k, X) {
   R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
 
   // ================= END OF DAY (17:00) =================
-  R.mailE.unshift('We’re near the end of the day <3', '', 'Some reminders:', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
+  R.mailE.unshift('We’re near the end of the day <3', '', '>> Reminders', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
   if (d === 1 && kw) {
     post('blightchat', 17, 'chat', '👹 Demon Blight', ['Quick reminder to get your 10 Demon Blight hits in if you haven’t yet 🩵'], { need: ['kw'] });
   }
