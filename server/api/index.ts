@@ -884,10 +884,12 @@ async function dpost(h: Hook, text: string, everyone = false, thread = '', users
   try {
     // Blue, 23 Dec: "can you make the blues hq updates silent on both servers": 'upd' posts never ping (no @everyone, Discord's silent flag 4096)
     const quiet = h.k === 'upd', ping = everyone && !quiet;
-    const send = (tn: string) => fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
+    // a hook on a forum whose first topic is a thread id posts into that thread (e.g. app updates in ɴᴏᴛɪᴄᴇꜱ → ʜǫ ᴀᴘᴘ ᴜᴘᴅᴀᴛᴇꜱ, Blue 23 Dec)
+    const tid = h.k !== 'ann' && /^\d{15,22}$/.test(String((h.topics || [])[0] || '')) ? String(h.topics[0]) : '';
+    const send = (tn: string) => fetch(tid ? `${h.url}?thread_id=${tid}` : h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (ping ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: ping ? ['everyone'] : [], users: quiet ? [] : users.slice(0, 100) }, ...(quiet ? { flags: 4096 } : {}), ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
     // the news channel can be a forum (each post needs a thread name) or a plain channel (which refuses one)
-    let r = await send(thread);
+    let r = await send(tid ? '' : thread);
     if (thread && r.status === 400) { await r.body?.cancel(); r = await send(''); }
     if (!r.ok) err = String(r.status);
     await r.body?.cancel();
