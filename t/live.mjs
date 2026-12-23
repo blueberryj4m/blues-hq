@@ -548,6 +548,14 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     ok(/^We’re near the end of the day <3\n\n>> Reminders\n- Hit Demon Blight all 10 times\n  if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')) && den.endsWith('\n\nSee you at reset! ʕ•́ᴥ•̀ʔっ♡') && prsm.endsWith('See you at reset! ʕ•́ᴥ•̀ʔっ♡'),
       'the end of day mail uses Blue’s layout and asks for Undead and Cheese reviews on DEN’s Undead day: ' + den.slice(0, 60));
     ok(!/Undead|Cheese/.test(prsm) && /Did you do Cheese Thief 1 today\?/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
+  // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"; and a mail part never starts
+  // in the middle of a section (a heading stays with its bullets, a wrapped bullet stays whole)
+  { const bad = []; let tech = 0, n = 0;
+    for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10); let P = null;
+      try { P = ctx.__P(srv, k, { kvs: '381', ado: '405', eli: '09:00 and 18:00' }); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
+      const ps = ctx.__M(P.mail.reset); n++; if (/ALLIANCE TECH\n- Don’t forget to donate to\n  alliance tech today/.test(ps.join('\n'))) tech++;
+      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^\(\d\/\d\)\n(  |- )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`); }); }
+    ok(tech === n && !bad.length, `every reset mail reminds people to donate to alliance tech (${tech}/${n}), and mail parts stay whole and under 1,000` + (bad.length ? ' · ' + bad[0] : '')); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }

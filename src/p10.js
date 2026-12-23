@@ -70,12 +70,22 @@ const planWrap = (t, cap = 26) => String(t).split('\n').map(line => {
 // split mail lines into parts of up to 1,000 characters (numbered when there's more than one), after wrapping them
 function mailParts(lines) {
   const parts = [], cap = 985; let cur = [];
-  lines = lines.flatMap(l => planWrap(planMail(l)).split('\n'));
-  const len = a => a.join('\n').length;
-  for (const l of lines) { if (cur.length && len(cur.concat(l)) > cap) { parts.push(cur); cur = []; } cur.push(l.length > cap ? l.slice(0, cap) : l); }
+  // a section (heading and its bullets, up to the next blank line) stays in one mail when it fits, and a wrapped bullet never
+  // splits across two mails (a bullet's wrapped end used to start the next part)
+  const secs = [[]];
+  for (const l of lines) { if (l === '' && secs[secs.length - 1].length) secs.push([]); secs[secs.length - 1].push(planWrap(planMail(l)).split('\n')); }
+  const len = a => a.join('\n').length, room = cap - 8;
+  for (const sec of secs) {
+    const flat = sec.flat();
+    if (cur.length && len(cur.concat(flat)) > room && len(flat) <= room) { parts.push(cur); cur = []; }
+    for (const b of sec) {
+      if (cur.length && len(cur.concat(b)) > room) { parts.push(cur); cur = []; }
+      for (const l of b) { if (cur.length && len(cur.concat(l)) > room) { parts.push(cur); cur = []; } cur.push(l.length > cap ? l.slice(0, cap) : l); }
+    }
+  }
   if (cur.length) parts.push(cur);
   const n = parts.length;
-  return parts.map((p, i) => planWrap((n > 1 ? `(${i + 1}/${n}) ` : '') + p.join('\n').replace(/^\n+/, ''))); // wrap again for the (1/2) in front
+  return parts.map((p, i) => (n > 1 ? `(${i + 1}/${n})\n` : '') + p.join('\n').replace(/^\n+/, '')); // the (1/2) sits on its own line
 }
 function planDay(srv, k, X) {
   X = X || {};
@@ -130,11 +140,12 @@ function planDay(srv, k, X) {
   if (dips.length) R.dc.push(`🎯 Double dip: ${dips.join('; ')}`);
   if (on.length) R.dc.push('On today\n' + on.map(x => '• ' + x).join('\n'));
   R.dc.push(`🐪 Coachman today: ${v('coachtag', '…')}`);
-  R.mail.push(d === 0 ? 'NO ALLIANCE DUEL TODAY' : `ALLIANCE DUEL: ${A.n.toUpperCase()}, ${A.theme.toUpperCase()}`, '- ' + A.sub);
+  R.mail.push(d === 0 ? 'NO ALLIANCE DUEL TODAY' : `ALLIANCE DUEL: ${A.n.toUpperCase()}, ${A.theme.toUpperCase()}`, d === 0 ? '- No duel today, so it’s a calmer one' : '- ' + A.sub);
   if (epi) R.mail.push('- ' + EPI_TXT);
   if (dips.length) R.mail.push(`- Double dip: ${dips.join('; ')}`);
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
-  R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end');
+  R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end',
+    '', 'ALLIANCE TECH', '- Don’t forget to donate to alliance tech today'); // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"
   // the duel notice (Blue: "Notice: alliance duel + double dip"; in KvK weeks the full daily AD guide)
   if (d !== 0) notice('ad', 'guide', `${A.n}: ${A.theme}`, { t: `🏆 Alliance Duel Day ${d}: ${A.theme}`, lead: A.sub, secs: [['What to do', doNow], ['Double dip (server time)', dips.length ? [...dips, 'Use your items in those rounds and they count in Survival Battle too'] : []], ['Hold for tomorrow', keep.map(x => x.charAt(0).toUpperCase() + x.slice(1))]] }, { pic: kwDay || oocDay ? 'today’s AD picture guide' : '' });
 
