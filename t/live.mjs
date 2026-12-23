@@ -578,6 +578,14 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     try { pm = ctx.__PM('KVK RESULT\n- We won ♥\nSee you at reset! \u3164♡\n▶ ⚠ 🩵'); pn = ctx.__PN({ t: '🧪 Test', lead: 'Hi\u3164 there', secs: [['Plan', ['one\u200B']]] }); } catch (e) { bad.push('helpers: ' + e.message); }
     ok(!bad.length && pm === '» KVK RESULT\n・ We won ♥\nSee you at reset! ♡\n▶ ⚠' && pn === '🧪 Test\n\nHi there\n\n» PLAN\n・ one',
       'mails and notices use » headings and ・ bullets (Blue: “the small dot points”), keep ♥ ▶ ⚠, and drop invisible spacers' + (bad.length ? ' · ' + bad[0] : ` · ${JSON.stringify(pm)}`)); }
+  // Blue, 23 Dec: "you didn’t put the double dip times in the daily mail. always put the double dip times"
+  { const bad = []; let n = 0;
+    for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), d = new Date(k + 'T12:00Z').getUTCDay(); let m = '';
+      try { m = ctx.__M(ctx.__P(srv, k, { kvs: '381', ado: '405' }).mail.reset).join('\n').replace(/\n\(\d\/\d\)\n/g, '\n').replace(/\n {2}/g, ' '); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
+      const has = /\n» DOUBLE DIP\n・ [A-Z][a-z]+ [A-Z][a-z]+: \d\d:00 to \d\d:00( and \d\d:00 to \d\d:00)? server time\n・ \S/.test(m);
+      if (d >= 1 && d <= 5) { n++; if (!has) bad.push(`${srv} ${k} has no double dip times`); } else if (/DOUBLE DIP/.test(m)) bad.push(`${srv} ${k} has a double dip on a day without one`); }
+    let wed = ''; try { wed = ctx.__M(ctx.__P('376', '2026-12-23', {}).mail.reset).join('\n').replace(/\n {2}/g, ' '); } catch (e) { /* counted above */ }
+    ok(n === 20 && !bad.length && /» DOUBLE DIP\n・ Technology Research: 04:00 to 08:00 server time\n・ Save your research speedups for this window so they count twice/.test(wed), `every duel day’s mail (Mon to Fri) has a » DOUBLE DIP part with the round times and what to use (${n})` + (bad.length ? ' · ' + bad[0] : '')); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }

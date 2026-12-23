@@ -62,6 +62,17 @@ const planAdTip = (st, d) => { const day = PLAN_ADTIP[d] || ((AD[d] || {}).sub ?
   return st === 'win' ? `Keep scoring to stay ahead! ${day}`.trim() : st === 'close' ? `Every point counts! ${day}`.trim() : st === 'push' ? `Every point helps! ${day}`.trim() : st === 'gap' ? 'Get your max rewards, then save your items for next week 🙂' : ''; };
 const PLAN_ADL = { win: '🟢 Winning comfortably', close: '🟡 It’s a close one', push: '🟠 Behind, need to push', gap: '🔴 Gap too big, save for next week' };
 const planHm = h => hm(((h % 24) + 24) % 24);
+// what to use in each Survival Battle round on a double-dip day (same advice as the Today tab's speedup rounds, p1.js ROUND_TIP;
+// research in Blue’s own words from her Blueprint mail, 23 Dec: "Save your research speedups for this window so they count twice")
+const PLAN_DIP_USE = {
+  Build: 'Have upgrades finish inside the round, or hold finished builds and tap them then',
+  Train: 'Start training and promotions inside the round. Points come from training and promoting, not from collecting',
+  Tech: 'Save your research speedups for this window so they count twice',
+  Raven: 'Rally and spend your stamina inside the round',
+  Heroes: 'Recruit heroes and use antitoxin inside the round'
+};
+// Monday (Blue, 22 Dec): "today only antitoxin counts towards SB ... leave antitoxin upgrades til the last SB ... otherwise it can be saved for thursday"
+const PLAN_DIP_HERO_MON = 'Only antitoxin counts for the duel today. Leave it for the last Heroes round, or save it for Thursday if Raven items have us ahead';
 const planList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const planDd = k => `${DN[dow(k)]} ${kd(k).getUTCDate()} ${MN[kd(k).getUTCMonth()]}`;
 // In-game mail wraps at a fixed width and cuts words in half (Blue's screenshots 14 and 22 Dec: "yo / u", "Ho / ld"), so every mail
@@ -138,7 +149,12 @@ function planDay(srv, k, X) {
   if (d === 6) { on.push('💥 Raid day'); onM.push('Raid day'); }
 
   // ---- Alliance Duel and double dips ----
-  const dips = A.match.map(r => { const hs = rounds(k, r); return hs.length ? `${SBN[r][1]} rounds at ${planList(hs.map(planHm))}` : ''; }).filter(Boolean);
+  // Blue, 23 Dec: "you didn’t put the double dip times in the daily mail. always put the double dip times": each matching Survival Battle
+  // round with its window in server time (start to end) and what to use in it
+  const dipW = r => planList(rounds(k, r).map(h => `${planHm(h)} to ${planHm(h + 4)}`));
+  const dipR = A.match.filter(r => rounds(k, r).length).sort((x, y) => rounds(k, x)[0] - rounds(k, y)[0]); // in time order
+  const dips = dipR.map(r => `${SBN[r][1]} ${dipW(r)}`);
+  const dipM = dipR.flatMap(r => [`- ${SBN[r][1]}: ${dipW(r)} server time`, `- ${d === 1 && r === 'Heroes' ? PLAN_DIP_HERO_MON : PLAN_DIP_USE[r]}`]);
   const keep = SAVE.filter(([, ds]) => ds.includes((d + 1) % 7) && !ds.includes(d)).map(([n]) => n.replace(/ \(.*\)$/, '').replace(/^[A-Z][a-z]+(?= [a-z])/, w => w.toLowerCase())).slice(0, 3);
   const steps = (A.doNow || []).slice(0, 3);
   const kwDay = kw && d >= 2 && d <= 6, oocDay = ooc && d >= 2 && d <= 6;
@@ -148,12 +164,12 @@ function planDay(srv, k, X) {
   const epi = d === 1 && EPI_SRV.includes(srv), doNow = (A.doNow || []).concat(epi ? [EPI_TXT] : []);
   R.dc.push(d === 0 ? '🗓️ No Alliance Duel today, so it’s a calmer one 🩵' : `⚔️ ${A.n}: ${A.theme}. ${A.sub}`);
   if (epi) R.dc.push(`🪶 ${EPI_TXT}.`);
-  if (dips.length) R.dc.push(`🎯 Double dip: ${dips.join('; ')}`);
+  if (dips.length) R.dc.push(`🎯 Double dip (server time): ${dips.join('; ')}`);
   if (on.length) R.dc.push('On today\n' + on.map(x => '• ' + x).join('\n'));
   R.dc.push(`🐪 Coachman today: ${v('coachtag', '…')}`);
   R.mail.push(d === 0 ? 'ALLIANCE DUEL' : `ALLIANCE DUEL ${A.n.replace(/^AD /, '').toUpperCase()}`, d === 0 ? '- No duel today, so it’s a calmer one' : `- ${A.theme}: ${A.sub}`); // short headings: with the » mark the long ones wrapped mid-name
   if (epi) R.mail.push('- ' + EPI_TXT);
-  if (dips.length) R.mail.push(`- Double dip: ${dips.join('; ')}`);
+  if (dipM.length) R.mail.push('', 'DOUBLE DIP', ...dipM);
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
   R.mail.push('', 'COACHMAN TODAY', `- ${v('coach', '…')}`, '', 'ARENA', '- Use up your arena attempts. Tip: use half at the start of the day and half at the end',
     '', 'ALLIANCE TECH', '- Don’t forget to donate to alliance tech today'); // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"
