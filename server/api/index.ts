@@ -877,8 +877,10 @@ const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
 async function dpost(h: Hook, text: string, everyone = false, thread = '', users: string[] = []) {
   let err: string | null = null;
   try {
+    // Blue, 23 Dec: "can you make the blues hq updates silent on both servers": 'upd' posts never ping (no @everyone, Discord's silent flag 4096)
+    const quiet = h.k === 'upd', ping = everyone && !quiet;
     const send = (tn: string) => fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (everyone ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: everyone ? ['everyone'] : [], users: users.slice(0, 100) }, ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
+      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (ping ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: ping ? ['everyone'] : [], users: quiet ? [] : users.slice(0, 100) }, ...(quiet ? { flags: 4096 } : {}), ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
     // the news channel can be a forum (each post needs a thread name) or a plain channel (which refuses one)
     let r = await send(thread);
     if (thread && r.status === 400) { await r.body?.cancel(); r = await send(''); }
@@ -969,7 +971,7 @@ async function dUpdates(now: number) {
     const launch = !h.last && typeof v.launch === 'string' ? v.launch.trim() : '';
     if (!fresh.length && !launch) continue;
     const text = launch ? launch : `🆕 What’s new in Blue’s HQ\n${fresh.map(r => '• ' + String(r.t).replace(/(?<![.…])\.\s*$/, '')).join('\n')}\n-# Open Blue’s HQ 🩵 <${SITE}>`;
-    if (await dpost(h, text, !h.last)) { // the first one (the launch post) pings @everyone
+    if (await dpost(h, text)) { // silent, the launch post too (Blue, 23 Dec)
       const last = fresh.length ? Math.max(...fresh.map(r => r.at)) : now, at = new Date(now).toISOString();
       await db.from('hooks').update({ last, posted_at: at }).eq('srv', h.srv).eq('k', h.k); h.last = last; h.posted_at = at;
     }
