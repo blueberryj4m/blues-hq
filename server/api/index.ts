@@ -941,7 +941,7 @@ async function schedSync(now: number) {
   const sig = await r.json() as Record<string, { sig: string; from: string }>;
   for (const srv of SRVS) {
     const want = sig[srv], th = SCHED_TH[srv], cur = st[srv] || {};
-    if (!want || !want.sig || !th || cur.sig === want.sig || cur.bad === want.sig) continue;
+    if (!want || !want.sig || !th || cur.sig === want.sig || (cur.bad === want.sig && now - (cur.at || 0) < 3 * 3600e3)) continue;
     const img = await fetch(SITE + `art/schedule-${srv}-full.jpg?v=${want.sig.slice(0, 12)}`);
     if (!img.ok) continue;
     const d = new Date(want.from + 'T12:00:00Z'), from = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -1053,21 +1053,25 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const um = x ? (x.might || SM[x.lvl] || '') : '';
   const undead = x && (x.lvl || um || x.sanc) ? ` (${[x.lvl ? 'Lv ' + x.lvl : '', um ? um + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})` : '';
   const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
-  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, undead };
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead };
   const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const seen = new Set<string>(); // each guide's tag once a post (Blue's template, 23 Dec)
   return text.split('\n').map(l => {
     if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
     if (l.includes('{{ooc}}')) { if (!W.nokvk) return null; l = l.replace(/\{\{ooc\}\}/g, ''); } // Origin of the Curse lines: only in weeks with no KvK
     if (l.includes('{{kside}}') && !V.kside) return null; // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
+    if (l.includes('{{royal}} is taking') && !V.royal) l = l.replace(/\{\{royal\}\} is taking the Royal City\.?/, 'Leaders will confirm which alliance is taking the Royal City'); // not picked yet
     if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
-    if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); return u ? gLine(g[2], u) : null; }
+    if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); if (!u || seen.has(g[1])) return null; seen.add(g[1]); return gLine(g[2], u); }
+    l = l.replace(/\{\{T:(\w+):([^:}]*):([\w-]*)\}\}/g, (_m, key: string, name: string, app: string) => { const u = C.glinks[key] || (app ? `${SITE}guides/${app}.webp` : ''); if (!u) return name; seen.add(key); return gLine(name, u); });
     return l.replace(/\{\{(\w+)\}\}/g, (_m, n) => V[n] || (n === 'undead' ? '' : '…'));
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 // Blue, 22 Dec: "the links are too long. can't u tag the guides like #": a Discord channel or forum-post link becomes a #tag, anything else a short masked link
-const gLine = (name: string, u: string) => { const m = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/\d+\/(\d+)\/?$/.exec(u); return m ? `📘 <#${m[1]}>` : `📘 [${name}](<${u}>)`; };
+// Blue, 23 Dec (her template): the tag on its own, no 📘, and inside the line where the post names the event
+const gLine = (name: string, u: string) => { const m = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/\d+\/(\d+)\/?$/.exec(u); return m ? `<#${m[1]}>` : `[${name}](<${u}>)`; };
 const DNS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MNS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ROLE_NM: Record<string, string> = { leader: 'Leader', goddess: 'Goddess', godofwar: 'God of War', shapeshifter: 'Shapeshifter', manager: 'Manager', progresstracker: 'Progress Tracker', diplomat: 'Diplomat', guide: 'Guide', recruiter: 'Recruiter' };
 // Blue: "a discord automatic msg with these tasks sent to leadership chat with names attached to the end of tasks. In a colour consistent with that leader."
