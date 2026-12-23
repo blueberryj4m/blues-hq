@@ -15,7 +15,7 @@ const OOC_HOW = ['Collect Cursed Potions in the cursed zone. The nearer the Roya
 const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
 // servers with Raven epigraphs (Blue, 22 Dec: "376 has epigraphs woo", "yes dens can have it"): their Monday duel posts mention UR epigraph shards
 const EPI_SRV = ['376'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
-const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic' }; // Blue's Clues pictures on the public site
+const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia' }; // Blue's Clues pictures on the public site
 const PLAN_SH = { '376': 'DEN', '402': 'PRSM' };
 // Blue's in-game notice layout (her HQ, 14 Dec): title, opening line, then » CAPS headings with • bullets, a blank line between
 // every part, 1,000 bytes at most (Blue, 22 Dec: "the kingdom war notice is shit. i had a rlly good one before", "put paragraph spaces between the notices too")

@@ -426,10 +426,15 @@ ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b 
 await tabTo(p, 'guides');
 for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main')); i++) await p.waitForTimeout(150);
 // Blue, 22 Dec: everything under her Discord forum tags (6+ guides), the other alliance's guides under "Other alliance guides", Leaders' guides for leaders only
-ok((await p.$$('.gcard')).length === 12 && (await p.$$('#gcat-events .gcard')).length === 9 && (await p.$$('#gcat-dev .gcard')).length === 2 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+ok((await p.$$('.gcard')).length === 18 && (await p.$$('#gcat-events .gcard')).length === 13 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 2 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 ok(!/Leaders only guide|Leaders’ guides/.test(await p.textContent('#main')) && !(await p.$('#gcat-lead')) && !(await p.$('[data-gadd]')), 'members don’t see Leaders’ guides or Add a guide');
-ok(await p.evaluate(() => [...document.querySelectorAll('.gcat h2')].map(h => h.textContent.replace(/\s*\d+$/, '')).join('|')) === '🏆 Events|⚡ Processes|✅ Development', 'category order follows Blue’s Discord tags');
+ok(await p.evaluate(() => [...document.querySelectorAll('.gcat h2')].map(h => h.textContent.replace(/\s*\d+$/, '')).join('|')) === '🏆 Events|⚡ Processes|🎖️ KvK|✅ Development', 'category order follows Blue’s Discord tags');
+// Blue, 23 Dec: her new guide pictures, each with its description; Canyon lanes is for leaders only
+ok(!(await p.$('[data-guide="canyon-lanes"]')) && !!(await p.$('#gcat-events [data-guide="celia"]')) && !!(await p.$('#gcat-kvk [data-guide="kvk-battle-day"]')), 'Blue’s new guides are in their categories, Canyon lanes isn’t shown to members');
+await p.click('#gcat-events [data-guide="celia"]'); await p.waitForTimeout(300);
+ok(/rally Blights together/.test(await p.textContent('#gov .gbody')) && /guides\/celia\.jpg/.test(await p.getAttribute('#gov img.gfull', 'src')), 'a new guide opens with its description above the picture');
+await p.click('[data-gclose]'); await p.waitForTimeout(150);
 ok(await noSide(p), 'Guides fits 320 px');
 for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) { await tabTo(p, t); ok(await p.locator('details.tipc').count() === 1 && !(await p.evaluate(() => document.querySelector('details.tipc').open)), `tip card folded at the bottom of ${t}`); }
 await tabTo(p, 'guides');
@@ -959,6 +964,7 @@ await login(p, 'blankie', mem['blankie'].pin); await close(p);
 ok(await p.isVisible('#nav [data-tab="logins"]'), 'Recruiter has Logins');
 await tabTo(p, 'logins'); await p.waitForTimeout(400);
 ok(!(await txt(p)).includes(mem.blue.pin), 'Recruiter can’t see Blue’s PIN');
+ok(!(await p.$('[data-ksrv]')) && /only · only you and Blue/.test(await txt(p)), 'Recruiter only gets their own alliance (no DEN / PRSM switch)');
 await ctx.close();
 
 // 5) the member again: council access, Blue's notice and reply
