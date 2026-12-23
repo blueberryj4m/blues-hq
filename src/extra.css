@@ -53,6 +53,10 @@ tr.tod td{background:var(--srvt)}tr.past td{opacity:.55}
 .who span{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .who .wm{text-align:right}.who .wm b{font-family:Jost,sans-serif;font-size:16px}
 .who .tz{flex:none;white-space:nowrap;min-height:34px;padding:4px 10px;font-size:12.5px}
+.ev li.evtm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 4px calc(5.6em + 10px)}
+.ev li.evtm .chip{margin:0}
+.ib.on{background:var(--line,#e8dccb);border-radius:10px}
+.ck .lk.ckt{text-align:left;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}
 .who .tz.clk{padding:4px 7px;margin-left:3px;font-size:12px;font-variant-numeric:tabular-nums}
 main{padding-bottom:96px}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:0;background:var(--esp);border-top:1px solid rgba(255,255,255,.12);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}

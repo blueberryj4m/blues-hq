@@ -1124,7 +1124,7 @@ async function tick(b: Record<string, unknown>) {
   const { data: ts } = await db.from('timers').select('id, username, label, ends_at, ping_at').lte('ping_at', new Date(now).toISOString()).gt('ping_at', new Date(from).toISOString());
   for (const t of ts || []) {
     const left = Date.parse(t.ends_at) - Date.parse(t.ping_at);
-    items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today' });
+    items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: /^\d{3}: /.test(t.label) ? t.label : '⏱️ ' + t.label, // Blue, 23 Dec: "the first thing the timers say is SERVER NUMBER: HELP/CLAIM" body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today' });
   }
   if (b.fast) return { sent: await sendItems(items), due: items.length };
   const all = await siteSched(), dcs = all.filter(i => i.key.startsWith('dc-'));

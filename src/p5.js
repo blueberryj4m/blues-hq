@@ -33,9 +33,15 @@ const pingDef = kind => DEV.tping || (['claim', 'help', 'plunder'].includes(kind
 
 // Blue, 21 Dec: "i want the timers to say what they are and what server": every timer's name ends with its alliance and server
 // (e.g. "Covert Ops claim · 2 h op · PRSM S402"), so the list, the 🔔 ping, the ⏰ alarm and the 📅 calendar entry all say it.
+// Blue, 23 Dec: "make sure the first thing the timers say is SERVER NUMBER: HELP/CLAIM blab blah": names start with the server number,
+// then the Covert Ops action in capitals, e.g. "402: CLAIM 2 h op", "376: HELP AlphaUr · UR", "402: Survival Battle training round".
 const tmTag = s => `${s === '376' ? 'DEN' : s === '402' ? 'PRSM' : ''} S${s}`.trim();
-const tmName = (label, s) => { const tag = tmTag(s || SET.srv), l = String(label || 'Timer'); return l.endsWith(' · ' + tag) ? l : l.slice(0, 57 - tag.length).trim() + ' · ' + tag; };
-const isLab = (x, lab) => x === lab || x.startsWith(lab + ' · '); // repeating timers saved before the server was added still match
+const TM_ACT = [[/^Covert Ops claim\b(\s*·\s*)?/i, 'CLAIM'], [/^Covert Ops help\b(\s*·\s*)?/i, 'HELP'], [/^Covert Ops plunder\b(\s*·\s*)?/i, 'PLUNDER']];
+const tmBare = label => { let l = String(label || 'Timer').trim().replace(/^\d{3}: /, '').replace(/ · (?:[A-Za-z]+ )?S\d{3}$/, ''); // old names ended "· PRSM S402"
+  for (const [re, w] of TM_ACT) if (re.test(l)) { const rest = l.replace(re, '').trim(); l = w + (rest ? ' ' + rest : ''); break; }
+  return l || 'Timer'; };
+const tmName = (label, s) => `${s || SET.srv}: ${tmBare(label)}`.slice(0, 60);
+const isLab = (x, lab) => { const a = tmBare(x), b = tmBare(lab); return a === b || a.startsWith(b + ' · '); }; // old and new names both match
 async function tmAdd(kind, label, end, ping) {
   if (TM.busy) return; TM.busy = true; TM.msg = ''; label = tmName(label, SET.srv);
   const loc = { id: 'L' + now().toString(36) + Math.random().toString(36).slice(2, 5), srv: SET.srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping ? new Date(ping).toISOString() : null, loc: 1 };
@@ -52,7 +58,7 @@ async function tmDel(id) {
   if (!t.loc && tmOnline()) { try { await api('untimer', { id: t.id }); } catch (e) { TM.msg = e.message; render(); return; } }
   TM.list = L.filter(x => x !== t); tmSave(); render();
 }
-function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: '⏱️ ' + tmName(t.label, t.srv), mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
+function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: tmName(t.label, t.srv), mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
 
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "automatic alarms for covert ops could be like 1:57 (because most are 2 hrs long) and then also
 // higher lvl ones are 4 hours long"): one tap = a 2 h or 4 h timer with a ping CO_MIN minutes before it ends, and a ⏰ alarm then if alarms are on.
@@ -92,14 +98,32 @@ function sbOp(mins, a) {
   tmAdd('other', sbLab, R.end, tmOnline() ? ping : null);
   if (a) a.href = alarmUrl(ping, tmName(sbLab + `, ${mins} min left`, SET.srv));
 }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); const b = e.target.closest && e.target.closest('a[data-tshield]'); if (b) shieldOp(+b.dataset.tshield, b); const c = e.target.closest && e.target.closest('a[data-tsb]'); if (c) sbOp(+c.dataset.tsb, c); });
+// ⏱️ next to each event on the Events tab (Blue, 23 Dec: "have the option to set timers next to the individual events for 5 or 10 mins before"):
+// tap ⏱️, then 10 or 5 min: a timer to the event's start with its ping that many minutes before (and a ⏰ alarm on iPhone if alarms are on)
+let EVT_OPEN = '';
+const evtLab = r => `${r.e} ${r.n}`.slice(0, 44);
+const evtHas = (start, lab, mins) => tmLocal().some(t => t.srv === SET.srv && isLab(t.label, lab) && Date.parse(t.ends_at) === start && (t.ping_at ? Date.parse(t.ping_at) === start - mins * 6e4 : mins === 10));
+function evtRow(k, r) {
+  const start = +at(k, r.h), lab = evtLab(r);
+  return `<li class="evtm"><span class="small">Ping me before it starts:</span>${[10, 5].filter(m => start - m * 6e4 > now()).map(m => { const has = evtHas(start, lab, m), t = `${has ? '✓ ' : ''}${m} min`;
+    return DEV.alarm && IOS && !has ? `<a class="chip tk" href="#" data-evtm="${k}|${r.h}|${m}">${t}</a>` : `<button class="chip tk${has ? ' on' : ''}" data-evtm="${k}|${r.h}|${m}"${has ? ' disabled' : ''}>${t}</button>`; }).join('')}</li>`;
+}
+function evtOp(key, a) {
+  const [k, hs, ms] = String(key).split('|'), h = +hs, mins = +ms, r = events(SRV[SET.srv], k).rows.find(x => x.h === h) || (h === pickH(SRV[SET.srv]) ? { e: '🐪', n: 'Caravan coachman picked' } : null);
+  if (!r || ![5, 10].includes(mins)) return;
+  const start = +at(k, h), ping = start - mins * 6e4, lab = evtLab(r);
+  if (ping <= now() || evtHas(start, lab, mins)) { render(); return; }
+  tmAdd('other', lab, start, tmOnline() ? ping : null);
+  if (a) a.href = alarmUrl(ping, tmName(`${r.n}, ${mins} min`, SET.srv));
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); const b = e.target.closest && e.target.closest('a[data-tshield]'); if (b) shieldOp(+b.dataset.tshield, b); const c = e.target.closest && e.target.closest('a[data-tsb]'); if (c) sbOp(+c.dataset.tsb, c); const v = e.target.closest && e.target.closest('a[data-evtm]'); if (v) evtOp(v.dataset.evtm, v); });
 function timersCard() {
   if (!S) return '';
   if (tmOnline() && !TM.loading && Date.now() - TM.at > 120e3) setTimeout(tmLoad, 0);
   const n = now(), all = tmLocal().filter(t => ![...CYC_LAB].some(l => isLab(t.label, l))).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
   const run = all.filter(t => Date.parse(t.ends_at) > n), done = all.filter(t => Date.parse(t.ends_at) <= n);
   const row = t => { const e = Date.parse(t.ends_at), [, ic] = tkOf(t.kind), over = e <= n;
-    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(tmName(t.label, t.srv).slice(0, -(tmTag(t.srv).length + 3)))}</b><small>${esc(tmTag(t.srv))} · ${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : alarmBtn(e, tmName(t.label, t.srv), 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
+    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(tmName(t.label, t.srv))}</b><small>${esc(tmTag(t.srv))} · ${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : alarmBtn(e, tmName(t.label, t.srv), 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
   const noPush = tmOnline() && !(DEV.push && DEV.push.on);
   return `<section class="card" id="timers"><h2>⏱️ My timers</h2>
 ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
@@ -313,6 +337,8 @@ function timerClick(b) {
   if (d.tquick) { quickOp(+d.tquick, null); return true; }
   if (d.tshield) { shieldOp(+d.tshield, null); return true; }
   if (d.tsb) { sbOp(+d.tsb, null); return true; }
+  if (d.evt) { EVT_OPEN = EVT_OPEN === d.evt ? '' : d.evt; render(); return true; }
+  if (d.evtm) { evtOp(d.evtm, null); return true; }
   if (d.cyc) { cyCollect(d.cyc); return true; }
   if (d.tmdel) { tmDel(d.tmdel); return true; }
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }

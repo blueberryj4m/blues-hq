@@ -82,23 +82,52 @@ function prepCard(c) {
 }
 
 // ---------- checklist (short lines, tips on tap) ----------
-const CK_GROUPS = [['reset', 'Start of the day'], ['timed', 'At set times'], ['day', 'Any time today'], ['off', 'Before you log off'], ['lead', 'Leaders']];
+// Blue, 23 Dec: General at the top, then Start of the day ("i like the start of the day category"), Alliance, Alliance Duel / SB, Events,
+// KvK, When you can and Before you log off. Leaders see their own list first, starting with "Check the Leadership tab".
+const CK_GROUPS = [['lead', 'Leaders'], ['gen', 'General'], ['reset', 'Start of the day'], ['ally', 'Alliance'], ['sb', 'Alliance Duel / Survival Battle'], ['ev', 'Events'], ['kvk', 'KvK'], ['when', 'When you can'], ['off', 'Before you log off']];
+// where each task goes, in order: [id, group, new wording]. The shared task list (TASKS) stays as it is for Blue's own HQ;
+// a task that isn't listed here keeps a group from its old one (CK_OLDG).
+const CK_PLACE = [
+  ['leadtab', 'lead'], ['chats', 'lead'], ['pull', 'lead'],
+  ['quests', 'gen'], ['arena1', 'gen', 'Complete arena challenges'], ['arenalike', 'gen', 'Like the top players in the arena'], ['car1', 'gen'], ['car2', 'gen'], ['sancp', 'gen'],
+  ['rewards', 'reset'], ['readnm', 'reset'], ['covert', 'reset', 'Send out covert ops'],
+  ['caravanj', 'ally'], ['donate', 'ally'], ['gifts', 'ally', 'Claim alliance gift points'], ['allyops', 'ally'],
+  ['build', 'sb'], ['minister', 'sb'], ['raven', 'sb'], ['techc', 'sb'], ['promote', 'sb'],
+  ['evtab', 'ev'], ['undead', 'ev'], ['blight', 'ev'], ['sunblight', 'ev'], ['quiz', 'ev'],
+  ['plunder', 'kvk'], ['enemyops', 'kvk'],
+  ['gear', 'when'], ['explv', 'when'], ['shops', 'when'], ['exped', 'when'],
+  ['train', 'off'], ['gather', 'off', 'Send squads out gathering'], ['canyonsq', 'off']
+];
+// Blue, 23 Dec: "take these outta the general daily checklist: set cheese (goddess role - alr in leader task), collect chests and diamonds
+// from your bag, check survival battle (that’s a given)". Check mail and Check today’s events are replaced by the two new lines below.
+const CK_GONE = new Set(['cheese', 'bag', 'sb', 'mail', 'events', 'arena2']);
+const CK_OLDG = { reset: 'reset', timed: 'sb', day: 'gen', off: 'off', lead: 'lead' };
+const CK_NEW = [
+  ['lead', 'leadtab', 'Check the Leadership tab'], // "when they click it it takes them to the page"
+  ['reset', 'readnm', 'Read notices and mail'],
+  ['ev', 'evtab', 'View the Events tab for today', null, c => c.ev.rows.map(r => `${r.n} ${tx(c.k, r.h)}`).join(' · ') || 'no timed events today']
+];
+const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
 const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder' }; // Blue, 21 Dec: "link to the ladder troop training guide"
-const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Daily alliance tech donations help everyone’s research.' };
+const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Daily alliance tech donations help everyone’s research.',
+  // Blue, 23 Dec: "make sure you put as the tip, in order for a squad to garrison after you’ve ticked it - you must keep that squad at your sanctuary. don’t send it out to gather if you need reinforcements"
+  gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
 function checkItems(c) {
-  const lead = isLead();
-  return TASKS.filter(([g, id, , cond]) => id !== 'arena2' && (g !== 'lead' || lead) && (!cond || cond(c))).map(([g, id, txt, , det]) => {
-    const name = id === 'arena1' ? (triOn(c.srv, c.k) ? 'Triangular Arena: 30 challenges' : 'Arena: 10 battles') : txt;
-    const tip = [det ? det(c) : '', CK_TIPS[id] || ''].filter(Boolean).join('. ');
-    return { g, id, name, tip };
-  });
+  const lead = isLead(), kvk = !noKvk(c), at = new Map(CK_PLACE.map((p, i) => [p[0], i]));
+  return [...TASKS, ...CK_NEW].filter(([, id, , cond]) => !CK_GONE.has(id) && (!cond || cond(c))).map(([g0, id, txt, , det]) => {
+    const pl = CK_PLACE[at.get(id)], g = pl ? (pl[1] === 'kvk' && !kvk ? 'gen' : pl[1]) : CK_OLDG[g0] || 'gen'; // no KvK this week: those go under General
+    const name = (pl && pl[2]) || txt;
+    const d = id === 'arena1' ? (triOn(c.srv, c.k) ? 'Triangular Arena is on, so it’s 30 challenges today' : '10 battles a day') : det ? det(c) : '';
+    const tip = [d, CK_TIPS[id] || ''].filter(Boolean).join('. ');
+    return { g, id, name, tip, o: at.has(id) ? at.get(id) : 999 };
+  }).filter(x => x.g !== 'lead' || lead).sort((a, b) => a.o - b.o);
 }
 function checklistCard(c) {
   const items = checkItems(c), done = items.filter(x => tick(c.k, x.id)).length, all = !!DEV.tipsOn;
   const jobs = dayJobs(c, { den: c.srv === '376' }).filter(j => !CANYON_JOB.test(j)); // Canyon's Edit Squad line is under 'Before you log off'
   const grp = CK_GROUPS.map(([g, label]) => { const xs = items.filter(x => x.g === g); if (!xs.length) return '';
     return `<div class="lbl">${label}</div>${xs.map(x => { const on = tick(c.k, x.id), show = all || openTip === x.id;
-      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb"><span class="ckt">${esc(x.name)}</span>${CK_GUIDE[x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
+      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb">${CK_OPEN[x.id] ? `<button class="lk ckt" data-ckopen="${x.id}|${CK_OPEN[x.id]}">${esc(x.name)} →</button>` : `<span class="ckt">${esc(x.name)}</span>`}${CK_GUIDE[x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
   return `<section class="card"><h2>✅ Today’s checklist <small>${done} of ${items.length} done</small></h2>
 ${jobs.length ? `<ul class="plain jobs">${jobs.map(j => `<li>${esc(j)}</li>`).join('')}</ul>` : ''}${grp}
 <label class="kp" style="margin-top:10px"><input type="checkbox" data-tipson ${all ? 'checked' : ''}> Always show tips</label>
