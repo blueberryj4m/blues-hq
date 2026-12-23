@@ -313,6 +313,7 @@ function planDay(srv, k, X) {
 
   // ---- the mails ----
   out.mail.reset = R.mail.filter(x => x != null);
+  R.mailE.push('', 'See you at reset! ʕ•́ᴥ•̀ʔっ♡'); // Blue, 23 Dec: "add : See you at reset! ʕ•́ᴥ•̀ʔっ♡ to the bottom of the eod mails"
   out.mail.eod = R.mailE;
   // ---- leaders' jobs (Blue's weekday list) ----
   task('reset', 'mail', 'leader', '📮', 'Post the daily mail', 'Post it at reset. It’s ready below (split into parts of up to 1,000 characters).', { mail: 'reset' });
