@@ -63,11 +63,11 @@ input{width:100%;height:48px;border:1px solid #bfae9c;border-radius:12px;backgro
 <main id="list" role="tabpanel" aria-labelledby="tab-list"></main>
 <div id="discord" role="tabpanel" aria-labelledby="tab-discord" hidden>
 <section><h2>Category title</h2>
-<label for="title">Type the title</label><input id="title" maxlength="30" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="title">
+<label for="title">Type the title</label><input id="title" maxlength="30" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="important">
 <label id="pick">Pick an emoji</label><div class="e" id="emoji" role="group" aria-labelledby="pick"></div>
 <label for="own">Or use your own emoji</label><input id="own" maxlength="16" autocomplete="off" enterkeyhint="done">
 <div class="out" id="outTitle"></div>
-<h3>Pastel set</h3><div class="set" id="pastel"></div></section>
+<h3>Cosmic set</h3><div class="set" id="ready"></div></section>
 <section><h2>Channel name</h2>
 <label for="chan">Type the name</label><input id="chan" maxlength="90" autocomplete="off" autocapitalize="off" enterkeyhint="done" placeholder="channel name">
 <div class="out" id="outChan"></div></section>
@@ -109,8 +109,9 @@ const bold = c => c >= 'A' && c <= 'Z' ? String.fromCodePoint(0x1D5D4 + c.charCo
 const title = (emoji, words) => emoji + GAP + words.trim().toUpperCase().split(/\s+/).map(w => [...w].map(bold).join(' ')).join(GAP);
 const CAPS = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'][i]]));
 const channel = words => words.toLowerCase().split(/[\s・_-]+/).filter(Boolean).map(w => [...w].map(c => CAPS[c] || c).join('')).join('・');
-const EMOJI = ['⚡', '🕊️', '🫧', '🦋', '☁️', '🌷', '🌙', '🍵', '🩵', '🤍', '🪐', '🔮', '🌸', '🐚', '🧸', '🎀', '🪽', '🍓'];
-const PASTEL = [['🕊️', 'start here'], ['🫧', 'info'], ['🦋', 'events'], ['☁️', 'chat'], ['🌷', 'guides'], ['🌙', 'leadership'], ['🍵', 'admin']];
+// The first one is Blue's own title emoji and the default. \uFE0F keeps ☄ and ☁ as colour emoji.
+const EMOJI = ['☄\uFE0F', '🪐', '🌙', '💫', '🌌', '🔭', '⭐', '🌠', '🔮', '🚀', '🛸', '☁\uFE0F', '🫧', '🦋', '🌷', '🩵', '🤍', '⚡'];
+const READY = [['☄\uFE0F', 'important'], ['🚀', 'events & war'], ['🪐', 'community'], ['💫', 'chat'], ['🔭', 'guides'], ['🔮', 'leadership'], ['🌙', 'start here']];
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tile = it => {
@@ -131,11 +132,11 @@ $('word').value = was.w || ''; make();
 
 let face = was.face || EMOJI[0];
 $('title').value = was.title || ''; $('own').value = was.own || ''; $('chan').value = was.chan || '';
-$('pastel').innerHTML = PASTEL.map(p => tile(title(...p))).join('');
+$('ready').innerHTML = READY.map(p => tile(title(...p))).join('');
 const draw = () => {
   const own = $('own').value.trim(), t = $('title').value.trim(), c = channel($('chan').value);
   $('emoji').innerHTML = EMOJI.map(e => `<button type="button" aria-pressed="${!own && e === face}">${e}</button>`).join('');
-  $('outTitle').innerHTML = tile([title(own || face, t || 'title'), t ? 'tap to copy' : 'example']);
+  $('outTitle').innerHTML = tile([title(own || face, t || 'important'), t ? 'tap to copy' : 'example']);
   $('outChan').innerHTML = tile([c || channel('channel name'), c ? 'tap to copy' : 'example']);
 };
 draw();
