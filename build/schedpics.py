@@ -29,7 +29,8 @@ with tempfile.TemporaryDirectory() as tmp:
         m = re.match(r'^(DEN|PRSM) ', line)
         if m: cur = m.group(1); blocks[cur] = []
         if cur and 'event-schedule.png' not in line: blocks[cur].append(line)  # not the temp file's path
-    sig = {srv: {'sig': hashlib.sha256('\n'.join(blocks.get(al, [])).encode()).hexdigest(), 'from': monday} for al, srv in (('DEN', '376'), ('PRSM', '402'))}
+    look = hashlib.sha256(make.read_bytes()).hexdigest()  # a change to the picture's layout or fixed lines counts too
+    sig = {srv: {'sig': hashlib.sha256(('\n'.join(blocks.get(al, [])) + look).encode()).hexdigest(), 'from': monday} for al, srv in (('DEN', '376'), ('PRSM', '402'))}
     if any(not blocks.get(al) for al in ('DEN', 'PRSM')): sys.exit('STOP schedule pictures: make.mjs printed no schedule text')
     (site / 'art' / 'schedule.json').write_text(json.dumps(sig))
     print('SCHEDSIG', json.dumps(sig))
