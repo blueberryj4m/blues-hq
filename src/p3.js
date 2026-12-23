@@ -134,7 +134,7 @@ function guideOpen(id) {
   if (!ov) { ov = document.createElement('div'); ov.id = 'gov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.append(ov);
     ov.addEventListener('click', e => { if (e.target.closest('[data-gclose]')) { gDel = ''; ov.hidden = true; document.documentElement.classList.remove('leadopen'); } }); }
   const pics = GSHOW[g.id] || gPics(g), tools = g.by ? `<div class="gtools"><span class="small">Added by</span> <b translate="no">${esc(g.by)}</b>${XGcan.includes(g.srv) ? `<button class="btn alt sm" data-gedit="${esc(g.id)}">✏️ Edit</button><button class="btn alt sm" data-gdel="${esc(g.id)}">${gDel === g.id ? 'Tap again to remove' : '🗑️ Remove'}</button>` : ''}</div>` : '';
-  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${esc(g.e)} ${esc(g.t)}</b></div>${tools}${lang() !== 'en' && gPics(g).length ? gTrHelp() : ''}<div class="gimg">${g.body ? `<div class="gbody" translate="no">${gText(g.body)}</div>` : ''}${pics.map((p, i) => `${pics.length > 1 ? `<div class="gpn">${i + 1} / ${pics.length}</div>` : ''}<figure class="gfig"${p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}"` : ''}>${p.th ? `<img class="gph" src="${esc(p.th)}" alt="" aria-hidden="true">` : ''}<img class="gfull" src="${esc(p.img)}" alt="${esc(g.t)}${pics.length > 1 ? ' ' + (i + 1) : ''}, guide by ${esc(g.by || 'Blue')}"${i ? ' loading="lazy"' : ''} decoding="async"><figcaption class="gld">Loading the picture…</figcaption><figcaption class="gbad"><span>Couldn’t load this picture.</span> <button type="button" class="btn alt sm" data-gretry>Try again</button> <a class="btn alt sm" href="${esc(p.img)}" target="_blank" rel="noopener">Open it on its own</a></figcaption></figure>`).join('')}</div>`;
+  ov.innerHTML = `<div class="lobar"><button class="btn alt sm" data-gclose>← Back</button><b>${esc(g.e)} ${esc(g.t)}</b></div>${tools}${lang() !== 'en' && gPics(g).length ? gTrHelp() : ''}<div class="gimg">${(g.body || gDescText(g)) ? `<div class="gbody" translate="no">${gText(g.body || gDescText(g))}</div>` : ''}${pics.map((p, i) => `${pics.length > 1 ? `<div class="gpn">${i + 1} / ${pics.length}</div>` : ''}<figure class="gfig"${p.w && p.h ? ` style="aspect-ratio:${p.w}/${p.h}"` : ''}>${p.th ? `<img class="gph" src="${esc(p.th)}" alt="" aria-hidden="true">` : ''}<img class="gfull" src="${esc(p.img)}" alt="${esc(g.t)}${pics.length > 1 ? ' ' + (i + 1) : ''}, guide by ${esc(g.by || 'Blue')}"${i ? ' loading="lazy"' : ''} decoding="async"><figcaption class="gld">Loading the picture…</figcaption><figcaption class="gbad"><span>Couldn’t load this picture.</span> <button type="button" class="btn alt sm" data-gretry>Try again</button> <a class="btn alt sm" href="${esc(p.img)}" target="_blank" rel="noopener">Open it on its own</a></figcaption></figure>`).join('')}</div>`;
   ov.hidden = false; document.documentElement.classList.add('leadopen'); ov.querySelector('.gimg').scrollTop = 0;
   ov.querySelectorAll('img.gfull').forEach(gWatch);
   try { i18nApply(ov); } catch {}
@@ -158,12 +158,20 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 // Blue and whoever holds the Guide job can add, edit and remove them (server ops guides/guideadd/guideedit/guidepic/guidedel).
 // A guide is a thread (Blue: "guides should be able to be threads for multiple screenshots or added text"): title, optional text, up to 12 pictures in order.
 // They sit in their own "Alliance guides" card under Blue's Clues guides, and link to events like hers do.
-const GEV = ['Cheese Thief', 'Undead Siege', 'Elixir Scramble', 'Canyon Conquest', 'Crystal Cluster', 'Hunt Battle', 'Pandemic Experience', 'Excavation', 'Dwarven Mine', 'Gold Thieves', 'KvK battle', 'Demon Blight', 'Royal City Scramble', 'Celia’s Hunting Day', 'Thief Hunt', 'Quiz of Wisdom'];
+const GEV = ['Cheese Thief', 'Undead Siege', 'Elixir Scramble', 'Canyon Conquest', 'Crystal Cluster', 'Hunt Battle', 'Pandemic Experience', 'Excavation', 'Dwarven Mine', 'Gold Thieves', 'KvK battle', 'Demon Blight', 'Royal City Scramble', 'Celia’s Hunting Day', 'Thief Hunt', 'Quiz of Wisdom', 'Origin of the Curse'];
+// Ready-made text for the guides Blue is making (build/gdesc.py writes this line from guides/prompts/descriptions.json)
+const GDESC = [{"id": "origin-of-the-curse", "t": "Origin of the Curse", "e": "🔮", "cat": "events", "ev": "Origin of the Curse", "body": "We get this one in weeks with no KvK 🔮\nThere are two rounds on Saturday, 00:10 and 12:30 server time, and only your best one counts, so one good round is plenty\nGrab Idols and Bones, bring them home early, and please don’t attack anyone from our server 🩵"}, {"id": "kingdom-war-points", "t": "Kingdom War: how to earn points", "e": "⚔️", "cat": "kvk", "ev": "", "body": "What everything is worth from Sunday to Friday, and how to plunder the other server’s caravans ⚔️\nShort on time? Use your 10 Demon Blight attacks (none on Sunday) and plunder 4 caravans\nPoints stop at Saturday reset, and the server with more points gets to attack"}, {"id": "kvk-battle-day", "t": "KvK battle day", "e": "🛡️", "cat": "kvk", "ev": "KvK battle", "body": "Saturday’s times, the turrets and how we win 🛡️\nThe battle runs 12:00 to 16:00 server time, and if you’re not fighting, keep your shield up\nBetween our own server only mud tile attacks are allowed, so please look out for each other 🩵"}, {"id": "celia", "t": "Celia’s Hunting Day", "e": "🏹", "cat": "events", "ev": "Celia’s Hunting Day", "body": "In Pandemic week, we rally Blights together on Monday and Tuesday 🏹\nJoining is free and doesn’t use any stamina, so jump into the rallies you see\nThere are Celia shards at 3 rallies and again at 5, just remember to tap Claim before it ends 🩵"}, {"id": "shops", "t": "Shops: what to buy first", "e": "🛍️", "cat": "dev", "ev": "", "body": "Not sure what to spend your coins on? Start at the top of each list and work down 🛍️\nIt covers the VIP, Alliance, Honor, Expedition and Sanctuary shops\nThe Alliance Shop restocks on Monday, so use your Alliance Coins before then"}, {"id": "curios", "t": "Curios: which ones do you need?", "e": "🏺", "cat": "dev", "ev": "", "body": "What each curio helps with, so you can pick the ones that suit you 🏺\nThe bonuses are permanent, and the first few upgrades are cheap\nIf you want more damage, look at number 2 on the picture first"}, {"id": "canyon-lanes", "t": "Canyon lanes", "e": "🗺️", "cat": "lead", "ev": "Canyon Conquest", "body": "How to plan our Canyon Conquest lanes 🗺️\nWe only need 2 of the 3 lanes each round, so check the other alliance’s earlier battles before placing squads\nLanes get set at 17:00 server time the day before"}, {"id": "royal-city", "t": "Royal City Scramble", "e": "👑", "cat": "events", "ev": "Royal City Scramble", "body": "Friday at 12:00 server time, and it’s usually peaceful 👑\nFor your points, send your troops to a gathering tile in the mud, and leave your base where it is\nBetween our own server only mud tile attacks are allowed, so please be kind to each other 🩵"}, {"id": "strange-bazaar", "t": "Strange Bazaar", "e": "🪙", "cat": "events", "ev": "", "body": "A shop event that uses Strange Coins 🪙\nCoins only come from paid packs, so it’s completely fine to skip this one\nIf you do buy, any leftover coins stay with you for the next Bazaar"}, {"id": "surprise-encounter", "t": "Surprise Encounter", "e": "🎁", "cat": "events", "ev": "", "body": "Two freebies every day while it’s on 🎁\nTap Free on the Surprise Encounter tab, then Free on the Encounter Offer tab\nExtra Encounters cost diamonds, so check Reward Preview before you spend any"}];
 const GMAX = 12;
+// Blue, 23 Dec: a description beside each new guide, the same text she posts on Discord. Picking one (or a title or picture name that
+// matches) fills in the title, text, category and event; a saved guide with no text of its own shows the matching one.
+const gNorm = x => String(x || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const gDescFor = (t, exact) => { const k = gNorm(t); if (!k) return null; return GDESC.find(d => gNorm(d.t) === k || gNorm(d.id) === k || (!exact && (k.startsWith(gNorm(d.t) + ' ') || k.startsWith(gNorm(d.id) + ' ')))) || null; };
+function gUseDesc(f, d) { if (!d) return; f.pre = d.id; if (!f.t || f.t === f.autoT || gDescFor(f.t) === d) f.t = d.t; if (!f.e) f.e = d.e; if (!f.body.trim()) f.body = d.body; if (!f.cat && (d.cat !== 'lead' || isLead())) f.cat = d.cat; if (!f.ev && d.ev) f.ev = d.ev; }
 let XG = (() => { try { const v = JSON.parse(localStorage.getItem('bhq.xg') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
 let XGcan = [], xgAt = 0, xgBusy = false, gf = null, gfMsg = '', gfBusy = false, gfProg = '', gDel = '', gNote = '';
 const allG = () => GUIDES.concat(XG);
 const gPics = g => g.pics ? g.pics : g.img ? [{ img: g.img, th: g.th }] : g.by ? [] : [{ img: `guides/${g.id}.jpg`, th: `guides/${g.id}-t.webp`, w: 2, h: 3, d: g.d }];
+const gDescText = g => { const d = GDESC.find(x => x.id === g.id) || gDescFor(g.t, true); return d && (d.cat !== 'lead' || isLead()) ? d.body : ''; };
 const gTh = g => (gPics(g)[0] || {}).th || '';
 const gText = t => esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const gSrvName = x => x === 'all' ? 'Both alliances' : x === '376' ? 'DEN only' : 'PRSM only';
@@ -177,6 +185,7 @@ function gForm() {
   const f = gf, opts = XGcan.map(x => `<option value="${x}"${f.for === x ? ' selected' : ''}>${gSrvName(x)}</option>`).join('');
   const pics = f.pics.map((p, i) => `<div class="gpic"><img src="${esc(p.th)}" alt="Picture ${i + 1}"><span class="gn">${i + 1}</span><span class="gpa">${i ? `<button type="button" data-gpl="${i}" aria-label="Move picture ${i + 1} earlier">◀</button>` : ''}<button type="button" data-gpx="${i}" aria-label="Remove picture ${i + 1}">✕</button></span></div>`).join('');
   return `<form id="gaf" class="lform gaf" translate="no"><h3 class="gh">${f.id ? '✏️ Edit guide' : '➕ Add a guide'}</h3>`
+    + (f.id ? '' : `<label>Ready-made text <small>(fills in the title, text and category)</small><select data-gpre><option value="">None, I’ll write my own</option>${GDESC.filter(d => d.cat !== 'lead' || isLead()).map(d => `<option value="${d.id}"${f.pre === d.id ? ' selected' : ''}>${esc(d.e)} ${esc(d.t)}</option>`).join('')}</select></label>`)
     + `<label>Title<input data-gf="t" maxlength="80" value="${esc(f.t)}" placeholder="e.g. Cheese Thief rally tips"></label>`
     + `<div class="glab">Pictures <small>(screenshots, in order, up to ${GMAX})</small></div><div class="gpics">${pics}${f.pics.length < GMAX ? `<label class="gpic gplus">${f.busyPic ? '<i>⏳</i><span>Getting them ready…</span>' : `<i>➕</i><span>${f.pics.length ? 'Add more' : 'Add pictures'}</span>`}<input type="file" accept="image/*" multiple data-gfile class="vh"></label>` : ''}</div>`
     + `<label>Text <small>(optional: steps, tips, links)</small><textarea data-gf="body" rows="5" maxlength="4000" placeholder="Anything that goes with the pictures">${esc(f.body)}</textarea></label>`
@@ -214,7 +223,7 @@ function gScroll() { requestAnimationFrame(() => { const f = document.getElement
 function gClose() { const ov = document.getElementById('gov'); if (ov) ov.hidden = true; document.documentElement.classList.remove('leadopen'); }
 function onClickG(b) {
   const d = b.dataset;
-  if ('gadd' in d) { gNote = ''; gf = { t: '', e: '', ev: '', cat: '', body: '', pics: [], for: XGcan.includes('all') ? 'all' : XGcan[0] }; gfMsg = ''; render(); gScroll(); return true; }
+  if ('gadd' in d) { gNote = ''; gf = { t: '', e: '', ev: '', cat: '', body: '', pre: '', pics: [], for: XGcan.includes('all') ? 'all' : XGcan[0] }; gfMsg = ''; render(); gScroll(); return true; }
   if ('gcancel' in d) { gf = null; gfMsg = ''; render(); return true; }
   if (d.gpx && gf) { gf.pics.splice(+d.gpx, 1); render(); return true; }
   if (d.gpl && gf) { const i = +d.gpl; [gf.pics[i - 1], gf.pics[i]] = [gf.pics[i], gf.pics[i - 1]]; render(); return true; }
@@ -232,6 +241,13 @@ function onClickG(b) {
 }
 function onInputG(e) { const k = e.target.dataset && e.target.dataset.gf; if (!k || !gf) return false; gf[k] = e.target.value; return true; }
 document.addEventListener('change', e => {
+  if (!e.target.dataset || !('gpre' in e.target.dataset) || !gf || gf.id) return;
+  const d = GDESC.find(x => x.id === e.target.value);
+  if (d) { if (gf.pre && gf.pre !== d.id) { const o = GDESC.find(x => x.id === gf.pre); if (o) { if (gf.body === o.body) gf.body = ''; if (gf.t === o.t) gf.t = ''; if (gf.e === o.e) gf.e = ''; if (gf.cat === o.cat) gf.cat = ''; if (gf.ev === o.ev) gf.ev = ''; } } gUseDesc(gf, d); }
+  else gf.pre = '';
+  render();
+});
+document.addEventListener('change', e => {
   if (!e.target.dataset || !('gfile' in e.target.dataset) || !gf) return;
   const files = [...(e.target.files || [])]; e.target.value = ''; if (!files.length) return;
   const f = gf; f.busyPic = true; gfMsg = ''; render();
@@ -240,7 +256,8 @@ document.addEventListener('change', e => {
       if (f.pics.length >= GMAX) { gfMsg = `That’s ${GMAX} pictures. Start a new guide for more.`; break; }
       try { const p = await gPic(file), dup = gDupOf(p.d) || (f.pics.some(q => q.d && gHam(q.d, p.d) <= 10) ? 'this guide' : null);
         if (dup) { gfMsg = dup === 'this guide' ? 'You’ve added that picture already.' : `That picture is already in “${dup}”, so it wasn’t added.`; continue; }
-        f.pics.push(p); if (!f.t) f.t = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 80); } catch (err) { gfMsg = err.message; }
+        f.pics.push(p); if (!f.t) f.t = f.autoT = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 80);
+        if (!f.id && !f.pre) gUseDesc(f, gDescFor(file.name.replace(/\.[a-z0-9]+$/i, '')) || gDescFor(f.t)); } catch (err) { gfMsg = err.message; }
     }
   })().finally(() => { f.busyPic = false; if (gf === f) render(); });
 });

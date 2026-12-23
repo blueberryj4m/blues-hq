@@ -492,7 +492,7 @@ ok(await p.evaluate(() => { const on = document.querySelector('.rd.on'); return 
     ok(await noSide(p), 'Events tab with an event timer row fits 320 px'); await (await p.$('#main li.evtm')).screenshot({ path: shots + '/ev-timer.png' }); }
   else ok(true, 'no upcoming events to put a timer on right now');
   await tabTo(p, 'today'); }
-const tipBtn = await p.$('.ck .ti'); if (tipBtn) { await tipBtn.click(); await p.waitForTimeout(150); const ah = await p.$('[data-askhelp]'); ok(!!ah, 'checklist tip has Ask for help'); if (ah) { await ah.click(); await p.waitForTimeout(300); ok((await p.inputValue('#mbs')).startsWith('Help with:'), 'Ask for help opens the Mailbox ready to send'); } }
+const tipBtn = await p.$('.ck .ti'); if (tipBtn) { await tipBtn.click(); await p.waitForTimeout(150); const ah = await p.$('[data-askhelp]'); ok(!!ah, 'checklist tip has Ask for help'); if (ah) { await p.click('[data-askhelp]'); await p.waitForTimeout(300); ok((await p.inputValue('#mbs')).startsWith('Help with:'), 'Ask for help opens the Mailbox ready to send'); } }
 await p.reload(); await p.waitForSelector('#nav button', { timeout: 15000 });
 ok(await p.isVisible('.who b'), 'still logged in after reopening');
 await ctx.close();
@@ -833,6 +833,18 @@ DB.docs['376'].roles.v.who = { ...(DB.docs['376'].roles.v.who || {}), guide: ['h
 await login(p, 'harvexter', mem['harvexter'].pin); await close(p);
 await tabTo(p, 'guides'); for (let i = 0; i < 20 && !(await p.$('[data-gadd]')); i++) await p.waitForTimeout(150);
 ok(await p.isVisible('[data-gadd]'), 'the Guide gets ➕ Add a guide');
+// Blue, 23 Dec: a description beside each new guide. Picking a ready-made one fills in the title, text, category and event
+{ await p.click('[data-gadd]'); await p.waitForTimeout(150);
+  const opts = await p.$$eval('#gaf [data-gpre] option', o => o.map(x => x.value).filter(Boolean));
+  const lead = !!(await p.$('#nav [data-tab="lead"]'));
+  ok(opts.length >= 9 && opts.includes('celia') && opts.includes('canyon-lanes') === lead, `the add form offers the ready-made texts (Canyon lanes only for leaders, this Guide is ${lead ? '' : 'not '}a leader): ` + opts.join(', '));
+  await p.selectOption('#gaf [data-gpre]', 'celia'); await p.waitForTimeout(150);
+  const v = await p.evaluate(() => ({ t: document.querySelector('#gaf [data-gf="t"]').value, b: document.querySelector('#gaf [data-gf="body"]').value, c: document.querySelector('#gaf [data-gf="cat"]').value, ev: document.querySelector('#gaf [data-gf="ev"]').value, e: document.querySelector('#gaf [data-gf="e"]').value }));
+  ok(v.t === 'Celia’s Hunting Day' && /rally Blights together/.test(v.b) && v.c === 'events' && v.ev === 'Celia’s Hunting Day' && v.e === '🏹', 'picking Celia fills the title, text, category, event and emoji: ' + JSON.stringify(v).slice(0, 160));
+  await p.selectOption('#gaf [data-gpre]', 'curios'); await p.waitForTimeout(150);
+  const w = await p.evaluate(() => ({ t: document.querySelector('#gaf [data-gf="t"]').value, b: document.querySelector('#gaf [data-gf="body"]').value, c: document.querySelector('#gaf [data-gf="cat"]').value, ev: document.querySelector('#gaf [data-gf="ev"]').value }));
+  ok(/^Curios/.test(w.t) && !/Blights/.test(w.b) && w.b.length > 50 && w.c === 'dev' && w.ev === '', 'picking another swaps them all: ' + JSON.stringify(w).slice(0, 120));
+  await p.click('#gaf [data-gcancel]'); await p.waitForTimeout(150); }
 await p.click('[data-gadd]');
 await p.click('#gaf button.btn:not(.alt)'); await p.waitForTimeout(150);
 ok(/Give the guide a title/.test(await p.textContent('#gaf')), 'a guide needs a title');

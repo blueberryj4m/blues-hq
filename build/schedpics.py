@@ -4,7 +4,7 @@
 # Writes <site dir>/art/schedule-376.jpg and schedule-402.jpg (1080 px, shown in the app) and schedule-<srv>-full.jpg (2160 px, to save).
 # The pictures come from her HQ calendar (alliance-app/site/hq.html, events()) through schedule-pics/source/make.mjs, starting this
 # week's Monday (server time), so the dates roll on by themselves. The daily refresh runs it before pushing the site (README step 6b).
-import pathlib, subprocess, sys, tempfile, datetime
+import pathlib, subprocess, sys, tempfile, datetime, hashlib, json, re
 from PIL import Image
 
 app = pathlib.Path(__file__).resolve().parent.parent                       # alliance-app
@@ -22,3 +22,14 @@ with tempfile.TemporaryDirectory() as tmp:
         im.save(site / 'art' / f'schedule-{srv}-full.jpg', quality=86, progressive=True)
         im.resize((1080, round(im.size[1] * 1080 / im.size[0])), Image.LANCZOS).save(site / 'art' / f'schedule-{srv}.jpg', quality=84, progressive=True)
         print(f'SCHEDPIC {srv} {al} from {monday} {im.size[0]}x{im.size[1]}')
+    # art/schedule.json: a fingerprint of what each picture says (make.mjs prints each alliance's schedule as text). The server's hourly
+    # check posts a new picture in the alliance's Discord schedule thread only when this changes (Blue, 23 Dec), not for every rebuild.
+    blocks, cur = {}, None
+    for line in r.stdout.splitlines():
+        m = re.match(r'^(DEN|PRSM) ', line)
+        if m: cur = m.group(1); blocks[cur] = []
+        if cur and 'event-schedule.png' not in line: blocks[cur].append(line)  # not the temp file's path
+    sig = {srv: {'sig': hashlib.sha256('\n'.join(blocks.get(al, [])).encode()).hexdigest(), 'from': monday} for al, srv in (('DEN', '376'), ('PRSM', '402'))}
+    if any(not blocks.get(al) for al in ('DEN', 'PRSM')): sys.exit('STOP schedule pictures: make.mjs printed no schedule text')
+    (site / 'art' / 'schedule.json').write_text(json.dumps(sig))
+    print('SCHEDSIG', json.dumps(sig))

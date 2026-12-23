@@ -926,6 +926,36 @@ async function dPost(srvs: string[], title: string, body: string, kind = '', urg
     for (const h of hs.filter(h => h.k === 'ann' && h.srv === s && (h.topics || []).includes('posts') && !hookDead(h))) await dpost(h, dmsg(title, body.slice(0, 1500)), urgent);
   }
 }
+// Blue, 23 Dec: "can u delete the old event pic and post the new one to these threads … when i make updates". The daily build remakes each
+// alliance's schedule picture and writes art/schedule.json (a fingerprint of what the picture says). Once an hour the bot looks; when an
+// alliance's fingerprint changes it posts the new picture in that alliance's schedule thread, then deletes its old post.
+const SCHED_TH: Record<string, string> = { '376': '1585144656662892585', '402': '1585144180760649830' };
+async function schedSync(now: number) {
+  const { data: kv } = await db.from('app_kv').select('k, v').in('k', ['schedpost', 'dcapp']);
+  const st = ((kv || []).find(r => r.k === 'schedpost') || {} as J).v || {}, tok = (((kv || []).find(r => r.k === 'dcapp') || {} as J).v || {}).tok;
+  if (!tok || (st.chk && now - st.chk < 55 * 60e3)) return;
+  st.chk = now;
+  const save = () => db.from('app_kv').upsert({ k: 'schedpost', v: st, updated_at: new Date().toISOString() });
+  const r = await fetch(SITE + 'art/schedule.json?t=' + now);
+  if (!r.ok) { await save(); return; }
+  const sig = await r.json() as Record<string, { sig: string; from: string }>;
+  for (const srv of SRVS) {
+    const want = sig[srv], th = SCHED_TH[srv], cur = st[srv] || {};
+    if (!want || !want.sig || !th || cur.sig === want.sig || cur.bad === want.sig) continue;
+    const img = await fetch(SITE + `art/schedule-${srv}-full.jpg?v=${want.sig.slice(0, 12)}`);
+    if (!img.ok) continue;
+    const d = new Date(want.from + 'T12:00:00Z'), from = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const fd = new FormData();
+    fd.append('payload_json', JSON.stringify({ content: `🗓️ Our event schedule for the two weeks from ${from}, in server time 🩵`, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: `event-schedule-${srv}.jpg` }] }));
+    fd.append('files[0]', new Blob([await img.arrayBuffer()], { type: 'image/jpeg' }), `event-schedule-${srv}.jpg`);
+    const p = await fetch(`https://discord.com/api/v10/channels/${th}/messages`, { method: 'POST', headers: { authorization: 'Bot ' + tok }, body: fd });
+    if (!p.ok) { const err = `${p.status} ${(await p.text()).slice(0, 160)}`; console.error('schedSync post', srv, err); st[srv] = { ...cur, err, at: now, ...(p.status === 403 || p.status === 404 ? { bad: want.sig } : {}) }; continue; }
+    const msg = (await p.json()).id;
+    if (cur.msg) { const del = await fetch(`https://discord.com/api/v10/channels/${th}/messages/${cur.msg}`, { method: 'DELETE', headers: { authorization: 'Bot ' + tok } }); if (!del.ok && del.status !== 404) console.error('schedSync delete', srv, del.status); }
+    st[srv] = { sig: want.sig, from: want.from, msg, at: now };
+  }
+  await save();
+}
 async function dUpdates(now: number) {
   // later updates wait for 03:00 UTC; the very first post (the launch) goes as soon as posting is allowed
   const early = new Date(now).getUTCHours() < 3;
@@ -1143,6 +1173,7 @@ async function tick(b: Record<string, unknown>) {
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
   const sent = await sendItems(items);
   try { await dUpdates(now); } catch (e) { console.error('dUpdates', e); }
+  try { if (DC_ON) await schedSync(now); } catch (e) { console.error('schedSync', e); }
   if (new Date(now).getUTCMinutes() < 5) { // tidy up once an hour
     await db.from('login_attempts').delete().lt('at', new Date(now - 864e5).toISOString());
     await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());
