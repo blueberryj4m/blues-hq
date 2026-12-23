@@ -271,6 +271,13 @@ await mainSq(p, 'farmiwwwa');
     ok(/Try again in a few minutes/.test(await p.textContent('#booty')) && DB.booty.length === n0 + 1, 'a second alert within 10 minutes is turned away'); await p.click('#booty [data-bootyx]'); await p.waitForTimeout(150); }
   await tabTo(p, 'notices'); ok(!(await p.$('#signups')), 'Are you in? is not on Notices');
   await tabTo(p, 'events'); ok(!(await p.$('#signups [data-pick^="canyon|"]')), 'Canyon Conquest has no I’m in button (Blue: Edit Squad reminder instead)');
+  // Blue, 23 Dec: "can u put these schedules (and change them with updates) on the event page pls at the end? so we can save them"
+  { const last = await p.$eval('#main, main, body', m => { const cs = [...m.querySelectorAll('section.card')]; return cs.length ? cs[cs.length - 1].id : ''; }).catch(() => '');
+    await p.$eval('#schedpic img', i => i.scrollIntoView()).catch(() => {}); await p.waitForTimeout(600);
+    const im = await p.$eval('#schedpic img', i => [i.getAttribute('src'), i.naturalWidth, Math.round(i.getBoundingClientRect().width)]).catch(() => ['', 0, 0]);
+    const full = await p.$eval('#schedpic a', a => a.getAttribute('href')).catch(() => '');
+    ok(last === 'schedpic' && /^art\/schedule-(376|402)\.jpg/.test(im[0]) && im[1] === 1080 && /^art\/schedule-(376|402)-full\.jpg/.test(full) && await noSide(p), `the event schedule picture is the last card on Events, loads and fits the screen (${im.join(' ')})`);
+    await p.screenshot({ path: shots + '/m-schedpic.png' }); }
   if (await p.$('#signups')) {
     ok(await p.$eval('#signups', e => !e.previousElementSibling || !e.previousElementSibling.matches('section.card')), 'Are you in? is the first card on Events');
     const btn = await p.$('#signups [data-pick]'), [ev, ch] = (await btn.getAttribute('data-pick')).split('|');

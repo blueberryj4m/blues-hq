@@ -540,3 +540,12 @@ document.addEventListener('click', async e => {
   render();
 });
 
+
+// ---- 🗓️ the alliance's two-week event schedule picture, last on the Events tab (Blue, 23 Dec: "can u put these schedules (and change
+// them with updates) on the event page pls at the end? so we can save them"). The daily refresh remakes the pictures from the calendar
+// (build/schedpics.py), so the dates move on by themselves.
+function schedPicCard() {
+  const srv = String(SET.srv); if (!['376', '402'].includes(srv)) return '';
+  const al = (SRV[srv] || {}).al || srv, v = typeof APP !== 'undefined' && APP && APP.built ? '?v=' + APP.built : '';
+  return `<section class="card" id="schedpic"><h2>🗓️ Event schedule <small>${esc(al)}</small></h2><p class="small muted" style="margin:0 0 8px">Tap and hold the picture to save it or share it.</p><img class="schedpic" src="art/schedule-${srv}.jpg${v}" alt="${esc(al)} event schedule" loading="lazy" width="1080" height="2186"><p style="margin:8px 0 0"><a class="btn sm alt" href="art/schedule-${srv}-full.jpg${v}" target="_blank" rel="noopener">⬇️ Full-size picture</a></p></section>`;
+}
