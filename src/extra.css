@@ -351,3 +351,7 @@ html.app main{padding-bottom:20px}
 /* 🪎 booty alert button next to ? in the header */
 .hb.hbooty{display:inline-flex;align-items:center;justify-content:center;padding:0}
 @media (max-width:360px){.hbtns{gap:4px}.hbtns .hb{width:32px;height:32px}}
+/* Undead Siege waves (Blue, 23 Dec): three answers, one per row so the longer labels fit a 320 px phone */
+.evq{margin:8px 0 0}.evrate.evw{flex-direction:column;gap:5px}.evrate.evw button{flex:0 0 auto;white-space:normal;text-align:left;padding:5px 12px}
+/* battle report screenshots (Undead Siege): small tiles, tap for the full picture */
+.evpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin:6px 0}.evpics figure{margin:0;min-width:0}.evpics img{display:block;width:100%;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.evpics figcaption{font-size:11px;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}.evup{display:inline-block;margin-top:4px}

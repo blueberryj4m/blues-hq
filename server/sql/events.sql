@@ -23,3 +23,8 @@ alter table public.ev_res enable row level security;
 alter table public.ev_fb enable row level security;
 revoke all on public.ev_res, public.ev_fb from public, anon, authenticated;
 grant select, insert, update on public.ev_res, public.ev_fb to service_role;
+-- 23 Dec 2026 (Blue): Undead Siege waves. wave 20 = got through all 20 (reinf: with reinforcements or not), 1-19 = burned at that wave
+alter table public.ev_fb add column if not exists wave smallint check (wave between 1 and 20);
+alter table public.ev_fb add column if not exists reinf boolean;
+-- 23 Dec 2026 (Blue): a member's battle report screenshot for an Undead Siege (public URL in the 'guides' bucket, battle/...)
+alter table public.ev_fb add column if not exists shot text;

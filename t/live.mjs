@@ -24,13 +24,19 @@ function ehandle(b) {
   const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
   const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0], lead = ['leader', 'king'].includes(me.role);
   const E = (DB.ev[srv] = DB.ev[srv] || {}), e = k => (E[k] = E[k] || { fb: {} });
-  const out = () => { const o = {}; for (const [k, v] of Object.entries(E)) { const x = o[k] = { easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [], ...(v.res || {}) };
-    for (const [w, f] of Object.entries(v.fb)) { if (f.rate) x[f.rate]++; if (w === u) { x.mine = f.rate || null; x.myc = f.comment || ''; } if (f.comment) x.c.push({ u: w, n: (mem[w] || { n: w }).n, t: f.comment, r: f.rate, at: new Date().toISOString() }); } } return { ev: o }; };
+  const out = () => { const o = {}; for (const [k, v] of Object.entries(E)) { const x = o[k] = { easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [], w20: 0, w20r: 0, wb: 0, wl: [], myw: null, myr: null, s: [], mys: '', ...(v.res || {}) };
+    for (const [w, f] of Object.entries(v.fb)) { const n = (mem[w] || { n: w }).n; if (f.rate) x[f.rate]++; if (w === u) { x.mine = f.rate || null; x.myc = f.comment || ''; x.myw = f.wave || null; x.myr = f.reinf ?? null; x.mys = f.shot || ''; } if (f.comment) x.c.push({ u: w, n, t: f.comment, r: f.rate, at: new Date().toISOString() });
+      if (f.wave >= 20) { if (f.reinf) x.w20r++; else x.w20++; } else if (f.wave) { x.wb++; if (lead) x.wl.push({ n, w: f.wave }); }
+      if (f.shot) x.s.push({ u: w, n, url: f.shot, w: f.wave || null }); } } return { ev: o }; };
   if (b.op === 'evget') return out();
   if (!/^(ch1|ch2|siege|hunt)-\d{4}-\d\d-\d\d$/.test(b.key || '')) throw new Fail(400, 'That event is too old or not one we track.');
   if (b.op === 'evset') { if (!lead) throw new Fail(403, 'Only leaders can set the level.'); e(b.key).res = { lvl: +b.lvl || null, might: b.might || null, note: b.note || null }; return out(); }
-  if (b.op === 'evfb') { const f = (e(b.key).fb[u] = e(b.key).fb[u] || {}); if ('rate' in b) f.rate = b.rate; if ('comment' in b) f.comment = String(b.comment || '').trim() || null; return out(); }
-  if (b.op === 'evhide') { if (!lead) throw new Fail(403, 'Leaders only.'); const f = e(b.key).fb[b.u]; if (f) f.comment = null; return out(); }
+  if (b.op === 'evfb') { if ('wave' in b && !b.key.startsWith('siege-')) throw new Fail(400, 'Waves are only for Undead Siege.');
+    const wv = 'wave' in b ? (+b.wave ? Math.round(+b.wave) : null) : undefined; if (wv != null && !(wv >= 1 && wv <= 20)) throw new Fail(400, 'The wave needs to be a number from 1 to 20.');
+    const f = (e(b.key).fb[u] = e(b.key).fb[u] || {}); if ('rate' in b) f.rate = b.rate; if ('comment' in b) f.comment = String(b.comment || '').trim() || null; if (wv !== undefined) { f.wave = wv; f.reinf = wv === 20 ? !!b.reinf : null; } return out(); }
+  if (b.op === 'evshot') { if (!b.key.startsWith('siege-')) throw new Fail(400, 'Battle reports are only for Undead Siege.'); if (!/^data:image\/(jpeg|png|webp);base64,/.test(b.img || '')) throw new Fail(400, 'Pick a picture first.');
+    const f = (e(b.key).fb[u] = e(b.key).fb[u] || {}); f.shot = 'https://example.invalid/battle/' + b.key + '-' + u + '.jpg'; return out(); }
+  if (b.op === 'evhide') { if (!lead) throw new Fail(403, 'Leaders only.'); const f = e(b.key).fb[b.u]; if (f) { if (b.what === 'shot') f.shot = null; else f.comment = null; } return out(); }
   throw new Fail(400, 'Unknown request.');
 }
 function dhandle(b) {
@@ -533,6 +539,13 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     ok(!dot.length, 'no Discord post or notice line ends with a full stop' + (dot.length ? ` (${dot.length}) · ${dot[0]}` : ''));
     ok(!emo.length, 'mails have no emoji and no full stop at the end of a line' + (emo.length ? ` (${emo.length}) · ${emo[0]}` : ''));
     ok(/^Hey .+15 minutes, so please hop online 🩵$/.test(coach) && !/please be online/.test(src), 'the coachman post is friendlier: ' + coach); }
+  // Blue, 23 Dec: "update the end of day mail to be something like this: We’re near the end of the day <3 / Some reminders: ..." with the Undead
+  // and Cheese Thief review asks only when they ran for that alliance ("undead wasn’t on today on 402", "cheese didnt either")
+  { let den = '', prsm = '', mon = '';
+    try { den = ctx.__M(ctx.__P('376', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); prsm = ctx.__M(ctx.__P('402', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); mon = ctx.__M(ctx.__P('376', '2026-12-28', { ph: 1 }).mail.eod).join('\n'); } catch (e) { console.log('  (eod mail: ' + e.message + ')'); }
+    ok(/^We’re near the end of the day <3\n\nSome reminders:\n- Hit Demon Blight all 10 times\n  if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')),
+      'the end of day mail uses Blue’s layout and asks for Undead and Cheese reviews on DEN’s Undead day: ' + den.slice(0, 60));
+    ok(!/Undead|Cheese/.test(prsm) && /Did you do Cheese Thief 1 today\?/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
   // Blue, 22 Dec: "the links are too long. can't u tag the guides like #"
   { const m = /const planGLine = (\(name, u\) => \{.*?\});\n/.exec(src); let f = null; try { f = m && (0, eval)(m[1]); } catch (e) { console.log('  (gline: ' + e.message + ')'); }
     ok(!!f && f('Alliance Duel guide', 'https://discord.com/channels/1555/1570') === '📘 <#1570>' && f('Cheese Thief guide', 'https://x.io/g.webp') === '📘 [Cheese Thief guide](<https://x.io/g.webp>)', 'guide links in Discord posts are #tags (short named links for pictures)'); }
@@ -1074,7 +1087,36 @@ ok(DB.ev['402'][EK].res.lvl === 8 && /We did:\s*Lv 8/.test(await p.textContent(`
 await p.click(`[data-evopen="${EK}"]`); await p.waitForTimeout(200);
 await p.click(`[data-evhide="${EK}|${DPM.u}"]`); await p.waitForTimeout(500);
 ok(DB.ev['402'][EK].fb[DPM.u].comment === null && DB.ev['402'][EK].fb[DPM.u].rate === 'easy', 'a leader can hide a comment (the rating stays)');
+ok(!!(await p.$('#evlv [data-evlater]')), 'leaders get ✏️ Later this week, so the Goddess can set levels any time');
 await ctx.close();
+// Blue, 23 Dec: Undead Siege asks if you got through all 20 waves (or which wave you burned at), and takes a battle report screenshot.
+// Comments and screenshots each stay folded until tapped
+{ ({ ctx, p } = await phone('events-siege'));
+  await login(p, DPM.u, DPM.pin); await close(p);
+  await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+  if (await p.$('#evlv [data-evold]') && !(await p.$('#evlv [data-evwave]'))) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); }
+  const SK = await p.$$eval('#evlv [data-evwave]', bs => (bs[0] ? bs[0].dataset.evwave.split('|')[0] : ''));
+  if (!SK) ok(false, 'an Undead Siege row in the last 7 days asks about the 20 waves (none found)');
+  else {
+    const r0 = `#evlv .evr:has([data-evwave^="${SK}|"])`;
+    ok(/Did you get through all 20 waves\?/.test(await p.textContent(r0)) && !(await p.$eval(r0, r => [...r.querySelectorAll('details')].some(d => d.open))) && /📎 Battle reports/.test(await p.textContent(r0)) && /💬 Comments/.test(await p.textContent(r0)), 'Undead Siege asks about the 20 waves, with 💬 Comments and 📎 Battle reports folded until tapped');
+    await p.click(`[data-evwave="${SK}|20|1"]`); await p.waitForTimeout(400);
+    ok(DB.ev['402'][SK].fb[DPM.u].wave === 20 && DB.ev['402'][SK].fb[DPM.u].reinf === true, '“All 20 with reinforcements” saves');
+    await p.click(`[data-evwave="${SK}|burn"]`); await p.waitForTimeout(200);
+    await p.fill(`#evw-${SK}`, '12'); await p.click(`[data-evwsave="${SK}"]`); await p.waitForTimeout(400);
+    ok(DB.ev['402'][SK].fb[DPM.u].wave === 12 && /upload a screenshot of your battle report/.test(await p.textContent('#evlv')) && await p.$eval(`${r0} details:has([data-evshots])`, d => d.open), 'burning at wave 12 saves, asks for the battle report and opens 📎 Battle reports');
+    await p.setInputFiles(`input[data-evshot="${SK}"]`, { name: 'report.png', mimeType: 'image/png', buffer: fs.readFileSync(dir + '/icons/icon-192.png') }); await p.waitForTimeout(1200);
+    ok(!!DB.ev['402'][SK].fb[DPM.u].shot && (await p.$$(`${r0} .evpics img`)).length === 1 && /Change my screenshot/.test(await p.textContent(r0)), 'a member uploads a battle report screenshot and it shows under 📎 Battle reports');
+    ok(await noSide(p), 'Undead Siege waves and screenshots fit 320 px'); await (await p.$(r0)).screenshot({ path: shots + '/event-siege.png' });
+    await ctx.close();
+    ({ ctx, p } = await phone('events-siege-lead'));
+    await login(p, 'blue', mem['blue'].pin); await close(p);
+    await p.click('[data-srv="402"]').catch(() => {}); await p.waitForTimeout(400);
+    await tabTo(p, 'events'); await p.waitForSelector('#evlv', { timeout: 8000 }); await p.waitForTimeout(300);
+    if (await p.$('#evlv [data-evold]') && !(await p.$(`[data-evwave^="${SK}|"]`))) { await p.click('#evlv [data-evold]'); await p.waitForTimeout(300); }
+    ok((await p.textContent(`#evlv .evr:has([data-evwave^="${SK}|"])`)).includes(`Leaders: burned ${DPM.n} (wave 12)`), 'leaders see who burned at which wave');
+  }
+  await ctx.close(); }
 
 // Home Screen app (Blue, 22 Dec: "bar still jumps"): the page scrolls inside #scr and the bottom bar is not fixed
 ({ ctx, p } = await phone('homescreen', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'));

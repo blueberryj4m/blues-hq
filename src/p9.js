@@ -356,7 +356,7 @@ const EVT = { 'Cheese Thief 1': 'ch1', 'Cheese Thief 2': 'ch1', 'Undead Siege': 
 // Undead Siege enemy might per level: only these three are known (guides). The rest come from leaders or Blue's screenshot of the level list.
 const SIEGE_M = { 1: '2.4M', 3: '4.9M', 10: '24.5M' };
 const RATEL = [['easy', '😌 Easy'], ['ok', '🙂 Alright'], ['hard', '😤 Hard']];
-let EVD = {}, EVAT = {}, evBusy = {}, evMsg = '', evOpen = '', evEdit = '', evOld = false;
+let EVD = {}, EVAT = {}, evBusy = {}, evMsg = '', evOpen = '', evEdit = '', evOld = false, evBurn = '', evShots = '', evUp = '', evLater = false;
 async function eapi(op, body = {}) {
   let r;
   try { r = await fetch(EURL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, tok: TOK || undefined, srv: SET.srv, ...body }) }); }
@@ -381,19 +381,54 @@ function evRuns(from, to) { // levelled alliance events from day offset from..to
 }
 const evMost = x => { const tot = x.easy + x.ok + x.hard; if (tot < 3) return ''; const top = RATEL.map(([k]) => k).sort((a, b) => x[b] - x[a])[0];
   return { easy: '🔥 Most of you said it was easy. Time to go a level higher? 💪', ok: '👍 Most of you said it was about right.', hard: '😤 Most of you said it was hard. Great effort, everyone!' }[top]; };
+// Undead Siege (Blue, 23 Dec: "leave a review of the level ... + whether you were able to get through all 20 waves without reinforcement.
+// If you had garrisoned, but burned before hitting wave 20, please let us know what wave you burned at and send us a screenshot of the battle report")
+function evWaves(x, k) {
+  const burnt = !!x.myw && x.myw < 20, open = burnt || evBurn === k;
+  const b = (v, l, n, on) => `<button class="${on ? 'on' : ''}" aria-pressed="${on}" data-evwave="${k}|${v}">${l}${n ? ` <span class="evn">${n}</span>` : ''}</button>`;
+  return `<p class="small evq">🧟 Did you get through all 20 waves?</p><div class="evrate evw" role="group" aria-label="All 20 waves?">${b('20|0', '✅ All 20 on my own', x.w20, x.myw === 20 && !x.myr)}${b('20|1', '🤝 All 20 with reinforcements', x.w20r, x.myw === 20 && !!x.myr)}${b('burn', '🔥 I burned before wave 20', x.wb, open)}</div>` +
+    (open ? `<div class="dcf" style="margin-top:6px"><input id="evw-${k}" type="number" inputmode="numeric" min="1" max="19" placeholder="Wave you burned at" value="${burnt ? x.myw : ''}" aria-label="Wave you burned at"><button class="btn sm" data-evwsave="${k}">Save</button></div>` +
+      (burnt ? '<p class="small evh">Thank you! Please upload a screenshot of your battle report in 📎 Battle reports below, so we can pick the right level 🩵</p>' : '') : '') +
+    (isLead() && (x.wl || []).length ? `<p class="small muted" style="margin:4px 0 0">Leaders: burned ${x.wl.map(w => `${esc(w.n)} (wave ${w.w})`).join(', ')}</p>` : '');
+}
+// Blue, 23 Dec: "allow members to upload screenshots of their battle report. but have it so you have to click it to open comments,
+// and attachments separately so it doesn’t take up all the space at first glance": its own fold, next to 💬 Comments
+function evShotsBox(x, k, key) {
+  const s = x.s || [];
+  return `<details class="small evc"${evShots === key ? ' open' : ''}><summary data-evshots="${k}">📎 Battle reports <span class="evn">${s.length}</span></summary>
+${s.length ? `<div class="evpics">${s.map(p => `<figure><a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Battle report from ${esc(p.n)}" loading="lazy"></a><figcaption>${esc(p.n)}${p.w && p.w < 20 ? ` · wave ${p.w}` : ''}${isLead() && p.u !== S.u ? ` <button class="lk sm" data-evhidepic="${k}|${esc(p.u)}">Hide</button>` : ''}</figcaption></figure>`).join('')}</div>` : '<p class="muted" style="margin:4px 0">No screenshots yet.</p>'}
+<label class="btn sm alt evup">${evUp === key ? 'Uploading…' : x.mys ? '📷 Change my screenshot' : '📷 Upload my battle report'}<input type="file" accept="image/*" data-evshot="${k}" hidden${evUp ? ' disabled' : ''}></label><p class="muted" style="margin:4px 0 0">One each. Uploading again changes yours.</p></details>`;
+}
+async function evShotPic(file) {
+  if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('That file isn’t a picture.');
+  let src; try { src = await createImageBitmap(file); } catch {
+    src = await new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => no(new Error('Couldn’t open that picture.')); im.src = u; }); }
+  const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight, z = Math.min(1, 1600 / Math.max(sw, sh)), c = document.createElement('canvas');
+  c.width = Math.round(sw * z); c.height = Math.round(sh * z); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  let u = c.toDataURL('image/jpeg', 0.82); if (u.length > 3.6e6) u = c.toDataURL('image/jpeg', 0.6); if (u.length > 3.9e6) throw new Error('That picture is too big. Try a smaller one.');
+  return u;
+}
+document.addEventListener('change', async e => {
+  const inp = e.target.closest && e.target.closest('input[data-evshot]'); if (!inp || !inp.files || !inp.files[0]) return;
+  const key = inp.dataset.evshot; evUp = key; evShots = key; evMsg = ''; render();
+  try { const img = await evShotPic(inp.files[0]); await evDo('evshot', { key, img }, '✓ Screenshot uploaded. Thank you!'); }
+  catch (er) { evMsg = er.message; render(); }
+  finally { evUp = ''; render(); }
+});
 function evRow(r, d) {
   const x = Object.assign({ easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [] }, d[r.key] || {}), started = now() >= r.start, tot = x.easy + x.ok + x.hard, k = esc(r.key);
   const info = [x.lvl ? `<span>${started ? '🏆 We did:' : '🗓️ Planned:'} <b>Lv ${x.lvl}</b></span>` : `<span class="muted">${started ? 'Level not added yet' : 'Level not set yet'}</span>`,
     x.might ? `<span>💪 Might needed: <b>${esc(x.might)}</b></span>` : r.id === 'siege' && SIEGE_M[x.lvl] ? `<span>💪 Enemy might: <b>${SIEGE_M[x.lvl]}</b></span>` : '', x.sanc ? `<span>🏰 Sanctuary Lv <b>${x.sanc}</b>+</span>` : '', x.note ? `<span>${esc(x.note)}</span>` : ''].filter(Boolean).join(' · ');
   const most = started ? evMost(x) : '';
   const rate = started ? `<div class="evrate" role="group" aria-label="How was it?">${RATEL.map(([v, l]) => `<button class="${x.mine === v ? 'on' : ''}" aria-pressed="${x.mine === v}" data-evrate="${k}|${v}">${l}${x[v] ? ` <span class="evn">${x[v]}</span>` : ''}</button>`).join('')}</div>` : '';
+  const wv = started && r.id === 'siege' ? evWaves(x, k) : '', pics = started && r.id === 'siege' ? evShotsBox(x, k, r.key) : '';
   const com = started ? `<details class="small evc"${evOpen === r.key ? ' open' : ''}><summary data-evopen="${k}">💬 Comments <span class="evn">${x.c.length}</span></summary>
 ${x.c.map(c => `<p class="evcm"><b>${esc(c.n)}</b> ${c.r ? RATEL.find(([v]) => v === c.r)[1].split(' ')[0] + ' ' : ''}<span>${esc(c.t)}</span>${isLead() && c.u !== S.u ? ` <button class="lk sm" data-evhide="${k}|${esc(c.u)}">Hide</button>` : ''}</p>`).join('')}
 <div class="dcf"><input id="evc-${k}" maxlength="400" placeholder="Add a comment" value="${esc(x.myc)}" aria-label="Your comment"><button class="btn sm" data-evsay="${k}">Send</button></div><p class="muted" style="margin:4px 0 0">One comment each. Sending again changes yours.</p></details>` : '';
   const ed = isLead() ? `<details class="small evc"${evEdit === r.key ? ' open' : ''}><summary data-evedit="${k}">✏️ ${x.lvl ? 'Change' : 'Set'} the level${started ? '' : ' (planned)'}</summary>
 <div class="evf"><input id="evl-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Level" value="${x.lvl || ''}" aria-label="Level"><input id="evm-${k}" maxlength="20" placeholder="Might needed, e.g. 9.8M" value="${esc(x.might || '')}" aria-label="Might needed">${r.id === 'siege' ? `<input id="evs-${k}" type="number" inputmode="numeric" min="1" max="99" placeholder="Lowest Sanctuary Lv" value="${x.sanc || ''}" aria-label="Lowest Sanctuary level">` : ''}<input id="evn-${k}" maxlength="120" placeholder="Note (optional)" value="${esc(x.note || '')}" aria-label="Note"><button class="btn sm" data-evsave="${k}">Save</button></div>
 ${r.id === 'siege' ? '<p class="muted" style="margin:4px 0 0">Lv 1, 3 and 10 fill in their enemy might by themselves (2.4M, 4.9M, 24.5M). For other levels, add the might from the game.</p>' : ''}${tot >= 3 ? `<p class="muted" style="margin:4px 0 0">Leaders: ${x.easy} easy, ${x.ok} alright, ${x.hard} hard.</p>` : ''}</details>` : '';
-  return `<div class="evr"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${dShort(r.k)} · ${tx(r.k, r.h)}${r.h2 != null ? ' & ' + tx(r.k, r.h2) : ''}</span></p><p class="small evi">${info}</p>${most ? `<p class="small evh">${most}</p>` : ''}${rate}${com}${ed}</div>`;
+  return `<div class="evr"><p class="ot"><b>${r.e} ${esc(r.n)}</b> <span class="small muted">${dShort(r.k)} · ${tx(r.k, r.h)}${r.h2 != null ? ' & ' + tx(r.k, r.h2) : ''}</span></p><p class="small evi">${info}</p>${most ? `<p class="small evh">${most}</p>` : ''}${rate}${wv}${com}${pics}${ed}</div>`;
 }
 function evCard(mode) {
   if (!ONLINE || !S) return '';
@@ -402,13 +437,15 @@ function evCard(mode) {
   const d = EVD[s] || {}, t = today(), n = now();
   let runs;
   if (mode === 'today') runs = evRuns(-1, 0).filter(r => r.k === t || (n - r.start < 20 * 3600e3 && !(d[r.key] || {}).mine));
-  else { const all = evRuns(-6, 1); runs = all.filter(r => r.start > n).concat(all.filter(r => r.start <= n).reverse()); }
+  else { const all = evRuns(-6, isLead() ? 7 : 1); runs = all.filter(r => r.start > n).concat(all.filter(r => r.start <= n).reverse()); }
   if (!runs.length) return '';
   // Blue: "try to make everything more condensed so people don't have to scroll as much": the last 2 days show, older ones fold away
   const old = mode === 'today' ? [] : runs.filter(r => r.k < add(t, -1)); runs = runs.filter(r => !old.includes(r));
+  // Blue, 23 Dec: the Goddess (and other leaders) can set the level, might and lowest Sanctuary level at any point: the rest of the week folds away
+  const later = mode === 'today' ? [] : runs.filter(r => r.k > add(t, 1)); runs = runs.filter(r => !later.includes(r));
   return `<section class="card" id="evlv"><h2>🏆 ${mode === 'today' ? 'Tonight’s events' : 'Event levels'} <small>${mode === 'today' ? 'rate how it went' : 'last 7 days and next up'}</small></h2>
 <p class="small muted" style="margin:0 0 4px">Leaders add the level we did. After each one, tap how it felt and leave a comment, so we pick the right level next time.</p>
-${evMsg ? `<p class="small tmsg">${esc(evMsg)}</p>` : ''}${!EVD[s] ? '<p class="small muted">Loading…</p>' : runs.map(r => evRow(r, d)).join('') +
+${evMsg ? `<p class="small tmsg">${esc(evMsg)}</p>` : ''}${!EVD[s] ? '<p class="small muted">Loading…</p>' : (later.length ? `<details class="evold"${evLater ? ' open' : ''}><summary data-evlater class="small">✏️ Later this week <span class="evn">${later.length}</span></summary>${evLater ? later.map(r => evRow(r, d)).join('') : ''}</details>` : '') + runs.map(r => evRow(r, d)).join('') +
   (old.length ? `<details class="evold"${evOld ? ' open' : ''}><summary data-evold class="small">Earlier this week <span class="evn">${old.length}</span></summary>${evOld ? old.map(r => evRow(r, d)).join('') : ''}</details>` : '')}</section>`;
 }
 async function evDo(op, body, ok) {
@@ -417,15 +454,24 @@ async function evDo(op, body, ok) {
   render();
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-evrate],[data-evopen],[data-evedit],[data-evsay],[data-evsave],[data-evhide],[data-evold]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-evrate],[data-evopen],[data-evedit],[data-evsay],[data-evsave],[data-evhide],[data-evold],[data-evwave],[data-evwsave],[data-evshots],[data-evhidepic],[data-evlater]'); if (!b) return;
   e.preventDefault();
   if ('evold' in b.dataset) { evOld = !evOld; render(); return; }
+  if ('evlater' in b.dataset) { evLater = !evLater; render(); return; }
+  if (b.dataset.evshots) { evShots = evShots === b.dataset.evshots ? '' : b.dataset.evshots; render(); return; }
+  if (b.dataset.evhidepic) { const [key, u] = b.dataset.evhidepic.split('|'); evDo('evhide', { key, u, what: 'shot' }, '✓ Screenshot hidden.'); return; }
   if (b.dataset.evopen) { evOpen = evOpen === b.dataset.evopen ? '' : b.dataset.evopen; render(); return; }
   if (b.dataset.evedit) { evEdit = evEdit === b.dataset.evedit ? '' : b.dataset.evedit; render(); return; }
   if (b.dataset.evrate) { const [key, v] = b.dataset.evrate.split('|'), cur = ((EVD[SET.srv] || {})[key] || {}).mine; evDo('evfb', { key, rate: cur === v ? null : v }); return; }
   if (b.dataset.evsay) { const key = b.dataset.evsay, inp = document.getElementById('evc-' + key); evOpen = key; evDo('evfb', { key, comment: inp ? inp.value : '' }, inp && inp.value.trim() ? '✓ Comment saved. Thanks!' : '✓ Comment removed.'); return; }
   if (b.dataset.evsave) { const key = b.dataset.evsave, v = id => ((document.getElementById(id + key) || {}).value || '').trim();
     evEdit = ''; evDo('evset', { key, lvl: v('evl-'), might: v('evm-'), sanc: v('evs-'), note: v('evn-') }, '✓ Level saved. Everyone sees it now.'); return; }
+  if (b.dataset.evwave) { const [key, a, r] = b.dataset.evwave.split('|'), x = (EVD[SET.srv] || {})[key] || {};
+    if (a === 'burn') { if (x.myw && x.myw < 20) { evBurn = ''; evDo('evfb', { key, wave: 0 }, '✓ Removed.'); } else { evBurn = evBurn === key ? '' : key; render(); } return; }
+    const same = x.myw === 20 && !!x.myr === (r === '1'); evBurn = ''; evDo('evfb', { key, wave: same ? 0 : 20, reinf: r === '1' }, same ? '✓ Removed.' : '✓ Saved, thank you!'); return; }
+  if (b.dataset.evwsave) { const key = b.dataset.evwsave, n = Math.round(Number((document.getElementById('evw-' + key) || {}).value));
+    if (!(n >= 1 && n <= 19)) { evMsg = 'The wave needs to be a number from 1 to 19.'; render(); return; }
+    evBurn = ''; evShots = key; evDo('evfb', { key, wave: n }, '✓ Saved. Please upload a screenshot of your battle report below 🩵'); return; }
   if (b.dataset.evhide) { const [key, u] = b.dataset.evhide.split('|'); evDo('evhide', { key, u }, '✓ Comment hidden.'); }
 });
 

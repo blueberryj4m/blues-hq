@@ -36,23 +36,39 @@ const KEY = /^(ch1|ch2|siege|hunt)-(\d{4}-\d\d-\d\d)$/;
 const sDay = (ms: number) => new Date(ms - 2 * 3600e3).toISOString().slice(0, 10);
 const okKey = (k: string) => { const m = KEY.exec(k); if (!m) return false; const d = Date.parse(m[2] + 'T00:00:00Z'), t = Date.parse(sDay(Date.now()) + 'T00:00:00Z'); return d >= t - 21 * 864e5 && d <= t + 7 * 864e5; };
 const RATES = ['easy', 'ok', 'hard'];
+const GPUB = `${SB_URL}/storage/v1/object/public/guides/`;
+function imgBytes(s: unknown, max: number) {
+  const m = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(s || ''));
+  if (!m) throw new Fail(400, 'Pick a picture first.');
+  const bin = atob(m[2]);
+  if (bin.length > max) throw new Fail(413, 'That picture is too big. Try a smaller one.');
+  const u8 = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const ok = m[1] === 'image/webp' ? bin.slice(0, 4) === 'RIFF' && bin.slice(8, 12) === 'WEBP' : m[1] === 'image/jpeg' ? u8[0] === 0xff && u8[1] === 0xd8 : bin.slice(1, 4) === 'PNG';
+  if (!ok) throw new Fail(400, 'That file isn’t a picture.');
+  return { u8, type: m[1], ext: m[1] === 'image/jpeg' ? 'jpg' : m[1].slice(6) };
+}
 
 async function get(me: Me, srv: string) {
   const since = new Date(Date.now() - 22 * 864e5).toISOString();
   const [{ data: res }, { data: fb }] = await Promise.all([
     db.from('ev_res').select('key, lvl, might, sanc, note, by, at').eq('srv', srv).gte('at', since).order('at', { ascending: false }).limit(80),
-    db.from('ev_fb').select('key, username, rate, comment, at').eq('srv', srv).gte('at', since).order('at', { ascending: true }).limit(1500),
+    db.from('ev_fb').select('key, username, rate, comment, wave, reinf, shot, at').eq('srv', srv).gte('at', since).order('at', { ascending: true }).limit(1500),
   ]);
-  const us = [...new Set((fb || []).filter(f => f.comment).map(f => f.username))];
+  const us = [...new Set((fb || []).filter(f => f.comment || f.shot || (f.wave && f.wave < 20)).map(f => f.username))];
   const names: Record<string, string> = {};
   if (us.length) { const { data } = await db.from('members').select('username, name').in('username', us); for (const m of data || []) names[m.username] = m.name; }
   const out: Record<string, J> = {};
-  const o = (k: string) => out[k] = out[k] || { easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [] };
+  const o = (k: string) => out[k] = out[k] || { easy: 0, ok: 0, hard: 0, mine: null, myc: '', c: [], w20: 0, w20r: 0, wb: 0, wl: [], myw: null, myr: null, s: [], mys: '' };
   for (const r of res || []) Object.assign(o(r.key), { lvl: r.lvl, might: r.might, sanc: r.sanc, note: r.note, by: r.by });
   for (const f of fb || []) {
     const x = o(f.key);
     if (f.rate) x[f.rate]++;
-    if (f.username === me.username) { x.mine = f.rate; x.myc = f.comment || ''; }
+    if (f.username === me.username) { x.mine = f.rate; x.myc = f.comment || ''; x.myw = f.wave; x.myr = f.reinf; x.mys = f.shot || ''; }
+    if (f.shot) x.s.push({ u: f.username, n: names[f.username] || f.username, url: f.shot, w: f.wave || null });
+    // Undead Siege (Blue, 23 Dec): did they get through all 20 waves on their own or with reinforcements, or which wave they burned at.
+    // Everyone sees the counts; leaders also see who burned at which wave, so they can ask for the battle report
+    if (f.wave >= 20) { if (f.reinf) x.w20r++; else x.w20++; }
+    else if (f.wave) { x.wb++; if (isLead(me)) x.wl.push({ n: names[f.username] || f.username, w: f.wave }); }
     if (f.comment) x.c.push({ u: f.username, n: names[f.username] || f.username, t: f.comment, r: f.rate, at: f.at });
   }
   return { ev: out };
@@ -78,15 +94,35 @@ async function handle(b: J) {
   if (op === 'evfb') {
     const rate = b.rate == null || b.rate === '' ? null : String(b.rate);
     if (rate !== null && !RATES.includes(rate)) throw new Fail(400, 'Pick easy, alright or hard.');
-    const { data: old } = await db.from('ev_fb').select('rate, comment').eq('srv', srv).eq('key', key).eq('username', me.username).maybeSingle();
-    const row = { srv, key, username: me.username, rate: 'rate' in b ? rate : old ? old.rate : null, comment: 'comment' in b ? clean(b.comment, 400) || null : old ? old.comment : null, at: new Date().toISOString() };
+    let wave: number | null = null;
+    if ('wave' in b) {
+      if (!key.startsWith('siege-')) throw new Fail(400, 'Waves are only for Undead Siege.');
+      wave = b.wave == null || b.wave === '' || Number(b.wave) === 0 ? null : Math.round(Number(b.wave));
+      if (wave !== null && !(wave >= 1 && wave <= 20)) throw new Fail(400, 'The wave needs to be a number from 1 to 20.');
+    }
+    const { data: old } = await db.from('ev_fb').select('rate, comment, wave, reinf').eq('srv', srv).eq('key', key).eq('username', me.username).maybeSingle();
+    const row = { srv, key, username: me.username, rate: 'rate' in b ? rate : old ? old.rate : null, comment: 'comment' in b ? clean(b.comment, 400) || null : old ? old.comment : null,
+      wave: 'wave' in b ? wave : old ? old.wave : null, reinf: 'wave' in b ? (wave === 20 ? !!b.reinf : null) : old ? old.reinf : null, at: new Date().toISOString() };
     const { error } = await db.from('ev_fb').upsert(row);
     if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
     return await get(me, srv);
   }
-  if (op === 'evhide') { // a leader tidies a comment away (the rating stays)
+  if (op === 'evshot') { // Blue, 23 Dec: "allow members to upload screenshots of their battle report" (Undead Siege; one each, a new one replaces it)
+    if (!key.startsWith('siege-')) throw new Fail(400, 'Battle reports are only for Undead Siege.');
+    const { data: old } = await db.from('ev_fb').select('rate, comment, wave, reinf, shot, at').eq('srv', srv).eq('key', key).eq('username', me.username).maybeSingle();
+    if (old && old.shot && Date.now() - Date.parse(old.at) < 15e3) throw new Fail(429, 'Give it a few seconds, then try again.');
+    const img = imgBytes(b.img, 3_000_000), rnd = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(36)).join('').slice(0, 12);
+    const name = `battle/${srv}-${key}-${rnd}.${img.ext}`;
+    const { error: ue } = await db.storage.from('guides').upload(name, img.u8, { contentType: img.type, cacheControl: '31536000', upsert: false });
+    if (ue) { console.error(ue); throw new Fail(500, 'Couldn’t save the picture. Try again.'); }
+    const row = { srv, key, username: me.username, rate: old ? old.rate : null, comment: old ? old.comment : null, wave: old ? old.wave : null, reinf: old ? old.reinf : null, shot: GPUB + name, at: new Date().toISOString() };
+    const { error } = await db.from('ev_fb').upsert(row);
+    if (error) throw new Fail(500, 'Couldn’t save that. Try again.');
+    return await get(me, srv);
+  }
+  if (op === 'evhide') { // a leader tidies a comment or a screenshot away (the rating stays)
     if (!isLead(me)) throw new Fail(403, 'Leaders only.');
-    await db.from('ev_fb').update({ comment: null }).eq('srv', srv).eq('key', key).eq('username', clean(b.u, 40));
+    await db.from('ev_fb').update(b.what === 'shot' ? { shot: null } : { comment: null }).eq('srv', srv).eq('key', key).eq('username', clean(b.u, 40));
     return await get(me, srv);
   }
   throw new Fail(400, 'Unknown request.');
