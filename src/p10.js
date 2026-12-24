@@ -402,6 +402,16 @@ function planDay(srv, k, X) {
   if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our duel opponent on raid day), open for 24 hours.', { post: 1 });
   if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
   if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
+  // Blue, 24 Dec: "we need a post on thursdays from gow explaining how important kvk is, and then a poll about participation" (KvK weeks only),
+  // then her wording: "if u can’t play u must shield. kvk is the event that starts at 12", "we want as many den team members in the top 100 as possible ...",
+  // "should only be 2 options for the poll", "make sure you say friday. because this will be posted thursday", "don’t say poll below, there is no poll below"
+  if (d === 4 && kw) {
+    const kvkWhy = ['KvK is the biggest event of the week for our server, and every player who shows up makes a real difference', `\nWe want as many ${al} members in the top 100 as possible. Even if you’re not the strongest, you’ll make a big impact garrisoning or rallying with others`, '\nAim to get as many points as you can during the event 🩷', '\nIf you can’t play, you must shield before it starts on Friday', '\nVote in the KvK participation poll so we can plan around who’s in'];
+    post('kvkwhy', 0.05, 'ann', '⚔ KvK starts Friday at 12:00 server time 🩵', kvkWhy, { auto: false, role: 'godofwar', need: ['kw'] });
+    task('reset', 'kvkwhy', 'godofwar', '⚔️', 'Post the KvK notice and participation poll', 'Post the KvK notice below in game (and on Discord if you like), then make the participation poll in game. Poll settings: Single choice, Public (not anonymous), open for 24 hours, so you know who’s in before KvK on Friday.', { dc: 'kvkwhy', need: ['kw'], copy: [
+      { k: 'n', l: 'In-game notice', text: ['⚔ KvK starts Friday at 12:00 server time 🩵', '', ...kvkWhy.map(x => x.replace(/^\n/, '')).flatMap((x, n) => n ? ['', x] : [x])].join('\n') },
+      { k: 'poll', l: 'In-game poll', text: 'KvK participation\n\n' + ['I’m in', 'I can’t play, I’ll be shielded'].map(o => '○ ' + o).join('\n') }] });
+  }
   if (d === 5 && kw) task('eod', 'kvkside', 'godofwar', '⚔️', 'Pick whether we’re attacking or defending in KvK', 'Once you know if we’re attacking or defending on Saturday, pick it in 🗓️ This week. The Saturday reset post, mail and KvK notice then say it. Not picked = they leave it out.', { need: ['kw'] });
   if (d === 5 && kw) task('eod', 'kvkstrat', 'godofwar', '🗺️', 'Share the KvK strategy', 'When it’s ready, share the KvK strategy through notices, mail and the KvK channel on Discord. God of War or Diplomat.', { post: 1, carry: 2, need: ['kw'] });
   if (d === 6 && kw) task('eod', 'kvkres', 'leader', '🏆', 'Announce the KvK result', 'Win or lose, post the result and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['kw'], copy: [

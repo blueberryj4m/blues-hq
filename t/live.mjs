@@ -755,6 +755,13 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   { let th = [], tu = [];
     try { th = ctx.__P('376', '2026-12-24', { ph: 1 }).mail.eod; tu = ctx.__P('376', '2026-12-22', { ph: 1 }).mail.eod; } catch (e) { console.log('  (eod canyon: ' + e.message + ')'); }
     ok(th.includes('{{pre19}}- Press Edit Troop in Canyon Conquest before the 19:00 battle') && !tu.some(l => /Edit Troop/.test(l)) && /if \(l\.startsWith\('\{\{pre19\}\}'\)\) \{ if \(Date\.now\(\) >= at\(k, 19\)\.getTime\(\)\) return null; l = l\.slice\(9\); \}/.test(src), 'the end of day mail has the Canyon Edit Troop line on round days, only while it’s before 19:00 server time'); }
+  // Blue, 24 Dec: "we need a post on thursdays from gow explaining how important kvk is, and then a poll about participation"
+  { let th = null, fr = null, nk = null;
+    try { th = ctx.__P('376', '2026-12-24', { ph: 1 }); fr = ctx.__P('376', '2026-12-25', { ph: 1 }); nk = ctx.__P('376', '2026-12-24', { nokvk: true }); } catch (e) { console.log('  (kvk thursday: ' + e.message + ')'); }
+    const j = th && th.tasks.find(x => x.id === 'kvkwhy'), pp = th && th.posts.find(x => x.id === 'kvkwhy'), poll = j && j.copy.find(c => c.k === 'poll'), all = j ? [pp.t, ...pp.b, ...j.copy.map(c => c.text)].join('\n') : '';
+    const nt = j && j.copy.find(c => c.k === 'n'), prsm = ctx.__P('402', '2026-12-24', { ph: 1 }).tasks.find(x => x.id === 'kvkwhy');
+    ok(!!j && j.role === 'godofwar' && j.dc === 'kvkwhy' && !!pp && pp.auto === false && /^⚔ KvK starts Friday at 12:00 server time 🩵\n\nKvK is the biggest event/.test(nt.text) && /as many DEN members in the top 100/.test(nt.text) && /as many PRSM members in the top 100/.test(prsm.copy.find(c => c.k === 'n').text) && /you must shield before it starts on Friday/.test(nt.text) && /Vote in the KvK participation poll so we can plan around who’s in$/.test(nt.text) && !/poll below/.test(all) && poll.text === 'KvK participation\n\n○ I’m in\n○ I can’t play, I’ll be shielded' && !/\?/.test(all) && !fr.tasks.some(x => x.id === 'kvkwhy') && !nk.tasks.some(x => x.id === 'kvkwhy'),
+      'Thursday of a KvK week: the God of War posts why KvK matters, then a participation poll (not Fridays, not weeks without KvK)'); }
   // Blue, 22 Dec: "wdym send yours out that doesn’t make sense" (the 18:00 caravan post)
   { let cp = null; try { cp = ctx.__P('376', '2026-12-23', { ph: 1 }).posts.find(p => p.id === 'car'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
     ok(!!cp && cp.t === '🐪 The caravan is set up' && cp.b.join(' ') === 'Jump on whenever you’re ready 🩵' && !/send yours/.test(src), 'the caravan post just says it’s set up, jump on'); }
