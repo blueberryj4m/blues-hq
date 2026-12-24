@@ -332,7 +332,7 @@ const PLAN = [
   // Blue, 14 Dec: on Monday she also does the Elixir poll and the Cheese Thief poll
   { id: 'elixpoll', h: 0, on: c => c.d === 1, t: 'Elixir poll', ch: ['Poll'], post: 'elixpoll' },
   { id: 'cheesepoll', h: 0, on: c => c.d === 1, t: 'Cheese Thief poll for the week', ch: ['Poll'], post: 'cheesepoll' },
-  { id: 'canyon', h: 0, on: c => c.d === 1 && canyonOn(c.srv, c.k), t: 'Canyon Conquest: registration on Discord, Edit Squad notice', ch: ['Discord', 'Notice'], post: 'canyon' },
+  { id: 'canyon', h: 0, on: c => c.d === 1 && canyonOn(c.srv, c.k), t: 'Canyon Conquest: registration on Discord, Edit Troop notice', ch: ['Discord', 'Notice'], post: 'canyon' },
   { id: 'adopp', h: 0, on: c => c.d === 1, t: 'Alliance Duel opponent', ch: ['Notice', 'Mail'], post: 'adopp' }, // Blue, 14 Dec: she posts it on notices and in mail
   // Blue, 14 Dec: on a Hunt Battle day, the how-it-works guide on notices (and Discord), the time in the daily mail, and a short Discord announcement linking the guide
   { id: 'hunt', h: 0, on: c => huntOn(c), t: 'Hunt Battle guide (notice), short Discord announcement', ch: ['Notice', 'Discord'], post: 'hunt' },
@@ -343,7 +343,7 @@ const PLAN = [
   { id: 'elixteams', h: 0, on: c => c.d === 4, t: 'Elixir teams and times', ch: ['Notice', 'Discord'], post: 'elixteams' },
   { id: 'truce', h: 0, on: c => c.d === 4, t: 'Truce poll for our AD opponent', ch: ['Poll', 'Discord'], post: 'truce' },
   { id: 'truceask', h: 1, on: c => c.d === 4, t: 'Message the AD opponent’s leader and diplomat about a truce', ch: [] },
-  { id: 'canyonhero', h: 12, on: c => c.d === 4 && canyonOn(c.srv, c.k), t: 'Hero day: repost the Canyon notice, Discord reminder to press Edit Squad', ch: ['Notice', 'Discord'], post: 'canyon' },
+  { id: 'canyonhero', h: 12, on: c => c.d === 4 && canyonOn(c.srv, c.k), t: 'Hero day: repost the Canyon notice, Discord reminder to press Edit Troop before 19:00', ch: ['Notice', 'Discord'], post: 'canyon' },
   { id: 'truceout', h: null, on: c => c.d === 4 || c.d === 5, t: 'Truce answer (when they reply)', ch: ['Notice', 'Discord', 'Mail'], post: 'truceout' },
   { id: 'kvkplan', h: null, on: c => c.d >= 2 && c.d <= 4 && !noKvk(c), t: 'KvK plan (when it’s ready): full plan on Discord, short version on notices, mail', ch: ['Discord', 'Notice', 'Mail'], post: 'kvkplan' },
   { id: 'mightpush', h: 0, on: c => c.d === 5, t: c => `Push your might before ${c.srv === '376' ? '20:00' : 'reset'} (rankings)`, ch: ['Mail', 'Discord', 'Notice'], post: 'mightpush' },
@@ -660,7 +660,7 @@ function remPost(c, v, f) {
   const ev = REMS[f.ev] ? f.ev : 'Demon Blight', R = REMS[ev], m = f.m, ef = PD(c.srv).fields.elixteams || {};
   let when, tip = '', name = ev;
   if (R.opts) {
-    const T = { 'Canyon Conquest|Sign up': ['Canyon Conquest is on this week. Don’t forget to sign up.', 'An R4 sorts out the rest.'], 'Canyon Conquest|Update your squad': ['If your squad got stronger since you signed up, press Edit Squad in the Canyon Conquest event tab.', ''],
+    const T = { 'Canyon Conquest|Sign up': ['Canyon Conquest is on this week. Don’t forget to sign up.', 'An R4 sorts out the rest.'], 'Canyon Conquest|Update your squad': ['If your squad got stronger since you signed up, press Edit Troop in the Canyon Conquest event tab before 19:00 server time.', ''],
       'Canyon Conquest|On this week': [v.den ? 'Canyon Conquest is on this week. We’re aiming to win 2 of the 3 lanes.' : 'Canyon Conquest is on this week. The goal is 2 of the 3 lanes.', 'Sign up if you haven’t yet.'],
       'Demon Blight|Daily reminder': ['Use all 10 Demon Blight attacks today.', 'It’s our biggest source of Kingdom War points.'], 'Celia’s Hunting Day|On today': ['Celia’s Hunting Day is on today (Monday and Tuesday, server time).', ''],
       'Pandemic Experience|On today': ['Pandemic Experience is on now (Wednesday to Friday, server time).', 'Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry.'],
@@ -700,7 +700,7 @@ const prepOf = c => c.d === 5 && noKvk(c) ? 'Raid day: shield up before reset if
 const mightAt = v => v.den ? '20:00 server time on Friday' : 'the Friday to Saturday reset';
 const dayJobs = (c, v) => { const d = c.d, j = [d ? 'Hit the Demon Blight all 10 times' : 'Do the Shadow Blight or Wandering Phantom event, whichever is on (no Demon Blight on Sundays)'];
   if (d === 1 && canyonOn(c.srv, c.k)) j.push('Register for Canyon Conquest, everyone who registers gets rewards, even if their squad doesn’t fight');
-  if (d >= 3 && d <= 6 && canyonOn(c.srv, c.k)) j.push(d === 4 ? 'Hero day: once your hero upgrades are done, press Edit Squad in Canyon Conquest' : 'If you upgraded your squad or gear, press Edit Squad in Canyon Conquest');
+  if (d >= 3 && d <= 6 && canyonOn(c.srv, c.k)) j.push(d === 4 ? 'Hero day: once your hero upgrades are done, press Edit Troop in Canyon Conquest before 19:00 server time' : 'If you upgraded your squad or gear, press Edit Troop in Canyon Conquest before 19:00 server time');
   if (d === 1 || d === 2) j.push('Sign up for Elixir Scramble (Request to Battle) and vote in the poll');
   if (d === 3) j.push('Last day for Elixir sign-ups. Teams are set at 08:00, then message me or management');
   if (d === 3 && !noKvk(c)) j.push('Vote in the KvK poll');
@@ -791,10 +791,10 @@ const POSTS = [
     brief: 'Use all 10 attacks today. It’s our biggest source of Kingdom War points 🩵', t: '👹 Demon Blight', lead: hi(v, 'Use all 10 attacks today. The Demon Blight is our biggest source of Kingdom War points 🩵', 'All 10 attacks today please. It’s our biggest source of Kingdom War points 🩵'),
     secs: [['KvK reminders', ['All 10 Demon Blight attacks, every day except Sunday', 'Plunder caravans on our KvK opponent’s server. They’re the only plunders that count for KvK points']]] }) },
   { id: 'canyon', ev: '🏜️ Canyon Conquest', guide: 1, when: c => (c.d === 1 || c.d === 4) && canyonOn(c.srv, c.k), kinds: ['discord', 'notice', 'mail'], gen: (c, v) => c.d === 4 ? {
-    brief: 'It’s hero day. Press Edit Squad once your hero upgrades are done 🩵', t: '🏜️ Canyon Conquest: update your squad', lead: 'It’s hero day. Press Edit Squad once your hero upgrades are done 🩵',
-    secs: [['Why', ['Canyon Conquest only uses your squad as it was when you last saved it', 'Press Edit Squad every day before reset after you upgrade anything']], ['This week', ['One round a day, Wednesday to Sunday', 'We’re aiming to win 2 of the 3 lanes']]], eng: 1 } : {
+    brief: 'It’s hero day. Press Edit Troop once your hero upgrades are done, before the 19:00 battle 🩵', t: '🏜️ Canyon Conquest: update your squad', lead: 'It’s hero day. Press Edit Troop once your hero upgrades are done, before the 19:00 battle 🩵',
+    secs: [['Why', ['Canyon Conquest only uses your squad as it was when you last saved it', 'Press Edit Troop every day after you upgrade anything, before the battle at 19:00 server time']], ['This week', ['One round a day, Wednesday to Sunday', 'We’re aiming to win 2 of the 3 lanes']]], eng: 1 } : {
     brief: 'Sign up today. Everyone who signs up gets the rewards 🩵', t: '🏜️ Canyon Conquest', lead: hi(v, 'Sign-ups are open. Sign up today 🩵', 'Sign up today 🩵'),
-    secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before reset', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Squad', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)', 'We’re aiming to win 2 of the 3 lanes']]], eng: 1 } },
+    secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before 19:00 server time', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Troop', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)', 'We’re aiming to win 2 of the 3 lanes']]], eng: 1 } },
   { id: 'celia', ev: '🏹 Celia’s Hunting Day', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && c.d >= 1 && c.d <= 2, kinds: K3, needs: 'Add your Celia tips with Edit', gen: c => ({
     t: '🏹 Celia’s Hunting Day', lead: `On ${c.d === 2 ? 'today, the last day' : 'today and tomorrow'} (Monday and Tuesday, server time) 🩵`, brief: `On ${c.d === 2 ? 'today, the last day' : 'today and tomorrow'} (server time) 🩵` }) },
   { id: 'pandemic', ev: '🧬 Pandemic Experience', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && c.d >= 3 && c.d <= 5, kinds: K3, gen: () => ({

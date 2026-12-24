@@ -746,7 +746,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   { let r = null, e = null; try { const P = ctx.__P('376', '2026-12-23', { ph: 1 }); r = P.posts.find(p => p.id === 'reset'); e = P.posts.find(p => p.id === 'eod'); } catch (x) { console.log('  (template: ' + x.message + ')'); }
     const b = r ? r.b.join('\n') : '', want = ['📅 · Wed 23 Dec', '\n⚔️ **AD day 3: Tech Research!**\n• Raven gear chests\n• Falcon Quests\n• Study Scrolls and research score today\n{{G:ad}}', '\n**🎯 Double dip:**\nTechnology Research rounds at ⤷ ゛04:00 ˎˊ˗', '\n**On today**', '• 💰 {{T:thief:Thief Hunt}} (until ˚₊‧ Friday ˚₊‧)', '• 🏜️ {{T:canyon:Canyon Conquest}} round 1 of 5', '• 🧪 {{T:elixir:Elixir Scramble}} signups (⚠ last day ⚠)', '\n🐪 {{T:caravan:Alliance caravan}}\nCoachman: {{coachtag}}', '\n🗳️ An alliance duel truce poll goes up in game today, so please vote before reset tmrw ♡'];
     const miss = want.filter(w => !b.includes(w));
-    ok(!!r && r.t === '# ‧˚ʚ Daily Mail ɞ˚‧｡' && !miss.length && !/G:blight|Thief Hunt is on this week/.test(b) && !!e && e.t === '# ‧˚ʚ End of Day ɞ˚‧｡' && /^• 🏜️ \{\{T:canyon:Canyon Conquest\}\}: update or Edit Squad/m.test(e.b.join('\n')), 'the daily and end of day Discord posts follow Blue’s template' + (miss.length ? ' · missing ' + JSON.stringify(miss[0]) : '')); }
+    ok(!!r && r.t === '# ‧˚ʚ Daily Mail ɞ˚‧｡' && !miss.length && !/G:blight|Thief Hunt is on this week/.test(b) && !!e && e.t === '# ‧˚ʚ End of Day ɞ˚‧｡' && /^• 🏜️ \{\{T:canyon:Canyon Conquest\}\}: press Edit Troop before today’s battle at 19:00 server time/m.test(e.b.join('\n')), 'the daily and end of day Discord posts follow Blue’s template' + (miss.length ? ' · missing ' + JSON.stringify(miss[0]) : '')); }
   // Blue, 22 Dec: "wdym send yours out that doesn’t make sense" (the 18:00 caravan post)
   { let cp = null; try { cp = ctx.__P('376', '2026-12-23', { ph: 1 }).posts.find(p => p.id === 'car'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
     ok(!!cp && cp.t === '🐪 The caravan is set up' && cp.b.join(' ') === 'Jump on whenever you’re ready 🩵' && !/send yours/.test(src), 'the caravan post just says it’s set up, jump on'); }
@@ -916,6 +916,32 @@ ok(await noSide(p), 'Elixir fits 320 px');
   await p.evaluate(() => window.__ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
   ok(DB.elin === 2, 'a game that’s been played sends nothing');
   await p.evaluate(() => { const R = window.__LT['376'].ROOT; R.eli.games = R.eli.games.filter(x => x.id !== 'gplan1'); });
+}
+// Blue, 24 Dec: "can u have the option to make a russian version of the elixir plan": 🇷🇺 on a team sheet gives the same sheet with Russian instructions
+{
+  await p.evaluate(() => { const R = window.__LT['376'].ROOT, ids = R.players.filter(x => !x.gone).slice(0, 4).map(x => x.id), d = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+    R.eli.games.push({ id: 'gru1', date: d, team: 'B', time: '18:00', su: ids.map(id => ({ id, sub: false })), pos: { hit: [ids[0]], cas: [ids[0]], obs: [ids[1]], mig: [ids[2], ids[3]] }, pl: [], unk: [] }); });
+  await p.click('[data-ltesub="opt"]'); await p.waitForTimeout(300); await p.click('[data-ltesub="eli"]'); await p.locator('#ltool #card-gru1').waitFor({ timeout: 20000 });
+  if (await p.locator('#ltool #card-gru1 img.sheet').count() === 0) await p.locator('#ltool #card-gru1 [data-act="sheet"]').first().click();
+  await p.locator('#ltool #card-gru1 img.sheet').waitFor({ timeout: 20000 });
+  await p.waitForFunction(() => { const i = document.querySelector('#ltool #card-gru1 img.sheet'); return i && i.src.startsWith('blob:') && i.naturalWidth === 1024; }, null, { timeout: 20000 });
+  const en = await p.evaluate(() => document.querySelector('#ltool #card-gru1 img.sheet').src);
+  ok(await p.locator('#ltool #card-gru1 [data-act="sru"]').innerText() === '🇷🇺 Russian', 'each team sheet has a 🇷🇺 Russian button');
+  await p.locator('#ltool #card-gru1 [data-act="sru"]').click();
+  await p.waitForFunction(en => { const i = document.querySelector('#ltool #card-gru1 img.sheet[data-ru="1"]'); return i && i.src.startsWith('blob:') && i.src !== en && i.naturalWidth === 1024; }, en, { timeout: 20000 });
+  const c = await p.locator('#ltool #card-gru1').innerText(), d = await p.locator('#ltool #card-gru1 textarea[id^="d-"]').inputValue(), n = await p.locator('#ltool #card-gru1 textarea[id^="n-"]').inputValue();
+  ok(/Team sheet · in Russian/i.test(c), '…it shows the Russian sheet');
+  ok(/КОМАНДА B/.test(d) && /ПЕРВЫЕ 10 МИНУТ/.test(d) && /Атакующие врага/.test(d) && /Observatory/.test(d), '…the Discord post comes in Russian (building names stay)');
+  ok(/КОМАНДА B/.test(n) && /по серверному времени/.test(n), '…and the in-game notice too');
+  const px = await p.evaluate(async () => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gru1'), a = await window.__EL.sheet(g), b = await window.__EL.sheet(g, true);
+    const rd = async bl => { const im = await createImageBitmap(bl), cv = new OffscreenCanvas(1024, 1536), cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); return cx.getImageData(400, 625, 1, 1).data.join(','); };
+    return { same: a.sig === b.sig, en: await rd(a.blob), ru: await rd(b.blob), keys: [...new Set([a.url, b.url])].length }; });
+  ok(px.same && px.keys === 2 && px.en !== px.ru, '…as its own picture, and the English one stays as it was');
+  ok(await noSide(p), '…and it fits 320 px');
+  await p.screenshot({ path: shots + '/b-eli-ru.png', fullPage: true });
+  await p.locator('#ltool #card-gru1 [data-act="sru"]').click(); await p.waitForTimeout(300);
+  ok(await p.locator('#ltool #card-gru1 img.sheet[data-ru="1"]').count() === 0 && /ELIXIR SCRAMBLE: TEAM B/.test(await p.locator('#ltool #card-gru1 textarea[id^="d-"]').inputValue()), '🇬🇧 English goes back');
+  await p.evaluate(() => { const R = window.__LT['376'].ROOT; R.eli.games = R.eli.games.filter(x => x.id !== 'gru1'); });
 }
 await p.click('[data-ltesub="opt"]'); await p.locator('#ltool #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/Team builder/.test(await p.locator('#ltool').innerText()) && await p.isVisible('[data-ltesub="eli"]'), 'the team builder is part of Elixir');

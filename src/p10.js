@@ -295,12 +295,14 @@ function planDay(srv, k, X) {
   if (canyon && d === 1) {
     R.dc.push('🏜️ Canyon Conquest sign-ups are open today. Everyone who registers gets rewards, even if their squad doesn’t fight, so it’s worth signing up 🩵', G('canyon'));
     R.mail.push('', 'CANYON CONQUEST', '- Register today. Everyone who registers gets rewards, even if their squad doesn’t fight');
-    notice('canyon', 'godofwar', 'How to register for Canyon Conquest', { t: '🌵 Canyon Conquest', lead: 'Sign up today 🩵', secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before reset', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Squad', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)']]], end: planEng('canyon', k) }, { pic: 'the Canyon Conquest guide picture' });
+    notice('canyon', 'godofwar', 'How to register for Canyon Conquest', { t: '🌵 Canyon Conquest', lead: 'Sign up today 🩵', secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before 19:00 server time', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Troop', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)']]], end: planEng('canyon', k) }, { pic: 'the Canyon Conquest guide picture' });
     R.dcE.push(`🏜️ Last chance to register for ${T('canyon', 'Canyon Conquest')} before reset. Everyone who signs up gets rewards 🩵`);
   }
-  if (canyon && (d >= 3 || d === 0)) R.dcE.push(`🏜️ ${T('canyon', 'Canyon Conquest')}: update or Edit Squad before reset, so your newest squad fights`);
+  if (canyon && (d >= 3 || d === 0)) R.dcE.push(`🏜️ ${T('canyon', 'Canyon Conquest')}: press Edit Troop before today’s battle at 19:00 server time, so your newest squad fights`);
   if (canyon && (d >= 3 || d === 0)) task('reset', 'canfb', 'progresstracker', '🏜️', 'Squad feedback from Canyon Conquest', 'Look at yesterday’s Canyon battles and give friendly squad feedback to anyone who could do better.');
-  if (canyon && d === 3) task('eod', 'lanes', 'godofwar', '🏜️', 'Set Canyon Conquest lanes and squads', 'Check the next opponent’s earlier battles for a weak or strong lane, then set lanes and squads.');
+  // Blue, 24 Dec: "update lanes and stuff for canyon conquest at the end of the day ... it needs to be done by 8am melbourne time ... the battle happens then.
+  // so everyone needs to press edit troop before then and lanes need to be done": each round is fought at 19:00 server time (8 AM Melbourne in summer)
+  if (canyon && (d >= 3 || d === 0)) task('eod', 'lanes', 'godofwar', '🏜️', 'Set Canyon Conquest lanes before 19:00', 'Today’s battle starts at 19:00 server time. Check the opponent’s earlier battles for a weak or strong lane, set the lanes and squads, and remind everyone to press Edit Troop before then.');
 
   // ---- Celia’s Hunting Day (Monday and Tuesday: Monday reset to Wednesday reset, Blue 22 Dec) ----
   if (celia) {

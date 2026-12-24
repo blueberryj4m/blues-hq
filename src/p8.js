@@ -79,9 +79,10 @@ const OPT = [
 // (Monday's "Register for Canyon Conquest" comes from the HQ day jobs)
 // Blue, 21 Dec: "You get gems when you like the top players in the arenas daily"
 TASKS.push(['reset', 'arenalike', 'Like the top players in the arenas', () => true, () => 'Free gems every day']);
-TASKS.push(['off', 'canyonsq', 'Canyon Conquest: press Edit Squad', c => (c.d >= 3 || c.d === 0) && canyonOn(c.srv, c.k),
-  c => c.d === 4 ? 'It’s hero day, so press it once your hero upgrades are done' : 'Canyon Conquest uses your squad as it was when you last saved it, so save it after any upgrades']);
-const CANYON_JOB = /Press Edit Squad in Canyon Conquest|press Edit Squad in Canyon Conquest/;
+// Blue, 24 Dec: the button is "Edit troop" and each round is fought at 19:00 server time, so it has to be pressed before then (not just before reset)
+TASKS.push(['off', 'canyonsq', 'Canyon Conquest: press Edit Troop before 19:00', c => (c.d >= 3 || c.d === 0) && canyonOn(c.srv, c.k),
+  c => c.d === 4 ? 'It’s hero day, so press it once your hero upgrades are done, before the battle at 19:00 server time' : 'Canyon Conquest uses your squad as it was when you last saved it, so save it after any upgrades, before the battle at 19:00 server time']);
+const CANYON_JOB = /press Edit (Squad|Troop) in Canyon Conquest/i;
 const weekLeft = k => { const out = [k]; while (dow(out[out.length - 1]) !== 0 && out.length < 7) out.push(add(out[out.length - 1], 1)); return out; }; // today to Sunday: picks reset each Monday
 const chKey = k => 'ch' + k.replace(/-/g, '');
 // the next Cheese Thief day that isn't over yet (over = the last trap of that day has started)

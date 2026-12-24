@@ -793,7 +793,8 @@ function autoPos(g) {
   return pos;
 }
 const dc = s => String(s).replace(/([\\*_~`|])/g, '\\$1');
-function posts(g) {
+function posts(g, ru) {
+  if (ru) return postsRu(g);
   const when = g.time ? `${DF[dow(g.date)]} ${g.time} server time` : '';
   const dl = b => `${b.emo} **${b.name}:** ${posNames(g, b).map(dc).join(' • ') || '—'}`, gl = b => `» ${b.name}: ${posNames(g, b).join(', ') || '-'}`;
   const D = [`# 🧪 ELIXIR SCRAMBLE: TEAM ${g.team}`]; if (when) D.push(`🕐 ${when}`);
@@ -811,7 +812,65 @@ function posts(g) {
 let tplP = null; const tpl = () => tplP || (tplP = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = TPL; }));
 const fontsReady = Promise.race([document.fonts ? document.fonts.load('600 20px Fredoka') : Promise.resolve(), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
 const sheets = new Map();
-const FNT = s => `600 ${s}px Fredoka, system-ui, sans-serif`;
+const FNT = s => `600 ${s}px Fredoka, Nunito, system-ui, sans-serif`;
+
+// Russian team sheet (Blue, 24 Dec): English instructions wiped off the template and written again in Russian; building names stay in English
+const sheetRu = new Set();
+let ruFontP = null;
+const ruFonts = () => ruFontP || (ruFontP = (async () => {
+  if (!document.querySelector('link[data-ru-font]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.ruFont = '1'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;900&display=swap'; document.head.appendChild(l); await new Promise(r => { l.onload = l.onerror = r; setTimeout(r, 2000); }); }
+  if (document.fonts) await Promise.race([Promise.all(['900 30px Nunito', '700 30px Nunito', '600 30px Nunito'].map(f => document.fonts.load(f, 'Привет'))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+})());
+
+const RU_FNT = (w, s) => `${w} ${s}px Nunito, system-ui, sans-serif`;
+function ruWipe(cx, x0, y0, x1, y1, R = 14) {
+  const w = x1 - x0, h = y1 - y0, top = cx.getImageData(x0, y0 - 3, w, 3).data, bot = cx.getImageData(x0, y1, w, 3).data, d = cx.createImageData(w, h);
+  const row = (a, r) => { const o = []; for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { let m = 0; for (let k = 0; k < r; k++) m += a[(k * w + x) * 4 + c]; o.push(m / r); } return o; };
+  const sm = a => { const o = new Array(a.length); for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { let t = 0, n = 0; for (let k = Math.max(0, x - R); k <= Math.min(w - 1, x + R); k++) { t += a[k * 3 + c]; n++; } o[x * 3 + c] = t / n; } return o; };
+  const T = sm(row(top, 3)), Bt = sm(row(bot, 3));
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { const f = (y + .5) / h, i = (y * w + x) * 4; for (let c = 0; c < 3; c++) d.data[i + c] = T[x * 3 + c] + (Bt[x * 3 + c] - T[x * 3 + c]) * f; d.data[i + 3] = 255; }
+  cx.putImageData(d, x0, y0);
+}
+function ruText(cx, L, cxm, cy, maxW, size, o) {
+  let s = size; const fit = () => { cx.font = RU_FNT(o.w || 900, s); return Math.max(...L.map(l => cx.measureText(l).width)); }; while (fit() > maxW && s > 10) s -= .5;
+  const gap = s * (o.lh || 1.08); cx.textAlign = o.align || 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+  L.forEach((l, i) => { const y = cy + (i - (L.length - 1) / 2) * gap; if (o.stroke) { cx.strokeStyle = o.stroke; cx.lineWidth = o.sw || s * .22; cx.strokeText(l, cxm, y); } cx.fillStyle = o.fill; cx.fillText(l, cxm, y); });
+}
+const RU_SHEET = [
+  { box: [374, 106, 540, 159], R: 30, L: ['КОМАНДА'], at: [457, 133], w: 164, s: 40, o: { fill: '#4a2a5e' } },
+  { box: [232, 198, 885, 266], R: 20, L: ['Игроки низкого уровня: снимите', 'отряды СО СТЕН до начала!'], at: [566, 232], w: 640, s: 32, o: { fill: '#fff', stroke: '#8a1f33', sw: 5 } },
+  { box: [300, 606, 724, 662], L: ['ПЕРВЫЕ 10 МИНУТ'], at: [512, 634], w: 410, s: 42, o: { fill: '#ffe48a', stroke: '#5a2a6e', sw: 7 } },
+  { box: [330, 1149, 702, 1203], L: ['ПОСЛЕ 10 МИНУТ'], at: [516, 1176], w: 360, s: 40, o: { fill: '#ffe48a', stroke: '#5a2a6e', sw: 7 } },
+  { box: [180, 1043, 482, 1116], L: [], at: [0, 0] },
+  { L: ['Атакующие врага'], at: [184, 1065], w: 296, s: 34, o: { fill: '#4a2a5e', align: 'left' } },
+  { L: ['Телепортируйтесь и бейте!'], at: [186, 1100], w: 292, s: 22, o: { fill: '#4a2a5e', align: 'left', w: 700 } },
+  { plaque: [222, 1433, 858, 1521], L: ['Все остальные: оставайтесь на своих', 'зданиях и захватите как можно больше!'], at: [546, 1475], w: 590, s: 31, o: { fill: '#fff', stroke: '#5a2a6e', sw: 5 } }
+];
+function ruPlaque(cx, x0, y0, x1, y1) {
+  const r = (y1 - y0) / 2.6, path = () => { cx.beginPath(); cx.roundRect ? cx.roundRect(x0, y0, x1 - x0, y1 - y0, r) : cx.rect(x0, y0, x1 - x0, y1 - y0); };
+  const g = cx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#b06abb'); g.addColorStop(.5, '#8f4a9e'); g.addColorStop(1, '#7a3889');
+  cx.save(); cx.shadowColor = 'rgba(60,20,70,.35)'; cx.shadowBlur = 8; cx.shadowOffsetY = 2; path(); cx.fillStyle = g; cx.fill(); cx.restore();
+  path(); cx.lineWidth = 4; cx.strokeStyle = '#f2cf8e'; cx.stroke();
+}
+function ruPaint(cx) { for (const r of RU_SHEET) { if (r.plaque) ruPlaque(cx, ...r.plaque); if (r.box) ruWipe(cx, ...r.box, r.R); if (r.L.length) ruText(cx, r.L, r.at[0], r.at[1], r.w, r.s, r.o); } }
+
+const DFR = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+const RU_B = { hit: 'Атакующие врага' }, RU_NOTE = { hit: 'Телепортируйтесь и бейте!' };
+function postsRu(g) {
+  const when = g.time ? `${DFR[dow(g.date)]}, ${g.time} по серверному времени` : '', nm = b => RU_B[b.id] || b.name;
+  const dl = b => `${b.emo} **${nm(b)}:** ${posNames(g, b).map(dc).join(' • ') || '—'}`, gl = b => `» ${nm(b)}: ${posNames(g, b).join(', ') || '-'}`;
+  const D = [`# 🧪 ELIXIR SCRAMBLE: КОМАНДА ${g.team}`]; if (when) D.push(`🕐 ${when}`);
+  D.push('⚠️ **Игроки низкого уровня:** снимите отряды СО СТЕН до начала!', '', '**⏱️ ПЕРВЫЕ 10 МИНУТ**');
+  B.filter(b => b.sec === 1).forEach(b => { D.push(dl(b)); if (RU_NOTE[b.id]) D.push(RU_NOTE[b.id], '*Действуйте по ситуации*'); });
+  D.push('', '**🏰 ПОСЛЕ 10 МИНУТ**'); B.filter(b => b.sec === 2).forEach(b => D.push(dl(b)));
+  D.push('', '**Все остальные:** оставайтесь на своих зданиях и захватите как можно больше! 💪');
+  const N = [`ELIXIR SCRAMBLE - КОМАНДА ${g.team}`]; if (when) N.push(when);
+  N.push('◆ Игроки низкого уровня: снимите отряды СО СТЕН до начала!', '', '★ ПЕРВЫЕ 10 МИНУТ ★');
+  B.filter(b => b.sec === 1).forEach(b => N.push(gl(b) + (RU_NOTE[b.id] ? ` (${RU_NOTE[b.id]})` : '')));
+  N.push('', '★ ПОСЛЕ 10 МИНУТ ★'); B.filter(b => b.sec === 2).forEach(b => N.push(gl(b)));
+  N.push('', 'Все остальные: оставайтесь на своих зданиях и захватите как можно больше!');
+  return { discord: D.join('\n'), notice: N.join('\n') };
+}
 function fitTxt(cx, t, [x, y, w, h], max) {
   const size = (L, st) => { let s = st; cx.font = FNT(s); while (Math.max(...L.map(l => cx.measureText(l).width)) > w - 12 && s > 9) { s -= .5; cx.font = FNT(s); } return s; };
   const one = size([t], Math.min(max, h * .56)); let best = null;
@@ -823,19 +882,19 @@ function fitTxt(cx, t, [x, y, w, h], max) {
   if (best && best.s > one + 1) { cx.font = FNT(best.s); const gp = best.s * 1.02; cx.fillText(best.L[0], x + w / 2, y + h / 2 - gp / 2 + 1, w - 8); cx.fillText(best.L[1], x + w / 2, y + h / 2 + gp / 2 + 1, w - 8); }
   else { cx.font = FNT(one); cx.fillText(t, x + w / 2, y + h / 2 + 1, w - 8); }
 }
-async function sheet(g) {
-  const sig = JSON.stringify([g.team, B.map(b => posNames(g, b))]), c = sheets.get(g.id);
+async function sheet(g, ru) {
+  const key = ru ? g.id + '~ru' : g.id, sig = JSON.stringify([g.team, B.map(b => posNames(g, b))]), c = sheets.get(key);
   if (c && c.sig === sig) return c;
-  const img = await tpl(); await fontsReady;
+  const img = await tpl(); await fontsReady; if (ru) await ruFonts();
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1536; const cx = cv.getContext('2d');
-  cx.drawImage(img, 0, 0, 1024, 1536); cx.fillStyle = '#4a2a6e'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.drawImage(img, 0, 0, 1024, 1536); if (ru) ruPaint(cx); cx.fillStyle = '#4a2a6e'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
   if (g.team.length <= 3) { cx.font = FNT(34); cx.fillText(g.team, TEAM_BOX[0] + TEAM_BOX[2] / 2, TEAM_BOX[1] + TEAM_BOX[3] / 2 + 2); } else fitTxt(cx, g.team, TEAM_BOX, 30);
   for (const b of B) ((g.pos || {})[b.id] || []).forEach((id, i) => { if (id && b.box[i]) fitTxt(cx, nameOf(id), b.box[i], 24); });
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob) return null;
-  const old = sheets.get(g.id); if (old && old.sig !== sig) URL.revokeObjectURL(old.url);
-  const v = { sig, blob, url: URL.createObjectURL(blob) }; sheets.set(g.id, v); return v;
+  const old = sheets.get(key); if (old && old.sig !== sig) URL.revokeObjectURL(old.url);
+  const v = { sig, blob, url: URL.createObjectURL(blob) }; sheets.set(key, v); return v;
 }
-function paintSheets() { for (const im of document.querySelectorAll('img[data-sheet]')) { const g = game(im.dataset.sheet); if (g) sheet(g).then(v => { if (v && im.isConnected && im.src !== v.url) im.src = v.url; }).catch(() => {}); } }
+function paintSheets() { for (const im of document.querySelectorAll('img[data-sheet]')) { const g = game(im.dataset.sheet); if (g) sheet(g, !!im.dataset.ru).then(v => { if (v && im.isConnected && im.src !== v.url) im.src = v.url; }).catch(() => {}); } }
 
 // ---------- pasted names ----------
 function parseNames(text) {
@@ -888,9 +947,9 @@ function sheetBlock(g, latest) {
   if (!hasPos(g)) return '';
   const show = sheetOpen.has(g.id) || (latest && !sheetOpen.has('x' + g.id)) || openG === g.id;
   if (!show) return `<p><button class="btn alt sm" data-act="sheet" data-v="${g.id}">🧪 Show team sheet</button></p>`;
-  const P = editable() ? posts(g) : null, nb = P ? new TextEncoder().encode(P.notice).length : 0;
-  return `<div class="lbl">Team sheet</div><img class="sheet" data-sheet="${g.id}" alt="Team ${esc(g.team)} positions for ${fDay(g.date)}">
-<div class="row" style="margin-top:8px"><button class="btn sm" data-act="full" data-v="${g.id}">Full screen</button><button class="btn alt sm" data-act="cpic" data-v="${g.id}">Copy picture</button>${DL ? `<button class="btn alt sm" data-act="spic" data-v="${g.id}">Save picture</button>` : ''}${latest ? '' : `<button class="btn alt sm" data-act="sheet" data-v="${g.id}">Hide</button>`}</div>
+  const ru = sheetRu.has(g.id), P = editable() ? posts(g, ru) : null, nb = P ? new TextEncoder().encode(P.notice).length : 0;
+  return `<div class="lbl">Team sheet${ru ? ' · in Russian' : ''}</div><img class="sheet" data-sheet="${g.id}"${ru ? ' data-ru="1"' : ''} alt="Team ${esc(g.team)} positions for ${fDay(g.date)}${ru ? ', in Russian' : ''}">
+<div class="row" style="margin-top:8px"><button class="btn sm" data-act="full" data-v="${g.id}">Full screen</button><button class="btn alt sm" data-act="cpic" data-v="${g.id}">Copy picture</button>${DL ? `<button class="btn alt sm" data-act="spic" data-v="${g.id}">Save picture</button>` : ''}<button class="btn alt sm" data-act="sru" data-v="${g.id}" title="${ru ? 'Back to the English sheet' : 'The same sheet, with the instructions in Russian'}">${ru ? '🇬🇧 English' : '🇷🇺 Russian'}</button>${latest ? '' : `<button class="btn alt sm" data-act="sheet" data-v="${g.id}">Hide</button>`}</div>
 ${P ? `<details class="posts"><summary class="note">Discord post and in-game notice</summary><div class="row" style="justify-content:space-between;margin-top:8px"><b>Discord</b><span class="row"><span class="note">${[...P.discord].length} / 2,000</span><button class="btn alt sm" data-act="cptxt" data-v="d-${g.id}">Copy</button></span></div><textarea id="d-${g.id}" readonly>${esc(P.discord)}</textarea><div class="row" style="justify-content:space-between;margin-top:8px"><b>In-game notice</b><span class="row"><span class="note${nb > 1000 ? ' bad' : ''}">${nb} / 1,000 bytes</span><button class="btn alt sm" data-act="cptxt" data-v="n-${g.id}">Copy</button></span></div><textarea id="n-${g.id}" readonly>${esc(P.notice)}</textarea></details>` : ''}`;
 }
 function playerOpts(sel, list) { const ps = (list || S.players.filter(p => !p.gone)).slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })); return ps.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.rank ? ' · ' + esc(p.rank) : ''}${p.pw ? ' · ' + fM(p.pw) : ''}</option>`).join(''); }
@@ -1041,11 +1100,12 @@ document.addEventListener('click', async e => {
   }
   else if (a === 'autopos') change(() => { g.pos = autoPos(g); });
   else if (a === 'clrpos') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Clear positions'; } }, 3000); return; } change(() => { g.pos = emptyPos(); }); }
+  else if (a === 'sru') { if (sheetRu.has(v)) sheetRu.delete(v); else sheetRu.add(v); render(); }
   else if (a === 'sheet') { if (sheetOpen.has(v)) { sheetOpen.delete(v); sheetOpen.add('x' + v); } else { sheetOpen.add(v); sheetOpen.delete('x' + v); } render(); }
-  else if (a === 'full') { const c = await sheet(g); if (c) { fullG = v; render(); } }
+  else if (a === 'full') { const ru = sheetRu.has(v), c = await sheet(g, ru); if (c) { fullG = ru ? v + '~ru' : v; render(); } }
   else if (a === 'fullx') { fullG = ''; render(); }
-  else if (a === 'cpic') { const c = await sheet(g).catch(() => null); try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': c.blob })]); b.textContent = 'Copied ✓'; } catch { b.textContent = "Can't copy here, use Full screen"; } setTimeout(() => { if (b.isConnected) b.textContent = 'Copy picture'; }, 2500); }
-  else if (a === 'spic') { const c = await sheet(g).catch(() => null); if (c && DL) { try { await DL.save({ filename: `elixir-team-${g.team}-${g.date}.png`, data: c.blob }); } catch {} } }
+  else if (a === 'cpic') { const c = await sheet(g, sheetRu.has(v)).catch(() => null); try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': c.blob })]); b.textContent = 'Copied ✓'; } catch { b.textContent = "Can't copy here, use Full screen"; } setTimeout(() => { if (b.isConnected) b.textContent = 'Copy picture'; }, 2500); }
+  else if (a === 'spic') { const c = await sheet(g, sheetRu.has(v)).catch(() => null); if (c && DL) { try { await DL.save({ filename: `elixir-team-${g.team}-${g.date}${sheetRu.has(v) ? '-ru' : ''}.png`, data: c.blob }); } catch {} } }
   else if (a === 'cptxt') { const el = $('#' + v); try { await navigator.clipboard.writeText(el.value); b.textContent = 'Copied ✓'; } catch { el.focus(); el.select(); b.textContent = 'Selected, copy it'; } setTimeout(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1800); }
   else if (a === 'unkx') change(() => { g.unk.splice(i, 1); });
   else if (a === 'plx') change(() => { g.pl = g.pl.filter(p => p.id !== v); });

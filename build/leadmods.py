@@ -167,6 +167,97 @@ PATCH += [
     ("missing one as a Sub. Can’t make it? Tell us before teams are set and it doesn’t count.'",
      "missing one as a Sub. If you can’t make it, tell us before teams are set and it doesn’t count.'"),
 ]
+RU_PAINT = r"""
+const RU_FNT = (w, s) => `${w} ${s}px Nunito, system-ui, sans-serif`;
+function ruWipe(cx, x0, y0, x1, y1, R = 14) {
+  const w = x1 - x0, h = y1 - y0, top = cx.getImageData(x0, y0 - 3, w, 3).data, bot = cx.getImageData(x0, y1, w, 3).data, d = cx.createImageData(w, h);
+  const row = (a, r) => { const o = []; for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { let m = 0; for (let k = 0; k < r; k++) m += a[(k * w + x) * 4 + c]; o.push(m / r); } return o; };
+  const sm = a => { const o = new Array(a.length); for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { let t = 0, n = 0; for (let k = Math.max(0, x - R); k <= Math.min(w - 1, x + R); k++) { t += a[k * 3 + c]; n++; } o[x * 3 + c] = t / n; } return o; };
+  const T = sm(row(top, 3)), Bt = sm(row(bot, 3));
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { const f = (y + .5) / h, i = (y * w + x) * 4; for (let c = 0; c < 3; c++) d.data[i + c] = T[x * 3 + c] + (Bt[x * 3 + c] - T[x * 3 + c]) * f; d.data[i + 3] = 255; }
+  cx.putImageData(d, x0, y0);
+}
+function ruText(cx, L, cxm, cy, maxW, size, o) {
+  let s = size; const fit = () => { cx.font = RU_FNT(o.w || 900, s); return Math.max(...L.map(l => cx.measureText(l).width)); }; while (fit() > maxW && s > 10) s -= .5;
+  const gap = s * (o.lh || 1.08); cx.textAlign = o.align || 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+  L.forEach((l, i) => { const y = cy + (i - (L.length - 1) / 2) * gap; if (o.stroke) { cx.strokeStyle = o.stroke; cx.lineWidth = o.sw || s * .22; cx.strokeText(l, cxm, y); } cx.fillStyle = o.fill; cx.fillText(l, cxm, y); });
+}
+const RU_SHEET = [
+  { box: [374, 106, 540, 159], R: 30, L: ['КОМАНДА'], at: [457, 133], w: 164, s: 40, o: { fill: '#4a2a5e' } },
+  { box: [232, 198, 885, 266], R: 20, L: ['Игроки низкого уровня: снимите', 'отряды СО СТЕН до начала!'], at: [566, 232], w: 640, s: 32, o: { fill: '#fff', stroke: '#8a1f33', sw: 5 } },
+  { box: [300, 606, 724, 662], L: ['ПЕРВЫЕ 10 МИНУТ'], at: [512, 634], w: 410, s: 42, o: { fill: '#ffe48a', stroke: '#5a2a6e', sw: 7 } },
+  { box: [330, 1149, 702, 1203], L: ['ПОСЛЕ 10 МИНУТ'], at: [516, 1176], w: 360, s: 40, o: { fill: '#ffe48a', stroke: '#5a2a6e', sw: 7 } },
+  { box: [180, 1043, 482, 1116], L: [], at: [0, 0] },
+  { L: ['Атакующие врага'], at: [184, 1065], w: 296, s: 34, o: { fill: '#4a2a5e', align: 'left' } },
+  { L: ['Телепортируйтесь и бейте!'], at: [186, 1100], w: 292, s: 22, o: { fill: '#4a2a5e', align: 'left', w: 700 } },
+  { plaque: [222, 1433, 858, 1521], L: ['Все остальные: оставайтесь на своих', 'зданиях и захватите как можно больше!'], at: [546, 1475], w: 590, s: 31, o: { fill: '#fff', stroke: '#5a2a6e', sw: 5 } }
+];
+function ruPlaque(cx, x0, y0, x1, y1) {
+  const r = (y1 - y0) / 2.6, path = () => { cx.beginPath(); cx.roundRect ? cx.roundRect(x0, y0, x1 - x0, y1 - y0, r) : cx.rect(x0, y0, x1 - x0, y1 - y0); };
+  const g = cx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#b06abb'); g.addColorStop(.5, '#8f4a9e'); g.addColorStop(1, '#7a3889');
+  cx.save(); cx.shadowColor = 'rgba(60,20,70,.35)'; cx.shadowBlur = 8; cx.shadowOffsetY = 2; path(); cx.fillStyle = g; cx.fill(); cx.restore();
+  path(); cx.lineWidth = 4; cx.strokeStyle = '#f2cf8e'; cx.stroke();
+}
+function ruPaint(cx) { for (const r of RU_SHEET) { if (r.plaque) ruPlaque(cx, ...r.plaque); if (r.box) ruWipe(cx, ...r.box, r.R); if (r.L.length) ruText(cx, r.L, r.at[0], r.at[1], r.w, r.s, r.o); } }
+"""
+# Blue, 24 Dec: "can u have the option to make a russian version of the elixir plan" ("I feel like it'll be nice to make him a russian plan", for a PRSM player
+# who doesn't read English). 🇷🇺 on each team sheet: the template's English instructions are wiped and written again in Russian (Nunito has Cyrillic,
+# Fredoka doesn't), and the Discord post and notice come in Russian. Building names stay in English, like the app's Russian (the game's own Russian names
+# aren't confirmed). The English sheet and its automatic Discord post don't change.
+RU_JS = r"""
+// Russian team sheet (Blue, 24 Dec): English instructions wiped off the template and written again in Russian; building names stay in English
+const sheetRu = new Set();
+let ruFontP = null;
+const ruFonts = () => ruFontP || (ruFontP = (async () => {
+  if (!document.querySelector('link[data-ru-font]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.ruFont = '1'; l.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;900&display=swap'; document.head.appendChild(l); await new Promise(r => { l.onload = l.onerror = r; setTimeout(r, 2000); }); }
+  if (document.fonts) await Promise.race([Promise.all(['900 30px Nunito', '700 30px Nunito', '600 30px Nunito'].map(f => document.fonts.load(f, 'Привет'))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+})());
+"""
+RU_JS += RU_PAINT + r"""
+const DFR = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+const RU_B = { hit: 'Атакующие врага' }, RU_NOTE = { hit: 'Телепортируйтесь и бейте!' };
+function postsRu(g) {
+  const when = g.time ? `${DFR[dow(g.date)]}, ${g.time} по серверному времени` : '', nm = b => RU_B[b.id] || b.name;
+  const dl = b => `${b.emo} **${nm(b)}:** ${posNames(g, b).map(dc).join(' • ') || '—'}`, gl = b => `» ${nm(b)}: ${posNames(g, b).join(', ') || '-'}`;
+  const D = [`# 🧪 ELIXIR SCRAMBLE: КОМАНДА ${g.team}`]; if (when) D.push(`🕐 ${when}`);
+  D.push('⚠️ **Игроки низкого уровня:** снимите отряды СО СТЕН до начала!', '', '**⏱️ ПЕРВЫЕ 10 МИНУТ**');
+  B.filter(b => b.sec === 1).forEach(b => { D.push(dl(b)); if (RU_NOTE[b.id]) D.push(RU_NOTE[b.id], '*Действуйте по ситуации*'); });
+  D.push('', '**🏰 ПОСЛЕ 10 МИНУТ**'); B.filter(b => b.sec === 2).forEach(b => D.push(dl(b)));
+  D.push('', '**Все остальные:** оставайтесь на своих зданиях и захватите как можно больше! 💪');
+  const N = [`ELIXIR SCRAMBLE - КОМАНДА ${g.team}`]; if (when) N.push(when);
+  N.push('◆ Игроки низкого уровня: снимите отряды СО СТЕН до начала!', '', '★ ПЕРВЫЕ 10 МИНУТ ★');
+  B.filter(b => b.sec === 1).forEach(b => N.push(gl(b) + (RU_NOTE[b.id] ? ` (${RU_NOTE[b.id]})` : '')));
+  N.push('', '★ ПОСЛЕ 10 МИНУТ ★'); B.filter(b => b.sec === 2).forEach(b => N.push(gl(b)));
+  N.push('', 'Все остальные: оставайтесь на своих зданиях и захватите как можно больше!');
+  return { discord: D.join('\n'), notice: N.join('\n') };
+}
+"""
+PATCH += [
+    ("const FNT = s => `600 ${s}px Fredoka, system-ui, sans-serif`;\n",
+     "const FNT = s => `600 ${s}px Fredoka, Nunito, system-ui, sans-serif`;\n" + RU_JS),
+    ("function posts(g) {\n  const when",
+     "function posts(g, ru) {\n  if (ru) return postsRu(g);\n  const when"),
+    ("async function sheet(g) {\n  const sig = JSON.stringify([g.team, B.map(b => posNames(g, b))]), c = sheets.get(g.id);\n  if (c && c.sig === sig) return c;\n  const img = await tpl(); await fontsReady;\n",
+     "async function sheet(g, ru) {\n  const key = ru ? g.id + '~ru' : g.id, sig = JSON.stringify([g.team, B.map(b => posNames(g, b))]), c = sheets.get(key);\n  if (c && c.sig === sig) return c;\n  const img = await tpl(); await fontsReady; if (ru) await ruFonts();\n"),
+    ("cx.drawImage(img, 0, 0, 1024, 1536); cx.fillStyle = '#4a2a6e'; cx.textAlign = 'center'; cx.textBaseline = 'middle';\n  if (g.team.length <= 3)",
+     "cx.drawImage(img, 0, 0, 1024, 1536); if (ru) ruPaint(cx); cx.fillStyle = '#4a2a6e'; cx.textAlign = 'center'; cx.textBaseline = 'middle';\n  if (g.team.length <= 3)"),
+    ("  const old = sheets.get(g.id); if (old && old.sig !== sig) URL.revokeObjectURL(old.url);\n  const v = { sig, blob, url: URL.createObjectURL(blob) }; sheets.set(g.id, v); return v;",
+     "  const old = sheets.get(key); if (old && old.sig !== sig) URL.revokeObjectURL(old.url);\n  const v = { sig, blob, url: URL.createObjectURL(blob) }; sheets.set(key, v); return v;"),
+    ("const g = game(im.dataset.sheet); if (g) sheet(g).then(",
+     "const g = game(im.dataset.sheet); if (g) sheet(g, !!im.dataset.ru).then("),
+    ("  const P = editable() ? posts(g) : null, nb = P ? new TextEncoder().encode(P.notice).length : 0;\n  return `<div class=\"lbl\">Team sheet</div><img class=\"sheet\" data-sheet=\"${g.id}\" alt=\"Team ${esc(g.team)} positions for ${fDay(g.date)}\">",
+     "  const ru = sheetRu.has(g.id), P = editable() ? posts(g, ru) : null, nb = P ? new TextEncoder().encode(P.notice).length : 0;\n  return `<div class=\"lbl\">Team sheet${ru ? ' · in Russian' : ''}</div><img class=\"sheet\" data-sheet=\"${g.id}\"${ru ? ' data-ru=\"1\"' : ''} alt=\"Team ${esc(g.team)} positions for ${fDay(g.date)}${ru ? ', in Russian' : ''}\">"),
+    ("${DL ? `<button class=\"btn alt sm\" data-act=\"spic\" data-v=\"${g.id}\">Save picture</button>` : ''}${latest ? '' : `<button class=\"btn alt sm\" data-act=\"sheet\" data-v=\"${g.id}\">Hide</button>`}</div>",
+     "${DL ? `<button class=\"btn alt sm\" data-act=\"spic\" data-v=\"${g.id}\">Save picture</button>` : ''}<button class=\"btn alt sm\" data-act=\"sru\" data-v=\"${g.id}\" title=\"${ru ? 'Back to the English sheet' : 'The same sheet, with the instructions in Russian'}\">${ru ? '🇬🇧 English' : '🇷🇺 Russian'}</button>${latest ? '' : `<button class=\"btn alt sm\" data-act=\"sheet\" data-v=\"${g.id}\">Hide</button>`}</div>"),
+    ("  else if (a === 'sheet') { if (sheetOpen.has(v))",
+     "  else if (a === 'sru') { if (sheetRu.has(v)) sheetRu.delete(v); else sheetRu.add(v); render(); }\n  else if (a === 'sheet') { if (sheetOpen.has(v))"),
+    ("  else if (a === 'full') { const c = await sheet(g); if (c) { fullG = v; render(); } }",
+     "  else if (a === 'full') { const ru = sheetRu.has(v), c = await sheet(g, ru); if (c) { fullG = ru ? v + '~ru' : v; render(); } }"),
+    ("  else if (a === 'cpic') { const c = await sheet(g).catch(() => null);",
+     "  else if (a === 'cpic') { const c = await sheet(g, sheetRu.has(v)).catch(() => null);"),
+    ("  else if (a === 'spic') { const c = await sheet(g).catch(() => null); if (c && DL) { try { await DL.save({ filename: `elixir-team-${g.team}-${g.date}.png`",
+     "  else if (a === 'spic') { const c = await sheet(g, sheetRu.has(v)).catch(() => null); if (c && DL) { try { await DL.save({ filename: `elixir-team-${g.team}-${g.date}${sheetRu.has(v) ? '-ru' : ''}.png`"),
+]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
     m2 = m2.replace(a, b)
