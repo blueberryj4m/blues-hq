@@ -374,3 +374,11 @@ html.app main{padding-bottom:20px}
 .opt .ot .od{color:var(--ink)}
 /* 🧬 Pandemic Experience level + completed (Blue, 24 Dec) */
 .panf{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.panf .fl{flex:1 1 140px;margin:0}.panf input{max-width:120px}.tutc .panf{margin:8px 0}
+
+/* ⏱️ Timers line on ✅ My day (Blue, 24 Dec) */
+.tpeek{padding:0}
+.tpk{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:56px}
+.tpi{font-size:22px}
+.tpt{display:flex;flex-direction:column;min-width:0;flex:1}
+.tpt small{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpa{font-size:22px;opacity:.6}

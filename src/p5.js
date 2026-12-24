@@ -140,6 +140,12 @@ ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
 </section>`;
 }
+// Blue, 24 Dec: "also add a timers tab in the today tab": ✅ My day keeps one line that opens ⏱️ Timers, with how many are running
+function tmPeek() {
+  if (!S) return '';
+  const n = now(), run = tmLocal().filter(t => Date.parse(t.ends_at) > n && ![...CYC_LAB].some(l => isLab(t.label, l))).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at)), nx = run[0];
+  return `<section class="card tpeek"><button class="tpk" data-sub="today|timers"><span class="tpi" aria-hidden="true">⏱️</span><span class="tpt"><b>My timers</b><small>${run.length ? `<span>${run.length === 1 ? 'One running' : `${run.length} running`}</span> · <span class="tpn">${esc(nx.label)}</span> <span>${inTxt(Date.parse(nx.ends_at) - n)}</span>` : '<span>Nothing running. Tap to set one</span>'}</small></span><span class="tpa" aria-hidden="true">›</span></button></section>`;
+}
 // ---------- 🔁 Repeating timers (Today tab), the timed buttons from Blue's old HQ ----------
 // Blue, 21 Dec: "i want all my older buttons back pls … just the timed buttons". Tap Collected and it counts down to the next one.
 // Kept per account (alliance) on this phone; with pings on, each one is also a server timer (label "<name> ready") so the phone

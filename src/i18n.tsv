@@ -943,3 +943,10 @@ e.g. {n}	напр. {n0}	p. ej. {n0}	例：{n0}	ex. {n0}	ex.: {n0}
 🧬 Last day of Pandemic Experience	🧬 Последний день Pandemic Experience	🧬 Último día de Pandemic Experience	🧬 Pandemic Experience 最終日	🧬 Dernier jour de Pandemic Experience	🧬 Último dia do Pandemic Experience
 Which level did you do? Put it in, then tick it once you’ve completed it so the leaders know.	Какой уровень вы прошли? Укажите его и отметьте, когда пройдёте, чтобы лидеры знали.	¿Qué nivel hiciste? Ponlo y márcalo cuando lo completes para que los líderes lo sepan.	どのレベルに挑戦しましたか？入力して、クリアしたらチェックしてリーダーに知らせましょう。	Quel niveau as-tu fait ? Indique-le, puis coche-le une fois terminé pour que les leaders le sachent.	Qual nível você fez? Coloque aqui e marque quando concluir, para os líderes saberem.
 {d} (today)	{d0} (сегодня)	{d0} (hoy)	{d0}（今日）	{d0} (aujourd’hui)	{d0} (hoje)
+Timers	Таймеры	Temporizadores	タイマー	Minuteurs	Timers
+My timers	Мои таймеры	Mis temporizadores	マイタイマー	Mes minuteurs	Meus timers
+One running	Один запущен	Uno en marcha	1件作動中	Un en cours	Um ativo
+{n} running	Запущено: {n0}	{n0} en marcha	{n0}件作動中	{n0} en cours	{n0} ativos
+Nothing running. Tap to set one	Ничего не запущено. Нажмите, чтобы добавить	Nada en marcha. Toca para poner uno	作動中のタイマーはありません。タップして設定	Rien en cours. Touchez pour en lancer un	Nada ativo. Toque para criar um
+🔗 One notification for both alliances	🔗 Одно уведомление для обоих альянсов	🔗 Una notificación para ambas alianzas	🔗 両方の同盟の通知を1つにまとめる	🔗 Une seule notification pour les deux alliances	🔗 Uma notificação para as duas alianças
+When both your alliances send the same thing at the same time, you get it once.	Если оба ваших альянса присылают одно и то же в одно время, вы получите это один раз.	Cuando tus dos alianzas envían lo mismo a la vez, lo recibes una sola vez.	両方の同盟から同じ通知が同時に届くときは、1回だけ届きます。	Quand vos deux alliances envoient la même chose en même temps, vous la recevez une seule fois.	Quando suas duas alianças enviam a mesma coisa ao mesmo tempo, você recebe só uma vez.

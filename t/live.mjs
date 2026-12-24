@@ -296,7 +296,10 @@ ok(await p.isVisible('#mailbox'), 'Me has the Mailbox');
 await p.click('[data-mbk="idea"]'); await p.fill('#mbs', 'Dark mode please'); await p.fill('#mbb', 'Could the app have a dark mode for night owls?'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(600);
 ok(/✓ Sent/.test(await txt(p)) && /Dark mode please/.test(await txt(p)), 'member sent an idea and sees it listed');
 await tabTo(p, 'today');
-ok(await p.isVisible('#timers'), 'Today has My timers');
+// Blue, 24 Dec: "also add a timers tab in the today tab"
+ok(await p.isVisible('.subnav [data-sub="today|timers"]') && !(await p.$('#timers')) && await p.isVisible('.tpeek [data-sub="today|timers"]') && /My timers/.test(await p.textContent('.tpeek')), 'Today has a ⏱️ Timers section, and My day has a line to it');
+await p.click('.tpeek [data-sub="today|timers"]'); await p.waitForTimeout(250);
+ok(await p.isVisible('#timers') && await p.isVisible('#cyc') && !(await p.$('.ck')), '⏱️ Timers holds My timers and the repeating timers');
 await p.click('[data-tmk="claim"]'); await p.fill('#tfl', '2:14:05'); await p.waitForTimeout(150);
 ok(/Ends /.test(await p.textContent('.tform')), 'typing the time left shows when it ends');
 await p.click('[data-tfadd]'); await p.waitForTimeout(500);
@@ -405,6 +408,7 @@ ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards =
   ok(DB.timers.length === n1 && /already has this timer/.test(await p.textContent('#timers')), 'tapping it twice doesn’t add the same timer again');
   ok(await noSide(p), 'Survival Battle round buttons fit 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-sb.png' }); }
 // Blue, 23 Dec: "add 24 hr time as an option next to sever time/ local": a 12h / 24h switch next to 🕒 for your own time
+await subTo(p, 'today', 'day'); // the clock is on ✅ My day
 { const own = async () => (await p.textContent('#main .stat > div:nth-child(2) b')).trim(), b0 = (await p.textContent('#clk')).trim(), t0 = await own();
   await p.click('#clk'); await p.waitForTimeout(250); const b1 = (await p.textContent('#clk')).trim(), t1 = await own();
   await p.click('#clk'); await p.waitForTimeout(250); const b2 = (await p.textContent('#clk')).trim(), t2 = await own();
@@ -413,6 +417,7 @@ ok(await p.evaluate(() => { const t = document.getElementById('timers'), cards =
     `the 12h / 24h switch next to 🕒 changes your own time (${t0} → ${t1}) and is remembered`);
   ok(await noSide(p), 'header with the 12h / 24h switch fits 320 px'); await (await p.$('.who')).screenshot({ path: shots + '/clk.png' }); }
 // 🔁 Repeating timers: the timed buttons from Blue's old HQ
+await subTo(p, 'today', 'timers');
 ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
 await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
 let c1 = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): ⚡ Stamina ready$/.test(t.label));
@@ -431,6 +436,7 @@ await tabTo(p, 'me');
 await p.click('[data-mbk="safehouse"]'); await p.fill('#mbs', 'Spam in chat'); await p.fill('#mbb', 'Someone keeps spamming alliance chat.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
 await p.click('[data-mbk="safehouse"]'); await p.check('[data-mb="lead"]'); await p.fill('#mbs', 'Leader issue'); await p.fill('#mbb', 'A leader was rude to me.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
 ok(await p.isVisible('[data-push="on"]') || /Home Screen|can’t get/.test(await txt(p)), 'Notifications card shows');
+ok(!(await p.$('[data-joint]')), 'one alliance: no 🔗 both-alliances switch');
 ok(await p.isVisible('#unf') !== null, 'Account card shows');
 await p.click('[data-av="rat"]'); await p.waitForTimeout(300);
 ok(await p.isVisible('.who .wav'), 'picked an avatar and it shows in the header');
@@ -501,7 +507,7 @@ await p.click('[data-gclose]'); ok(!(await p.isVisible('#gov')), 'guide closes')
   ok(DB.picks.some(x => x.u === 'farmiwwwa' && x.event === 'pandemic' && x.choice === 'L7d') && !(await p.$('#panpop')) && /Completed/.test(await p.textContent('#pancard')), 'ticking it saves Completed, closes the pop-up, and the card shows ✅ Completed');
   await p.evaluate(() => { window.bhqPanTest = 0; }); DB.picks = DB.picks.filter(x => x.event !== 'pandemic'); await tabTo(p, 'today'); }
 await tabTo(p, 'events'); ok((await p.$$('.gch')).length > 0, 'Events links to guides');
-await tabTo(p, 'today');
+await tabTo(p, 'today'); await subTo(p, 'today', 'day');
 ok(await p.evaluate(() => { const cs = [...document.querySelectorAll('section.card')], i = cs.findIndex(x => x.querySelector('.ck')); return i >= 0 && i <= 2; }), 'checklist sits near the top of Today');
 // Blue, 23 Dec: "put all the event stuff in “today” into events. in the relevant section"
 // 24 Dec: "add the duel and survival battle tab to “today” instead of events"
@@ -551,6 +557,11 @@ await login(p, 'blue', mem['blue'].pin); await close(p);
 await mainSq(p, 'blue'); await tabTo(p, 'notices');
 ok(/King · R5/.test(await p.textContent('.who')), 'Blue’s header says King · R5');
 ok(await p.isVisible('#nav [data-tab="lead"]') && await p.isVisible('#nav [data-tab="logins"]'), 'Blue has Leaders and Logins');
+// Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers"
+await tabTo(p, 'me');
+if (await p.isVisible('[data-push="on"]')) ok(await p.isVisible('[data-joint]') && await p.isChecked('[data-joint]') && /One notification for both alliances/.test(await txt(p)) && await noSide(p), 'two alliances: 🔗 One notification for both alliances, on by default');
+else ok(/Home Screen|can’t get/.test(await txt(p)), 'two alliances: notifications can’t be turned on in this browser (switch not shown)');
+await tabTo(p, 'notices');
 await p.click('.pc summary'); await p.fill('#pct', 'Welcome to Blue’s HQ'); await p.fill('#pcb', 'Log in once and you stay logged in. Turn on notifications in Me.'); await p.check('[data-pc="urgent"]'); await p.check('[data-pc="all"]'); await p.click('#pcf button[type=submit]'); await p.waitForTimeout(600);
 ok(/Welcome to Blue’s HQ/.test(await p.textContent('#main section.urgent')), 'Blue posted an urgent notice and it shows first');
 await p.click('[data-pck="news"]'); await p.fill('#pct', 'S404 truce'); await p.fill('#pcb', 'Peace with 404 holds this week.'); await p.click('#pcf button[type=submit]'); await p.waitForTimeout(500);
@@ -1181,7 +1192,7 @@ ok(await p.isVisible('#alarms') && /Blues HQ Alarm/.test(await p.textContent('#a
 ok(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(await p.getAttribute('#alarms a[href*="icloud.com/shortcuts"]', 'href').catch(() => '') || ''), 'Get the shortcut links to Blue’s iCloud shortcut');
 await p.check('[data-alarmon]'); await p.waitForTimeout(250);
 ok(await p.isVisible('[data-alarmtest]') && await noSide(p), 'turning on ⏰ buttons shows Test it, fits 320 px');
-await tabTo(p, 'today'); await p.click('[data-cyc="stam"]'); await p.waitForTimeout(400);
+await subTo(p, 'today', 'timers'); await p.click('[data-cyc="stam"]'); await p.waitForTimeout(400);
 { const h = await p.getAttribute('#cyc a.al', 'href').catch(() => '');
   ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm&input=text&text=\d\d%3A\d\d%7C/.test(h || '') && /%7C(376|402)%3A%20.*Stamina%20ready/.test(h || ''), 'Stamina gets a ⏰ that runs the shortcut with time|label');
   ok(await noSide(p), 'Today with ⏰ buttons fits 320 px'); await (await p.$('#cyc')).screenshot({ path: shots + '/alarm-cyc.png' }); }

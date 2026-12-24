@@ -100,16 +100,25 @@ async function appServer() {
   return APPSERVER;
 }
 type Msg = { title: string; body: string; url?: string; tag?: string };
-async function push(where: { topic?: string; srvs?: string[]; users?: string[] }, msg: Msg) {
-  if (where.users && !where.users.length) return 0;
-  const as = await appServer();
-  let q = db.from('push_subs').select('endpoint, p256dh, auth, username');
+type Sub = { endpoint: string; p256dh: string; auth: string; username: string; topics: string[] | null };
+type Where = { topic?: string; srvs?: string[]; users?: string[] };
+async function subsFor(where: Where): Promise<Sub[]> {
+  if (where.users && !where.users.length) return [];
+  let q = db.from('push_subs').select('endpoint, p256dh, auth, username, topics');
   if (where.topic) q = q.contains('topics', [where.topic]);
   if (where.srvs) q = q.overlaps('srvs', where.srvs);
   if (where.users) q = q.in('username', where.users);
-  const { data: subs } = await q;
+  const { data } = await q;
+  return (data || []) as Sub[];
+}
+async function push(where: Where, msg: Msg, skip?: Set<string>) {
+  return sendTo((await subsFor(where)).filter(s => !skip || !skip.has(s.endpoint)), msg);
+}
+async function sendTo(subs: Sub[], msg: Msg) {
+  if (!subs.length) return 0;
+  const as = await appServer();
   let sent = 0;
-  await Promise.all((subs || []).map(async s => {
+  await Promise.all(subs.map(async s => {
     try {
       await as.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }).pushTextMessage(JSON.stringify({ ...msg, url: msg.url || SITE }), { ttl: 6 * 3600 });
       sent++; await db.from('push_subs').update({ last_ok: new Date().toISOString(), fails: 0 }).eq('endpoint', s.endpoint);
@@ -122,7 +131,8 @@ async function push(where: { topic?: string; srvs?: string[]; users?: string[] }
   return sent;
 }
 const TIMER_KINDS = ['claim', 'help', 'plunder', 'minister', 'other'];
-const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset'];
+// 'split' isn't a topic: it keeps DEN's and PRSM's notifications apart for someone in both (see sendItems)
+const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset', 'split'];
 
 // ---------- feed ----------
 // ---- 🎁 Gift codes (Blue, 21 Dec: "a spot for all active gift codes - plus somewhere u can tick the ones you've used ... upload a sc of the rewards")
@@ -1214,8 +1224,28 @@ async function tick(b: Record<string, unknown>) {
   }
   return { sent, due: items.length };
 }
+// Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers. maybe ppl who have two
+// servers have a joint notifications option". When DEN and PRSM each send the same thing within 5 minutes (same kind, same title once the
+// server or alliance tag is taken off: an event both alliances run, a timer set on both accounts), someone who'd get both gets one,
+// naming both ("376 + 402: …", "DEN and PRSM: …"). On by default; 'split' in their topics (Me → Notifications) keeps them apart.
+const TAG_NUM = /^(\d{3}): /, TAG_DOT = /\s·\s(DEN|PRSM) S(\d{3})$/, TAG_BODY = /^(DEN|PRSM): /;
+const bareTitle = (t: string) => t.replace(TAG_NUM, '').replace(TAG_DOT, '').trim();
+function srvOfItem(it: Item) {
+  if (it.srvs && it.srvs.length === 1) return it.srvs[0];
+  const m = TAG_NUM.exec(it.title) || TAG_DOT.exec(it.title);
+  return m ? m[m.length - 1] : '';
+}
+const sigOf = (it: Item) => [it.key.replace(/-(376|402)(?=-|$)/g, '-S').replace(/^(tmr|rem)-.*$/, '$1'), it.topic || '', bareTitle(it.title)].join('|');
+function mergeMsg(its: Item[]): Msg {
+  const srvs = [...new Set(its.map(srvOfItem).filter(Boolean))].sort(), als = srvs.map(s => ALN[s] || s), t0 = its[0].title;
+  const title = TAG_NUM.test(t0) ? `${srvs.join(' + ')}: ${bareTitle(t0)}` : TAG_DOT.test(t0) ? `${bareTitle(t0)} · ${als.join(' + ')}` : bareTitle(t0);
+  const bs = its.map(i => i.body || ''), b0 = bs[0].replace(TAG_BODY, '');
+  const body = bs.every(b => b.replace(TAG_BODY, '') === b0) ? (bs.some(b => TAG_BODY.test(b)) ? `${als.join(' and ')}: ${b0}` : bs[0]) : [...new Set(bs)].join('\n');
+  return { title, body, url: its[0].url, tag: 'j-' + its.map(i => i.key).join('+').slice(0, 100) };
+}
 async function sendItems(items: Item[]) {
   let sent = 0;
+  const due: { it: Item; users?: string[] }[] = [];
   for (const it of items) {
     const { error } = await db.from('push_log').insert({ key: it.key });
     if (error) continue; // already sent
@@ -1224,9 +1254,29 @@ async function sendItems(items: Item[]) {
       const { data: pk } = await db.from('picks').select('username, choice').eq('srv', it.pick.srv).eq('event', it.pick.event).eq('week', it.pick.week);
       users = (pk || []).filter(p => it.pick!.choices.includes(p.choice)).map(p => p.username);
     }
-    const n = await push({ topic: it.topic, srvs: it.srvs, users }, { title: it.title, body: it.body, url: it.url, tag: it.key });
-    await db.from('push_log').update({ n }).eq('key', it.key); sent += n;
-    try { await dItem(it); } catch (e) { console.error('dItem', e); }
+    due.push({ it, users });
+  }
+  // the same thing from both alliances, due within 5 minutes of each other
+  const groups = new Map<string, typeof due>();
+  for (const d of due) { const g = sigOf(d.it); if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(d); }
+  for (const list of groups.values()) {
+    list.sort((a, b) => a.it.at - b.it.at);
+    const clusters: (typeof due)[] = [];
+    for (const d of list) { const c = clusters[clusters.length - 1]; if (c && d.it.at - c[0].it.at <= 5 * 60e3) c.push(d); else clusters.push([d]); }
+    for (const cl of clusters) {
+      let skip: Set<string> | undefined, joint = 0;
+      if (cl.length > 1 && new Set(cl.map(d => srvOfItem(d.it))).size > 1) {
+        const seen = new Map<string, { s: Sub; n: number }>();
+        for (const d of cl) for (const s of await subsFor({ topic: d.it.topic, srvs: d.it.srvs, users: d.users })) { const x = seen.get(s.endpoint); if (x) x.n++; else seen.set(s.endpoint, { s, n: 1 }); }
+        const both = [...seen.values()].filter(x => x.n > 1 && !(x.s.topics || []).includes('split')).map(x => x.s);
+        if (both.length) { joint = await sendTo(both, mergeMsg(cl.map(d => d.it))); skip = new Set(both.map(s => s.endpoint)); sent += joint; }
+      }
+      for (const [i, d] of cl.entries()) {
+        const it = d.it, n = await push({ topic: it.topic, srvs: it.srvs, users: d.users }, { title: it.title, body: it.body, url: it.url, tag: it.key }, skip);
+        await db.from('push_log').update({ n: n + (i ? 0 : joint) }).eq('key', it.key); sent += n;
+        try { await dItem(it); } catch (e) { console.error('dItem', e); }
+      }
+    }
   }
   return sent;
 }

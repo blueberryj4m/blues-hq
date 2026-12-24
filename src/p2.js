@@ -183,6 +183,8 @@ ${sent ? `<h3 class="sh">What you’ve sent</h3>${sent}` : ''}</section>`;
 }
 
 // ---------- notifications ----------
+// Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers. maybe ppl who have two servers
+// have a joint notifications option": anyone in two alliances gets 🔗 One notification for both alliances (on unless 'split' is saved).
 const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset']];
 const PUSH_DEF = ['urgent', 'news', 'duel', 'caravan', 'cheese', 'elixir'];
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -204,6 +206,7 @@ function notifCard() {
   else if (IOS && !STANDALONE) body = '<p class="small" style="margin:0">On iPhone and iPad, add Blue’s HQ to your Home Screen first (Safari: <b>Share</b>, then <b>Add to Home Screen</b>). Open it from there and turn notifications on here.</p>';
   else if (!pushOK()) body = '<p class="small muted" style="margin:0">This browser can’t get notifications. Try Chrome or Safari.</p>';
   else body = `<p class="small" style="margin:0 0 8px">${on ? 'On for this phone. Pick what you get:' : 'Get a ping for the things you pick:'}</p><div class="tg">${PUSH_T.concat(extra).map(([k, l]) => `<label class="kp"><input type="checkbox" data-pt="${k}"${ts.includes(k) ? ' checked' : ''}> ${l}</label>`).join('')}</div>
+${S.srvs.length > 1 ? `<label class="kp jt" style="margin-top:8px"><input type="checkbox" data-joint${ts.includes('split') ? '' : ' checked'}> 🔗 One notification for both alliances</label><p class="note" style="margin:2px 0 0">When both your alliances send the same thing at the same time, you get it once.</p>` : ''}
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${on ? '<button class="btn sm" data-push="save">Save</button><button class="btn alt sm" data-push="test">Send a test</button><button class="btn alt sm" data-push="off">Turn off</button>' : '<button class="btn sm" data-push="on">Turn on notifications</button>'}</div>`;
   return `<section class="card"><h2>🔔 Notifications</h2>${body}${ON_WEB ? '<p class="small muted" style="margin:8px 0 0">Want a ping at an exact time? Tap ⏱️ next to any event in 📅 Events, or use ⏱️ My timers on 🏠 Today.</p>' : ''}${pushMsg ? `<p class="${/^✓/.test(pushMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(pushMsg)}</p>` : ''}</section>`;
 }
@@ -290,7 +293,7 @@ function onClick2(b) {
   if (d.pck) { pc.kind = d.pck; render(); return true; }
   if (d.unpost) { act(async () => { await api('unpost', { id: +d.unpost }); const f = F(); f.posts = f.posts.filter(p => p.id !== +d.unpost); }, m => { msg = m; }); return true; }
   if (d.push) { const v = d.push; pushMsg = ''; act(async () => {
-    if (v === 'on' || v === 'save') { const ts = [...document.querySelectorAll('[data-pt]')].filter(x => x.checked).map(x => x.dataset.pt); await pushSub(ts); pushMsg = v === 'on' ? '✓ Notifications are on. Send yourself a test to check.' : '✓ Saved.'; }
+    if (v === 'on' || v === 'save') { const jt = document.querySelector('[data-joint]'), ts = [...document.querySelectorAll('[data-pt]')].filter(x => x.checked).map(x => x.dataset.pt).concat(jt && !jt.checked ? ['split'] : []); await pushSub(ts); pushMsg = v === 'on' ? '✓ Notifications are on. Send yourself a test to check.' : '✓ Saved.'; }
     else if (v === 'test') { const r = await api('testpush'); pushMsg = r.sent ? '✓ Sent. It should pop up in a few seconds.' : 'Nothing was sent. Turn notifications off and on again.'; }
     else if (v === 'off') { await pushOff(); pushMsg = '✓ Turned off on this phone.'; } }, m => { pushMsg = m; }); return true; }
   if (d.mainsq) { const n = +d.mainsq, mp = { ...mainPicks(), [SET.srv]: n }; try { localStorage.setItem('bhq.main', JSON.stringify(mp)); } catch { /* full */ }
