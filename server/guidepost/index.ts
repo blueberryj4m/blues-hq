@@ -2,7 +2,8 @@
 // smallcaps, no dots. then underneath, paste the arrow. then once the thread is made, go in and post the guide pic, and then in a separate
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, text, tag?, to?: ['376','402'], dry?: true }. dry = check access and tags, post nothing.
+// Body: { id, title, img, text, tag?, to?: ['376','402'], dry?: true }. dry = check access, permissions and tags, post nothing.
+// tag: a name or a list, best first (['KvK', 'Events']); 'Squad Development' also finds PRSM's 'SQUAD'.
 // app_kv 'guidepost'.done[id][srv] = {th, pic, txt}: a second call finishes what's missing and never posts a step twice.
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
 const SB_KEY = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return ''; } })() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -19,6 +20,24 @@ class Fail extends Error { code: number; constructor(code: number, msg: string) 
 const SC: Record<string, string> = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'][i]]));
 export const smallCaps = (s: string) => [...s.toLowerCase().replace(/\s*[・·•]\s*/g, ' ')].map(c => SC[c] || c).join('')
   .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim();
+
+type Tag = { id: string; name: string };
+export function pickTag(tags: Tag[], want: unknown): Tag | undefined {
+  const low = (x: unknown) => String(x ?? '').toLowerCase().trim();
+  for (const w of (Array.isArray(want) ? want : [want]).map(low).filter(Boolean)) {
+    const t = tags.find(t => low(t.name) === w) || tags.find(t => w.startsWith(low(t.name) + ' '));
+    if (t) return t;
+  }
+}
+// what the bot may do in a channel (Discord's own order: roles, then the channel's @everyone, role and member rules)
+const NEED: Record<string, bigint> = { view: 1n << 10n, post: 1n << 11n, pictures: 1n << 15n, reply: 1n << 38n };
+export function missing(guild: string, roles: J[], mine: string[], me: string, rules: J[]): string[] {
+  let p = roles.filter(r => r.id === guild || mine.includes(r.id)).reduce((a, r) => a | BigInt(r.permissions), 0n);
+  if (p & 8n) return [];
+  const put = (rs: J[]) => { p = (p & ~rs.reduce((a, r) => a | BigInt(r.deny), 0n)) | rs.reduce((a, r) => a | BigInt(r.allow), 0n); };
+  put(rules.filter(r => r.id === guild)); put(rules.filter(r => mine.includes(r.id))); put(rules.filter(r => r.id === me));
+  return Object.keys(NEED).filter(k => !(p & NEED[k]));
+}
 
 const sbHead = () => ({ apikey: SB_KEY, 'content-type': 'application/json', ...(SB_KEY.startsWith('ey') ? { authorization: 'Bearer ' + SB_KEY } : {}) });
 async function kvGet(k: string): Promise<J> {
@@ -52,9 +71,13 @@ async function run(b: J, cfg: J, tok: string) {
     const f = FORUM[srv];
     try {
       const ch = await dc('/channels/' + f.ch, { headers: H });
-      const tags = (ch.available_tags || []) as { id: string; name: string }[], needTag = !!((ch.flags || 0) & 16);
-      const tag = tags.find(t => t.name.toLowerCase() === String(b.tag || '').toLowerCase());
-      if (b.dry) { out[srv] = { ok: true, name: ch.name, type: ch.type, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue; }
+      const tags = (ch.available_tags || []) as Tag[], needTag = !!((ch.flags || 0) & 16);
+      const tag = pickTag(tags, b.tag);
+      if (b.dry) {
+        const me = (await dc('/users/@me', { headers: H })).id, roles = await dc(`/guilds/${f.guild}/roles`, { headers: H }), mine = (await dc(`/guilds/${f.guild}/members/${me}`, { headers: H })).roles;
+        const cant = missing(f.guild, roles, mine, me, ch.permission_overwrites || []);
+        out[srv] = { ok: !cant.length, cant, name: ch.name, type: ch.type, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue;
+      }
       if (needTag && !tag) throw new Fail(400, 'This forum needs one of its tags: ' + tags.map(t => t.name).join(', '));
       const done = ((cfg.done ||= {})[id] ||= {}), st = (done[srv] ||= {});
       if (!pic && !st.pic) {

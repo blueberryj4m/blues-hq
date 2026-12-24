@@ -7,7 +7,8 @@ globalThis.fetch=async(u,i={})=>{ u=String(u); const J=(v,s=200)=>new Response(J
   if(u.startsWith('https://sb.test')){ assert.equal(i.headers.apikey,'sb_secret_x'); if(i.method==='POST'){const b=JSON.parse(i.body);kv[b.k]=b.v;return new Response('',{status:201});} const k=/k=eq\.(\w+)/.exec(u)[1]; return J(kv[k]?[{v:JSON.parse(JSON.stringify(kv[k]))}]:[]); }
   if(u.startsWith('https://raw')) return new Response(new Uint8Array(5000));
   assert.equal(i.headers.authorization,'Bot T0K'); const p=u.replace('https://discord.com/api/v10','');
-  if(!i.method) return J({name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
+  if(p==='/users/@me') return J({id:'me'}); if(/roles$/.test(p)) return J([{id:/guilds.(\d+)/.exec(p)[1],permissions:String((1n<<10n)|(1n<<11n)|(1n<<15n))},{id:'r1',permissions:String(1n<<38n)}]); if(/members/.test(p)) return J({roles:['r1']});
+  if(!i.method) return J({permission_overwrites:p.includes('1567650249344819250')?[{id:'1558865238336737450',allow:'0',deny:'2048'}]:[],name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
   const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:JSON.parse(i.body);
   if(breakAt&&breakAt(p,b)) return J({message:'Missing Access'},403);
   calls.push([p,b]); return J({id:String(++n)}); };
@@ -17,7 +18,8 @@ const G={id:'strange-bazaar',title:'🪙 Strange Bazaar',img:`https://raw.github
 assert.equal(m.smallCaps('🗺️ NEW・Caravan  Boarding・System'),'ɴᴇᴡ ᴄᴀʀᴀᴠᴀɴ ʙᴏᴀʀᴅɪɴɢ ꜱʏꜱᴛᴇᴍ');
 assert.equal(m.smallCaps("Alliance Duel day 1: quiz x"),'ᴀʟʟɪᴀɴᴄᴇ ᴅᴜᴇʟ ᴅᴀʏ 1: ǫᴜɪᴢ x');
 assert.equal((await go(G,'bad'))[0],401); assert.equal(calls.length,0);
-let r=await go({dry:true,tag:'Events'}); assert.equal(calls.length,0); assert.equal(r[1]['376'].tag,'Events');
+let r=await go({dry:true,tag:'Events'}); assert.equal(calls.length,0); assert.equal(r[1]['376'].tag,'Events'); assert.deepEqual([r[1]['376'].ok,r[1]['376'].cant,r[1]['402'].ok,r[1]['402'].cant],[true,[],false,['post']]);
+const PT=[{id:1,name:'EVENTS'},{id:2,name:'SQUAD'}]; assert.equal(m.pickTag(PT,'Squad Development').id,2); assert.equal(m.pickTag(PT,['KvK','Events']).id,1); assert.equal(m.pickTag(PT,'Development'),undefined);
 assert.equal((await go({...G,img:'https://evil.test/x.jpg'}))[0],400);
 // PRSM fails on the picture: DEN still finishes, then a second call only fills in what's missing
 let deny=null; breakAt=(p,b)=>b.file&&calls.filter(c=>c[1].file).length===1;
