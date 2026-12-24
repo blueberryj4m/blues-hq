@@ -1,8 +1,9 @@
 // Blue, 25 Dec 2026: "everytime i send you a guide. you post it to both DEN and PRSM under these forums … title should be written in
 // smallcaps, no dots. then underneath, paste the arrow. then once the thread is made, go in and post the guide pic, and then in a separate
 // message, post the text with it." (so the forum list shows only the title and ↓)
+// Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, text, tag?, to?: ['376','402'], dry?: true }. dry = check access, permissions and tags, post nothing.
+// Body: { id, title, img, text?, tag?, to?: ['376','402'], dry?: true }. dry = check access, permissions and tags, post nothing.
 // tag: a name or a list, best first (['KvK', 'Events']); 'Squad Development' also finds PRSM's 'SQUAD'.
 // app_kv 'guidepost'.done[id][srv] = {th, pic, txt}: a second call finishes what's missing and never posts a step twice.
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -62,7 +63,7 @@ async function run(b: J, cfg: J, tok: string) {
   if (!b.dry) {
     if (!/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
     if (!title || [...title].length > 100) throw new Fail(400, 'title');
-    if (!text || text.length > 2000) throw new Fail(400, 'text');
+    if (text.length > 2000) throw new Fail(400, 'text');
     if (!IMG_OK.test(String(b.img))) throw new Fail(400, 'img');
   }
   const out: J = {};
@@ -95,7 +96,7 @@ async function run(b: J, cfg: J, tok: string) {
         fd.append('files[0]', new Blob([await pic!.arrayBuffer()], { type: png ? 'image/png' : 'image/jpeg' }), fn);
         st.pic = (await dc(`/channels/${st.th}/messages`, { method: 'POST', headers: H, body: fd })).id; await kvSet('guidepost', cfg);
       }
-      if (!st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await kvSet('guidepost', cfg); }
+      if (text && !st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await kvSet('guidepost', cfg); }
       out[srv] = { ok: true, link: `https://discord.com/channels/${f.guild}/${st.th}` };
     } catch (e) { out[srv] = { ok: false, err: (e as Error).message }; } // one server failing never stops the other
   }

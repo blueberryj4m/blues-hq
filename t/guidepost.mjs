@@ -29,5 +29,6 @@ assert.equal(calls[0][1].message.content,'↓'); assert.deepEqual(calls[0][1].ap
 assert.ok(calls[0][0].includes('1555198826061631528')); assert.ok(calls[3][0].includes('1567650249344819250'));
 breakAt=null; r=await go(G); assert.ok(r[1]['402'].ok); assert.equal(calls.length,6); assert.deepEqual(calls.slice(4).map(c=>c[1].file||c[1].content),['strange-bazaar.jpg','line 1\nline 2']);
 r=await go(G); assert.equal(calls.length,6); 
+r=await go({...G,id:'no-text',text:undefined}); assert.ok(r[1]['376'].ok&&r[1]['402'].ok); assert.deepEqual(calls.splice(6).map(c=>c[1].name||c[1].file||c[1].content),['ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','no-text.jpg','ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','no-text.jpg']);
 flags=16; r=await go({...G,id:'x-1',tag:'nope'}); assert.ok(/needs one of its tags/.test(r[1]['376'].err)); assert.equal(calls.length,6);
 assert.ok(calls.every(c=>JSON.stringify((c[1].message||c[1]).allowed_mentions)==='{"parse":[]}')); console.log('ok',r[1]['376']);
