@@ -102,6 +102,27 @@ PATCH = [
      'let edOpen = false'),
     ('sw = ART && edOpen && !RO',
      'sw = ART && !RO'),
+    # Elixir pairs (Blue, 24 Dec, on Kat's ideas): Migration Portal pair -> War Relic, Observatory pair -> Cursed Altar
+    ('// after 10 mins the Migration Portal pair takes the Cursed Altar and the Alchemy 1 pair the War Relic',
+     "// after 10 mins the Migration Portal pair takes the War Relic and the Observatory pair the Cursed Altar (Blue, 24 Dec, on Kat's idea: so they can keep the buildings they hold)"),
+    ("XTRA = ['mig', 'al1', 'ht1', 'ht2', 'obs', 'al2'], cnt",
+     "XTRA = ['mig', 'obs', 'al1', 'ht1', 'ht2', 'al2'], cnt"),
+    ('pos.alt = [pos.mig[0], pos.mig[1]]; pos.rel = [pos.al1[0], pos.al1[1]];',
+     'pos.rel = [pos.mig[0], pos.mig[1]]; pos.alt = [pos.obs[0], pos.obs[1]];'),
+    ('if (pos.alt && pos.mig) pos.alt = [pos.mig[0], pos.mig[1]];\n  if (pos.rel && pos.al1) pos.rel = [pos.al1[0], pos.al1[1]];',
+     'if (pos.rel && pos.mig) pos.rel = [pos.mig[0], pos.mig[1]];\n  if (pos.alt && pos.obs) pos.alt = [pos.obs[0], pos.obs[1]];'),
+    ('alt: pos.alt && eq(pos.alt, [pos.mig[0], pos.mig[1]]), rel: pos.rel && eq(pos.rel, [pos.al1[0], pos.al1[1]])',
+     'alt: pos.alt && eq(pos.alt, [pos.obs[0], pos.obs[1]]), rel: pos.rel && eq(pos.rel, [pos.mig[0], pos.mig[1]])'),
+    ('if (sync.alt) pos.alt = [pos.mig[0], pos.mig[1]]; if (sync.rel) pos.rel = [pos.al1[0], pos.al1[1]];',
+     'if (sync.alt) pos.alt = [pos.obs[0], pos.obs[1]]; if (sync.rel) pos.rel = [pos.mig[0], pos.mig[1]];'),
+    ('Second and third people go to Migration Portal, Alchemy 1, the Healing Tents, Observatory, then Alchemy 2.',
+     'Second and third people go to Migration Portal, Observatory, Alchemy 1, the Healing Tents, then Alchemy 2.'),
+    ('After 10 mins the Migration Portal pair takes the Cursed Altar and the Alchemy 1 pair takes the War Relic.',
+     'After 10 mins the Migration Portal pair takes the War Relic and the Observatory pair takes the Cursed Altar.'),
+    ("const XTRA = ['mig', 'al1', 'ht1', 'ht2', 'obs', 'al2']; // who gets a 2nd (then 3rd) person first: Migration and Alchemy 1 become the Altar and Relic pairs, then the tents",
+     "const XTRA = ['mig', 'obs', 'al1', 'ht1', 'ht2', 'al2']; // who gets a 2nd (then 3rd) person first: Migration and Observatory become the Relic and Altar pairs, then Alchemy 1 and the tents"),
+    ('Castle, Altar and Relic follow the Hitters, Migration and Alchemy 1 spots',
+     'Castle, Relic and Altar follow the Hitters, Migration and Observatory spots'),
 ]
 # Blue, 24 Dec (a DEN leader saw every Team A starter as a no-show): "an option where we can add if a member has let us know they can't come
 # so it doesn't affect their reliability score". 🙋 told us on a no-show or a sign-up; results ticked with nobody saved make no no-shows.

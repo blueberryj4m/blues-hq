@@ -99,7 +99,7 @@ async function appServer() {
   APPSERVER = await webpush.ApplicationServer.new({ contactInformation: SITE, vapidKeys: keys });
   return APPSERVER;
 }
-type Msg = { title: string; body: string; url?: string; tag?: string };
+type Msg = { title: string; body: string; url?: string; tag?: string; silent?: boolean };
 type Sub = { endpoint: string; p256dh: string; auth: string; username: string; topics: string[] | null };
 type Where = { topic?: string; srvs?: string[]; users?: string[] };
 async function subsFor(where: Where): Promise<Sub[]> {
@@ -341,7 +341,7 @@ async function nameMap(us: string[]) {
 const serverDay = (ms = Date.now()) => new Date(ms - 2 * 3600e3).toISOString().slice(0, 10);
 
 // ---------- scheduled pushes from the build (sealed in the public data.js) ----------
-type Item = { key: string; at: number; topic: string; srvs?: string[]; users?: string[]; pick?: { srv: string; event: string; week: string; choices: string[] }; title: string; body: string; url?: string;
+type Item = { key: string; at: number; topic: string; srvs?: string[]; users?: string[]; pick?: { srv: string; event: string; week: string; choices: string[] }; title: string; body: string; url?: string; silent?: boolean;
   dc?: { ch: string; b: string[]; ping?: boolean; need?: string[]; ev?: { n: string; h: number; m: number } | null; tasks?: J[]; carry?: J[]; k: string; srv: string } };
 let SCHED: { built: number; items: Item[] } | null = null, SCHED_CHECK = 0;
 async function siteSched() {
@@ -841,7 +841,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'guides': case 'guideadd': case 'guideedit': case 'guidepic': case 'guidedel': return await guideOp(me, op, b);
     // members' own timers (Covert Ops, ministers ...): only they see them; the tick pings their phone at ping_at
     case 'timers': {
-      const { data } = await db.from('timers').select('id, srv, kind, label, ends_at, ping_at').eq('username', me.username).gt('ends_at', new Date(Date.now() - 864e5).toISOString()).order('ends_at').limit(60);
+      const { data } = await db.from('timers').select('id, srv, kind, label, ends_at, ping_at, silent').eq('username', me.username).gt('ends_at', new Date(Date.now() - 864e5).toISOString()).order('ends_at').limit(60);
       return { timers: data || [] };
     }
     case 'timer': {
@@ -851,9 +851,15 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if (ping != null && !(ping > Date.now() - 60e3 && ping <= end)) throw new Fail(400, 'The ping has to come before the timer ends.');
       const { count } = await db.from('timers').select('id', { count: 'exact', head: true }).eq('username', me.username).gt('ends_at', new Date().toISOString());
       if ((count || 0) >= 30) throw new Fail(400, 'You have 30 timers running. Remove a few first.');
-      const { data, error } = await db.from('timers').insert({ username: me.username, srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping == null ? null : new Date(ping).toISOString() }).select('id, srv, kind, label, ends_at, ping_at').single();
+      const { data, error } = await db.from('timers').insert({ username: me.username, srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping == null ? null : new Date(ping).toISOString(), silent: b.silent === true }).select('id, srv, kind, label, ends_at, ping_at, silent').single();
       if (error) throw new Fail(500, 'Could not save the timer. Try again.');
       return { timer: data };
+    }
+    // Blue, 24 Dec: "can u make it so i can choose whether a timer is silent or not": the ping comes without a sound
+    case 'tsilent': {
+      const { data } = await db.from('timers').update({ silent: b.silent === true }).eq('id', Number(b.id)).eq('username', me.username).select('id, silent').maybeSingle();
+      if (!data) throw new Fail(404, 'That timer is gone.');
+      return { ok: true, silent: data.silent };
     }
     case 'untimer': {
       await db.from('timers').delete().eq('id', Number(b.id)).eq('username', me.username); return { ok: true };
@@ -997,7 +1003,9 @@ async function dUpdates(now: number) {
   const { data } = await db.from('docs').select('v').eq('srv', 'all').eq('k', 'appnews').maybeSingle();
   const v = (((data || {}) as J).v || {}) as J, rows = (v.rows || []) as { at: number; t: string }[];
   for (const h of hs) {
-    const fresh = rows.filter(r => r && r.at > (h.last || 0) && r.t).sort((a, b) => a.at - b.at).slice(-12);
+    // as many new lines as fit one Discord message (2,000 characters), newest kept (Blue, 24 Dec: "all hq app updates shold go here")
+    const fresh = rows.filter(r => r && r.at > (h.last || 0) && r.t).sort((a, b) => a.at - b.at).slice(-20);
+    while (fresh.length > 1 && fresh.reduce((n, r) => n + String(r.t).length + 3, 120) > 1900) fresh.shift();
     // Blue, 21 Dec: "i want my first post in blue’s hq updates ... to big a big announcement with features and everything": doc appnews 'launch'
     const launch = !h.last && typeof v.launch === 'string' ? v.launch.trim() : '';
     if (!fresh.length && !launch) continue;
@@ -1190,11 +1198,11 @@ async function tick(b: Record<string, unknown>) {
   if (!data || typeof b.secret !== 'string' || !sameStr(b.secret, String(data.v))) throw new Fail(403, 'no');
   const now = Date.now(), from = now - 15 * 60e3;
   const items: Item[] = [];
-  const { data: ts } = await db.from('timers').select('id, username, label, ends_at, ping_at').lte('ping_at', new Date(now).toISOString()).gt('ping_at', new Date(from).toISOString());
+  const { data: ts } = await db.from('timers').select('id, username, label, ends_at, ping_at, silent').lte('ping_at', new Date(now).toISOString()).gt('ping_at', new Date(from).toISOString());
   for (const t of ts || []) {
     const left = Date.parse(t.ends_at) - Date.parse(t.ping_at);
     // Blue, 23 Dec: "the first thing the timers say is SERVER NUMBER: HELP/CLAIM": new timer names start "402: ", so no ⏱️ in front of those
-    items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: /^\d{3}: /.test(t.label) ? t.label : '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today' });
+    items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: /^\d{3}: /.test(t.label) ? t.label : '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today', silent: t.silent === true });
   }
   if (b.fast) return { sent: await sendItems(items), due: items.length };
   const all = await siteSched(), dcs = all.filter(i => i.key.startsWith('dc-'));
@@ -1241,7 +1249,7 @@ function mergeMsg(its: Item[]): Msg {
   const title = TAG_NUM.test(t0) ? `${srvs.join(' + ')}: ${bareTitle(t0)}` : TAG_DOT.test(t0) ? `${bareTitle(t0)} · ${als.join(' + ')}` : bareTitle(t0);
   const bs = its.map(i => i.body || ''), b0 = bs[0].replace(TAG_BODY, '');
   const body = bs.every(b => b.replace(TAG_BODY, '') === b0) ? (bs.some(b => TAG_BODY.test(b)) ? `${als.join(' and ')}: ${b0}` : bs[0]) : [...new Set(bs)].join('\n');
-  return { title, body, url: its[0].url, tag: 'j-' + its.map(i => i.key).join('+').slice(0, 100) };
+  return { title, body, url: its[0].url, tag: 'j-' + its.map(i => i.key).join('+').slice(0, 100), ...(its.every(i => i.silent) ? { silent: true } : {}) };
 }
 async function sendItems(items: Item[]) {
   let sent = 0;
@@ -1272,7 +1280,7 @@ async function sendItems(items: Item[]) {
         if (both.length) { joint = await sendTo(both, mergeMsg(cl.map(d => d.it))); skip = new Set(both.map(s => s.endpoint)); sent += joint; }
       }
       for (const [i, d] of cl.entries()) {
-        const it = d.it, n = await push({ topic: it.topic, srvs: it.srvs, users: d.users }, { title: it.title, body: it.body, url: it.url, tag: it.key }, skip);
+        const it = d.it, n = await push({ topic: it.topic, srvs: it.srvs, users: d.users }, { title: it.title, body: it.body, url: it.url, tag: it.key, ...(it.silent ? { silent: true } : {}) }, skip);
         await db.from('push_log').update({ n: n + (i ? 0 : joint) }).eq('key', it.key); sent += n;
         try { await dItem(it); } catch (e) { console.error('dItem', e); }
       }

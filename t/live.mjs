@@ -148,7 +148,8 @@ function handle(b) {
     case 'suggest': { DB.sugg.push({ id: DB.id++, srv, k: 'roles', v: { role: b.role, name: b.name, duties: b.duties, del: !!b.del }, note: b.note, by: me.u, status: 'new', created_at: new Date().toISOString() }); return { id: DB.id - 1 }; }
     case 'decide': { const s = DB.sugg.find(x => x.id === b.id); s.status = b.ok ? 'ok' : 'no'; return { ok: true }; }
     case 'timers': return { timers: DB.timers.filter(t => t.username === me.u).map(({ username, ...t }) => t) };
-    case 'timer': { const end = Date.parse(b.end); if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.'); const t = { id: DB.id++, username: me.u, srv, kind: b.kind, label: b.label, ends_at: new Date(end).toISOString(), ping_at: b.ping || null }; DB.timers.push(t); const { username, ...o } = t; return { timer: o }; }
+    case 'timer': { const end = Date.parse(b.end); if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.'); const t = { id: DB.id++, username: me.u, srv, kind: b.kind, label: b.label, ends_at: new Date(end).toISOString(), ping_at: b.ping || null, silent: b.silent === true }; DB.timers.push(t); const { username, ...o } = t; return { timer: o }; }
+    case 'tsilent': { const t = DB.timers.find(t => t.id === Number(b.id) && t.username === me.u); if (!t) throw new Fail(404, 'That timer is gone.'); t.silent = b.silent === true; return { ok: true, silent: t.silent }; }
     case 'untimer': DB.timers = DB.timers.filter(t => !(t.id === b.id && t.username === me.u)); return { ok: true };
     case 'guides': return { rows: DB.guides.filter(g => lead(me) || g.cat !== 'lead').map(gOut), can: ['all', '376', '402'].filter(x => canG(me, x)), lead: lead(me) };
     case 'guideadd': case 'guideedit': case 'guidedel': case 'guidepic': {
@@ -306,6 +307,15 @@ await p.click('[data-tfadd]'); await p.waitForTimeout(500);
 let t1 = DB.timers.find(t => t.username === 'farmiwwwa' && t.kind === 'claim');
 ok(t1 && /^(376|402): CLAIM$/.test(t1.label) && Date.parse(t1.ends_at) - Date.parse(t1.ping_at) === 12e4 && Math.abs(Date.parse(t1.ends_at) - Date.now() - 8045e3) < 15e3, 'Claim timer saved on the server, pinging 2 minutes before (Covert Ops default), named with its alliance and server');
 ok(/(376|402): CLAIM/.test(await p.textContent('#timers')) && /2h 1[3-5]m/.test(await p.textContent('#timers')), 'the timer shows with its countdown: ' + (await p.textContent('#timers .tmr')).replace(/\s+/g, ' ').slice(0, 80));
+// Blue, 24 Dec: "can u make it so i can choose whether a timer is silent or not"
+ok(t1 && !t1.silent && await p.isVisible(`[data-tsil="${t1.id}"]`), 'a running timer with a ping has a 🔔 sound switch, and pings with sound by default');
+await p.click(`[data-tsil="${t1.id}"]`); await p.waitForTimeout(400);
+ok(t1.silent === true && /🔕/.test(await p.textContent(`[data-tsil="${t1.id}"]`)) && /silent/.test(await p.textContent('#timers .tmr')), 'tapping it makes that ping silent, on the server too');
+await p.click(`[data-tsil="${t1.id}"]`); await p.waitForTimeout(400);
+ok(t1.silent === false && /🔔/.test(await p.textContent(`[data-tsil="${t1.id}"]`)), 'tapping again turns the sound back on');
+await p.click('[data-tmk="other"]'); await p.waitForTimeout(150);
+ok(await p.isVisible('[data-tfsil]'), 'the new timer form has a 🔕 Silent choice'); await p.click('[data-tfsil]'); await p.waitForTimeout(150);
+ok(await p.evaluate(() => document.querySelector('[data-tfsil]').classList.contains('on')), '🔕 Silent shows as picked'); await p.click('[data-tfsil]'); await p.click('[data-tfx]'); await p.waitForTimeout(150);
 // screenshot reader: a made-up game panel with an op name and a timer
 const shot = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 720; c.height = 1400; const g = c.getContext('2d');
   g.fillStyle = '#1d2b44'; g.fillRect(0, 0, 720, 1400); g.fillStyle = '#2f4f7a'; g.fillRect(40, 500, 640, 200);

@@ -779,17 +779,17 @@ const emptyPos = () => Object.fromEntries(B.map(b => [b.id, b.box.map(() => '')]
 const posNames = (g, b) => ((g.pos || {})[b.id] || []).filter(Boolean).map(nameOf);
 const hasPos = g => !!g.pos && B.some(b => posNames(g, b).length);
 // strongest 3 hit then take the Castle; everyone else spread so every building gets one before any gets two, by Might (Observatory first); subs go where there are fewest, tents first;
-// after 10 mins the Migration Portal pair takes the Cursed Altar and the Alchemy 1 pair the War Relic
+// after 10 mins the Migration Portal pair takes the War Relic and the Observatory pair the Cursed Altar (Blue, 24 Dec, on Kat's idea: so they can keep the buildings they hold)
 function autoPos(g) {
   const pw = id => (PM.get(id) || {}).pw || 0, pos = emptyPos();
   const st = g.su.filter(x => !x.sub).map(x => x.id).sort((a, b) => pw(b) - pw(a)), sb = g.su.filter(x => x.sub).map(x => x.id).sort((a, b) => pw(b) - pw(a));
   const hit = st.splice(0, 3); hit.forEach((id, i) => { pos.hit[i] = id; pos.cas[i] = id; });
-  const PAIRS = ['obs', 'mig', 'al1', 'al2', 'ht1', 'ht2'], XTRA = ['mig', 'al1', 'ht1', 'ht2', 'obs', 'al2'], cnt = Object.fromEntries(PAIRS.map(k => [k, 0]));
+  const PAIRS = ['obs', 'mig', 'al1', 'al2', 'ht1', 'ht2'], XTRA = ['mig', 'obs', 'al1', 'ht1', 'ht2', 'al2'], cnt = Object.fromEntries(PAIRS.map(k => [k, 0]));
   for (let r = 0, n = st.length; r < 3 && n > 0; r++) for (const k of r ? XTRA : PAIRS) if (n > 0 && cnt[k] < 3) { cnt[k]++; n--; }
   for (const k of PAIRS) for (let j = 0; j < cnt[k] && st.length; j++) pos[k][j] = st.shift();
   const nIn = k => pos[k].filter(Boolean).length;
   for (const id of sb) { const k = ['ht1', 'ht2', 'al2', 'al1', 'mig', 'obs'].filter(k => pos[k].some(x => !x)).sort((a, b) => nIn(a) - nIn(b))[0]; if (!k) break; pos[k][pos[k].indexOf('')] = id; }
-  pos.alt = [pos.mig[0], pos.mig[1]]; pos.rel = [pos.al1[0], pos.al1[1]];
+  pos.rel = [pos.mig[0], pos.mig[1]]; pos.alt = [pos.obs[0], pos.obs[1]];
   return pos;
 }
 const dc = s => String(s).replace(/([\\*_~`|])/g, '\\$1');
@@ -906,7 +906,7 @@ ${IMG ? `<div class="row" style="margin-bottom:8px"><label class="btn" style="cu
 ${P.length ? `<div class="msg"><b>Check these</b>${P.map((r, i) => `<div class="row" style="margin-top:6px"><span>${esc(r.raw)}${r.sub ? ' <small>(sub)</small>' : ''}</span><select data-act="pendp" data-g="${g.id}" data-i="${i}"><option value="">${r.cands.length ? 'Which one?' : 'Not in the list'}</option>${playerOpts(r.pid, r.cands.length ? r.cands.map(id => PM.get(id)).filter(Boolean) : null)}</select><button class="btn sm" data-act="pendok" data-g="${g.id}" data-i="${i}"${r.pid ? '' : ' disabled'}>Add</button><button class="btn alt sm" data-act="pendx" data-g="${g.id}" data-i="${i}">Skip</button></div>`).join('')}</div>` : ''}
 <h3 style="margin-top:16px">2 · Positions</h3>
 <div class="row" style="margin:6px 0"><button class="btn sm" data-act="autopos" data-v="${g.id}"${g.su.length ? '' : ' disabled'}>✨ Fill by Might</button>${hasPos(g) ? `<button class="btn alt sm" data-act="clrpos" data-v="${g.id}">Clear positions</button>` : ''}</div>
-<p class="note">Fill by Might: the 3 strongest are Enemy Hitters, then take the Elixir Castle. Everyone else is spread out so every building gets one person before any gets a second (strongest at the Observatory). Second and third people go to Migration Portal, Alchemy 1, the Healing Tents, Observatory, then Alchemy 2. Subs go where there are fewest, tents first. After 10 mins the Migration Portal pair takes the Cursed Altar and the Alchemy 1 pair takes the War Relic. Change any spot below.</p>
+<p class="note">Fill by Might: the 3 strongest are Enemy Hitters, then take the Elixir Castle. Everyone else is spread out so every building gets one person before any gets a second (strongest at the Observatory). Second and third people go to Migration Portal, Observatory, Alchemy 1, the Healing Tents, then Alchemy 2. Subs go where there are fewest, tents first. After 10 mins the Migration Portal pair takes the War Relic and the Observatory pair takes the Cursed Altar. Change any spot below.</p>
 ${[1, 2].map(sec => `<div class="lbl">${sec === 1 ? '⏱️ First 10 mins' : '🏰 After 10 mins'}</div>${B.filter(b => b.sec === sec).map(b => `<div class="prow"><b>${b.emo} ${esc(b.name)}</b><div class="slots">${b.box.map((_, i) => { const cur = ((g.pos || {})[b.id] || [])[i] || ''; const opts = g.su.map(x => x.id); if (cur && !opts.includes(cur)) opts.push(cur); return `<select data-act="pos" data-g="${g.id}" data-b="${b.id}" data-i="${i}" aria-label="${esc(b.name)} spot ${i + 1}"><option value="">—</option>${opts.map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${esc(nameOf(id))}${(g.su.find(x => x.id === id) || {}).sub ? ' (sub)' : ''}</option>`).join('')}</select>`; }).join('')}</div></div>`).join('')}`).join('')}
 <h3 style="margin-top:16px">3 · Results</h3>
 <p class="note">After the game: screenshot the Personal Points list in the Operation Results mail (scroll so every name is in one of the screenshots).</p>
@@ -1291,7 +1291,7 @@ function solve(k, pair, all) {
 
 // ---------- positions: spread first (every building gets one person before any gets a second), then Might order, nudged by skill tier and liked spots (Unset counts the same as Mid) ----------
 const FILL = ['obs', 'mig', 'al1', 'al2', 'ht1', 'ht2']; // Might order down the buildings: the strongest go first in this list
-const XTRA = ['mig', 'al1', 'ht1', 'ht2', 'obs', 'al2']; // who gets a 2nd (then 3rd) person first: Migration and Alchemy 1 become the Altar and Relic pairs, then the tents
+const XTRA = ['mig', 'obs', 'al1', 'ht1', 'ht2', 'al2']; // who gets a 2nd (then 3rd) person first: Migration and Observatory become the Relic and Altar pairs, then Alchemy 1 and the tents
 const SUBO = ['ht1', 'ht2', 'al2', 'al1', 'mig', 'obs']; // subs go where there are fewest people, tents first on a tie
 function seatCounts(n, pos) {
   const ks = FILL.filter(k => pos[k]), c = Object.fromEntries(ks.map(k => [k, 0]));
@@ -1322,8 +1322,8 @@ function posFor(m, s) {
   for (const k of ORDER) while (rest.length && room(k)) { const id = rest.shift(); put(k, id); why[id] = pf(id).tier === 'beg' ? 'Beginner, later spot' : pf(id).tier === 'adv' ? 'Advanced, earlier spot' : 'Might order'; }
   for (const id of rest) why[id] = 'no spot left: hold buildings';
   subFill(pos, s.slice().sort((x, y) => pw(y) - pw(x)), why);
-  if (pos.alt && pos.mig) pos.alt = [pos.mig[0], pos.mig[1]];
-  if (pos.rel && pos.al1) pos.rel = [pos.al1[0], pos.al1[1]];
+  if (pos.rel && pos.mig) pos.rel = [pos.mig[0], pos.mig[1]];
+  if (pos.alt && pos.obs) pos.alt = [pos.obs[0], pos.obs[1]];
   return { pos, why };
 }
 
@@ -1566,7 +1566,7 @@ function teamCard(P, t) {
 <div class="lbl">⏱️ First 10 mins</div>${Bs.filter(b => b.sec === 1).map(b => seatRow(t, pos, b)).join('')}
 <div class="lbl">🏰 After 10 mins</div>${Bs.filter(b => b.sec === 2).map(b => seatRow(t, pos, b)).join('')}
 <div class="lbl">Not in a first-10-mins spot</div>${(() => { const bn = benchOf(P, t); return bn.length ? `<div class="chips">${bn.map(id => `<button class="chip${T.sb.includes(id) ? ' sub' : ''}${isSel(t, '', 0, id) ? ' on' : ''}" data-oa="seat" data-t="${t}" data-p="${id}" aria-pressed="${isSel(t, '', 0, id)}">${esc(nameOf(id))}${T.sb.includes(id) ? ' <small>sub</small>' : ''}</button>`).join('')}</div>` : '<p class="note">Everyone has a spot.</p>'; })()}
-<p class="note">Castle, Altar and Relic follow the Hitters, Migration and Alchemy 1 spots unless you change them yourself. To move someone to the other team, use ✏️ I need to make an adjustment.</p>`
+<p class="note">Castle, Relic and Altar follow the Hitters, Migration and Observatory spots unless you change them yourself. To move someone to the other team, use ✏️ I need to make an adjustment.</p>`
   : `<div class="lbl">⏱️ First 10 mins</div>${Bs.filter(b => b.sec === 1).map(b => posRow(pos, why, b)).join('')}
 <div class="lbl">🏰 After 10 mins</div>${Bs.filter(b => b.sec === 2).map(b => posRow(pos, null, b)).join('')}
 ${extra.length ? `<div class="lbl">Main, no spot (hold buildings)</div><div class="chips">${extra.map(id => `<span class="chip">${esc(nameOf(id))}</span>`).join('')}</div>` : ''}
@@ -1592,7 +1592,7 @@ function paintSheets() {
 function swapSeat(P, t, x, y) {
   const pos = P.pos[t], sec = k => (B().find(b => b.id === k) || {}).sec, who = z => z.b ? pos[z.b][z.i] || '' : z.id;
   const eq = (a, b) => a.length === b.length && a.every((v, i) => (v || '') === (b[i] || ''));
-  const sync = { cas: pos.cas && eq(pos.cas, pos.hit), alt: pos.alt && eq(pos.alt, [pos.mig[0], pos.mig[1]]), rel: pos.rel && eq(pos.rel, [pos.al1[0], pos.al1[1]]) };
+  const sync = { cas: pos.cas && eq(pos.cas, pos.hit), alt: pos.alt && eq(pos.alt, [pos.obs[0], pos.obs[1]]), rel: pos.rel && eq(pos.rel, [pos.mig[0], pos.mig[1]]) };
   const px = who(x), py = who(y), sx = x.b ? sec(x.b) : 0, sy = y.b ? sec(y.b) : 0;
   const late = (z, id) => { const old = pos[z.b][z.i] || ''; for (const b of B().filter(b => b.sec === 2)) pos[b.id].forEach((v, i) => { if (v && v === id && !(b.id === z.b && i === z.i)) pos[b.id][i] = old; }); pos[z.b][z.i] = id; };
   let first = false;
@@ -1602,7 +1602,7 @@ function swapSeat(P, t, x, y) {
   else if (sy === 1 && !x.b) { pos[y.b][y.i] = px; first = true; }
   else if (sx === 1 && !y.b) { pos[x.b][x.i] = py; first = true; }
   else return false;
-  if (first) { if (sync.cas) pos.cas = pos.hit.slice(); if (sync.alt) pos.alt = [pos.mig[0], pos.mig[1]]; if (sync.rel) pos.rel = [pos.al1[0], pos.al1[1]]; }
+  if (first) { if (sync.cas) pos.cas = pos.hit.slice(); if (sync.alt) pos.alt = [pos.obs[0], pos.obs[1]]; if (sync.rel) pos.rel = [pos.mig[0], pos.mig[1]]; }
   for (const id of [px, py]) if (id && P.why[t]) delete P.why[t][id];
   P.hand = Object.assign({}, P.hand, { [t]: true });
   return true;

@@ -44,14 +44,22 @@ const tmName = (label, s) => `${s || SET.srv}: ${tmBare(label)}`.slice(0, 60);
 const isLab = (x, lab) => { const a = tmBare(x), b = tmBare(lab); return a === b || a.startsWith(b + ' · '); }; // old and new names both match
 async function tmAdd(kind, label, end, ping) {
   if (TM.busy) return; TM.busy = true; TM.msg = ''; label = tmName(label, SET.srv);
-  const loc = { id: 'L' + now().toString(36) + Math.random().toString(36).slice(2, 5), srv: SET.srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping ? new Date(ping).toISOString() : null, loc: 1 };
+  const silent = !!ping && DEV.tsilent === true; // Blue, 24 Dec: "can u make it so i can choose whether a timer is silent or not" (new timers follow the last pick)
+  const loc = { id: 'L' + now().toString(36) + Math.random().toString(36).slice(2, 5), srv: SET.srv, kind, label, ends_at: new Date(end).toISOString(), ping_at: ping ? new Date(ping).toISOString() : null, silent, loc: 1 };
   try {
     if (tmOnline()) {
-      try { const r = await api('timer', { kind, label, end: loc.ends_at, ping: loc.ping_at }); tmLocal().push(r.timer); TM.msg = ping ? `⏱️ Added. Your phone gets a ping ${ping < end ? `${Math.round((end - ping) / 6e4)} minutes before` : 'when it ends'}.` : '⏱️ Added.'; }
+      try { const r = await api('timer', { kind, label, end: loc.ends_at, ping: loc.ping_at, silent }); tmLocal().push(r.timer); TM.msg = ping ? `⏱️ Added. Your phone gets a ${silent ? 'silent ' : ''}ping ${ping < end ? `${Math.round((end - ping) / 6e4)} minutes before` : 'when it ends'}.` : '⏱️ Added.'; }
       catch (e) { if (/connection/i.test(e.message)) { tmLocal().push(loc); TM.msg = 'No connection, so it’s saved on this phone only and won’t ping. 📅 adds it to your calendar instead.'; } else { TM.msg = e.message; return false; } }
     } else { tmLocal().push(loc); TM.msg = '⏱️ Added on this phone. Tap 📅 to get a calendar alert.'; }
     tmSave(); return true;
   } finally { TM.busy = false; render(); }
+}
+// 🔔 / 🔕 on a running timer: the ping makes a sound or comes silently
+async function tmSil(id) {
+  const t = tmLocal().find(x => String(x.id) === String(id)); if (!t || t.loc || !tmOnline()) return;
+  try { const r = await api('tsilent', { id: t.id, silent: !t.silent }); t.silent = r.silent === true; tmSave(); TM.msg = t.silent ? '🔕 That ping comes without a sound now.' : '🔔 That ping makes a sound again.'; }
+  catch (e) { TM.msg = e.message; }
+  render();
 }
 async function tmDel(id) {
   const L = tmLocal(), t = L.find(x => String(x.id) === String(id)); if (!t) return;
@@ -124,7 +132,7 @@ function timersCard() {
   const n = now(), all = tmLocal().filter(t => ![...CYC_LAB].some(l => isLab(t.label, l))).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at));
   const run = all.filter(t => Date.parse(t.ends_at) > n), done = all.filter(t => Date.parse(t.ends_at) <= n);
   const row = t => { const e = Date.parse(t.ends_at), [, ic] = tkOf(t.kind), over = e <= n;
-    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(tmName(t.label, t.srv))}</b><small>${esc(tmTag(t.srv))} · ${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? ' · 🔔' : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${over ? '' : alarmBtn(e, tmName(t.label, t.srv), 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
+    return `<div class="tmr${over ? ' done' : ''}"><span class="ti2">${over ? '✅' : ic}</span><span class="tl"><b>${esc(tmName(t.label, t.srv))}</b><small>${esc(tmTag(t.srv))} · ${over ? 'Finished' : `${esc(tWhen(e))}`}${t.ping_at && !over ? (t.silent ? ' · 🔕 silent' : ' · 🔔') : ''}${t.loc ? ' · this phone only' : ''}</small></span>${over ? '' : `<span class="cd">${inTxt(e - n)}</span>`}<span class="tb">${!over && t.ping_at && !t.loc && tmOnline() ? `<button class="ib" data-tsil="${esc(String(t.id))}" aria-label="${t.silent ? 'Ping with sound' : 'Make the ping silent'}">${t.silent ? '🔕' : '🔔'}</button>` : ''}${over ? '' : alarmBtn(e, tmName(t.label, t.srv), 'ib al')}${over ? '' : `<button class="ib" data-tmics="${esc(String(t.id))}" aria-label="Add to calendar">📅</button>`}<button class="ib" data-tmdel="${esc(String(t.id))}" aria-label="Remove">✕</button></span></div>`; };
   const noPush = tmOnline() && !(DEV.push && DEV.push.on);
   return `<section class="card" id="timers"><h2>⏱️ My timers</h2>
 ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
@@ -230,7 +238,7 @@ ${tmPing()}
 function tmPing() {
   if (!tmOnline()) return '';
   const p = TF.ping || pingDef(TF.kind);
-  return `<div class="tping small">🔔 Ping me ${[['end', 'when it ends'], ['early', `${earlyMin(TF.kind)} min before`], ['none', 'no ping']].map(([v, t]) => `<button class="chip${p === v ? ' on' : ''}" data-tfp="${v}">${t}</button>`).join('')}</div>`;
+  return `<div class="tping small">🔔 Ping me ${[['end', 'when it ends'], ['early', `${earlyMin(TF.kind)} min before`], ['none', 'no ping']].map(([v, t]) => `<button class="chip${p === v ? ' on' : ''}" data-tfp="${v}">${t}</button>`).join('')}${p === 'none' ? '' : `<button class="chip${DEV.tsilent ? ' on' : ''}" data-tfsil>🔕 Silent</button>`}</div>`;
 }
 function tmOcrView() {
   if (OCR.state === 'load') return `<p class="small tmsg">📷 Reading the screenshot… ${OCR.first ? 'The first time takes a little longer while the reader downloads (about 5 MB).' : ''}</p>`;
@@ -403,6 +411,7 @@ function timerClick(b) {
   if (d.tmk) { TF = TF && TF.kind === d.tmk ? null : { kind: d.tmk }; OCR = { state: '', found: [], msg: '', base: 0 }; TM.msg = ''; render(); return true; }
   if ('tfx' in d) { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
+  if ('tfsil' in d) { DEV.tsilent = !DEV.tsilent; saveDev(); render(); return true; }
   if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); render(); return true; }
   if ('opsadd' in d) { opsAdd(); return true; }
   if ('tfmq' in d) { if (TF) { TF.at = 0; TF.fromShot = 0; } OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
@@ -424,6 +433,7 @@ function timerClick(b) {
   if (d.evtm) { evtOp(d.evtm, null); return true; }
   if (d.cyc) { cyCollect(d.cyc); return true; }
   if (d.tmdel) { tmDel(d.tmdel); return true; }
+  if (d.tsil) { tmSil(d.tsil); return true; }
   if (d.tmics) { const t = tmLocal().find(x => String(x.id) === d.tmics); if (t) tmIcs([t]); return true; }
   if ('tmicsall' in d) { tmIcs(tmLocal().filter(t => Date.parse(t.ends_at) > now())); return true; }
   if ('tmclear' in d) { tmLocal().filter(t => Date.parse(t.ends_at) <= now()).forEach(t => tmDel(t.id)); return true; }
