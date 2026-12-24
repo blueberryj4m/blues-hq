@@ -901,19 +901,19 @@ ok(await noSide(p), 'Elixir fits 320 px');
 // after a save, each game still to come with people in spots sends its team sheet up once (the server posts it to the team plan thread)
 {
   DB.elipics = []; DB.elin = 0;
-  await p.evaluate(() => { const R = window.__LT['376'].ROOT, ids = R.players.filter(x => !x.gone).slice(0, 4).map(x => x.id), d = new Date(Date.parse(today() + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  await p.evaluate(() => { const R = window.__LT['376'].ROOT, ids = R.players.filter(x => !x.gone).slice(0, 4).map(x => x.id), d = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
     R.eli.games.push({ id: 'gplan1', date: d, team: 'A', time: '09:00', su: ids.map(id => ({ id, sub: false })), pos: { obs: [ids[0], ids[1]], mig: [ids[2], ids[3]] }, pl: [], unk: [] }); window.__pids = ids; });
-  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(500);
+  await p.evaluate(() => window.__ltEliPics(window.__LT['376'])); await p.waitForTimeout(500);
   const e1 = (DB.elipics || []).find(x => x.gid === 'gplan1');
   ok(!!e1 && e1.srv === '376' && e1.jpeg && e1.kind === 'image/jpeg' && /^[0-9a-f]{64}$/.test(e1.sig) && e1.n > 20000, 'a game still to come sends its team sheet up as a picture');
-  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
   ok(DB.elin === 1, '…only once while it hasn’t changed');
   await p.evaluate(() => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gplan1'); g.pos.mig = [window.__pids[3], window.__pids[2]].slice(0, 1); });
-  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(500);
+  await p.evaluate(() => window.__ltEliPics(window.__LT['376'])); await p.waitForTimeout(500);
   const e2 = (DB.elipics || []).find(x => x.gid === 'gplan1');
   ok(DB.elin === 2 && e2 && e2.sig !== e1.sig, '…and again with a new picture once someone moves');
   await p.evaluate(() => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gplan1'); g.date = '2026-12-18'; g.pos.obs = [window.__pids[1]]; });
-  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
   ok(DB.elin === 2, 'a game that’s been played sends nothing');
   await p.evaluate(() => { const R = window.__LT['376'].ROOT; R.eli.games = R.eli.games.filter(x => x.id !== 'gplan1'); });
 }

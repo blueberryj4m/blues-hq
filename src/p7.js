@@ -300,4 +300,4 @@ function ltEsubBar() {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ltesub]'); if (b) { ltEsub = b.dataset.ltesub; ltStore('bhq.lt.esub', ltEsub); render(); } });
 // leaving with unsaved changes: save them first if we can
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const st of Object.values(LT)) if (st.dirty && !st.saving) ltSave(st); });
-window.__LT = LT;
+window.__LT = LT; window.__ltEliPics = ltEliPics; // for the tests
