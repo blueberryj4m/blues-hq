@@ -554,7 +554,10 @@ await ctx.close();
 // 2) Blue
 ({ ctx, p } = await phone('blue'));
 await login(p, 'blue', mem['blue'].pin); await close(p);
-await mainSq(p, 'blue'); await tabTo(p, 'notices');
+await mainSq(p, 'blue');
+// Blue, 24 Dec: "where’s my 402 battle builder": her button opens her own copy with her saves
+ok(await p.isVisible('a.bbgo[href*="claude.ai/artifact/"]') && /Your saves: 376 · DEN and PRSM/.test(await p.textContent('.bbc')) && await p.isVisible('.bbc a[href*="battle-builder"]'), 'Blue’s Battle Builder button opens her own saves');
+await tabTo(p, 'notices');
 ok(/King · R5/.test(await p.textContent('.who')), 'Blue’s header says King · R5');
 ok(await p.isVisible('#nav [data-tab="lead"]') && await p.isVisible('#nav [data-tab="logins"]'), 'Blue has Leaders and Logins');
 // Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers"

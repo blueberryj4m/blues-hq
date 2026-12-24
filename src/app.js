@@ -191,8 +191,12 @@ function guardPicks(a, meN) {
   const G = a.guards || []; if (!G.length) return '';
   return `<details class="gpk" data-keep="guards"><summary class="btn alt sm">🛡️ Top 10 guard picks</summary><ol class="gpl">${G.map(([n, sq]) => `<li><b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b> <span class="muted">${fm(sq)}</span></li>`).join('')}</ol><p class="note">Ranked by main-squad might. Leaders pick each day’s guard from these.</p></details>`;
 }
+// Blue's own saves (376 · DEN and PRSM) are in her private copy, which saves to her Claude account. The public site has none of them
+// (Blue, 24 Dec: "where’s my 402 battle builder" + "when i click the link in the app it takes me to smthn else"). Only she can open it.
+const BB_MINE = 'https://claude.ai/artifact/VhXsDe31xpBEdaTTp1Cy27';
 function bbCard() {
-  return `<section class="card bbc"><a class="bbgo" href="${BB_URL}" target="_blank" rel="noopener"><span class="bbi" aria-hidden="true">⚔️</span><span><b>Battle Builder</b><small>Plan your squads and battles. Your heroes fill in on this phone.</small></span><span class="bba" aria-hidden="true">›</span></a></section>`;
+  const mine = !!(S && S.u === 'blue');
+  return `<section class="card bbc"><a class="bbgo" href="${mine ? BB_MINE : BB_URL}" target="_blank" rel="noopener"><span class="bbi" aria-hidden="true">⚔️</span><span><b>Battle Builder</b><small>${mine ? 'Your saves: 376 · DEN and PRSM' : 'Plan your squads and battles. Your heroes fill in on this phone.'}</small></span><span class="bba" aria-hidden="true">›</span></a>${mine ? `<p class="small muted" style="margin:0;padding:8px 16px 10px">Members use <a href="${BB_URL}" target="_blank" rel="noopener">the public Battle Builder</a></p>` : ''}</section>`;
 }
 function meView() {
   const m = myAcc(), cfg = SRV[SET.srv];
