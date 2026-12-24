@@ -133,6 +133,10 @@ function handle(b) {
     case 'live': { if (!me.srvs.includes(String(b.srv))) throw new Fail(403, 'That isn’t your alliance.'); const d = (DB.docs[srv] || {}).lead; if (!d) return { none: true }; const li = LI.leadInfo(d.v, LI.sDay(Date.now())); const uid = (UIDS[me.u] || {})[srv] || '', pid = uid ? li.pidByUid.get(uid) : null, cx = pid ? li.per[pid] : null;
       return { srv, rev: d.rev, al: { listAt: li.listAt, car: li.car, eli: li.eg, guards: li.guards }, me: uid ? { car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid } : null, lead: lead(me) ? { noShows: li.noShows, turns: li.turns } : null }; }
     case 'dutyset': { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const day = /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : sday(), task = String(b.task), state = String(b.state || '');
+      const by = String(b.by || ''); if (by && by !== me.u) { if (!mem[by] || !mem[by].srvs.includes(srv)) throw new Fail(400, 'That leader isn’t in this alliance.');
+        if (state === 'done') { DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && (r.u === by || (r.u === me.u && r.state === 'mine')))); DB.duty.push({ srv, day, task, u: by, username: by, who: mem[by].n, state: 'done', helping: false, set_by: me.u, byn: me.n }); }
+        else if (!state) DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && r.u === by && r.state === 'done' && (r.set_by === me.u || me.role === 'king')));
+        return { duty: DB.duty.filter(r => r.srv === srv) }; }
       DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && r.u === me.u));
       if (state) { const others = DB.duty.some(r => r.srv === srv && r.day === day && r.task === task); DB.duty.push({ srv, day, task, u: me.u, username: me.u, who: me.n, state, helping: others }); if (state === 'done') DB.duty.forEach(r => { if (r.srv === srv && r.day === day && r.task === task) r.state = 'done'; }); }
       return { duty: DB.duty.filter(r => r.srv === srv) }; }
@@ -788,6 +792,19 @@ ok(/✓ Saved/.test(await txt(p)), 'roles saved');
 ok(await p.evaluate(() => [...document.querySelectorAll('.role .rcn')].every(n => n.getBoundingClientRect().top >= n.previousElementSibling.getBoundingClientRect().bottom - 1)) && await p.isVisible('.role .rcn'), 'council names sit under the Council label');
 await subTo(p, 'alliance', 'roles'); ok(/Diplomat/.test(await txt(p)) && /Council/.test(await txt(p)), 'Who does what shows the new roles');
 ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(await p.$$eval('.role .pw.au', e => e.map(x => x.textContent).join(' '))), 'role cards say what is already automatic');
+// Blue, 24 Dec: "gimme the option to say another leader finished a task, or that the leader allocated did"
+{ await tabTo(p, 'lead'); await p.click('[data-lsub="duty"]'); await p.waitForTimeout(300);
+  const ids = await p.$$eval('.dj:not(.done) .djh', e => e.map(x => x.dataset.plopen)), id = ids[ids.length - 1];
+  if (id) { await p.click(`[data-plopen="${id}"]`); await p.waitForTimeout(250); }
+  const by = await p.$('.djb [data-plby]'); if (by) { await by.click(); await p.waitForTimeout(200); }
+  const pick = await p.$$eval('.djb [data-plset*="|done|"]', e => e.map(x => x.dataset.plset));
+  ok(!!id && !!by && pick.length >= 2 && await noSide(p), 'a job can be marked done by the leader it was given to or another leader (' + pick.length + ' choices), fitting 320 px');
+  const v = pick[pick.length - 1], who = v.split('|')[3];
+  if (v) { await p.click(`.djb [data-plset="${v}"]`); await p.waitForTimeout(400); }
+  const row = DB.duty.find(r => r.task === v.split('|')[1] && r.state === 'done');
+  ok(!!row && row.u === who && row.set_by === mem.blue.u && /ticked by Blue/.test(await txt(p)), 'it counts for that leader and says Blue ticked it: ' + (row ? row.u + ' / ' + row.set_by : 'no row'));
+  const un = await p.$(`.djb [data-plset="${v.split('|').slice(0, 2).join('|')}||${who}"]`); if (un) { await un.click(); await p.waitForTimeout(400); }
+  ok(!!un && !DB.duty.some(r => r.task === v.split('|')[1] && r.u === who && r.state === 'done'), '↩︎ Not done yet takes it back'); }
 // Alliance tech (Leaders → Tech) and Stats
 { const RS = () => (DB.docs['376'] || {}).research, lvOf = () => ((RS() || { v: {} }).v.lv || {})['Research Speedup'] || 0, waitFor = async f => { for (let i = 0; i < 30 && !f(); i++) await p.waitForTimeout(150); };
   // Blue's DEN screenshots, 23 Dec: all 30 techs; levels saved under the app's old names carry over to the in-game names

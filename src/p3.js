@@ -51,7 +51,7 @@ function dutyHist() {
   const days = Object.keys(J).sort().reverse(), lab = id => { const j = dutyJobs(ctx(today())).find(x => x.id === id); return j ? j.t : (typeof planLab === 'function' && planLab(id)) || id; };
   const hit = r => !q || [r.who, r.username, lab(r.task), r.task, r.day, SRV[r.srv] ? SRV[r.srv].al : r.srv].some(x => String(x || '').toLowerCase().includes(q));
   const out = days.map(k => { const rs = J[k].filter(hit); if (!rs.length) return ''; const [day, srv] = k.split('|');
-    return `<details class="role"${q ? ' open' : ''}><summary><b>${fd(day)}</b><span class="rn">${esc(SRV[srv] ? SRV[srv].al : srv)} · ${rs.filter(r => r.state === 'done').length} done</span></summary><ul class="plain small">${rs.map(r => `<li>${r.state === 'done' ? '✅' : '🙋'} <b>${esc(r.who || r.username)}</b> · ${esc(lab(r.task))}${r.helping ? ' · helping out' : ''}</li>`).join('')}</ul></details>`; }).join('');
+    return `<details class="role"${q ? ' open' : ''}><summary><b>${fd(day)}</b><span class="rn">${esc(SRV[srv] ? SRV[srv].al : srv)} · ${rs.filter(r => r.state === 'done').length} done</span></summary><ul class="plain small">${rs.map(r => `<li>${r.state === 'done' ? '✅' : '🙋'} <b>${esc(r.who || r.username)}</b> · ${esc(lab(r.task))}${r.helping ? ' · helping out' : ''}${r.set_by && r.set_by !== r.username ? ` · ticked by ${esc(r.byn || r.set_by)}` : ''}</li>`).join('')}</ul></details>`; }).join('');
   return `<section class="card"><h2>📜 Duty history <small>last 90 days</small></h2><input type="search" class="srch" id="dq" data-dq placeholder="Search a name, job or date" value="${esc(dq)}"><div style="margin-top:8px">${out || '<p class="muted small">Nothing found.</p>'}</div></section>`;
 }
 function onClick3(b) {

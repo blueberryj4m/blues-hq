@@ -329,9 +329,9 @@ async function hqOp(me: Me, b: Record<string, unknown>) {
 // ---------- leaders' duty board: who's on what today (history only for Blue) ----------
 async function duty(me: Me, srv: string, day: string) {
   // the last 3 days, so jobs carried over (truce agreement, KvK strategy) show if they're still open (Blue's 21 Dec schedule)
-  const { data } = await db.from('duty').select('day, task, username, state, helping, note, at').eq('srv', srv).gte('day', addD(day, -2)).lte('day', addD(day, 1));
-  const names = await nameMap((data || []).map(r => r.username));
-  return (data || []).map(r => ({ ...r, who: names[r.username] || r.username }));
+  const { data } = await db.from('duty').select('day, task, username, state, helping, note, at, set_by').eq('srv', srv).gte('day', addD(day, -2)).lte('day', addD(day, 1));
+  const names = await nameMap((data || []).flatMap(r => [r.username, r.set_by]));
+  return (data || []).map(r => ({ ...r, who: names[r.username] || r.username, byn: r.set_by ? names[r.set_by] || r.set_by : null }));
 }
 async function nameMap(us: string[]) {
   const out: Record<string, string> = {}, uu = [...new Set(us)].filter(Boolean);
@@ -775,11 +775,26 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const day = /^\d{4}-\d\d-\d\d$/.test(String(b.day)) ? String(b.day) : serverDay(), task = clean(b.task, 60), state = String(b.state || '');
       if (!task) throw new Fail(400, 'Which job?');
       { const dd = (Date.parse(day + 'T00:00:00Z') - Date.parse(serverDay() + 'T00:00:00Z')) / 864e5; if (!(dd >= -3 && dd <= 1)) throw new Fail(400, 'That day is too far away.'); }
+      // Blue, 24 Dec: "gimme the option to say another leader finished a task, or that the leader allocated did": the row is theirs (their credit), set_by says who ticked it
+      const by = clean(b.by, 40);
+      if (by && by !== me.username) {
+        const { data: mm } = await db.from('members').select('username, srvs').eq('username', by).eq('active', true).limit(1);
+        if (!mm || !mm.length || !(mm[0].srvs || []).includes(srv)) throw new Fail(400, 'That leader isn’t in this alliance.');
+        if (state === 'done') {
+          await db.from('duty').upsert({ srv, day, task, username: by, state: 'done', helping: false, note: null, set_by: me.username, at: new Date().toISOString() });
+          await db.from('duty').delete().match({ srv, day, task, username: me.username, state: 'mine' }); // someone else did it, so my 'I'll do it' goes
+        } else if (!state) {
+          let q = db.from('duty').delete().match({ srv, day, task, username: by, state: 'done' });
+          if (me.role !== 'king') q = q.eq('set_by', me.username); // undo only your own tick for someone else (Blue can undo any)
+          await q;
+        } else throw new Fail(400, 'Bad state.');
+        return { duty: await duty(me, srv, serverDay()) };
+      }
       if (!state) await db.from('duty').delete().match({ srv, day, task, username: me.username });
       else {
         if (!/^(mine|done)$/.test(state)) throw new Fail(400, 'Bad state.');
         const { data: others } = await db.from('duty').select('username').match({ srv, day, task }).neq('username', me.username);
-        await db.from('duty').upsert({ srv, day, task, username: me.username, state, helping: !!(others && others.length), note: clean(b.note, 200) || null, at: new Date().toISOString() });
+        await db.from('duty').upsert({ srv, day, task, username: me.username, state, helping: !!(others && others.length), note: clean(b.note, 200) || null, set_by: null, at: new Date().toISOString() });
         if (state === 'done') await db.from('duty').update({ state: 'done' }).match({ srv, day, task });
       }
       return { duty: await duty(me, srv, serverDay()) };
@@ -800,9 +815,9 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'dutyhist': {
       if (me.role !== 'king') throw new Fail(403, 'Only Blue can see the history.');
       const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
-      const { data } = await db.from('duty').select('srv, day, task, username, state, helping, note, at').gte('day', since).order('day', { ascending: false }).limit(2000);
-      const nm = await nameMap((data || []).map(r => r.username));
-      return { rows: (data || []).map(r => ({ ...r, who: nm[r.username] || r.username })) };
+      const { data } = await db.from('duty').select('srv, day, task, username, state, helping, note, at, set_by').gte('day', since).order('day', { ascending: false }).limit(2000);
+      const nm = await nameMap((data || []).flatMap(r => [r.username, r.set_by]));
+      return { rows: (data || []).map(r => ({ ...r, who: nm[r.username] || r.username, byn: r.set_by ? nm[r.set_by] || r.set_by : null })) };
     }
     case 'suggest': {
       if (!isLead(me)) throw new Fail(403, 'Leaders only.');
