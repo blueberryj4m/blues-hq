@@ -173,6 +173,18 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 let instEv = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (S) render(); });
 if (ON_WEB && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// A Home Screen app can stay open for days, so it never saw the day's update (Blue, 24 Dec: "it didn’t fix it. the battle builder
+// link still opens as the github link for me"). When the app comes back to the screen, or every 30 min, it checks ver.json and
+// reloads itself if there's a newer build. Never while something is being typed, and only once for each build.
+async function updCheck() {
+  if (!ON_WEB || document.hidden || !APP || !APP.built) return;
+  const el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+  try {
+    const v = await (await fetch('ver.json?x=' + Date.now(), { cache: 'no-store' })).json(), b = +(v && v.built) || 0;
+    if (b > APP.built && sessionStorage.getItem('bhq.reload') !== String(b)) { sessionStorage.setItem('bhq.reload', String(b)); location.reload(); }
+  } catch {}
+}
+if (ON_WEB) { document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(); }); setInterval(updCheck, 30 * 60e3); setTimeout(updCheck, 8000); }
 function installCard() {
   if (!ON_WEB || STANDALONE || DEV.inst) return '';
   const how = IOS ? ' In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.' : instEv ? '' : ' In Chrome, tap <b>⋮</b>, then <b>Add to Home screen</b> or <b>Install app</b>.';

@@ -558,6 +558,16 @@ await mainSq(p, 'blue');
 // Blue, 24 Dec: "where’s my 402 battle builder": her button opens her own copy with her saves
 { const href = await p.getAttribute('a.bbgo', 'href'), srv = (href.match(/#s(376|402)$/) || [])[1] || 'none';
   ok(href.startsWith('https://claude.ai/artifact/') && href.endsWith('#s' + srv) && new RegExp('Opens your ' + (srv === '402' ? 'PRSM' : 'DEN') + ' save').test(await p.textContent('.bbc')) && await p.isVisible('.bbc a[href*="battle-builder"]'), 'Blue’s Battle Builder button opens her own save for the alliance she’s on'); }
+// Blue, 24 Dec: the Home Screen app kept an old version open. A newer ver.json makes it reload itself when it comes back to the screen
+{ let seen = 0; await p.route('**/ver.json*', r => { seen++; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ built: 9e15 }) }); });
+  const nav = p.waitForEvent('framenavigated', { timeout: 6000 }).then(() => true).catch(() => false);
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  ok(await nav && seen >= 1, 'a newer build makes the app reload itself when it comes back to the screen');
+  await p.waitForLoadState('domcontentloaded'); await p.waitForTimeout(1200);
+  seen = 0; const again = p.waitForEvent('framenavigated', { timeout: 2500 }).then(() => true).catch(() => false);
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  ok(!(await again) && seen >= 1, 'it reloads only once for the same build');
+  await p.unroute('**/ver.json*'); await close(p); }
 await tabTo(p, 'notices');
 ok(/King · R5/.test(await p.textContent('.who')), 'Blue’s header says King · R5');
 ok(await p.isVisible('#nav [data-tab="lead"]') && await p.isVisible('#nav [data-tab="logins"]'), 'Blue has Leaders and Logins');
