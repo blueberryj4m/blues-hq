@@ -193,10 +193,11 @@ function guardPicks(a, meN) {
 }
 // Blue's own saves (376 · DEN and PRSM) are in her private copy, which saves to her Claude account. The public site has none of them
 // (Blue, 24 Dec: "where’s my 402 battle builder" + "when i click the link in the app it takes me to smthn else"). Only she can open it.
+// #s376 / #s402 opens the save for the alliance she's on (Battle Builder v36; Blue: "on my 376 page the battle builder opens to the wrong one too").
 const BB_MINE = 'https://claude.ai/artifact/VhXsDe31xpBEdaTTp1Cy27';
 function bbCard() {
   const mine = !!(S && S.u === 'blue');
-  return `<section class="card bbc"><a class="bbgo" href="${mine ? BB_MINE : BB_URL}" target="_blank" rel="noopener"><span class="bbi" aria-hidden="true">⚔️</span><span><b>Battle Builder</b><small>${mine ? 'Your saves: 376 · DEN and PRSM' : 'Plan your squads and battles. Your heroes fill in on this phone.'}</small></span><span class="bba" aria-hidden="true">›</span></a>${mine ? `<p class="small muted" style="margin:0;padding:8px 16px 10px">Members use <a href="${BB_URL}" target="_blank" rel="noopener">the public Battle Builder</a></p>` : ''}</section>`;
+  return `<section class="card bbc"><a class="bbgo" href="${mine ? BB_MINE + '#s' + SET.srv : BB_URL}" target="_blank" rel="noopener"><span class="bbi" aria-hidden="true">⚔️</span><span><b>Battle Builder</b><small>${mine ? `Opens your ${SET.srv === '402' ? 'PRSM' : 'DEN'} save` : 'Plan your squads and battles. Your heroes fill in on this phone.'}</small></span><span class="bba" aria-hidden="true">›</span></a>${mine ? `<p class="small muted" style="margin:0;padding:8px 16px 10px">Members use <a href="${BB_URL}" target="_blank" rel="noopener">the public Battle Builder</a></p>` : ''}</section>`;
 }
 function meView() {
   const m = myAcc(), cfg = SRV[SET.srv];

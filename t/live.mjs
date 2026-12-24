@@ -556,7 +556,8 @@ await ctx.close();
 await login(p, 'blue', mem['blue'].pin); await close(p);
 await mainSq(p, 'blue');
 // Blue, 24 Dec: "where’s my 402 battle builder": her button opens her own copy with her saves
-ok(await p.isVisible('a.bbgo[href*="claude.ai/artifact/"]') && /Your saves: 376 · DEN and PRSM/.test(await p.textContent('.bbc')) && await p.isVisible('.bbc a[href*="battle-builder"]'), 'Blue’s Battle Builder button opens her own saves');
+{ const href = await p.getAttribute('a.bbgo', 'href'), srv = (href.match(/#s(376|402)$/) || [])[1] || 'none';
+  ok(href.startsWith('https://claude.ai/artifact/') && href.endsWith('#s' + srv) && new RegExp('Opens your ' + (srv === '402' ? 'PRSM' : 'DEN') + ' save').test(await p.textContent('.bbc')) && await p.isVisible('.bbc a[href*="battle-builder"]'), 'Blue’s Battle Builder button opens her own save for the alliance she’s on'); }
 await tabTo(p, 'notices');
 ok(/King · R5/.test(await p.textContent('.who')), 'Blue’s header says King · R5');
 ok(await p.isVisible('#nav [data-tab="lead"]') && await p.isVisible('#nav [data-tab="logins"]'), 'Blue has Leaders and Logins');
