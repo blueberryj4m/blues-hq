@@ -217,7 +217,7 @@ function texts(w) {
   const who = k => nameOf((S.days[k] || {}).c) || 'TBC';
   const noticeL = ['🐪 Alliance Caravan', `Coachmen for ${rng}, ${CFG.greet}!`, '', ...ks.map(k => `${DN[dow(k)].toUpperCase()} ${dnum(k)} » ${who(k)}`), '',
     `» COACHMAN: picked ${PICKW} server time. Refresh till you hit a gold caravan, then invite a strong Guard who's online`,
-    "» NOT ON WHEN IT'S YOUR DAY? You lose your spot, unless you let us know beforehand",
+    "» IF YOU'RE NOT ON FOR YOUR DAY, you lose your spot unless you let us know beforehand",
     '» EVERYONE: hop on and donate your Trade Agreements 💛'];
   const gi = topSquads(10).map(p => p.name);
   let notice = noticeL.join('\n');
@@ -228,7 +228,7 @@ function texts(w) {
     ...(gi.length ? [`Guard ideas (our strongest squads): ${gi.join(', ')}.`, ''] : []),
     `Everyone else: hop on and donate your Trade Agreements to the coachman. We're rotating so everyone gets a turn at driving.`].join('\n');
   const discord = ['# 🐪 Alliance Caravan', `Coachmen for ${rng} 💛`, '', "**Who's driving**", ...ks.map(k => `${fDay(k)} » ${dc(who(k))}`), '',
-    '**Coachmen**', `Keep refreshing till you hit a gold caravan, then invite a strong Guard who's online`, "Not on when it's your day? You lose your spot, unless you let us know beforehand", "If you're picked, comment below so I know you've seen it 💛", '',
+    '**Coachmen**', `Keep refreshing till you hit a gold caravan, then invite a strong Guard who's online`, "If you're not on for your day, you lose your spot unless you let us know beforehand", "If you're picked, comment below so I know you've seen it 💛", '',
     ...(gi.length ? ['**Guard ideas (top squads)**', gi.map(dc).join(', '), ''] : []),
     '**Everyone**', 'Hop on and donate your Trade Agreements to the coachman', '', '**Time (server)**', `Coachman picked ${PICK}`].join('\n');
   return { notice, mailTitle, mail, discord };
@@ -1360,7 +1360,7 @@ const pwOf = id => (PM.get(id) || {}).pw || 0;
 function mailParts(k, P) {
   const L = ['ELIXIR TEAMS', fDay(k), ''];
   for (const t of ['A', 'B']) { const T = P[t]; L.push(`TEAM ${t} - ${HM[T.s]}`, ...T.m.map(id => '- ' + nameOf(id))); if (T.sb.length) L.push('Subs', ...T.sb.map(id => '- ' + nameOf(id))); L.push(''); }
-  L.push('Can’t make it? Message a leader before the game.');
+  L.push('If you can’t make it, message a leader before the game.');
   const lines = L, out = []; let cur = [];
   const len = a => [...a.join('\n')].length;
   for (const l of lines) { if (cur.length && len([...cur, l]) > 960) { out.push(cur); cur = []; } cur.push(l); }
@@ -1373,8 +1373,8 @@ function playerText(k, P) {
     '- You have to sign up in game. The game only lets us put in people who requested, so a poll vote on its own isn’t enough.',
     '- Vote Main if you’re locked in and Sub if you’re backup. Voting Main and Sub for the same time counts as Main.',
     '- Everyone plays once. If you can make both times, you go wherever keeps the two teams even.',
-    '- Signed up in game but skipped the poll? We go off your past games to work out Main or Sub.',
-    '- Missing a game as Main counts a lot more than missing one as a Sub. Can’t make it? Tell us before teams are set and it doesn’t count.',
+    '- If you signed up in game but skipped the poll, we go off your past games to work out Main or Sub.',
+    '- Missing a game as Main counts a lot more than missing one as a Sub. If you can’t make it, tell us before teams are set and it doesn’t count.',
     '- After attendance we split Might evenly so both teams have a real shot. Rank only breaks ties.',
     '- Positions go by Might, experience and the spots you like.',
     `- Teams are set ${DN[dow(add(k, -2))]} 08:00 server time.`];

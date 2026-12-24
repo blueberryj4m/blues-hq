@@ -935,7 +935,7 @@ async function reinfAsk(me: Me, srv: string) {
   const { data: dl } = await db.from('dc_links').select('discord_id').eq('srv', srv).eq('username', me.username).eq('status', 'ok').maybeSingle();
   const id = dl && /^\d{15,22}$/.test(String(dl.discord_id)) ? String(dl.discord_id) : '';
   const who = (me.name || me.username).replace(/[*_~`|<>@#]/g, '');
-  await dpost(h, `🧟 **${who}**${id ? ` (<@${id}>)` : ''} meets the Sanctuary level but needs reinforcements for Undead Siege today. Can anyone send a squad? 🩵`, false, '', id ? [id] : []);
+  await dpost(h, `🧟 **${who}**${id ? ` (<@${id}>)` : ''} meets the Sanctuary level but needs reinforcements for Undead Siege today. Please send a squad if you can 🩵`, false, '', id ? [id] : []);
 }
 // Blue, 23 Dec: "can u not have it say posts automatically": no footer under the posts
 const dmsg = (title: string, body: string) => `${title.replace(/\*/g, '')}${body ? '\n' + body : ''}`;

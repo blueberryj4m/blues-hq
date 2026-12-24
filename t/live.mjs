@@ -644,7 +644,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   const badN = NL.filter(n => Buffer.byteLength(n.text) > 1000 || /^[-•] |\n[-•] /.test(n.text) || !/^\S+ [A-Z][a-z]/.test(n.text) || n.text.split('\n').some((l, i, a) => l.startsWith('» ') && a[i - 1] !== '') || !/\n» [A-Z]/.test(n.text));
   ok(NL.length > 30 && !badN.length && NL.find(n => n.id === 'kw').text.includes('This week’s KvK opponent is:\n\n🩵 §S401§ 🩵 < click here to teleport'), 'notices use Blue’s layout: title, opening line, » headings, ・ bullets, a blank line between parts, 1,000 bytes max' + (badN.length ? ' · ' + badN[0].id : ''));
   const ep = mon && mon.tasks.find(t => t.id === 'elipoll');
-  ok(!!ep && ep.copy[0].text.startsWith('ELIXIR - Which times can you make? You still need to sign up in game.\n\n○ 09:00\n○ 09:00 (reserve)') && ep.copy[0].text.endsWith('○ 23:00 (reserve)') && /Multiple choice, Public \(not anonymous\), open for 48 hours/.test(ep.more) && !mon.notices.some(n => n.id === 'eli2'), 'Monday’s Elixir time poll is Blue’s own (wording, reserves, settings)');
+  ok(!!ep && ep.copy[0].text.startsWith('ELIXIR - Vote for every time you can make. You still need to sign up in game.\n\n○ 09:00\n○ 09:00 (reserve)') && ep.copy[0].text.endsWith('○ 23:00 (reserve)') && /Multiple choice, Public \(not anonymous\), open for 48 hours/.test(ep.more) && !mon.notices.some(n => n.id === 'eli2'), 'Monday’s Elixir time poll is Blue’s own (wording, reserves, settings)');
   ok(!!su && su.some(t => t.id === 'carweek' && t.carpic) && src.includes('data-plcarpic'), 'Sunday’s caravan roster job opens the weekly caravan picture');
   const cel = NL.find(n => n.id === 'celia');
   ok(!!cel && /Joining one doesn’t/.test(cel.text) && !/✏️/.test(cel.text), 'Celia’s Hunting Day notice says how it works (from Blue’s screenshots)');
@@ -678,7 +678,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     try { den = ctx.__M(ctx.__P('376', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); prsm = ctx.__M(ctx.__P('402', '2026-12-22', { ph: 1 }).mail.eod).join('\n'); mon = ctx.__M(ctx.__P('376', '2026-12-28', { ph: 1 }).mail.eod).join('\n'); } catch (e) { console.log('  (eod mail: ' + e.message + ')'); }
     ok(/^We’re near the end of the day <3\n\n» REMINDERS\n・ Hit Demon Blight all 10\n  times if you haven’t yet/.test(den) && /upload a screenshot of your battle report/.test(den.replace(/\s+/g, ' ')) && /rate Cheese Thief 1 and Undead Siege/.test(den.replace(/\s+/g, ' ')) && den.endsWith('\n\nSee you at reset! ʕ•́ᴥ•̀ʔっ♡') && prsm.endsWith('See you at reset! ʕ•́ᴥ•̀ʔっ♡'),
       'the end of day mail uses Blue’s layout and asks for Undead and Cheese reviews on DEN’s Undead day: ' + den.slice(0, 60));
-    ok(!/Undead|Cheese/.test(prsm) && /Did you do Cheese Thief 1 today\?/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
+    ok(!/Undead|Cheese/.test(prsm) && /If you did Cheese Thief 1 today, rate the level/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
   // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"; and a mail part never starts
   // in the middle of a section (a heading stays with its bullets, a wrapped bullet stays whole)
   { const bad = []; let tech = 0, n = 0;

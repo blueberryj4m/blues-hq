@@ -124,7 +124,7 @@ const dmText = (m, s) => {
   const bits = [`Hi ${m.name},`];
   if (tips.length === 1) bits.push(`I had a look at your account on the tracker. One thing that would help most right now: ${tips[0].msg}.`);
   else if (tips.length) bits.push('I had a look at your account on the tracker. Two things that would help most right now:', ...tips.map((f, i) => `${i + 1}. ${cap(f.msg)}.`));
-  if (drop) bits.push(tips.length ? 'I also noticed your might went down a little this week. Is everything okay?' : 'I noticed your might went down a little this week. Is everything okay?');
+  if (drop) bits.push(tips.length ? 'I also noticed your might went down a little this week, so just checking everything’s okay' : 'I noticed your might went down a little this week, so just checking everything’s okay');
   bits.push(tips.length ? 'If you’d like a hand with any of it, just message me.' : 'If anything’s going on, or you’d like help getting back on track, just let me know.');
   return bits.join(' ').replace(/\s+/g, ' ').trim();
 };

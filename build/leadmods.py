@@ -133,6 +133,19 @@ PATCH += [
     ("  else if (a === 'subt') change(() => {",
      "  else if (a === 'exc') change(() => { const e = new Set(g.ex || []); if (e.has(v)) e.delete(v); else e.add(v); if (e.size) g.ex = [...e]; else delete g.ex; });\n  else if (a === 'subt') change(() => {"),
 ]
+# Blue, 24 Dec: "can u change all the posts and auto stuff to not have so many questions? its always like, can't make it?? it just scsreams ai".
+PATCH += [
+    ('"» NOT ON WHEN IT\'S YOUR DAY? You lose your spot, unless you let us know beforehand"',
+     '"» IF YOU\'RE NOT ON FOR YOUR DAY, you lose your spot unless you let us know beforehand"'),
+    ('"Not on when it\'s your day? You lose your spot, unless you let us know beforehand"',
+     '"If you\'re not on for your day, you lose your spot unless you let us know beforehand"'),
+    ("L.push('Can’t make it? Message a leader before the game.');",
+     "L.push('If you can’t make it, message a leader before the game.');"),
+    ("'- Signed up in game but skipped the poll? We go off your past games to work out Main or Sub.'",
+     "'- If you signed up in game but skipped the poll, we go off your past games to work out Main or Sub.'"),
+    ("missing one as a Sub. Can’t make it? Tell us before teams are set and it doesn’t count.'",
+     "missing one as a Sub. If you can’t make it, tell us before teams are set and it doesn’t count.'"),
+]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
     m2 = m2.replace(a, b)
