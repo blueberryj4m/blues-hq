@@ -149,6 +149,10 @@ function handle(b) {
     case 'decide': { const s = DB.sugg.find(x => x.id === b.id); s.status = b.ok ? 'ok' : 'no'; return { ok: true }; }
     case 'timers': return { timers: DB.timers.filter(t => t.username === me.u).map(({ username, ...t }) => t) };
     case 'timer': { const end = Date.parse(b.end); if (!(end > Date.now() && end < Date.now() + 8 * 864e5)) throw new Fail(400, 'Pick a time in the next 8 days.'); const t = { id: DB.id++, username: me.u, srv, kind: b.kind, label: b.label, ends_at: new Date(end).toISOString(), ping_at: b.ping || null, silent: b.silent === true }; DB.timers.push(t); const { username, ...o } = t; return { timer: o }; }
+    case 'elisigs': { if (!lead(me)) throw new Fail(403, 'Only leaders can do this.'); return { sigs: Object.fromEntries((DB.elipics || []).filter(x => x.srv === String(b.srv)).map(x => [x.gid, x.sig])) }; }
+    case 'elipic': { if (!lead(me)) throw new Fail(403, 'Only leaders can do this.');
+      if (typeof b.img !== 'string' || b.img.length < 1000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b.img) || !b.sig || !b.gid) throw new Fail(400, 'That picture didn’t come through.');
+      DB.elipics = (DB.elipics || []).filter(x => !(x.srv === String(b.srv) && x.gid === b.gid)); DB.elipics.push({ srv: String(b.srv), gid: b.gid, sig: b.sig, kind: b.kind, n: b.img.length, jpeg: b.img.startsWith('/9j/') }); DB.elin = (DB.elin || 0) + 1; return { ok: true }; }
     case 'tsilent': { const t = DB.timers.find(t => t.id === Number(b.id) && t.username === me.u); if (!t) throw new Fail(404, 'That timer is gone.'); t.silent = b.silent === true; return { ok: true, silent: t.silent }; }
     case 'untimer': DB.timers = DB.timers.filter(t => !(t.id === b.id && t.username === me.u)); return { ok: true };
     case 'guides': return { rows: DB.guides.filter(g => lead(me) || g.cat !== 'lead').map(gOut), can: ['all', '376', '402'].filter(x => canG(me, x)), lead: lead(me) };
@@ -892,6 +896,26 @@ ok(await noSide(p), 'Elixir fits 320 px');
   await p.locator('#ltool #card-gtold1 [data-act="delg"]').click(); await p.locator('#ltool #card-gtold1 [data-act="delg"]').click(); await p.waitForTimeout(400);
   ok(!(await p.evaluate(() => window.__LT['376'].ROOT.eli.games.some(x => x.id === 'gtold1'))), 'test game removed');
   await p.waitForTimeout(2500);
+}
+// Blue, 24 Dec: "for elixir plans. when turb updates them ... they should go in here" + "if it gets updated: delete the old one and repost":
+// after a save, each game still to come with people in spots sends its team sheet up once (the server posts it to the team plan thread)
+{
+  DB.elipics = []; DB.elin = 0;
+  await p.evaluate(() => { const R = window.__LT['376'].ROOT, ids = R.players.filter(x => !x.gone).slice(0, 4).map(x => x.id), d = new Date(Date.parse(today() + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+    R.eli.games.push({ id: 'gplan1', date: d, team: 'A', time: '09:00', su: ids.map(id => ({ id, sub: false })), pos: { obs: [ids[0], ids[1]], mig: [ids[2], ids[3]] }, pl: [], unk: [] }); window.__pids = ids; });
+  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(500);
+  const e1 = (DB.elipics || []).find(x => x.gid === 'gplan1');
+  ok(!!e1 && e1.srv === '376' && e1.jpeg && e1.kind === 'image/jpeg' && /^[0-9a-f]{64}$/.test(e1.sig) && e1.n > 20000, 'a game still to come sends its team sheet up as a picture');
+  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
+  ok(DB.elin === 1, '…only once while it hasn’t changed');
+  await p.evaluate(() => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gplan1'); g.pos.mig = [window.__pids[3], window.__pids[2]].slice(0, 1); });
+  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(500);
+  const e2 = (DB.elipics || []).find(x => x.gid === 'gplan1');
+  ok(DB.elin === 2 && e2 && e2.sig !== e1.sig, '…and again with a new picture once someone moves');
+  await p.evaluate(() => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gplan1'); g.date = '2026-12-18'; g.pos.obs = [window.__pids[1]]; });
+  await p.evaluate(() => ltEliPics(window.__LT['376'])); await p.waitForTimeout(300);
+  ok(DB.elin === 2, 'a game that’s been played sends nothing');
+  await p.evaluate(() => { const R = window.__LT['376'].ROOT; R.eli.games = R.eli.games.filter(x => x.id !== 'gplan1'); });
 }
 await p.click('[data-ltesub="opt"]'); await p.locator('#ltool #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/Team builder/.test(await p.locator('#ltool').innerText()) && await p.isVisible('[data-ltesub="eli"]'), 'the team builder is part of Elixir');

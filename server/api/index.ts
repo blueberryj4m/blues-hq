@@ -861,6 +861,27 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if (!data) throw new Fail(404, 'That timer is gone.');
       return { ok: true, silent: data.silent };
     }
+    // Blue, 24 Dec: "for elixir plans. when turb updates them, same as event schedule, they should go in here" (the ᴇʟɪxɪʀ ꜱᴄʀᴀᴍʙʟᴇ ᴛᴇᴀᴍ ᴘʟᴀɴ
+    // thread in ɴᴏᴛɪᴄᴇꜱ). A leader's phone draws each upcoming game's team sheet after a save and sends it here; the tick posts it.
+    case 'elisigs': {
+      if (String(b.srv) !== srv || !me.srvs.includes(srv) || !isLead(me)) throw new Fail(403, 'Only leaders can do this.');
+      const { data } = await db.from('eli_pics').select('gid, sig').eq('srv', srv).gte('day', sDay(Date.now() - 864e5));
+      return { sigs: Object.fromEntries((data || []).map(r => [r.gid, r.sig])) };
+    }
+    case 'elipic': {
+      if (String(b.srv) !== srv || !me.srvs.includes(srv) || !isLead(me)) throw new Fail(403, 'Only leaders can do this.');
+      const gid = clean(b.gid, 40), sig = clean(b.sig, 80), img = String(b.img || ''), kind = b.kind === 'image/png' ? 'image/png' : 'image/jpeg';
+      if (!gid || !sig || img.length < 1000 || img.length > 8e6 || !/^[A-Za-z0-9+/]+={0,2}$/.test(img)) throw new Fail(400, 'That picture didn’t come through.');
+      const { data: d } = await db.from('docs').select('v').eq('srv', srv).eq('k', 'lead').maybeSingle();
+      const g = ((((((d || {}) as J).v || {}) as J).eli || {}).games || [] as J[]).find((x: J) => x && x.id === gid) as J | undefined;
+      if (!g || typeof g.date !== 'string') throw new Fail(404, 'That Elixir game is gone.');
+      if (g.date < sDay(Date.now())) return { ok: true, old: true };
+      const { data: cur } = await db.from('eli_pics').select('sig').eq('srv', srv).eq('gid', gid).maybeSingle();
+      if (cur && cur.sig === sig) return { ok: true, same: true };
+      const { error } = await db.from('eli_pics').upsert({ srv, gid, sig, img, kind, team: String(g.team || '').slice(0, 40), day: g.date, time: String(g.time || '').slice(0, 10), by: me.username, at: new Date().toISOString(), err: null, err_at: null });
+      if (error) throw new Fail(500, 'Couldn’t keep that picture. Try again.');
+      return { ok: true };
+    }
     case 'untimer': {
       await db.from('timers').delete().eq('id', Number(b.id)).eq('username', me.username); return { ok: true };
     }
@@ -893,7 +914,8 @@ async function hooks(): Promise<Hook[]> {
   HOOKS = (data || []) as Hook[]; HOOKS_AT = Date.now(); DC_ON = !!on && on.v === '1'; DC_UPD = !!up && up.v === '1'; DC_PLAN = !!pl && pl.v === '1'; return pick();
 }
 // sched = the ɴᴏᴛɪᴄᴇꜱ forum (schedule picture in its event schedule thread), ev = ᴇᴠᴇɴᴛ・ᴜᴘᴅᴀᴛᴇꜱ (Undead Siege reinforcement asks). Blue, 23 Dec.
-const HOOK_KS = ['ann', 'upd', 'lead', 'chat', 'sched', 'ev'];
+// eli = the ᴇʟɪxɪʀ ꜱᴄʀᴀᴍʙʟᴇ ᴛᴇᴀᴍ ᴘʟᴀɴ thread in ɴᴏᴛɪᴄᴇꜱ (same webhook as sched, its first topic is the thread). Blue, 24 Dec.
+const HOOK_KS = ['ann', 'upd', 'lead', 'chat', 'sched', 'ev', 'eli'];
 const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
 // Blue, 21 Dec: "for all announcements, @everyone on dc": posts in the 'ann' channel ping @everyone (tests, news and later app updates don't)
 async function dpost(h: Hook, text: string, everyone = false, thread = '', users: string[] = []) {
@@ -994,6 +1016,36 @@ async function schedSync(now: number) {
     st[srv] = { sig: want.sig, from: want.from, msg, at: now, via: 'hook', th };
   }
   await save();
+}
+// Elixir team plan pictures (op elipic): each game's newest sheet goes to the team plan thread once it has sat unchanged for 5 minutes
+// (a leader is often still moving people around); the old post comes down when the new one is up (Blue: "if it gets updated: delete the old one and repost").
+const ELI_WAIT = 5 * 60e3;
+async function eliPicSync(now: number) {
+  const hs = (await hooks()).filter(h => h.k === 'eli' && !hookDead(h));
+  if (!hs.length) return 0;
+  const { data: rows } = await db.from('eli_pics').select('srv, gid, sig, at, posted_sig, msg, th, err_at').gte('day', sDay(now));
+  let n = 0;
+  for (const r of rows || []) {
+    if (r.sig === r.posted_sig || now - Date.parse(r.at) < ELI_WAIT || (r.err_at && now - Date.parse(r.err_at) < 3 * 3600e3)) continue;
+    const h = hs.find(x => x.srv === r.srv), th = h ? String((h.topics || [])[0] || '') : '';
+    if (!h || !/^\d{15,22}$/.test(th)) continue;
+    const { data: f } = await db.from('eli_pics').select('sig, img, kind, team, day, time').eq('srv', r.srv).eq('gid', r.gid).maybeSingle();
+    if (!f) continue;
+    const d = new Date(f.day + 'T12:00:00Z'), when = `${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}${f.time ? ', ' + f.time + ' server time' : ''}`;
+    const team = /^[A-Za-z0-9]{1,3}$/.test(f.team) ? 'Team ' + f.team : f.team || 'Team';
+    const text = `🧪 Elixir Scramble ${team} plan\n${when}${r.msg ? '\n-# Updated plan, this one replaces the last' : ''}`;
+    const ext = f.kind === 'image/png' ? 'png' : 'jpg', fn = `elixir-plan-${f.team || 'team'}-${f.day}.${ext}`.replace(/[^\w.-]/g, '');
+    const fd = new FormData();
+    fd.append('payload_json', JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: text, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
+    fd.append('files[0]', new Blob([Uint8Array.from(atob(f.img), c => c.charCodeAt(0))], { type: f.kind }), fn);
+    const p = await fetch(`${h.url}?wait=true&thread_id=${th}`, { method: 'POST', body: fd });
+    if (!p.ok) { const err = `${p.status} ${(await p.text()).slice(0, 160)}`; console.error('eliPicSync post', r.srv, err); await db.from('eli_pics').update({ err, ...(p.status >= 400 && p.status < 500 ? { err_at: new Date(now).toISOString() } : {}) }).eq('srv', r.srv).eq('gid', r.gid); continue; }
+    const msg = String((await p.json()).id || '');
+    if (r.msg && r.th) { const del = await fetch(`${h.url}/messages/${r.msg}?thread_id=${r.th}`, { method: 'DELETE' }); if (!del.ok && del.status !== 404) console.error('eliPicSync delete', r.srv, del.status); await del.body?.cancel(); }
+    await db.from('eli_pics').update({ posted_sig: f.sig, msg, th, err: null, err_at: null }).eq('srv', r.srv).eq('gid', r.gid);
+    n++;
+  }
+  return n;
 }
 async function dUpdates(now: number) {
   // later updates wait for 03:00 UTC; the very first post (the launch) goes as soon as posting is allowed
@@ -1221,6 +1273,7 @@ async function tick(b: Record<string, unknown>) {
   const sent = await sendItems(items);
   try { await dUpdates(now); } catch (e) { console.error('dUpdates', e); }
   try { if (DC_ON) await schedSync(now); } catch (e) { console.error('schedSync', e); }
+  try { if (DC_ON) await eliPicSync(now); } catch (e) { console.error('eliPicSync', e); }
   if (new Date(now).getUTCMinutes() < 5) { // tidy up once an hour
     await db.from('login_attempts').delete().lt('at', new Date(now - 864e5).toISOString());
     await db.from('push_log').delete().lt('sent_at', new Date(now - 30 * 864e5).toISOString());

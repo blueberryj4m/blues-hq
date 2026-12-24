@@ -272,8 +272,9 @@ function planDay(srv, k, X) {
     task('reset', 'elitimes', 'goddess', '🧪', 'Pick the two Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the two times. Post them on Discord and notices.', { eli: 1, dc: 'eli3' });
     notice('elitimes', 'goddess', 'Elixir Scramble times', { t: '🧪 Elixir Scramble times', lead: `This week’s times: ${v('eli', '…')} (server time) 🩵`, secs: [['Changes', ['To change your availability or sign up for one of these times, do it before 17:00 today', 'Teams are finalised at 17:00']]], end: planEng('elitimes', k) });
     R.mailE.push('', 'Elixir Scramble teams are set! Teams and plans go up at reset. If you need a change before then, message our Goddess and we’ll do our best to fit you in');
-    R.dcE.push('🧪 Elixir teams are being finalised now. Teams and plans go up at reset. If you need a change before then, message our Goddess and we’ll do our best');
-    task('eod', 'elifinal', 'goddess', '🧪', 'Finalise the Elixir teams', `Open 🧪 Elixir → ✨ Team builder, step 2: take in sign-up changes since the times went out, then make the team list and plan pictures. Send them to ${srv === '376' ? 'event planning' : 'leadership chat'} ready for reset.`);
+    // Blue, 24 Dec: the team plan thread is tagged "in any posts that mention it" (📘 Guide links → Elixir team plan)
+    R.dcE.push(`🧪 Elixir teams are being finalised now. Teams and plans go up at reset, with each team’s plan in ${T('elixirplan', 'the team plan thread')}. If you need a change before then, message our Goddess and we’ll do our best`);
+    task('eod', 'elifinal', 'goddess', '🧪', 'Finalise the Elixir teams', `Open 🧪 Elixir → ✨ Team builder, step 2: take in sign-up changes since the times went out, then make the team list and plan pictures. Send them to ${srv === '376' ? 'event planning' : 'leadership chat'} ready for reset. Each team’s plan picture also posts itself in the team plan thread on Discord 5 minutes after the last change, and a newer one replaces it.`);
   }
   if (d === 4) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Teams are posted today. Check notices to see your team');
@@ -286,8 +287,8 @@ function planDay(srv, k, X) {
   if (d === 5 && (X.ph || (X.gl && X.gl.raid))) post('raid', 23, 'ann', '💥 Raid day starts at reset, in 1 hour', ['Have a read of the raid day guide so you’re ready. If you’re not fighting, bubble up before reset.', G('raid')], { need: ['g:raid'] });
   if (d === 5) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Plans are posted today. Please read yours before your game time');
-    post('eliplans', 0.05, 'ann', '🧪 Elixir Scramble plans', ['✏️ Paste the plans (text and picture).'], { auto: false, role: 'goddess' });
-    task('reset', 'eliplans', 'goddess', '🧪', 'Post the Elixir plans', 'Post the plans (text and picture) on Discord and notices. The 1-hour and 10-minute game alerts go out by themselves, tagging the players who linked Discord.', { dc: 'eliplans' });
+    post('eliplans', 0.05, 'ann', '🧪 Elixir Scramble plans', [`Each team’s plan is up in ${T('elixirplan', 'the team plan thread')}. Please read yours before your game time 🩵`], { auto: false, role: 'goddess' });
+    task('reset', 'eliplans', 'goddess', '🧪', 'Post the Elixir plans', 'The plan pictures post themselves in the team plan thread on Discord once the teams are saved in 🧪 Elixir. Post the plans in notices in game, and the short Discord post below. The 1-hour and 10-minute game alerts go out by themselves, tagging the players who linked Discord.', { dc: 'eliplans' });
   }
 
   // ---- Canyon Conquest (registration Monday, matchmaking Tuesday, rounds Wednesday to Sunday) ----

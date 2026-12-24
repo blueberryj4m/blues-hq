@@ -6,7 +6,7 @@
 // The record is the Supabase doc 'lead' for that alliance (op doc; op put with its rev, so two leaders can't overwrite each other).
 // Blue's HQ's own click/input handlers ignore anything inside #ltool (the tools listen for themselves), and the translator skips it.
 const LT = {}, LT_MS = window.__AUTO_MS || 3000, LT_OPT_MS = window.__AUTO_MS || 12000;
-let ltLib = null, ltLibP = null, ltBox = null, ltEsub = (() => { try { return localStorage.getItem('bhq.lt.esub') || 'eli'; } catch { return 'eli'; } })();
+let ltLib = null, ltLibP = null, ltFont = Promise.resolve(), ltBox = null, ltEsub = (() => { try { return localStorage.getItem('bhq.lt.esub') || 'eli'; } catch { return 'eli'; } })();
 const ltWanted = () => !!(ONLINE && S && isLead() && tab === 'lead' && (lsub === 'caravan' || lsub === 'elixir'));
 const ltPart = () => lsub === 'caravan' ? 'car' : ltEsub === 'opt' ? 'opt' : 'eli';
 const ltCan = s => !!S && isLead() && (S.srvs || []).includes(s);
@@ -14,13 +14,22 @@ const ltIn = e => !!(e.target && e.target.closest && e.target.closest('#ltool'))
 const ltKey = s => 'bhq.lt.draft.' + s;
 const ltStore = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
 
+// Fredoka for the team sheet and caravan pictures (the old leadership pages had it; at most 1.5 s, then the pictures use the phone's font)
+let ltFontP = null;
+const ltFontLoad = () => ltFontP || (ltFontP = new Promise(res => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap';
+  const done = () => (document.fonts ? Promise.all(['600 30px Fredoka', '700 30px Fredoka'].map(f => document.fonts.load(f))) : Promise.resolve()).then(res, res);
+  l.onload = done; l.onerror = res; setTimeout(res, 1500); document.head.append(l);
+}));
 function ltLoadLib() {
   if (ltLib) return Promise.resolve(ltLib);
+  ltFont = ltFontLoad();
   return ltLibP || (ltLibP = new Promise((ok, no) => {
     const sc = document.createElement('script'); sc.src = 'lead.js';
     const fail = () => { ltLibP = null; sc.remove(); no(new Error('Couldn’t load the leaders’ tools. Check your connection and try again.')); };
-    sc.onload = () => {
+    sc.onload = async () => {
       if (!window.BHQ_LEAD) return fail();
+      await ltFont; // the posted pictures are drawn in Fredoka, so it has to be here before the tools start
       ltLib = window.BHQ_LEAD;
       const st = document.createElement('style'); st.id = 'ltcss'; st.textContent = ltLib.CSS; document.head.append(st);
       ok(ltLib);
@@ -55,6 +64,7 @@ function ltLoad(st) {
     if (!st.m) ltMount(st, L); else ltBind(st);
     st.stale = new Set(['car', 'eli', 'opt']);
     if (dirty) ltQueue(st);
+    ltEliPics(st);
   })();
   st.p.catch(e => { st.err = (e && e.message) || 'Couldn’t open this just now. Try again in a minute.'; st.p = null; }).finally(() => ltShow());
   return st.p;
@@ -194,6 +204,7 @@ async function ltSave(st) {
     st.dirty = st.n !== n0; // more taps while it was saving: they go out next
     if (st.dirty) { ltDraft(st); ltQueue(st); } else ltStore(ltKey(st.s), null);
     ltToast(st, 'Saved ✓ everyone sees this now', true);
+    ltEliPics(st);
     if (ONLINE && S) loadLive(st.s); // members' Me and Today pick it up straight away
   } catch (e) {
     st.saving = false;
@@ -204,6 +215,29 @@ async function ltSave(st) {
       st.p = null; ltLoad(st);
     } else { ltToast(st, (e && e.message) || 'Couldn’t save just now. Try again in a moment.'); ltQueue(st); }
   }
+}
+// Blue, 24 Dec: "for elixir plans. when turb updates them, same as event schedule, they should go in here" (the team plan thread on
+// Discord) + "if it gets updated: delete the old one and repost". After a leader's save, each game still to come that has people in
+// spots gets its team sheet drawn here and sent up; the server posts it once it has sat unchanged for 5 minutes and takes the old one down.
+async function ltEliPics(st) {
+  if (st.eliRun || !ltCan(st.s) || !ONLINE || !st.m || !st.ROOT || !window.crypto || !crypto.subtle) return;
+  st.eliRun = true;
+  try {
+    const day = today(), games = ((st.ROOT.eli || {}).games || []).filter(g => g && g.id && typeof g.date === 'string' && g.date >= day && Object.values(g.pos || {}).some(a => Array.isArray(a) && a.some(Boolean)));
+    if (!games.length) return;
+    if (!st.eliSigs) st.eliSigs = (await api('elisigs', { srv: st.s })).sigs || {};
+    for (const g of games) {
+      const c = await st.m.eli.sheet(g).catch(() => null); if (!c || !c.blob) continue;
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.sig)), sig = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+      if (st.eliSigs[g.id] === sig) continue;
+      const bmp = await createImageBitmap(c.blob), cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; cv.getContext('2d').drawImage(bmp, 0, 0);
+      const jb = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)); if (!jb) continue;
+      const img = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = no; fr.readAsDataURL(jb); });
+      await api('elipic', { srv: st.s, gid: g.id, sig, img, kind: 'image/jpeg' });
+      st.eliSigs[g.id] = sig;
+    }
+  } catch (e) { console.warn('Elixir plan picture', e); }
+  finally { st.eliRun = false; }
 }
 function ltOpenElixir(st, id) {
   if (st.m) { st.m.eli.open(id); st.stale.add('eli'); }
