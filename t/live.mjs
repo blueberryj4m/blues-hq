@@ -602,6 +602,7 @@ ok(await noSide(p), 'tour choice fits 320 px'); await p.screenshot({ path: shots
   ok(nf === 10 && /Add to Home Screen/.test(tf) && /Turn on notifications/.test(tf) && /gift codes/.test(tf), 'full tour: 10 steps with Home Screen + notifications');
   await close(p); }
 ok(/Today’s jobs/.test(await txt(p)) && /At reset \(00:00\)/.test(await txt(p)), 'Leaders opens on Today’s jobs');
+ok(/ready-made posts are only there to make it easier\. Use your own words/.test(await txt(p)), 'job board says leaders can use their own words');
 ok(/Already automatic/.test(await txt(p)), 'job board says what is already automatic (🤖)');
 { const first = await p.$eval('.djh', e => e.dataset.plopen); await p.click('.djh'); await p.waitForTimeout(250);
   ok(await p.isVisible('.djb'), 'a job opens with its details');

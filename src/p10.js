@@ -318,12 +318,13 @@ function planDay(srv, k, X) {
     if (d === 3) { R.mail.push('', name.toUpperCase(), '- On this week, Wednesday to Friday', '- ' + help); notice(id, 'goddess', name, { t: `${id === 'thief' ? '💰' : '🧬'} ${name}`, lead: 'Runs Wednesday to Friday (server time) 🩵', secs: [['The plan', id === 'thief' ? ['Defeat Gold Thieves to find bosses', help, 'You still get good rewards when someone else defeats it', 'Trade in your coins for rewards before it ends'] : ['Pick the highest level you can. Higher levels give better rewards', 'If it’s too strong for you, rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }, { pic: `the ${name} guide picture` }); }
     if (d === 4) R.mail.push('', name.toUpperCase(), '- ' + help, '- Reach out if you need help');
     if (d === 5) { R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
+    // Blue, 24 Dec: the Manager is "about staying on top of people’s progress. like checking AD points, posting the AD check in" and "make it their job to check how people are going in pandemic experience and stuff. like there’s a lot on the goddess’s plate"
     // Blue, 23 Dec: "add check thief hunt leaderboard to end of day", "also add check member pandemic experience player process for eod too"
-    if (id === 'pandemic' && d !== 5) task('eod', 'panprog', 'progresstracker', '🧬', 'Check members’ Pandemic Experience progress', 'See who still has their level to do, and help them with a rally or a carry before reset.');
-    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'progresstracker', '🧬', 'Pandemic: last checks', 'Before it ends, check everyone has finished their level (🧬 on 📅 Events shows who has).');
+    if (id === 'pandemic' && d !== 5) task('eod', 'panprog', 'manager', '🧬', 'Check members’ Pandemic Experience progress', 'See who still has their level to do, and help them with a rally or a carry before reset.');
+    if (id === 'pandemic' && d === 5) task('eod', 'panchk', 'manager', '🧬', 'Pandemic: last checks', 'Before it ends, check everyone has finished their level (🧬 on 📅 Events shows who has).');
     // Blue, 24 Dec: "add leader task on pandemic days, that eod the goddess checks all hell doctors from pandemic event have been summoned"
-    if (id === 'pandemic') task('eod', 'panhd', 'goddess', '🧬', 'Check every Hell Doctor has been summoned', 'Before reset, check all the Hell Doctors we’ve unlocked in Pandemic Experience have been summoned, so everyone gets the rewards.');
-    if (id === 'thief') task('eod', 'thiefchk', 'progresstracker', '💰', 'Check the Thief Hunt leaderboard', 'See where we are on the leaderboard before the day ends.');
+    if (id === 'pandemic') task('eod', 'panhd', 'manager', '🧬', 'Check every Hell Doctor has been summoned', 'Before reset, check all the Hell Doctors we’ve unlocked in Pandemic Experience have been summoned, so everyone gets the rewards.');
+    if (id === 'thief') task('eod', 'thiefchk', 'manager', '💰', 'Check the Thief Hunt leaderboard', 'See where we are on the leaderboard before the day ends.');
   }
   // ---- Hunt Battle ----
   if (hunt) {
@@ -376,8 +377,8 @@ function planDay(srv, k, X) {
     out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time, ${m === 60 ? 'see you there' : 'time to jump on'} 🩵`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ev: { n: r.n, h: r.h, m } });
   // manual Alliance Duel status at 17:00 (the leader picks one)
   if (d >= 1 && d <= 6) {
-    post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'leader', ad: 1 });
-    task('eod', 'adst', 'leader', '⚔️', 'Duel check: post how we’re doing', 'Check the Alliance Duel score, pick how we’re doing, then post it to Discord and send the mail.', { ad: 1, dc: 'adst' });
+    post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'manager', ad: 1 });
+    task('eod', 'adst', 'manager', '⚔️', 'Duel check: post how we’re doing', 'Check the Alliance Duel score, pick how we’re doing, then post it to Discord and send the mail.', { ad: 1, dc: 'adst' });
   }
 
   // ---- the mails ----
@@ -581,7 +582,7 @@ dutyView = function () {
   const k = today(), B = planBoard(k, false), king = S.role === 'king';
   const tom = add(k, 1), au = planOn() ? [] : autoOn().map(t => AUL[t]).filter(Boolean);
   return (au.length ? `<section class="card dcn"><p class="small" style="margin:0">🤖 <b>Posting by itself in ${alOf(SET.srv)}’s Discord:</b> ${au.join(', ')}. No need to post these by hand.</p></section>` : '') + `<section class="card"><h2>✅ Today’s jobs <small>${esc(SRV[SET.srv].al)} · ${B.n} of ${B.total} done</small></h2><div class="dbar"><span style="width:${B.total ? Math.round(B.n / B.total * 100) : 0}%"></span></div>
-<div class="chips" style="margin:8px 0"><button class="chip gbtn" data-plprev="${tom}">👀 Preview the next reset</button></div>${B.html}
+<p class="note">The ready-made posts are only there to make it easier. Use your own words whenever you like 🩵</p><div class="chips" style="margin:8px 0"><button class="chip gbtn" data-plprev="${tom}">👀 Preview the next reset</button></div>${B.html}
 <p class="note">Tap a job for its ready-to-copy mail, notice or Discord post. Anyone can pick up a job. When someone is on leave, their jobs pass to the Shapeshifter (or Blue).</p>${plMsg ? `<p class="err">${esc(plMsg)}</p>` : ''}${dMsg ? `<p class="err">${esc(dMsg)}</p>` : ''}
 <details class="role"><summary><b>🤖 Already automatic</b> <span class="rn">nothing to do</span></summary><ul class="plain small"><li>Members get an app ping 10 minutes before each event, plus their caravan, Cheese Thief and Elixir turns</li><li>${planOn() ? 'Discord: the reset post, 17:00 reminders, coachman tag, caravan set-up, event alerts 1 hour and 10 minutes before, and this job list in leadership chat' : 'Discord posts from your schedule, once Blue turns them on (until then the older Discord reminders keep going)'}</li></ul></details>
 <details class="role"><summary><b>🔁 Every day, as needed</b> <span class="rn">no tick needed</span></summary><ul class="plain small"><li>🤝 Recruiter: welcome new members, accept applications, share the Discord and their app login</li><li>📈 Progress Tracker: watch rallies and kindly help anyone stuck</li><li>🕊️ Diplomat: follow up plunders or attacks, keep up with server news</li><li>📚 Guide: answer questions, repost guides, clear old notices</li></ul></details>

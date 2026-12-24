@@ -11,7 +11,7 @@ const ROLE_INFO = {
   'Goddess': ['Runs alliance events: Cheese Thief, Hunt Battle, Undead Siege and the caravan', 'Keeps an eye on solo events', 'Tracks who joins events', 'Plans reminders with the Manager', 'Sets Cheese Thief the day after it runs'],
   'God of War': ['Runs Canyon Conquest and Elixir Scramble teams', 'Gets the alliance ready for KvK', 'Leads city talks with the Diplomat', 'Helps members with their squads'],
   'Shapeshifter': ['R5 deputy', 'Helps set and watch alliance tech', 'Watches donations', 'Encourages daily rallies', 'Covers any role when needed'],
-  'Manager': ['Sends notices and reminders', 'Posts duel, Kingdom War and event reminders in mail and Discord', 'Uses the posts library so wording stays the same'],
+  'Manager': ['Stays on top of how members are going: Alliance Duel points, Pandemic Experience and other events', 'Posts the Alliance Duel check-in', 'Keeps track of how we’re going as an alliance, KvK included', 'Posts notices, mail and reminders in game and on Discord'],
   'Progress Tracker': ['Watches rallies and kindly helps anyone stuck', 'Squad advice with the God of War', 'Coaches players', 'Sets Alliance Duel point goals', 'Celebrates wins with the Guide', 'Checks who needs help each week'],
   'Guide': ['Answers questions in chat', 'Adds guides to Discord and notices', 'Clears old notices', 'Shout-outs for alliance and player wins', 'Reviews submitted guides'],
   'Council': ['Picked by Blue from our R3s', 'Helps with decisions', 'Supports wherever needed', 'Picks up open jobs']

@@ -1128,7 +1128,7 @@ async function leadPost(it: Item, C: DcCtx) {
   const sec = (slot: string, h: string) => { const l = tasks.filter((t: J[]) => t[0] === slot).map((t: J[]) => line(t)).concat(carry.filter((c: J) => c.t[0] === slot).map((c: J) => line(c.t, DNS[new Date(c.day + 'T00:00:00Z').getUTCDay()]))); return l.length ? [h, ...l] : []; };
   const d = new Date(k + 'T00:00:00Z');
   const body = [...sec('reset', '🌅 RESET'), '', ...sec('eod', '🌇 17:00')].join('\n').trim();
-  return `📋 Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today, thank you 🩵 <${SITE}>`;
+  return `📋 Leader jobs · ${ALN[srv] || srv} · ${DNS[d.getUTCDay()]} ${d.getUTCDate()} ${MNS[d.getUTCMonth()]}\n\`\`\`ansi\n${body.slice(0, 1700)}\n\`\`\`\n-# Tick them off in Blue’s HQ → Leaders → ✅ Today. The ready-made posts are only there to make it easier, so use your own words whenever you like 🩵 <${SITE}>`;
 }
 // event alerts that moved or were dropped in Blue's or the Goddess's schedule changes, and ones they added
 async function dcFix(list: Item[]) {
