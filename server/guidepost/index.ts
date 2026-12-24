@@ -1,0 +1,92 @@
+// Blue, 25 Dec 2026: "everytime i send you a guide. you post it to both DEN and PRSM under these forums … title should be written in
+// smallcaps, no dots. then underneath, paste the arrow. then once the thread is made, go in and post the guide pic, and then in a separate
+// message, post the text with it." (so the forum list shows only the title and ↓)
+// Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
+// Body: { id, title, img, text, tag?, to?: ['376','402'], dry?: true }. dry = check access and tags, post nothing.
+// app_kv 'guidepost'.done[id][srv] = {th, pic, txt}: a second call finishes what's missing and never posts a step twice.
+const SB_URL = Deno.env.get('SUPABASE_URL')!;
+const SB_KEY = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return ''; } })() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const DAPI = 'https://discord.com/api/v10';
+const IMG_OK = /^https:\/\/raw\.githubusercontent\.com\/blueberryj4m\/blues-hq\/[0-9a-f]{40}\/guides\/[a-z0-9-]+\.(jpg|png)$/;
+const FORUM: Record<string, { guild: string; ch: string }> = {
+  '376': { guild: '1555190923678187582', ch: '1555198826061631528' }, // DEN guides
+  '402': { guild: '1558865238336737450', ch: '1567650249344819250' }, // PRSM guides
+};
+// deno-lint-ignore no-explicit-any
+type J = any;
+class Fail extends Error { code: number; constructor(code: number, msg: string) { super(msg); this.code = code; } }
+
+const SC: Record<string, string> = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'][i]]));
+export const smallCaps = (s: string) => [...s.toLowerCase().replace(/\s*[・·•]\s*/g, ' ')].map(c => SC[c] || c).join('')
+  .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim();
+
+const sbHead = () => ({ apikey: SB_KEY, 'content-type': 'application/json', ...(SB_KEY.startsWith('ey') ? { authorization: 'Bearer ' + SB_KEY } : {}) });
+async function kvGet(k: string): Promise<J> {
+  const r = await fetch(`${SB_URL}/rest/v1/app_kv?k=eq.${k}&select=v`, { headers: sbHead() });
+  if (!r.ok) throw new Fail(500, 'settings ' + r.status);
+  return ((await r.json())[0] || {}).v;
+}
+async function kvSet(k: string, v: J) {
+  const r = await fetch(`${SB_URL}/rest/v1/app_kv?on_conflict=k`, { method: 'POST', headers: { ...sbHead(), prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ k, v, updated_at: new Date().toISOString() }) });
+  if (!r.ok) throw new Fail(500, 'save ' + r.status);
+}
+
+async function run(b: J, cfg: J, tok: string) {
+  const H = { authorization: 'Bot ' + tok };
+  const dc = async (path: string, init: RequestInit = {}): Promise<J> => {
+    const r = await fetch(DAPI + path, init);
+    if (!r.ok) throw new Fail(502, `Discord ${r.status} ${(await r.text()).slice(0, 200)}`);
+    return await r.json();
+  };
+  const say = (body: J) => ({ method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ ...body, allowed_mentions: { parse: [] } }) });
+  const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(FORUM)).filter((s: string) => FORUM[s]);
+  if (!b.dry) {
+    if (!/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
+    if (!title || [...title].length > 100) throw new Fail(400, 'title');
+    if (!text || text.length > 2000) throw new Fail(400, 'text');
+    if (!IMG_OK.test(String(b.img))) throw new Fail(400, 'img');
+  }
+  const out: J = {};
+  let pic: Blob | null = null;
+  for (const srv of to) {
+    const f = FORUM[srv];
+    try {
+      const ch = await dc('/channels/' + f.ch, { headers: H });
+      const tags = (ch.available_tags || []) as { id: string; name: string }[], needTag = !!((ch.flags || 0) & 16);
+      const tag = tags.find(t => t.name.toLowerCase() === String(b.tag || '').toLowerCase());
+      if (b.dry) { out[srv] = { ok: true, name: ch.name, type: ch.type, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue; }
+      if (needTag && !tag) throw new Fail(400, 'This forum needs one of its tags: ' + tags.map(t => t.name).join(', '));
+      const done = ((cfg.done ||= {})[id] ||= {}), st = (done[srv] ||= {});
+      if (!pic && !st.pic) {
+        const r = await fetch(b.img);
+        if (!r.ok) throw new Fail(400, 'picture ' + r.status);
+        pic = await r.blob();
+      }
+      if (!st.th) {
+        const t = await dc(`/channels/${f.ch}/threads`, say({ name: title, message: { content: '↓', allowed_mentions: { parse: [] } }, ...(tag ? { applied_tags: [tag.id] } : {}) }));
+        st.th = t.id; await kvSet('guidepost', cfg);
+      }
+      if (!st.pic) {
+        const png = /\.png$/.test(b.img), fn = `${id}.${png ? 'png' : 'jpg'}`, fd = new FormData();
+        fd.append('payload_json', JSON.stringify({ allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
+        fd.append('files[0]', new Blob([await pic!.arrayBuffer()], { type: png ? 'image/png' : 'image/jpeg' }), fn);
+        st.pic = (await dc(`/channels/${st.th}/messages`, { method: 'POST', headers: H, body: fd })).id; await kvSet('guidepost', cfg);
+      }
+      if (!st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await kvSet('guidepost', cfg); }
+      out[srv] = { ok: true, link: `https://discord.com/channels/${f.guild}/${st.th}` };
+    } catch (e) { out[srv] = { ok: false, err: (e as Error).message }; } // one server failing never stops the other
+  }
+  return out;
+}
+
+Deno.serve(async (req: Request) => {
+  const json = (v: J, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
+  try {
+    if (req.method !== 'POST') throw new Fail(405, 'post only');
+    const cfg = await kvGet('guidepost'), key = req.headers.get('x-guidepost') || '';
+    if (!cfg || typeof cfg.secret !== 'string' || cfg.secret.length < 32 || key !== cfg.secret) throw new Fail(401, 'no');
+    const tok = ((await kvGet('dcapp')) || {}).tok;
+    if (!tok) throw new Fail(500, 'The bot has no saved login.');
+    return json(await run(await req.json(), cfg, tok));
+  } catch (e) { return json({ err: (e as Error).message }, e instanceof Fail ? e.code : 500); }
+});

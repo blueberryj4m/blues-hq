@@ -1,0 +1,31 @@
+// Guide posting (server/guidepost) with a stand-in Discord. Run: node --experimental-strip-types t/guidepost.mjs
+import assert from 'node:assert/strict';
+let handler; const env={SUPABASE_URL:'https://sb.test',SUPABASE_SECRET_KEYS:'{"default":"sb_secret_x"}'};
+globalThis.Deno={env:{get:k=>env[k]},serve:h=>{handler=h}};
+const S='s'.repeat(40); let kv={guidepost:{secret:S},dcapp:{tok:'T0K'}}, calls=[], n=100, breakAt=null, flags=0;
+globalThis.fetch=async(u,i={})=>{ u=String(u); const J=(v,s=200)=>new Response(JSON.stringify(v),{status:s});
+  if(u.startsWith('https://sb.test')){ assert.equal(i.headers.apikey,'sb_secret_x'); if(i.method==='POST'){const b=JSON.parse(i.body);kv[b.k]=b.v;return new Response('',{status:201});} const k=/k=eq\.(\w+)/.exec(u)[1]; return J(kv[k]?[{v:JSON.parse(JSON.stringify(kv[k]))}]:[]); }
+  if(u.startsWith('https://raw')) return new Response(new Uint8Array(5000));
+  assert.equal(i.headers.authorization,'Bot T0K'); const p=u.replace('https://discord.com/api/v10','');
+  if(!i.method) return J({name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
+  const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:JSON.parse(i.body);
+  if(breakAt&&breakAt(p,b)) return J({message:'Missing Access'},403);
+  calls.push([p,b]); return J({id:String(++n)}); };
+const m=await import('../server/guidepost/index.ts');
+const go=async(b,k=S)=>{const r=await handler(new Request('https://x/',{method:'POST',headers:{'x-guidepost':k},body:JSON.stringify(b)}));return [r.status,await r.json()]};
+const G={id:'strange-bazaar',title:'🪙 Strange Bazaar',img:`https://raw.githubusercontent.com/blueberryj4m/blues-hq/${'a'.repeat(40)}/guides/strange-bazaar.jpg`,text:'line 1\nline 2',tag:'events'};
+assert.equal(m.smallCaps('🗺️ NEW・Caravan  Boarding・System'),'ɴᴇᴡ ᴄᴀʀᴀᴠᴀɴ ʙᴏᴀʀᴅɪɴɢ ꜱʏꜱᴛᴇᴍ');
+assert.equal(m.smallCaps("Alliance Duel day 1: quiz x"),'ᴀʟʟɪᴀɴᴄᴇ ᴅᴜᴇʟ ᴅᴀʏ 1: ǫᴜɪᴢ x');
+assert.equal((await go(G,'bad'))[0],401); assert.equal(calls.length,0);
+let r=await go({dry:true,tag:'Events'}); assert.equal(calls.length,0); assert.equal(r[1]['376'].tag,'Events');
+assert.equal((await go({...G,img:'https://evil.test/x.jpg'}))[0],400);
+// PRSM fails on the picture: DEN still finishes, then a second call only fills in what's missing
+let deny=null; breakAt=(p,b)=>b.file&&calls.filter(c=>c[1].file).length===1;
+r=await go(G); assert.ok(r[1]['376'].ok); assert.ok(!r[1]['402'].ok); 
+assert.deepEqual(calls.map(c=>c[1].name||c[1].file||c[1].content),['ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','strange-bazaar.jpg','line 1\nline 2','ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ']);
+assert.equal(calls[0][1].message.content,'↓'); assert.deepEqual(calls[0][1].applied_tags,['7']); assert.equal(calls[1][1].size,5000);
+assert.ok(calls[0][0].includes('1555198826061631528')); assert.ok(calls[3][0].includes('1567650249344819250'));
+breakAt=null; r=await go(G); assert.ok(r[1]['402'].ok); assert.equal(calls.length,6); assert.deepEqual(calls.slice(4).map(c=>c[1].file||c[1].content),['strange-bazaar.jpg','line 1\nline 2']);
+r=await go(G); assert.equal(calls.length,6); 
+flags=16; r=await go({...G,id:'x-1',tag:'nope'}); assert.ok(/needs one of its tags/.test(r[1]['376'].err)); assert.equal(calls.length,6);
+assert.ok(calls.every(c=>JSON.stringify((c[1].message||c[1]).allowed_mentions)==='{"parse":[]}')); console.log('ok',r[1]['376']);
