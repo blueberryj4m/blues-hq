@@ -751,7 +751,7 @@ const dailyPost = (c, v, f) => {
 // Blue, 14 Dec: on days she posts polls, the end-of-day mail reminds people to vote in them (one line, so the job lines drop their own vote wording)
 const POLL_N = { elixpoll: 'Elixir Scramble', cheesepoll: 'Cheese Thief', kvkpoll: 'KvK', truce: 'truce' };
 const voteLine = c => { const n = planToday(c).map(x => POLL_N[x.p.id]).filter(Boolean); return !n.length ? '' : n.length === 1 ? `Vote in the ${n[0]} poll` : `Vote in the ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]} polls`; };
-const eodJobs = (c, v) => { const vl = voteLine(c), j = dayJobs(c, v); return vl ? [vl, ...j.filter(x => !/^Vote in the/.test(x)).map(x => x.replace(' and vote in the poll', ''))] : j; };
+const eodJobs = (c, v) => { const vl = voteLine(c), j = dayJobs(c, v).filter(x => !(/Edit Troop in Canyon Conquest/.test(x) && Date.now() >= at(c.k, 19).getTime())); return vl ? [vl, ...j.filter(x => !/^Vote in the/.test(x)).map(x => x.replace(' and vote in the poll', ''))] : j; };
 const eodPost = (c, v) => ({ t: `🌙 Before reset · ${fd(c.k)}`, lead: hi(v, 'Quick check before you log off 🩵', 'Last few things for today 🩵'),
   secs: [['Still to do', [...(c.d ? [`Alliance Duel: use your ${AD[c.d].theme} items`] : []), ...(c.d === 0 ? ['Buy what you need from the shop before it resets'] : []), ...eodJobs(c, v), 'Donate to alliance tech']], ['Tomorrow', prepOf(c) ? [prepOf(c)] : []]] });
 // engagement line for announcements: comment (notice) or react (Discord) with an emoji that changes by day and post

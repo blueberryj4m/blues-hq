@@ -298,7 +298,7 @@ function planDay(srv, k, X) {
     notice('canyon', 'godofwar', 'How to register for Canyon Conquest', { t: '🌵 Canyon Conquest', lead: 'Sign up today 🩵', secs: [['Sign up', ['Everyone who signs up gets the rewards, even if your squad doesn’t fight', 'Sign up and leadership sorts out the lanes']], ['Every day before 19:00 server time', ['After you upgrade your squad, heroes or gear, go to the event tab and press Edit Troop', 'Registration only saves your squad as it was when you signed up']], ['Rounds', ['One round a day, Wednesday to Sunday (5 rounds)']]], end: planEng('canyon', k) }, { pic: 'the Canyon Conquest guide picture' });
     R.dcE.push(`🏜️ Last chance to register for ${T('canyon', 'Canyon Conquest')} before reset. Everyone who signs up gets rewards 🩵`);
   }
-  if (canyon && (d >= 3 || d === 0)) R.dcE.push(`🏜️ ${T('canyon', 'Canyon Conquest')}: press Edit Troop before today’s battle at 19:00 server time, so your newest squad fights`);
+  if (canyon && (d >= 3 || d === 0)) R.dcE.push(`🏜️ ${T('canyon', 'Canyon Conquest')}: press Edit Troop so your newest squad fights in today’s battle`); // goes under its own Before 19:00 heading
   if (canyon && (d >= 3 || d === 0)) task('reset', 'canfb', 'progresstracker', '🏜️', 'Squad feedback from Canyon Conquest', 'Look at yesterday’s Canyon battles and give friendly squad feedback to anyone who could do better.');
   // Blue, 24 Dec: "update lanes and stuff for canyon conquest at the end of the day ... it needs to be done by 8am melbourne time ... the battle happens then.
   // so everyone needs to press edit troop before then and lanes need to be done": each round is fought at 19:00 server time (8 AM Melbourne in summer)
@@ -362,7 +362,9 @@ function planDay(srv, k, X) {
   R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
 
   // ================= END OF DAY (17:00) =================
-  R.mailE.unshift('We’re near the end of the day <3', '', '>> Reminders', ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), ...((typeof FALCON !== 'undefined' ? FALCON : [1, 3, 5]).includes(d) ? ['- Collect your Falcon Quests before reset'] : []), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
+  // Blue, 24 Dec: "canyon squads need to say update before the time, not reset" and "usually i do my eod mail after this time. so if its before, add it. if its after, dont":
+  // {{pre19}} lines show only while it's still before 19:00 server time that day (planFill drops them after)
+  R.mailE.unshift('We’re near the end of the day <3', '', '>> Reminders', ...(canyon && (d >= 3 || d === 0) ? ['{{pre19}}- Press Edit Troop in Canyon Conquest before the 19:00 battle'] : []), ...(d === 0 ? [] : ['- Hit Demon Blight all 10 times if you haven’t yet']), ...((typeof FALCON !== 'undefined' ? FALCON : [1, 3, 5]).includes(d) ? ['- Collect your Falcon Quests before reset'] : []), '- Send your caravans out if you haven’t already', '- Use up all your helps and plunders', '- Use up your arena attempts');
   if (d === 1 && kw) {
     post('blightchat', 17, 'chat', '👹 Demon Blight', ['Quick reminder to get your 10 Demon Blight hits in if you haven’t yet 🩵'], { need: ['kw'] });
   }
@@ -371,7 +373,8 @@ function planDay(srv, k, X) {
   // ---- Discord posts with times ----
   for (let i = dc0; i < R.dc.length; i++) if (!/^(\{\{\w+\}\})?(\{\{G:|• )/.test(R.dc[i])) R.dc[i] = '\n' + R.dc[i]; // a bullet or a guide tag stays with the line above
   post('reset', 0.05, 'ann', '# ‧˚ʚ Daily Mail ɞ˚‧｡', R.dc);
-  if (R.dcE.length) post('eod', 17, 'ann', '# ‧˚ʚ End of Day ɞ˚‧｡', [`📅 · ${planDd(k)}`, '\n**Before reset**', ...R.dcE.map(x => /^\{\{G:/.test(x) ? x : '• ' + x)]);
+  const dcB = x => /^\{\{G:/.test(x) ? x : '• ' + x, e19 = R.dcE.filter(x => /press Edit Troop/.test(x)), eRs = R.dcE.filter(x => !/press Edit Troop/.test(x)); // the Canyon battle is at 19:00, before reset
+  if (R.dcE.length) post('eod', 17, 'ann', '# ‧˚ʚ End of Day ɞ˚‧｡', [`📅 · ${planDd(k)}`, ...(e19.length ? ['\n**Before 19:00 server time**', ...e19.map(dcB)] : []), ...(eRs.length ? ['\n**Before reset**', ...eRs.map(dcB)] : [])]);
   const pick = pickH(cfg);
   post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Hey ${v('coachtag', '…')}, the caravan gets picked in 15 minutes, so please hop online 🩵`], { need: ['coach'] });
   post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on whenever you’re ready 🩵']); // Blue's spec: "caravan is set up, jump on" (members join it, they don't send their own)
@@ -452,6 +455,7 @@ function planFill(text, srv, k, extra) {
   const X = Object.assign(planX(srv, k), extra || {}), pl = planPolls(srv, k), seen = new Set();
   const untilTxt = p => p.until ? ` (vote by ${fd(sDayOf(p.until))} ${hm(srvH(p.until))})` : '';
   return String(text).split('\n').map(l => {
+    if (l.startsWith('{{pre19}}')) { if (Date.now() >= at(k, 19).getTime()) return null; l = l.slice(9); } // only before that day's 19:00 server time
     if (l.includes('{{royal}} is taking') && !X.royal) l = l.replace(/\{\{royal\}\} is taking the Royal City\.?/, 'Leaders will confirm which alliance is taking the Royal City'); // not picked yet
     if (l === '{{polls}}') return pl.map(p => `🗳️ Poll: ${p.t}${untilTxt(p)}`).join('\n') || null;
     if (l === '{{pollsm}}') return pl.length ? ['', 'POLLS', ...pl.map(p => `- ${p.t}${untilTxt(p)}`)].join('\n') : null;
