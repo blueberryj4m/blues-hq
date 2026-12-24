@@ -833,6 +833,30 @@ ok(await noSide(p), 'Elixir fits 320 px');
   await p.screenshot({ path: shots + '/b-eli-read.png', fullPage: true });
   ok(await noSide(p) && await p.evaluate(() => [...document.querySelectorAll('#ltool .tw')].every(t => t.scrollWidth <= t.clientWidth + 1)), 'the read results fit 320 px with no sideways scrolling');
 }
+// Blue, 24 Dec (a DEN leader saw everyone in Team A as a no-show): "Results are in" with nobody saved doesn't make no-shows,
+// and "🙋 told us" keeps a member who said they couldn't come out of the no-shows and the reliability score
+{
+  await p.evaluate(() => { const R = window.__LT['376'].ROOT, ids = R.players.filter(x => !x.gone).slice(0, 3).map(x => x.id);
+    R.eli.games.push({ id: 'gtold1', date: '2026-12-18', team: 'A', time: '', su: ids.map(id => ({ id, sub: false })), pl: [], unk: [], res: true }); window.__told = ids; });
+  await p.click('[data-ltesub="opt"]'); await p.waitForTimeout(300); await p.click('[data-ltesub="eli"]'); await p.locator('#ltool #card-gtold1').waitFor({ timeout: 20000 });
+  const c1 = await p.locator('#ltool #card-gtold1').innerText();
+  ok(/nobody’s saved yet, so nobody counts as a no-show/.test(c1) && !/No-shows \(signed up/.test(c1), 'results ticked with nobody saved: nobody counts as a no-show');
+  await p.evaluate(() => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gtold1'); g.pl = [{ id: window.__told[0], pts: 1000 }]; });
+  await p.click('[data-ltesub="opt"]'); await p.waitForTimeout(300); await p.click('[data-ltesub="eli"]'); await p.locator('#ltool #card-gtold1').waitFor({ timeout: 20000 });
+  ok(await p.locator('#ltool #card-gtold1 .chip.no').count() === 2 && await p.locator('#ltool #card-gtold1 [data-act="exc"]').count() === 2, '…with one saved, the other two are no-shows, each with 🙋 told us');
+  await p.locator('#ltool #card-gtold1 .chip.no [data-act="exc"]').first().click(); await p.waitForTimeout(400);
+  const g1 = await p.evaluate(() => window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gtold1').ex || []);
+  const c2 = await p.locator('#ltool #card-gtold1').innerText();
+  ok(g1.length === 1 && await p.locator('#ltool #card-gtold1 .chip.no').count() === 1 && /Told us they couldn’t come/i.test(c2) && /doesn’t count against them/i.test(c2), '🙋 told us moves them out of the no-shows');
+  ok(await noSide(p), '…and it fits 320 px');
+  await p.screenshot({ path: shots + '/b-eli-told.png', fullPage: true });
+  await p.locator('#ltool #card-gtold1 .chip.ex [data-act="exc"]').first().click(); await p.waitForTimeout(400);
+  ok(await p.locator('#ltool #card-gtold1 .chip.no').count() === 2 && !(await p.evaluate(() => 'ex' in window.__LT['376'].ROOT.eli.games.find(x => x.id === 'gtold1'))), '↩︎ undoes it');
+  await p.locator('#ltool [data-act="edg"][data-v="gtold1"]').first().click(); await p.waitForTimeout(300);
+  await p.locator('#ltool #card-gtold1 [data-act="delg"]').click(); await p.locator('#ltool #card-gtold1 [data-act="delg"]').click(); await p.waitForTimeout(400);
+  ok(!(await p.evaluate(() => window.__LT['376'].ROOT.eli.games.some(x => x.id === 'gtold1'))), 'test game removed');
+  await p.waitForTimeout(2500);
+}
 await p.click('[data-ltesub="opt"]'); await p.locator('#ltool #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/Team builder/.test(await p.locator('#ltool').innerText()) && await p.isVisible('[data-ltesub="eli"]'), 'the team builder is part of Elixir');
 await p.screenshot({ path: shots + '/b-lead-opt.png', fullPage: true });

@@ -745,23 +745,29 @@ const newId = () => { let id; do id = 'p' + Math.floor(Math.random() * 0xfffff).
 
 // ---------- who did what in a game ----------
 const game = id => S.games.find(g => g.id === id);
+// Blue, 24 Dec: "an option where we can add if a member has let us know they can't come so it doesn't affect their reliability score"
+// g.ex = ids of starters who told a leader they couldn't come: not a no-show, left out of show rate and reliability.
+// Results only count once someone is saved: "Results are in" ticked with nobody saved used to make every starter a no-show.
+const told = (g, id) => (g.ex || []).includes(id);
+const resIn = g => !!g.res && (g.pl.length + (g.unk || []).length) > 0;
 function statusOf(g, id) {
   const s = g.su.find(x => x.id === id), p = g.pl.find(x => x.id === id);
-  if (s && !s.sub) return p ? 'played' : g.res ? 'noshow' : 'waiting';
+  if (s && !s.sub) return p ? 'played' : told(g, id) ? 'excused' : resIn(g) ? 'noshow' : 'waiting';
   if (s && s.sub) return p ? 'subin' : 'subout';
   return p ? 'played' : '';
 }
 function gameSum(g) {
   const st = g.su.filter(x => !x.sub), sb = g.su.filter(x => x.sub);
   const unk = g.unk || [];
-  return { st, sb, unk, played: g.pl.length + unk.length, noshow: g.res ? st.filter(x => !g.pl.some(p => p.id === x.id)) : [], subin: sb.filter(x => g.pl.some(p => p.id === x.id)), pts: g.pl.reduce((a, p) => a + (p.pts || 0), 0) + unk.reduce((a, u) => a + (u.pts || 0), 0) };
+  const miss = st.filter(x => !g.pl.some(p => p.id === x.id));
+  return { st, sb, unk, played: g.pl.length + unk.length, noshow: resIn(g) ? miss.filter(x => !told(g, x.id)) : [], ex: miss.filter(x => told(g, x.id)), subin: sb.filter(x => g.pl.some(p => p.id === x.id)), pts: g.pl.reduce((a, p) => a + (p.pts || 0), 0) + unk.reduce((a, u) => a + (u.pts || 0), 0) };
 }
 function records() {
   const m = new Map(), r = id => { if (!m.has(id)) m.set(id, { id, signed: 0, subs: 0, played: 0, noshow: 0, showed: 0, pts: 0, last: '', lastNo: '' }); return m.get(id); };
   for (const g of S.games) {
-    for (const x of g.su) { const e = r(x.id); if (x.sub) e.subs++; else e.signed++; }
+    for (const x of g.su) { const e = r(x.id); if (x.sub) e.subs++; else if (told(g, x.id) && !g.pl.some(p => p.id === x.id)) e.told = (e.told || 0) + 1; else e.signed++; }
     for (const p of g.pl) { const e = r(p.id); e.played++; e.pts += p.pts || 0; if (g.date > e.last) e.last = g.date; }
-    if (g.res) for (const x of g.su) if (!x.sub) { const e = r(x.id); if (g.pl.some(p => p.id === x.id)) e.showed++; else { e.noshow++; if (g.date > e.lastNo) e.lastNo = g.date; } }
+    if (resIn(g)) for (const x of g.su) if (!x.sub && !(told(g, x.id) && !g.pl.some(p => p.id === x.id))) { const e = r(x.id); if (g.pl.some(p => p.id === x.id)) e.showed++; else { e.noshow++; if (g.date > e.lastNo) e.lastNo = g.date; } }
   }
   return m;
 }
@@ -869,12 +875,13 @@ function gameCard(g, latest) {
   const s = gameSum(g), open = openG === g.id && editable();
   const played = g.pl.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0));
   return `<section class="card" id="card-${g.id}"><div class="gh"><h2>${fDay(g.date)} · Team ${esc(g.team)}${g.time ? ` <span class="muted small" style="font-weight:500;font-size:15px;color:var(--soft)">${esc(g.time)} server time</span>` : ''}</h2><span class="sum">${latest ? 'Latest game' : ''}</span></div>
-<div class="big"><div class="stat"><b>${s.st.length}</b><span>signed up${s.sb.length ? ` + ${s.sb.length} subs` : ''}</span></div><div class="stat ok"><b>${g.res ? s.played : '–'}</b><span>played${g.res && s.subin.length ? ` (${s.subin.length} subs)` : ''}</span></div><div class="stat no"><b>${g.res ? s.noshow.length : '–'}</b><span>no-shows</span></div>${g.res ? `<div class="stat"><b>${fM(s.pts)}</b><span>points</span></div>` : ''}</div>
+<div class="big"><div class="stat"><b>${s.st.length}</b><span>signed up${s.sb.length ? ` + ${s.sb.length} subs` : ''}</span></div><div class="stat ok"><b>${g.res ? s.played : '–'}</b><span>played${g.res && s.subin.length ? ` (${s.subin.length} subs)` : ''}</span></div><div class="stat no"><b>${resIn(g) ? s.noshow.length : '–'}</b><span>no-shows</span></div>${g.res ? `<div class="stat"><b>${fM(s.pts)}</b><span>points</span></div>` : ''}</div>
 ${sheetBlock(g, latest)}
 ${g.res ? `<div class="lbl">Played</div><div class="chips">${played.map(p => { const t = statusOf(g, p.id); return `<span class="chip ok">${esc(nameOf(p.id))} <small>${fM(p.pts)}${t === 'subin' ? ' · sub' : ''}</small></span>`; }).join('')}${s.unk.map(u => `<span class="chip ex">${esc(u.raw)} <small>${fM(u.pts)} · which one?</small></span>`).join('')}${s.played ? '' : '<span class="note">Nobody.</span>'}</div>
-<div class="lbl">No-shows (signed up, didn't play)</div>${chipsFor(s.noshow, 'no')}
+${resIn(g) ? `<div class="lbl">No-shows (signed up, didn't play)</div>${s.noshow.length ? `<div class="chips">${s.noshow.map(x => `<span class="chip no">${esc(nameOf(x.id))}${editable() ? `<button data-act="exc" data-g="${g.id}" data-v="${x.id}" title="They told us they couldn’t come, so it won’t count against them">🙋 told us</button>` : ''}</span>`).join('')}</div>${editable() ? '<p class="note">Someone told you before the game that they couldn’t come? Tap 🙋 told us next to their name and it won’t count against them.</p>' : ''}` : '<p class="note">Nobody.</p>'}` : `<p class="msg">Results are ticked, but nobody’s saved yet, so nobody counts as a no-show.${editable() ? ' Tap ✏️ Edit, then add the results screenshot in 3 · Results.' : ''}</p>`}
+${s.ex.length ? `<div class="lbl">Told us they couldn’t come <small class="note">(doesn’t count against them)</small></div><div class="chips">${s.ex.map(x => `<span class="chip ex">${esc(nameOf(x.id))}${editable() ? `<button data-act="exc" data-g="${g.id}" data-v="${x.id}" title="Undo" aria-label="Undo">↩︎</button>` : ''}</span>`).join('')}</div>` : ''}
 ${s.sb.length - s.subin.length ? `<div class="lbl">Subs who didn't play</div>${chipsFor(s.sb.filter(x => !s.subin.includes(x)), 'sub')}` : ''}`
-  : `<div class="lbl">Signed up</div>${chipsFor(s.st, '')}${s.sb.length ? `<div class="lbl">Subs</div>${chipsFor(s.sb, 'sub')}` : ''}<p class="note">Waiting for results. ${editable() ? 'Add the results screenshot after the game.' : ''}</p>`}
+  : `<div class="lbl">Signed up</div>${chipsFor(s.st.filter(x => !told(g, x.id)), '')}${s.ex.length ? `<div class="lbl">Told us they can’t come</div>${chipsFor(s.ex, 'ex')}` : ''}${s.sb.length ? `<div class="lbl">Subs</div>${chipsFor(s.sb, 'sub')}` : ''}<p class="note">Waiting for results. ${editable() ? 'Add the results screenshot after the game.' : ''}</p>`}
 ${editable() ? `<div class="row" style="margin-top:12px"><button class="btn ${open ? '' : 'alt'} sm" data-act="edg" data-v="${g.id}">${open ? 'Done editing' : '✏️ Edit'}</button>${g.res ? `<button class="btn alt sm" data-act="copy" data-v="${g.id}">Copy summary</button>` : ''}</div>${open ? editor(g) : ''}` : ''}</section>`;
 }
 function sheetBlock(g, latest) {
@@ -892,7 +899,7 @@ function editor(g) {
   return `<div class="ed">
 <div class="row" style="margin-top:8px"><label class="note">Date <input type="date" value="${g.date}" data-act="gdate" data-v="${g.id}"></label><label class="note">Team <select data-act="gteam" data-v="${g.id}">${['A', 'B'].map(t => `<option${t === g.team ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="note">Time <input value="${esc(g.time || '')}" placeholder="18:00" data-act="gtime" data-v="${g.id}" style="width:100px"></label></div>
 <h3 style="margin-top:14px">1 · Sign-ups</h3>
-<div class="chips" style="margin:8px 0">${g.su.map(x => `<span class="chip ${x.sub ? 'sub' : ''}">${esc(nameOf(x.id))}${x.sub ? ' <small>sub</small>' : ''}<button data-act="subt" data-g="${g.id}" data-v="${x.id}" title="${x.sub ? 'Make starter' : 'Make sub'}" aria-label="Switch starter or sub">⇅</button><button data-act="sux" data-g="${g.id}" data-v="${x.id}" aria-label="Remove">✕</button></span>`).join('') || '<span class="note">Nobody yet.</span>'}</div>
+<div class="chips" style="margin:8px 0">${g.su.map(x => `<span class="chip ${x.sub ? 'sub' : ''}">${esc(nameOf(x.id))}${x.sub ? ' <small>sub</small>' : told(g, x.id) ? ' <small>told us</small>' : ''}${x.sub ? '' : `<button data-act="exc" data-g="${g.id}" data-v="${x.id}" title="${told(g, x.id) ? 'Undo' : 'They told us they can’t come'}" aria-label="${told(g, x.id) ? 'Undo told us' : 'Told us they can’t come'}">${told(g, x.id) ? '↩︎' : '🙋'}</button>`}<button data-act="subt" data-g="${g.id}" data-v="${x.id}" title="${x.sub ? 'Make starter' : 'Make sub'}" aria-label="Switch starter or sub">⇅</button><button data-act="sux" data-g="${g.id}" data-v="${x.id}" aria-label="Remove">✕</button></span>`).join('') || '<span class="note">Nobody yet.</span>'}</div>
 ${IMG ? `<div class="row" style="margin-bottom:8px"><label class="btn" style="cursor:pointer">📷 Add team list screenshots<input type="file" accept="${esc(IMG.mediaTypes.join(','))}" multiple data-act="sushots" data-v="${g.id}" hidden></label><span class="note">or paste the names below</span></div>` : ''}${suMsg[g.id] ? `<p class="msg">${esc(suMsg[g.id])}</p>` : ''}
 <textarea id="su-${g.id}" placeholder="Paste the team list here: one name per line (or your Discord team post). Names after a line saying Subs: go in as subs."></textarea>
 <div class="row"><button class="btn sm" data-act="supaste" data-v="${g.id}">Add these names</button><select id="suadd-${g.id}" aria-label="Pick a player"><option value="">Or pick a player…</option>${playerOpts('')}</select><button class="btn alt sm" data-act="suadd" data-v="${g.id}" data-sub="0">Add</button><button class="btn alt sm" data-act="suadd" data-v="${g.id}" data-sub="1">Add as sub</button></div>
@@ -1005,6 +1012,7 @@ function summary(g) {
   const s = gameSum(g), nm = x => nameOf(x.id);
   return [`🧪 Elixir Scramble · Team ${g.team} · ${fDay(g.date)}`, `Played: ${s.played} of ${s.st.length} signed up${s.subin.length ? ` (+ ${s.subin.length} sub${s.subin.length === 1 ? '' : 's'} came in)` : ''}`,
     `No-shows: ${s.noshow.map(nm).join(', ') || 'none 🎉'}`,
+    s.ex.length ? `Told us they couldn’t come: ${s.ex.map(nm).join(', ')}` : '',
     s.unk.length ? `Not sure which: ${s.unk.map(u => u.raw).join(', ')}` : '',
     `Top points: ${g.pl.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 3).map(p => `${nameOf(p.id)} ${fM(p.pts)}`).join(', ')}`].filter(Boolean).join('\n');
 }
@@ -1019,6 +1027,7 @@ document.addEventListener('click', async e => {
   else if (a === 'edg') { openG = openG === v ? '' : v; render(); }
   else if (a === 'supaste') { const ta = $('#su-' + v); const items = parseNames(ta.value); ta.value = ''; ss.set('elixir-su-' + v, ''); takeNames(g, items); }
   else if (a === 'suadd') { const id = $('#suadd-' + v).value; if (id) change(() => addSU(g, id, b.dataset.sub === '1')); }
+  else if (a === 'exc') change(() => { const e = new Set(g.ex || []); if (e.has(v)) e.delete(v); else e.add(v); if (e.size) g.ex = [...e]; else delete g.ex; });
   else if (a === 'subt') change(() => { const x = g.su.find(s => s.id === v); if (x) x.sub = !x.sub; });
   else if (a === 'sux') change(() => { g.su = g.su.filter(s => s.id !== v); g.pl = g.pl.filter(p => p.id !== v); if (g.pos) for (const k in g.pos) g.pos[k] = g.pos[k].map(id => id === v ? '' : id); });
   else if (a === 'pendok') { const r = pend[g.id][i]; pend[g.id].splice(i, 1); change(() => addSU(g, r.pid, r.sub)); }
@@ -1156,8 +1165,8 @@ function hist(pid) {
     const s = g.su.find(x => x.id === pid), p = g.pl.find(x => x.id === pid);
     if (!s && !p) continue;
     const role = s && s.sub ? 'sub' : 'main';
-    const res = hasRes(g), mainMiss = res ? g.su.filter(x => !x.sub && !g.pl.some(y => y.id === x.id)).length : 0;
-    const st = p ? (role === 'sub' ? 'subin' : 'played') : !res ? 'waiting' : role === 'main' ? 'noshow' : mainMiss ? 'submiss' : 'subidle';
+    const res = hasRes(g), mainMiss = res ? g.su.filter(x => !x.sub && !told(g, x.id) && !g.pl.some(y => y.id === x.id)).length : 0;
+    const st = p ? (role === 'sub' ? 'subin' : 'played') : role === 'main' && told(g, pid) ? 'excused' : !res ? 'waiting' : role === 'main' ? 'noshow' : mainMiss ? 'submiss' : 'subidle';
     const pos = B().filter(b => ((g.pos || {})[b.id] || []).includes(pid)).map(b => b.name);
     let rank = null; if (p && p.pts != null) rank = g.pl.filter(x => (x.pts || 0) > p.pts).length + 1;
     ev.push({ kind: 'elixir', date: g.date, gid: g.id, team: g.team, time: g.time || '', role, st, pos, pts: p ? p.pts ?? null : null, rank, of: g.pl.length, out: g.out || '' });
@@ -1664,7 +1673,7 @@ function tzTimes(tz) {
   if (!tz) return ''; let f; try { f = new Intl.DateTimeFormat(undefined, { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); } catch { return '<p class="note bad">Not a time zone this phone knows. Try a city like Australia/Melbourne.</p>'; }
   const k = nextFri(); return `<p class="note">Their time on ${fDay(k)}: ${SL.map(([s, t]) => { const d = new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10), +s + 2, 0)); return `${t} → <b>${esc(f.format(d))}</b>`; }).join(' · ')}</p>`;
 }
-const ST_LBL = { played: ['ok', 'Played'], noshow: ['no', 'No-show'], subin: ['ok', 'Sub, came in'], submiss: ['may', 'Sub, needed, didn’t come'], subidle: ['', 'Sub, not needed'], waiting: ['', 'Waiting for results'], drove: ['ok', 'Drove'], planned: ['', 'Planned'], guarded: ['ok', 'Guard'], noreg: ['may', 'Voted, not signed up in game'] };
+const ST_LBL = { played: ['ok', 'Played'], noshow: ['no', 'No-show'], subin: ['ok', 'Sub, came in'], submiss: ['may', 'Sub, needed, didn’t come'], subidle: ['', 'Sub, not needed'], waiting: ['', 'Waiting for results'], excused: ['', 'Couldn’t come, told us'], drove: ['ok', 'Drove'], planned: ['', 'Planned'], guarded: ['ok', 'Guard'], noreg: ['may', 'Voted, not signed up in game'] };
 function profCard(p) {
   const pr = prof(p.id), s = stats(p.id), bd = badges(p.id);
   const ev = s.ev.map(e => { const [c, l] = ST_LBL[e.st] || ['', e.st]; const what = e.kind === 'elixir' ? `🧪 Team ${esc(e.team)}${e.time ? ' ' + esc(e.time) : ''} · ${e.role}${e.pos.length ? ' · ' + esc(e.pos.join(', ')) : ''}${e.pts != null ? ` · ${fM(e.pts)} pts${e.rank ? ` (#${e.rank} of ${e.of})` : ''}` : ''}` : e.kind === 'caravan' ? `🐪 ${e.role === 'guard' ? 'Guard' : 'Coachman'}` : '🗳️ Elixir poll'; return `<li><span class="od">${fDay(e.date)}</span><span>${what}</span><span class="obg ${c}">${esc(l)}</span></li>`; }).join('');

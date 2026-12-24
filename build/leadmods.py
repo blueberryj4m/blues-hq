@@ -103,6 +103,36 @@ PATCH = [
     ('sw = ART && edOpen && !RO',
      'sw = ART && !RO'),
 ]
+# Blue, 24 Dec (a DEN leader saw every Team A starter as a no-show): "an option where we can add if a member has let us know they can't come
+# so it doesn't affect their reliability score". 🙋 told us on a no-show or a sign-up; results ticked with nobody saved make no no-shows.
+PATCH += [
+    ("function statusOf(g, id) {\n  const s = g.su.find(x => x.id === id), p = g.pl.find(x => x.id === id);\n  if (s && !s.sub) return p ? 'played' : g.res ? 'noshow' : 'waiting';",
+     '// Blue, 24 Dec: "an option where we can add if a member has let us know they can\'t come so it doesn\'t affect their reliability score"\n// g.ex = ids of starters who told a leader they couldn\'t come: not a no-show, left out of show rate and reliability.\n// Results only count once someone is saved: "Results are in" ticked with nobody saved used to make every starter a no-show.\nconst told = (g, id) => (g.ex || []).includes(id);\nconst resIn = g => !!g.res && (g.pl.length + (g.unk || []).length) > 0;\nfunction statusOf(g, id) {\n  const s = g.su.find(x => x.id === id), p = g.pl.find(x => x.id === id);\n  if (s && !s.sub) return p ? \'played\' : told(g, id) ? \'excused\' : resIn(g) ? \'noshow\' : \'waiting\';'),
+    ('  return { st, sb, unk, played: g.pl.length + unk.length, noshow: g.res ? st.filter(x => !g.pl.some(p => p.id === x.id)) : [],',
+     '  const miss = st.filter(x => !g.pl.some(p => p.id === x.id));\n  return { st, sb, unk, played: g.pl.length + unk.length, noshow: resIn(g) ? miss.filter(x => !told(g, x.id)) : [], ex: miss.filter(x => told(g, x.id)),'),
+    ('    for (const x of g.su) { const e = r(x.id); if (x.sub) e.subs++; else e.signed++; }',
+     '    for (const x of g.su) { const e = r(x.id); if (x.sub) e.subs++; else if (told(g, x.id) && !g.pl.some(p => p.id === x.id)) e.told = (e.told || 0) + 1; else e.signed++; }'),
+    ('    if (g.res) for (const x of g.su) if (!x.sub) { const e = r(x.id);',
+     '    if (resIn(g)) for (const x of g.su) if (!x.sub && !(told(g, x.id) && !g.pl.some(p => p.id === x.id))) { const e = r(x.id);'),
+    ("    const st = p ? (role === 'sub' ? 'subin' : 'played') : !res ? 'waiting' : role === 'main' ? 'noshow' : mainMiss ? 'submiss' : 'subidle';",
+     "    const st = p ? (role === 'sub' ? 'subin' : 'played') : role === 'main' && told(g, pid) ? 'excused' : !res ? 'waiting' : role === 'main' ? 'noshow' : mainMiss ? 'submiss' : 'subidle';"),
+    ('    const res = hasRes(g), mainMiss = res ? g.su.filter(x => !x.sub && !g.pl.some(y => y.id === x.id)).length : 0;',
+     '    const res = hasRes(g), mainMiss = res ? g.su.filter(x => !x.sub && !told(g, x.id) && !g.pl.some(y => y.id === x.id)).length : 0;'),
+    ("waiting: ['', 'Waiting for results'],",
+     "waiting: ['', 'Waiting for results'], excused: ['', 'Couldn’t come, told us'],"),
+    ("    `No-shows: ${s.noshow.map(nm).join(', ') || 'none 🎉'}`,",
+     "    `No-shows: ${s.noshow.map(nm).join(', ') || 'none 🎉'}`,\n    s.ex.length ? `Told us they couldn’t come: ${s.ex.map(nm).join(', ')}` : '',"),
+    ('<div class="stat no"><b>${g.res ? s.noshow.length : \'–\'}</b><span>no-shows</span></div>',
+     '<div class="stat no"><b>${resIn(g) ? s.noshow.length : \'–\'}</b><span>no-shows</span></div>'),
+    ('<div class="lbl">No-shows (signed up, didn\'t play)</div>${chipsFor(s.noshow, \'no\')}',
+     '${resIn(g) ? `<div class="lbl">No-shows (signed up, didn\'t play)</div>${s.noshow.length ? `<div class="chips">${s.noshow.map(x => `<span class="chip no">${esc(nameOf(x.id))}${editable() ? `<button data-act="exc" data-g="${g.id}" data-v="${x.id}" title="They told us they couldn’t come, so it won’t count against them">🙋 told us</button>` : \'\'}</span>`).join(\'\')}</div>${editable() ? \'<p class="note">Someone told you before the game that they couldn’t come? Tap 🙋 told us next to their name and it won’t count against them.</p>\' : \'\'}` : \'<p class="note">Nobody.</p>\'}` : `<p class="msg">Results are ticked, but nobody’s saved yet, so nobody counts as a no-show.${editable() ? \' Tap ✏️ Edit, then add the results screenshot in 3 · Results.\' : \'\'}</p>`}\n${s.ex.length ? `<div class="lbl">Told us they couldn’t come <small class="note">(doesn’t count against them)</small></div><div class="chips">${s.ex.map(x => `<span class="chip ex">${esc(nameOf(x.id))}${editable() ? `<button data-act="exc" data-g="${g.id}" data-v="${x.id}" title="Undo" aria-label="Undo">↩︎</button>` : \'\'}</span>`).join(\'\')}</div>` : \'\'}'),
+    ('  : `<div class="lbl">Signed up</div>${chipsFor(s.st, \'\')}',
+     '  : `<div class="lbl">Signed up</div>${chipsFor(s.st.filter(x => !told(g, x.id)), \'\')}${s.ex.length ? `<div class="lbl">Told us they can’t come</div>${chipsFor(s.ex, \'ex\')}` : \'\'}'),
+    ('${x.sub ? \' <small>sub</small>\' : \'\'}<button data-act="subt" ',
+     '${x.sub ? \' <small>sub</small>\' : told(g, x.id) ? \' <small>told us</small>\' : \'\'}${x.sub ? \'\' : `<button data-act="exc" data-g="${g.id}" data-v="${x.id}" title="${told(g, x.id) ? \'Undo\' : \'They told us they can’t come\'}" aria-label="${told(g, x.id) ? \'Undo told us\' : \'Told us they can’t come\'}">${told(g, x.id) ? \'↩︎\' : \'🙋\'}</button>`}<button data-act="subt" '),
+    ("  else if (a === 'subt') change(() => {",
+     "  else if (a === 'exc') change(() => { const e = new Set(g.ex || []); if (e.has(v)) e.delete(v); else e.add(v); if (e.size) g.ex = [...e]; else delete g.ex; });\n  else if (a === 'subt') change(() => {"),
+]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
     m2 = m2.replace(a, b)
