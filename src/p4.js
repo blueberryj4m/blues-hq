@@ -40,10 +40,10 @@ function techView() { // Leaders → Tech (with + and −) and Alliance → Tech
   return `<section class="card"><h2>🏛️ Alliance tech <small>${esc(SRV[SET.srv].al)}</small></h2>
 ${!d && !can ? '<p class="small muted" style="margin:0 0 8px">Leaders haven’t put our tech levels in yet, so this is the guide’s order from the start.</p>' : ''}${s.next ? `<div class="tnext">👍 Next: <b>${esc(s.next[0])}</b> to Lv ${s.next[1]} <span class="muted small">now Lv ${s.at(s.next[0])}</span></div>` : '<div class="tnext">🎉 The whole plan is done.</div>'}
 <div class="dbar" role="img" aria-label="${s.done} of ${s.plan.length} steps done"><i style="width:${pct}%"></i></div><p class="small muted" style="margin:4px 0 8px">${s.done} of ${s.plan.length} steps done${d && d.by ? ` · last change by ${esc((rolesDoc().names || {})[d.by] || d.by)}` : ''}</p>
-<p class="small" style="margin:0 0 6px">${how}</p>${tg ? `<div class="chips" style="margin:0 0 6px"><button class="chip gbtn gch" data-guide="${esc(tg.id)}">📘 Alliance research guide</button></div>` : ''}${tMsg ? `<p class="small" style="color:var(--no)">${esc(tMsg)}</p>` : ''}
+<p class="small" style="margin:0 0 6px">${how}</p>${tg ? `<div class="chips" style="margin:0 0 6px"><button class="chip gbtn gch" data-guide="${esc(tg.id)}">📘 Alliance tech guide</button></div>` : ''}${tMsg ? `<p class="small" style="color:var(--no)">${esc(tMsg)}</p>` : ''}
 ${grp('Development', TECH_DEV)}${grp('War', TECH_WAR)}${grp('Other', extra)}
 <details class="tpl"><summary>Plan order (${s.plan.length} steps)</summary><ol class="small">${s.plan.map(([n, to], k) => `<li class="${s.at(n) >= to ? 'muted' : ''}${k === s.i ? ' on' : ''}">${s.at(n) >= to ? '✓ ' : k === s.i ? '👍 ' : ''}${esc(n)} → Lv ${to}</li>`).join('')}</ol>${can && !tEdit ? '<button class="chip gbtn" data-tedit>✏️ Edit plan</button>' : ''}</details>${edit}
-<p class="note">${can ? 'The tracker can’t see alliance tech, so levels here are what leaders enter. ' : ''}Order from the alliance research guide.</p></section>`;
+<p class="note">${can ? 'The tracker can’t see alliance tech, so levels here are what leaders enter. ' : ''}Order from the alliance tech guide.</p></section>`;
 }
 function techSave(v) {
   const f = F(); if (!f) return; f.docs = f.docs || {}; const cur = f.docs.research || { rev: undefined };

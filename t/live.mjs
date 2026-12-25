@@ -477,8 +477,8 @@ ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b 
 await tabTo(p, 'guides');
 for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main')); i++) await p.waitForTimeout(150);
 // Blue, 22 Dec: everything under her Discord forum tags (6+ guides), the other alliance's guides under "Other alliance guides", Leaders' guides for leaders only
-// (25 Dec: + What to buy first under Development)
-ok((await p.$$('.gcard')).length === 19 && (await p.$$('#gcat-events .gcard')).length === 13 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 3 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+// (25 Dec: + What to buy first and Alliance tech under Development)
+ok((await p.$$('.gcard')).length === 20 && (await p.$$('#gcat-events .gcard')).length === 13 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 4 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 ok(!/Leaders only guide|Leaders’ guides/.test(await p.textContent('#main')) && !(await p.$('#gcat-lead')) && !(await p.$('[data-gadd]')), 'members don’t see Leaders’ guides or Add a guide');
 ok(await p.evaluate(() => [...document.querySelectorAll('.gcat h2')].map(h => h.textContent.replace(/\s*\d+$/, '')).join('|')) === '🏆 Events|⚡ Processes|🎖️ KvK|✅ Development', 'category order follows Blue’s Discord tags');
@@ -836,7 +836,7 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
   await p.click('[data-srv="376"]'); await p.waitForTimeout(600); // a server tap reloads everything from the server
   const tLv = n => p.$$eval('.tt', (ts, n) => { const t = ts.find(x => x.querySelector('b').textContent.replace('👍 ', '') === n); return t ? t.querySelector('span').textContent : ''; }, n);
   ok((await p.$$('.tt')).length === 30 && /Lv 2/.test(await tLv('Garrison Attack')) && /Lv 2/.test(await tLv('Garrison HP')) && /Lv 4/.test(await tLv('Coordinated Training')) && !/Garrison ATK|Coordinates/.test(await txt(p)), 'Tech shows all 30 techs and carries old names over');
-  ok(/Next: Auto Rally to Lv 1/.test(await txt(p)), 'Tech shows the guide’s first step');
+  ok(/Next: Auto Rally to Lv 1/.test(await txt(p)) && (await p.$eval('[data-guide="alliance-research"]', b => b.textContent).catch(() => '')) === '📘 Alliance tech guide', 'Tech shows the guide’s first step and a button to Blue’s Alliance tech guide');
   await p.click('[data-tlv="Auto Rally|1"]'); await waitFor(() => ((RS() || { v: {} }).v.lv || {})['Auto Rally'] === 1);
   ok(RS().v.lv['Auto Rally'] === 1 && RS().v.lv['Garrison HP'] === 2 && !('Garrison ATK & HP' in RS().v.lv) && /Next: Research Speedup to Lv 3/.test(await txt(p)) && await p.$eval('[data-tlv="Auto Rally|1"]', b => b.disabled), 'Auto Rally stops at Lv 1 (max), saves with the in-game names, next is Research Speedup');
   await p.click('[data-tlv="Research Speedup|1"]'); await waitFor(() => lvOf() === 1);
