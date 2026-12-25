@@ -1,0 +1,238 @@
+// Language channels for Server 376: the #welcome language picker, the channel builder and the role matcher.
+// Used by index.ts. People: interactions whose custom_id starts with "lang_". Upkeep: ops with the x-lang-secret header.
+// Rule (Blue, 25 Dec 2026): nobody's access changes. A language copy is visible only to people who
+// (a) picked that language and (b) already hold a role that can see the original channel.
+// deno-lint-ignore no-explicit-any
+type J = any;
+export const GID = '1553468157606367344';
+const DAPI = 'https://discord.com/api/v10';
+const B = (n: number) => 1n << BigInt(n);
+export const P = { REACT: B(6), MCHAN: B(4), VIEW: B(10), SEND: B(11), MMSG: B(13), EMBED: B(14), ATTACH: B(15), HIST: B(16), MWEBHOOK: B(29), MTHREADS: B(34), PUBTHR: B(35), PRIVTHR: B(36), SENDTHR: B(38) };
+const ADMIN = B(3);
+// what a copy takes over from the original besides "can view"
+export const COPY = P.REACT | P.SEND | P.HIST | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
+const BABEL_ALLOW = P.VIEW | P.SEND | P.EMBED | P.HIST | P.REACT | P.MWEBHOOK | P.MTHREADS | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
+const SELF_ALLOW = P.VIEW | P.SEND | P.MCHAN;
+
+// the roles that open channels today, and what their language twin is called
+export const GROUPS: Record<string, { id: string; name: string }> = {
+  P: { id: '1553485742695776256', name: 'Player' },
+  R: { id: '1553483948309614773', name: 'R5/R4' },
+  T: { id: '1582413512066736279', name: '10' },
+  N: { id: '1582858169519181885', name: 'Peace negotiating' },
+};
+export const LANGS: Record<string, { flag: string; name: string; ok: string; off: string }> = {
+  en: { flag: '🇬🇧', name: 'English', ok: '✅ You’re set to English, so you only see the main channels', off: '' },
+  ru: { flag: '🇷🇺', name: 'Русский', ok: '✅ Готово! Твои каналы на русском находятся в разделе 🇷🇺 Русский внизу списка', off: '⏳ Язык сохранён! Каналы на русском появятся, как только тебе дадут доступ к серверу' },
+  de: { flag: '🇩🇪', name: 'Deutsch', ok: '✅ Fertig! Deine deutschen Kanäle findest du unten in der Liste unter 🇩🇪 Deutsch', off: '⏳ Sprache gespeichert! Die deutschen Kanäle erscheinen, sobald du Zugang zum Server bekommst' },
+  fr: { flag: '🇫🇷', name: 'Français', ok: '✅ C’est fait ! Tes salons en français sont en bas de la liste, dans 🇫🇷 Français', off: '⏳ Langue enregistrée ! Les salons en français apparaîtront dès que tu auras accès au serveur' },
+  es: { flag: '🇪🇸', name: 'Español', ok: '✅ ¡Listo! Tus canales en español están abajo en la lista, en 🇪🇸 Español', off: '⏳ ¡Idioma guardado! Los canales en español aparecerán cuando te den acceso al servidor' },
+  ja: { flag: '🇯🇵', name: '日本語', ok: '✅ 完了！日本語のチャンネルはリストの下の「🇯🇵 日本語」にあります', off: '⏳ 言語を保存しました！サーバーへのアクセスが許可されると、日本語のチャンネルが表示されます' },
+  uk: { flag: '🇺🇦', name: 'Українська', ok: '✅ Готово! Твої канали українською в розділі 🇺🇦 Українська внизу списку', off: '⏳ Мову збережено! Канали українською з’являться, щойно тобі дадуть доступ до сервера' },
+  pt: { flag: '🇵🇹', name: 'Português', ok: '✅ Pronto! Os teus canais em português estão no fundo da lista, em 🇵🇹 Português', off: '⏳ Idioma guardado! Os canais em português aparecem assim que tiveres acesso ao servidor' },
+};
+// original channel -> its name in each language (order here = order in the category)
+export const CHANS: [string, Record<string, string>][] = [
+  ['1553468158667661323', { ru: '👑королевство-376', de: '👑königreich-376', fr: '👑royaume-376', es: '👑reino-376', ja: '👑キングダム376', uk: '👑королівство-376', pt: '👑reino-376' }],
+  ['1553473012555055155', { ru: '🎁подарочные-коды', de: '🎁geschenkcodes', fr: '🎁codes-cadeaux', es: '🎁códigos-de-regalo', ja: '🎁ギフトコード', uk: '🎁подарункові-коди', pt: '🎁códigos-de-presente' }],
+  ['1565794525820100668', { ru: '🏰война-королевств', de: '🏰königreichskrieg', fr: '🏰guerre-des-royaumes', es: '🏰guerra-de-reinos', ja: '🏰キングダム戦争', uk: '🏰війна-королівств', pt: '🏰guerra-dos-reinos' }],
+  ['1575245630065090570', { ru: '☮️перемирие-и-правила', de: '☮️nap-und-uni', fr: '☮️nap-et-uni', es: '☮️nap-y-uni', ja: '☮️napとuni', uk: '☮️перемир’я-і-правила', pt: '☮️nap-e-uni' }],
+  ['1577160477845233846', { ru: '✋🏽помогите-я-новичок', de: '✋🏽hilfe-ich-bin-neu', fr: '✋🏽aide-je-suis-nouveau', es: '✋🏽ayuda-soy-nuevo', ja: '✋🏽初心者ヘルプ', uk: '✋🏽допоможіть-я-новачок', pt: '✋🏽ajuda-sou-novo' }],
+  ['1553474129212997667', { ru: '📚общие-гайды', de: '📚allgemeine-guides', fr: '📚guides-généraux', es: '📚guías-generales', ja: '📚総合ガイド', uk: '📚загальні-гайди', pt: '📚guias-gerais' }],
+  ['1567685564491235401', { ru: '🏰гайды-по-войне-королевств', de: '🏰königreichskrieg-guides', fr: '🏰guides-guerre-des-royaumes', es: '🏰guías-guerra-de-reinos', ja: '🏰キングダム戦争ガイド', uk: '🏰гайди-війна-королівств', pt: '🏰guias-guerra-dos-reinos' }],
+  ['1553474240978747412', { ru: '⁉️запросы-гайдов', de: '⁉️guide-anfragen', fr: '⁉️demandes-de-guides', es: '⁉️pedir-guías', ja: '⁉️ガイドのリクエスト', uk: '⁉️запити-гайдів', pt: '⁉️pedidos-de-guias' }],
+  ['1577707686957551736', { ru: '🎭гайды-по-событиям', de: '🎭event-guides', fr: '🎭guides-des-événements', es: '🎭guías-de-eventos', ja: '🎭イベントガイド', uk: '🎭гайди-по-подіях', pt: '🎭guias-de-eventos' }],
+  ['1578950502131957851', { ru: 'прошлые-стратегии', de: 'frühere-strategien', fr: 'anciennes-stratégies', es: 'estrategias-pasadas', ja: '過去の戦略', uk: 'минулі-стратегії', pt: 'estratégias-antigas' }],
+  ['1579553658952097953', { ru: '👹гайд-король-демонов', de: '👹dämonenkönig-guide', fr: '👹guide-roi-démon', es: '👹guía-rey-demonio', ja: '👹魔王ガイド', uk: '👹гайд-король-демонів', pt: '👹guia-rei-demónio' }],
+  ['1582858712656257045', { ru: 'мирный-чат', de: 'friedens-chat', fr: 'chat-de-paix', es: 'chat-de-paz', ja: '和平チャット', uk: 'мирний-чат', pt: 'chat-de-paz' }],
+  ['1582858937684983951', { ru: 'итоги-и-заметки', de: 'zusammenfassungen-und-notizen', fr: 'résumés-et-notes', es: 'resúmenes-y-notas', ja: 'まとめとメモ', uk: 'підсумки-та-нотатки', pt: 'resumos-e-notas' }],
+  ['1583197595466211379', { ru: 'предложения', de: 'vorschläge', fr: 'propositions', es: 'propuestas', ja: '提案', uk: 'пропозиції', pt: 'propostas' }],
+  ['1583197716421414952', { ru: 'голосования', de: 'umfragen', fr: 'sondages', es: 'encuestas', ja: '投票', uk: 'голосування', pt: 'votações' }],
+  ['1564384973673463959', { ru: 'голоса-и-объявления', de: 'abstimmungen-und-ankündigungen', fr: 'votes-et-annonces', es: 'votos-y-anuncios', ja: '投票とお知らせ', uk: 'голоси-й-оголошення', pt: 'votos-e-anúncios' }],
+  ['1564514042779795546', { ru: '💥атаки-на-святилище-и-ресурсы', de: '💥sanctuary-und-ressourcen-angriffe', fr: '💥attaques-sanctuaire-et-ressources', es: '💥ataques-santuario-y-recursos', ja: '💥聖域と資源への攻撃', uk: '💥атаки-на-святилище-й-ресурси', pt: '💥ataques-santuário-e-recursos' }],
+  ['1565415253938929785', { ru: '💥жалобы-на-грабежи', de: '💥plünderungs-beschwerden', fr: '💥plaintes-pillage', es: '💥quejas-de-saqueo', ja: '💥略奪の苦情', uk: '💥скарги-на-грабежі', pt: '💥queixas-de-saque' }],
+  ['1570834728163090593', { ru: 'предупреждения-игрокам', de: 'spieler-verwarnungen', fr: 'avertissements-joueurs', es: 'avisos-a-jugadores', ja: 'プレイヤーへの警告', uk: 'попередження-гравцям', pt: 'avisos-a-jogadores' }],
+  ['1553521902721703946', { ru: '👋знакомство', de: '👋vorstellungen', fr: '👋présentations', es: '👋presentaciones', ja: '👋自己紹介', uk: '👋знайомство', pt: '👋apresentações' }],
+  ['1553475274539012196', { ru: '🌐общий-чат', de: '🌐allgemein', fr: '🌐général', es: '🌐general', ja: '🌐総合チャット', uk: '🌐загальний-чат', pt: '🌐geral' }],
+  ['1553475314284363776', { ru: '😜мемы', de: '😜memes', fr: '😜mèmes', es: '😜memes', ja: '😜ミーム', uk: '😜меми', pt: '😜memes' }],
+  ['1553475330776244305', { ru: '🐕питомцы', de: '🐕haustiere', fr: '🐕animaux', es: '🐕mascotas', ja: '🐕ペット', uk: '🐕улюбленці', pt: '🐕animais' }],
+  ['1566597866963734528', { ru: '🥘еда', de: '🥘essen', fr: '🥘cuisine', es: '🥘comida', ja: '🥘食べ物', uk: '🥘їжа', pt: '🥘comida' }],
+  ['1566601825166036992', { ru: '🧶творчество', de: '🧶basteln', fr: '🧶loisirs-créatifs', es: '🧶manualidades', ja: '🧶手芸', uk: '🧶творчість', pt: '🧶artesanato' }],
+  ['1575256210876276746', { ru: 'помощь-с-голосованиями', de: 'hilfe-bei-umfragen', fr: 'aide-aux-votes', es: 'ayuda-con-votaciones', ja: '投票のお手伝い', uk: 'допомога-з-голосуванням', pt: 'ajuda-com-votações' }],
+  ['1578804044775039057', { ru: 'праздничное-веселье', de: 'festlicher-spaß', fr: 'fêtes-pour-tous', es: 'diversión-festiva', ja: 'お祭り広場', uk: 'святкові-веселощі', pt: 'diversão-festiva' }],
+  ['1582405634530349148', { ru: 'топ-10', de: 'top-10', fr: 'top-10', es: 'top-10', ja: 'トップ10', uk: 'топ-10', pt: 'top-10' }],
+];
+
+// ---------- permissions ----------
+type Ow = { id: string; type: number; allow: string; deny: string };
+export type Role = { id: string; name: string; permissions: string; position: number; managed?: boolean; tags?: J };
+const big = (x: unknown) => BigInt(String(x ?? '0'));
+// what someone holding exactly these roles can do in a channel
+export function effective(roleIds: string[], ow: Ow[], perms: Record<string, bigint>, gid = GID): bigint {
+  let b = perms[gid] || 0n;
+  for (const r of roleIds) b |= perms[r] || 0n;
+  if (b & ADMIN) return ~0n;
+  const e = ow.find(o => o.id === gid);
+  if (e) b = (b & ~big(e.deny)) | big(e.allow);
+  let a = 0n, d = 0n;
+  for (const o of ow) if (o.type === 0 && o.id !== gid && roleIds.includes(o.id)) { a |= big(o.allow); d |= big(o.deny); }
+  return (b & ~d) | a;
+}
+export function copyOverwrites(orig: Ow[], perms: Record<string, bigint>, lr: Record<string, string>, self: string, babel: string, gid = GID): Ow[] {
+  const out: Ow[] = [];
+  const put = (id: string, a: bigint, d: bigint) => { if (a || d) out.push({ id, type: 0, allow: String(a), deny: String(d) }); };
+  const e = orig.find(o => o.id === gid);
+  put(gid, e ? big(e.allow) & COPY : 0n, (e ? big(e.deny) & COPY : 0n) | P.VIEW);
+  for (const o of orig) if (o.type === 0 && o.id !== gid && o.id !== self && o.id !== babel && (Object.values(GROUPS).some(g => g.id === o.id) || o.id === '1553493093872042107'))
+    put(o.id, big(o.allow) & COPY, big(o.deny) & COPY);
+  for (const g in GROUPS) if (lr[g] && (effective([GROUPS[g].id], orig, perms, gid) & P.VIEW)) put(lr[g], P.VIEW, 0n);
+  put(self, SELF_ALLOW, 0n);
+  put(babel, BABEL_ALLOW, 0n);
+  return out;
+}
+export const groupsOf = (roles: string[]) => Object.keys(GROUPS).filter(g => roles.includes(GROUPS[g].id));
+export const twinsFor = (roles: string[], lr: Record<string, string>) => groupsOf(roles).map(g => lr[g]).filter(Boolean);
+// every mix of the four roles: can they see and write in the copy exactly as in the original?
+export function checkCopy(orig: Ow[], copy: Ow[], perms: Record<string, bigint>, lr: Record<string, string>, gid = GID): string[] {
+  const ks = Object.keys(GROUPS), bad: string[] = [];
+  for (let m = 0; m < 1 << ks.length; m++) {
+    const held = ks.filter((_, i) => m & (1 << i)), ids = held.map(k => GROUPS[k].id);
+    const o = effective(ids, orig, perms, gid), withLang = effective([...ids, ...held.map(k => lr[k])], copy, perms, gid), noLang = effective(ids, copy, perms, gid);
+    const see = !!(o & P.VIEW), see2 = !!(withLang & P.VIEW);
+    // people with no role at all (not let in yet) get their language once they have a role
+    if (see !== see2 && held.length) bad.push(`${held.join('+') || 'none'} view ${see}->${see2}`);
+    if (noLang & P.VIEW) bad.push(`${held.join('+') || 'none'} sees it without the language`);
+    if (see && held.length && (o & COPY) !== (withLang & COPY)) bad.push(`${held.join('+')} rights differ`);
+  }
+  return bad;
+}
+
+// ---------- Discord ----------
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+async function call(tok: string, method: string, path: string, body?: unknown, reason?: string): Promise<{ ok: boolean; status: number; j: J }> {
+  for (let t = 0; ; t++) {
+    const r = await fetch(DAPI + path, { method, headers: { authorization: 'Bot ' + tok, 'content-type': 'application/json', ...(reason ? { 'x-audit-log-reason': encodeURIComponent(reason) } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const j = r.status === 204 ? null : await r.json().catch(() => null);
+    if (r.status === 429 && t < 6) { await sleep(Math.min(60e3, Math.ceil(((j && j.retry_after) || 1) * 1000) + 100)); continue; }
+    if (r.status >= 500 && t < 3) { await sleep(1000 * (t + 1)); continue; }
+    return { ok: r.ok, status: r.status, j };
+  }
+}
+export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; post?: { ch: string; msg: string } };
+const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
+const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
+const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
+// add or take away only our own language roles; never touches any other role
+async function match(tok: string, s: State, uid: string, have: string[], lang: string): Promise<{ add: string[]; del: string[]; fail: number }> {
+  const want = new Set(lang === 'en' ? [] : twinsFor(have, (s.roles || {})[lang] || {})), ours = allTwins(s);
+  const add = [...want].filter(r => !have.includes(r)), del = have.filter(r => ours.has(r) && !want.has(r));
+  let fail = 0;
+  for (const r of add) if (!(await call(tok, 'PUT', `/guilds/${GID}/members/${uid}/roles/${r}`, undefined, 'Language picker')).ok) fail++;
+  for (const r of del) if (!(await call(tok, 'DELETE', `/guilds/${GID}/members/${uid}/roles/${r}`, undefined, 'Language picker')).ok) fail++;
+  return { add, del, fail };
+}
+const pickerMsg = (s: State) => ({
+  content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => ({ ru: 'Выбери свой язык', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', es: 'Elige tu idioma', ja: '言語を選んでください', uk: 'Обери свою мову', pt: 'Escolhe o teu idioma' } as Record<string, string>)[l]).filter(Boolean),
+    '', '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
+  components: [{ type: 1, components: [{ type: 3, custom_id: 'lang_pick', placeholder: '🌐 Language · Язык · Sprache · Langue · Idioma', min_values: 1, max_values: 1,
+    options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }],
+  allowed_mentions: { parse: [] },
+});
+
+// ---------- someone picks a language ----------
+export async function langInteraction(i: J, tok: string, db: J, later: (p: Promise<unknown>) => void): Promise<J> {
+  const eph = (content: string) => ({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] } } });
+  const uid = String((i.member && i.member.user && i.member.user.id) || ''), l = String(((i.data && i.data.values) || [])[0] || '');
+  const s = await loadState(db);
+  if (String(i.guild_id) !== GID || !/^\d{5,25}$/.test(uid) || !(l === 'en' || (s.langs || []).includes(l))) return eph('Sorry, that one isn’t ready yet');
+  if (!s.on) return eph('⏳ The language channels aren’t open yet, try again soon');
+  const have: string[] = (i.member.roles || []).map(String);
+  later((async () => {
+    const { error } = await db.from('lang_pick').upsert({ gid: GID, discord_id: uid, lang: l, by: 'self', at: new Date().toISOString() });
+    const r = error ? { fail: 1 } : await match(tok, s, uid, have, l);
+    const text = r.fail ? 'Something went wrong, please try again in a minute' : l === 'en' || twinsFor(have, (s.roles || {})[l]).length ? LANGS[l].ok : LANGS[l].off;
+    await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: text, allowed_mentions: { parse: [] } });
+  })());
+  return { type: 5, data: { flags: 64 } };
+}
+
+// ---------- upkeep (called with the secret only) ----------
+export async function langOp(b: J, tok: string, db: J): Promise<J> {
+  const t0 = Date.now(), budget = 100e3, a = String(b.a || ''), s = await loadState(db);
+  const live = async () => {
+    const [ch, ro, me] = [await call(tok, 'GET', `/guilds/${GID}/channels`), await call(tok, 'GET', `/guilds/${GID}/roles`), await call(tok, 'GET', '/users/@me')];
+    if (!ch.ok || !ro.ok || !me.ok) throw new Error(`can’t read the server (${ch.status}/${ro.status}/${me.status})`);
+    const roles = ro.j as Role[], perms: Record<string, bigint> = Object.fromEntries(roles.map(r => [r.id, big(r.permissions)]));
+    const self = roles.find(r => r.tags && r.tags.bot_id === String(me.j.id)), babel = roles.find(r => r.tags && r.tags.bot_id === '1345392991413735434');
+    if (!self || !babel) throw new Error('bot role missing: ' + (!self ? 'ours' : 'BabelBot'));
+    return { chans: ch.j as J[], roles, perms, self: self.id, babel: babel.id };
+  };
+  if (a === 'state') return { state: s };
+  if (a === 'plan') { // dry run: reads only
+    const w = await live(), lr = { P: 'x1', R: 'x2', T: 'x3', N: 'x4' }, out: J[] = [];
+    for (const [id] of CHANS) { const c = w.chans.find(x => x.id === id); if (!c) { out.push({ id, missing: true }); continue; }
+      const cp = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel);
+      out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g as keyof typeof lr])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
+    return { total: w.chans.length, roles: w.roles.length, out };
+  }
+  if (a === 'build') { // makes what is missing, then stops; safe to run again
+    const w = await live(), langs = ((b.langs as string[]) || s.langs || []).filter(l => LANGS[l] && l !== 'en'), made: string[] = [], left = () => budget - (Date.now() - t0);
+    s.langs = langs; s.roles ||= {}; s.cats ||= {}; s.chans ||= {};
+    const must = (r: { ok: boolean; status: number; j: J }, what: string) => { if (!r.ok) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); return r.j; };
+    for (const l of langs) {
+      const L = LANGS[l], lr = (s.roles[l] ||= {}), cm = (s.chans[l] ||= {});
+      for (const g in GROUPS) if (!lr[g] || !w.roles.some(r => r.id === lr[g])) {
+        lr[g] = must(await call(tok, 'POST', `/guilds/${GID}/roles`, { name: `${L.flag} ${GROUPS[g].name}`, permissions: '0', color: 0, hoist: false, mentionable: false }, 'Language channels'), 'role').id;
+        await saveState(db, s); made.push('role ' + l + g);
+      }
+      if (!s.cats[l] || !w.chans.some(c => c.id === s.cats![l])) {
+        const ow = [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) }, ...Object.values(lr).map(id => ({ id, type: 0, allow: String(P.VIEW), deny: '0' })), { id: w.self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: w.babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }];
+        s.cats[l] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: `${L.flag} ${L.name}`, type: 4, permission_overwrites: ow }, 'Language channels'), 'category').id;
+        await saveState(db, s); made.push('category ' + l);
+      }
+      for (const [k, [id, names]] of CHANS.entries()) {
+        if (cm[id] && w.chans.some(c => c.id === cm[id])) continue;
+        if (left() < 8000) return { done: false, made };
+        const c = w.chans.find(x => x.id === id); if (!c) throw new Error('original gone: ' + id);
+        const ow = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(c.permission_overwrites, ow, w.perms, lr);
+        if (bad.length) throw new Error(`${c.name}: ${bad.join('; ')}`);
+        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
+        await saveState(db, s); made.push(l + ' ' + c.name);
+      }
+    }
+    return { done: true, made };
+  }
+  if (a === 'verify') { // compares every copy as it really is with its original
+    const w = await live(), out: string[] = []; let n = 0;
+    for (const l of s.langs || []) for (const [id] of CHANS) {
+      const o = w.chans.find(c => c.id === id), c = w.chans.find(x => x.id === ((s.chans || {})[l] || {})[id]); n++;
+      if (!o || !c) { out.push(`${l} ${id} missing`); continue; }
+      for (const x of checkCopy(o.permission_overwrites, c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
+    }
+    return { checked: n, problems: out };
+  }
+  if (a === 'post') { // the picker in #welcome
+    const ch = clean(b.ch), r = s.post ? await call(tok, 'PATCH', `/channels/${s.post.ch}/messages/${s.post.msg}`, pickerMsg(s)) : await call(tok, 'POST', `/channels/${ch}/messages`, pickerMsg(s));
+    if (!r.ok) throw new Error(`post: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
+    s.post = { ch: s.post ? s.post.ch : ch, msg: String(r.j.id) }; await saveState(db, s); return { post: s.post };
+  }
+  if (a === 'on' || a === 'off') { s.on = a === 'on'; await saveState(db, s); return { on: s.on }; }
+  if (a === 'sync') { // keeps language roles matched to normal roles; b.dry = only say what would change
+    if (!s.on && !b.dry && !b.force) return { off: true };
+    const { data } = await db.from('lang_pick').select('discord_id, lang').eq('gid', GID).order('at', { ascending: false }).limit(1000);
+    const out: J[] = []; let seen = 0;
+    for (const p of data || []) {
+      if (Date.now() - t0 > budget) break;
+      const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`);
+      if (!m.ok) { if (m.status !== 404) out.push({ id: p.discord_id, err: m.status }); continue; }
+      seen++;
+      const have = (m.j.roles || []).map(String), name = m.j.nick || (m.j.user && (m.j.user.global_name || m.j.user.username));
+      if (b.dry) { const want = p.lang === 'en' ? [] : groupsOf(have); out.push({ id: p.discord_id, name, lang: p.lang, groups: want.join('') }); continue; }
+      const r = await match(tok, s, p.discord_id, have, p.lang);
+      if (r.add.length || r.del.length) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, fail: r.fail });
+    }
+    return { picks: (data || []).length, seen, changed: out };
+  }
+  throw new Error('unknown op');
+}
+const clean = (x: unknown) => String(x ?? '').replace(/\D/g, '').slice(0, 25);

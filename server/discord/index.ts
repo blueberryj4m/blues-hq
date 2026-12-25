@@ -4,6 +4,7 @@
 // The bot token lives in app_kv 'dcapp' and never goes back to any phone.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as webpush from 'jsr:@negrel/webpush@0.5.0';
+import { langInteraction, langOp } from './lang.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -229,8 +230,20 @@ Deno.serve(async req => {
   if (req.headers.has('x-signature-ed25519')) {
     const raw = await req.text();
     if (!await verify(req, raw)) return new Response('bad signature', { status: 401 });
-    try { return Response.json(await interaction(JSON.parse(raw))); }
+    try {
+      const i = JSON.parse(raw);
+      // Server 376's language picker lives in lang.ts; everything else is Blue's HQ logins
+      if (i.type === 3 && String(i.data && i.data.custom_id).startsWith('lang_')) return Response.json(await langInteraction(i, (await cfg()).tok || '', db, later));
+      return Response.json(await interaction(i));
+    }
     catch (e) { console.error(e); return Response.json(eph('Something went wrong on our side. Try again in a minute.')); }
+  }
+  if (req.headers.has('x-lang-secret')) { // upkeep, called from inside the database only
+    const { data } = await db.from('app_kv').select('v').eq('k', 'lang_secret').maybeSingle();
+    const want = data && typeof data.v === 'string' ? data.v : '', got = req.headers.get('x-lang-secret') || '';
+    if (want.length < 32 || u8ToHex(await sha(got)) !== u8ToHex(await sha(want))) return new Response('no', { status: 401 });
+    try { return Response.json(await langOp(await req.json(), (await cfg(true)).tok || '', db)); }
+    catch (e) { console.error(e); return Response.json({ err: String((e as Error).message || e) }, { status: 500 }); }
   }
   const origin = req.headers.get('origin') || '';
   const cors: Record<string, string> = { 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, apikey, x-client-info, authorization', 'Vary': 'Origin' };
