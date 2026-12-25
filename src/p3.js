@@ -91,6 +91,7 @@ const GUIDES = [
   { id: 'surprise-encounter', t: 'Surprise Encounter', e: '🎁', ev: [], cat: 'events', d: '2bc02bada984a74d' },
   { id: 'epigraphs', t: 'Raven Epigraphs', e: '🐦‍⬛', ev: [], cat: 'squad', d: '0f2b25574b2a2351' },
   { id: 'duel-day-1-mon', t: 'Alliance Duel day 1: Enhance Raven', e: '⚔️', ev: [], cat: 'events', d: '0a1635472b171715' },
+  { id: 'duel-day-2-tue', t: 'Alliance Duel day 2: Territory Development', e: '⚔️', ev: [], cat: 'events', d: '42564b4d674e2a55' },
 ];
 const guidesFor = name => allG().filter(g => g.ev.some(n => String(name || '').startsWith(n)));
 const gChip = name => guidesFor(name).map(g => `<button class="chip gbtn gch" data-guide="${g.id}">📘 Guide</button>`).slice(0, 1).join('');
