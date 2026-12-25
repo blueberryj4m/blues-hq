@@ -11,6 +11,9 @@ grant select, insert, update, delete on public.lang_pick to service_role;
 -- Does nothing while the picker is off.
 select cron.schedule('lang376-sync', '*/10 * * * *', $$select private.lang_op('{"a":"sync"}')$$);
 
+-- BabelBot's copies don't ping. While English is hidden, this repeats each ping under the copy. Its first run only notes where every chat is.
+select cron.schedule('lang376-pings', '* * * * *', $$select private.lang_op('{"a":"pings"}')$$);
+
 -- Older messages on their way into the language channels (old.ts). Private chats: only the server itself can read these tables.
 create table if not exists public.lang_old (mid text primary key, ch text not null, th text not null default '', thname text not null default '', at timestamptz not null,
   who text not null, re text not null default '', body text not null default '', pics text[] not null default '{}', skip text[] not null default '{}');

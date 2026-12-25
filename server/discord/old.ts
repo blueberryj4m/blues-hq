@@ -141,6 +141,19 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     }
     return { done: true, n };
   }
+  if (a === 'olddupes') { // a run that was cut off may have posted something twice: finds the bot's own identical posts in b.lang's copies; b.fix deletes the later ones
+    const l = String(b.lang), cm = (s.chans || {})[l]; if (!cm) throw new Error('lang?');
+    const me = await call(tok, 'GET', '/users/@me'), act = await call(tok, 'GET', `/guilds/${GID}/threads/active`); if (!me.ok || !act.ok) throw new Error('me: ' + me.status);
+    const out: J[] = []; let posts = 0, gone = 0;
+    for (const id of [...CHANS, ...FORUMS].map(c => c[0])) for (const at of [cm[id], ...(act.j.threads as J[]).filter(t => t.parent_id === cm[id]).map(t => t.id)]) {
+      const seen = new Set<string>(); if (!at) continue;
+      for (let x = '0'; ;) { const r = await call(tok, 'GET', `/channels/${at}/messages?after=${x}&limit=100`); if (!r.ok) throw new Error(`${at}: ${r.status}`);
+        const ms = (r.j as J[]).sort((p, q) => big(p.id) < big(q.id) ? -1 : 1);
+        for (const m of ms) if (m.author.id === me.j.id && m.content && Number(m.flags) & 4096) { posts++; if (!seen.has(m.content)) { seen.add(m.content); continue; } out.push([at, m.id]); if (b.fix) { const d = await call(tok, 'DELETE', `/channels/${at}/messages/${m.id}`); if (d.ok) gone++; } }
+        if (ms.length < 100) break; x = ms[ms.length - 1].id; }
+    }
+    return { posts, dupes: out, gone };
+  }
   if (a === 'oldclear') { // once everything is posted: the saved text goes, only the ids stay
     const { error: e1 } = await db.from('lang_old').update({ body: '', pics: [] }).neq('mid', ''); const { error: e2 } = await db.from('lang_old_tr').update({ body: '' }).eq('by', 'auto'); const { error: e3 } = await db.from('app_kv').update({ v: {} }).eq('k', 'lang_job');
     return { ok: !e1 && !e2 && !e3 };
