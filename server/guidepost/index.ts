@@ -3,7 +3,10 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, text?, tag?, to?: ['376','402'], dry?: true }. dry = check access, permissions and tags, post nothing.
+// Body: { id, title, img, text?, tag?, to?: ['376','402'], lead?: true, dry?: true }. dry = check access, permissions and tags, post nothing.
+// Blue, 25 Dec: "any leaders guides or r4 guides need to go to" the R4 guides channels (DEN and PRSM), "and on the app where only the
+// leaders can see". lead: true posts there instead of the public guides forums. A forum channel gets a thread like the public ones;
+// a plain text channel gets the title and ↓ in one message, then the picture under it.
 // tag: a name or a list, best first (['KvK', 'Events']); 'Squad Development' also finds PRSM's 'SQUAD'.
 // app_kv 'guidepost'.done[id][srv] = {th, pic, txt}: a second call finishes what's missing and never posts a step twice.
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -13,6 +16,10 @@ const IMG_OK = /^https:\/\/raw\.githubusercontent\.com\/blueberryj4m\/blues-hq\/
 const FORUM: Record<string, { guild: string; ch: string }> = {
   '376': { guild: '1555190923678187582', ch: '1555198826061631528' }, // DEN guides
   '402': { guild: '1558865238336737450', ch: '1567650249344819250' }, // PRSM guides
+};
+const R4: Record<string, { guild: string; ch: string }> = {
+  '376': { guild: '1555190923678187582', ch: '1580358642090246424' }, // DEN R4 guides
+  '402': { guild: '1558865238336737450', ch: '1580214319998697502' }, // PRSM R4 guides
 };
 // deno-lint-ignore no-explicit-any
 type J = any;
@@ -59,7 +66,8 @@ async function run(b: J, cfg: J, tok: string) {
     return await r.json();
   };
   const say = (body: J) => ({ method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ ...body, allowed_mentions: { parse: [] } }) });
-  const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(FORUM)).filter((s: string) => FORUM[s]);
+  const lead = b.lead === true, MAP = lead ? R4 : FORUM, slot = (s: string) => (lead ? 'r4-' : '') + s;
+  const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(MAP)).filter((s: string) => MAP[s]);
   if (!b.dry) {
     if (!/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
     if (!title || [...title].length > 100) throw new Fail(400, 'title');
@@ -69,26 +77,27 @@ async function run(b: J, cfg: J, tok: string) {
   const out: J = {};
   let pic: Blob | null = null;
   for (const srv of to) {
-    const f = FORUM[srv];
+    const f = MAP[srv];
     try {
       const ch = await dc('/channels/' + f.ch, { headers: H });
-      const tags = (ch.available_tags || []) as Tag[], needTag = !!((ch.flags || 0) & 16);
+      const forum = ch.type === 15 || ch.type === 16, tags = (ch.available_tags || []) as Tag[], needTag = forum && !!((ch.flags || 0) & 16);
       const tag = pickTag(tags, b.tag);
       if (b.dry) {
         const me = (await dc('/users/@me', { headers: H })).id, roles = await dc(`/guilds/${f.guild}/roles`, { headers: H }), mine = (await dc(`/guilds/${f.guild}/members/${me}`, { headers: H })).roles;
         const cant = missing(f.guild, roles, mine, me, ch.permission_overwrites || []);
-        out[srv] = { ok: !cant.length, cant, name: ch.name, type: ch.type, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue;
+        out[srv] = { ok: !cant.length, cant, name: ch.name, type: ch.type, forum, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue;
       }
       if (needTag && !tag) throw new Fail(400, 'This forum needs one of its tags: ' + tags.map(t => t.name).join(', '));
-      const done = ((cfg.done ||= {})[id] ||= {}), st = (done[srv] ||= {});
+      const done = ((cfg.done ||= {})[id] ||= {}), st = (done[slot(srv)] ||= {});
       if (!pic && !st.pic) {
         const r = await fetch(b.img);
         if (!r.ok) throw new Fail(400, 'picture ' + r.status);
         pic = await r.blob();
       }
       if (!st.th) {
-        const t = await dc(`/channels/${f.ch}/threads`, say({ name: title, message: { content: '↓', allowed_mentions: { parse: [] } }, ...(tag ? { applied_tags: [tag.id] } : {}) }));
-        st.th = t.id; await kvSet('guidepost', cfg);
+        if (forum) st.th = (await dc(`/channels/${f.ch}/threads`, say({ name: title, message: { content: '↓', allowed_mentions: { parse: [] } }, ...(tag ? { applied_tags: [tag.id] } : {}) }))).id;
+        else { st.head = (await dc(`/channels/${f.ch}/messages`, say({ content: title + '\n↓' }))).id; st.th = f.ch; }
+        await kvSet('guidepost', cfg);
       }
       if (!st.pic) {
         const png = /\.png$/.test(b.img), fn = `${id}.${png ? 'png' : 'jpg'}`, fd = new FormData();
@@ -97,7 +106,7 @@ async function run(b: J, cfg: J, tok: string) {
         st.pic = (await dc(`/channels/${st.th}/messages`, { method: 'POST', headers: H, body: fd })).id; await kvSet('guidepost', cfg);
       }
       if (text && !st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await kvSet('guidepost', cfg); }
-      out[srv] = { ok: true, link: `https://discord.com/channels/${f.guild}/${st.th}` };
+      out[srv] = { ok: true, link: `https://discord.com/channels/${f.guild}/${st.th}` + (st.head ? '/' + st.head : '') };
     } catch (e) { out[srv] = { ok: false, err: (e as Error).message }; } // one server failing never stops the other
   }
   return out;

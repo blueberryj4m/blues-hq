@@ -8,6 +8,7 @@ globalThis.fetch=async(u,i={})=>{ u=String(u); const J=(v,s=200)=>new Response(J
   if(u.startsWith('https://raw')) return new Response(new Uint8Array(5000));
   assert.equal(i.headers.authorization,'Bot T0K'); const p=u.replace('https://discord.com/api/v10','');
   if(p==='/users/@me') return J({id:'me'}); if(/roles$/.test(p)) return J([{id:/guilds.(\d+)/.exec(p)[1],permissions:String((1n<<10n)|(1n<<11n)|(1n<<15n))},{id:'r1',permissions:String(1n<<38n)}]); if(/members/.test(p)) return J({roles:['r1']});
+  if(!i.method&&p.includes('1580358642090246424')) return J({permission_overwrites:[],name:'r4-guides',type:0,flags:0});
   if(!i.method) return J({permission_overwrites:p.includes('1567650249344819250')?[{id:'1558865238336737450',allow:'0',deny:'2048'}]:[],name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
   const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:JSON.parse(i.body);
   if(breakAt&&breakAt(p,b)) return J({message:'Missing Access'},403);
@@ -31,4 +32,13 @@ breakAt=null; r=await go(G); assert.ok(r[1]['402'].ok); assert.equal(calls.lengt
 r=await go(G); assert.equal(calls.length,6); 
 r=await go({...G,id:'no-text',text:undefined}); assert.ok(r[1]['376'].ok&&r[1]['402'].ok); assert.deepEqual(calls.splice(6).map(c=>c[1].name||c[1].file||c[1].content),['ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','no-text.jpg','ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','no-text.jpg']);
 flags=16; r=await go({...G,id:'x-1',tag:'nope'}); assert.ok(/needs one of its tags/.test(r[1]['376'].err)); assert.equal(calls.length,6);
+// leaders' guides (Blue, 25 Dec): lead:true goes to the R4 guides channels, never the public forums. DEN's is a text channel here
+// (title + ↓ in one message, picture under it), PRSM's a forum (thread like the public ones). Same id as a public guide is a separate post.
+flags=0; calls.length=0; const L={...G,id:'canyon-lanes',title:'Canyon Lanes',text:undefined,tag:'R4s',lead:true};
+r=await go({dry:true,lead:true}); assert.equal(r[1]['376'].forum,false); assert.equal(r[1]['402'].forum,true); assert.equal(calls.length,0);
+r=await go(L); assert.ok(r[1]['376'].ok&&r[1]['402'].ok,JSON.stringify(r));
+assert.deepEqual(calls.map(c=>[c[0].replace(/\/\d+\//,'/#/'),c[1].content||c[1].name||c[1].file]),[['/channels/1580358642090246424/messages','ᴄᴀɴʏᴏɴ ʟᴀɴᴇꜱ\n↓'],['/channels/1580358642090246424/messages','canyon-lanes.jpg'],['/channels/1580214319998697502/threads','ᴄᴀɴʏᴏɴ ʟᴀɴᴇꜱ'],['/channels/#/messages','canyon-lanes.jpg']].map(([a,b])=>[a.replace(/\/\d+\//,'/#/'),b]));
+assert.ok(!calls.some(c=>/1555198826061631528|1567650249344819250/.test(c[0])),'nothing in the public forums');
+assert.match(r[1]['376'].link,/1555190923678187582\/1580358642090246424\/\d+$/); assert.ok(kv.guidepost.done['canyon-lanes']['r4-376']&&!kv.guidepost.done['canyon-lanes']['376']);
+const nL=calls.length; r=await go(L); assert.equal(calls.length,nL,'a second call posts nothing');
 assert.ok(calls.every(c=>JSON.stringify((c[1].message||c[1]).allowed_mentions)==='{"parse":[]}')); console.log('ok',r[1]['376']);
