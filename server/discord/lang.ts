@@ -119,7 +119,7 @@ async function call(tok: string, method: string, path: string, body?: unknown, r
     return { ok: r.ok, status: r.status, j };
   }
 }
-export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string> };
+export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[] };
 const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
 const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
 const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
@@ -229,6 +229,14 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     }
     return { checked: n, problems: out };
   }
+  if (a === 'mktest') { // a throwaway channel only admins and the two bots can open; 'rmtest' deletes every one made here and nothing else
+    const w = await live(), type = Number(b.type) === 15 ? 15 : 0;
+    const r = await call(tok, 'POST', `/guilds/${GID}/channels`, { name: String(b.name || 'test').slice(0, 60), type, permission_overwrites: [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) },
+      { id: w.self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: w.babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }] }, 'Language channels test');
+    if (!r.ok) throw new Error(`mktest: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
+    (s.tests ||= []).push(String(r.j.id)); await saveState(db, s); return { made: r.j.id, type: r.j.type };
+  }
+  if (a === 'rmtest') { const out: J[] = []; for (const id of s.tests || []) out.push([id, (await call(tok, 'DELETE', `/channels/${id}`, undefined, 'Language channels test')).status]); s.tests = []; await saveState(db, s); return { out }; }
   if (a === 'home') { // a read-only channel for the picker next to #welcome, because people with only the R5/R4 role can't open #welcome
     const by = clean(b.by), w = await live(), wel = w.chans.find(c => c.id === by); if (!wel) throw new Error('can’t see that channel');
     if (s.home && w.chans.some(c => c.id === s.home)) return { home: s.home };
