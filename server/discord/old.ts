@@ -127,6 +127,19 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     }
     return { done: true, n, out };
   }
+  if (a === 'oldundo') { // takes b.lang's copied posts back out of the copies of b.ch (only the bot's own posts), so they can be posted again
+    const l = String(b.lang), cm = (s.chans || {})[l]; if (!cm || !Array.isArray(b.ch) || !b.ch.length) throw new Error('lang and ch?');
+    const me = await call(tok, 'GET', '/users/@me'); if (!me.ok) throw new Error('me: ' + me.status); let n = 0;
+    for (const id of b.ch as string[]) { if (!cm[id] || !CHANS.some(c => c[0] === id)) throw new Error('not a copied chat: ' + id);
+      for (let x = '0'; ;) { const r = await call(tok, 'GET', `/channels/${cm[id]}/messages?after=${x}&limit=100`); if (!r.ok) throw new Error(`${id}: ${r.status}`);
+        const ms = (r.j as J[]).sort((p, q) => big(p.id) < big(q.id) ? -1 : 1);
+        for (const m of ms) if (m.author.id === me.j.id && !m.webhook_id) { if (left() < 6000) return { done: false, n }; const d = await call(tok, 'DELETE', `/channels/${cm[id]}/messages/${m.id}`); if (!d.ok && d.status !== 404) throw new Error(`delete: ${d.status}`); n++; }
+        if (ms.length < 100) break; x = ms[ms.length - 1].id; }
+      const mids = (await all((x, y) => db.from('lang_old').select('mid').eq('ch', id).order('mid').range(x, y))).map(r => r.mid);
+      for (let i = 0; i < mids.length; i += 200) { const { error } = await db.from('lang_old_tr').update({ sent: null }).eq('lang', l).in('mid', mids.slice(i, i + 200)); if (error) throw new Error(error.message); }
+    }
+    return { done: true, n };
+  }
   if (a === 'oldclear') { // once everything is posted: the saved text goes, only the ids stay
     const { error: e1 } = await db.from('lang_old').update({ body: '', pics: [] }).neq('mid', ''); const { error: e2 } = await db.from('lang_old_tr').update({ body: '' }).eq('by', 'auto'); const { error: e3 } = await db.from('app_kv').update({ v: {} }).eq('k', 'lang_job');
     return { ok: !e1 && !e2 && !e3 };
