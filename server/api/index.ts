@@ -1213,7 +1213,7 @@ async function dcFix(list: Item[]) {
   for (const d of data || []) for (const c of ((d.v || {}).ch || []) as J[]) {
     if (!c || !/^\d{4}-\d\d-\d\d$/.test(c.k) || !c.n) continue;
     if (c.op === 'add' && typeof c.h === 'number' && /Cheese|Crystal|Royal|Hunt/.test(c.n)) for (const m of [60, 10])
-      out.push({ key: `dc-${d.srv}-${c.k}-ev${m}-${c.n}-${c.h}`, at: atS(c.k, c.h) - m * 60e3, topic: '', srvs: [d.srv], title: `${c.e || '📌'} ${c.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '', dc: { ch: 'ann', b: [`Starts at ${hmS(c.h)} server time.`], k: c.k, srv: d.srv, ev: { n: c.n, h: c.h, m } } });
+      out.push({ key: `dc-${d.srv}-${c.k}-ev${m}-${c.n}-${c.h}`, at: atS(c.k, c.h) - m * 60e3, topic: '', srvs: [d.srv], title: `${c.e || '📌'} ${c.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '', dc: { ch: 'ann', b: [`Starts at ${hmS(c.h)} server time.`], ping: true, k: c.k, srv: d.srv, ev: { n: c.n, h: c.h, m } } }); // @everyone like the planned event alerts (Blue, 25 Dec)
     else if (c.op === 'move' || c.op === 'off') ch.set(`${d.srv}|${c.k}|${c.n}|${typeof c.from === 'number' ? c.from : ''}`, c);
   }
   for (const it of list) {
