@@ -77,12 +77,13 @@ const GUIDES = [
   { id: 'dwarven-mine', t: 'Dwarven Mine', e: '💰', ev: ['Dwarven Mine'], cat: 'events', d: '1ac6c0c8cbb9e6c4' },
   { id: 'might', t: 'Boost your might', e: '💪', ev: [], cat: 'dev', d: '72b0e699ac888897' },
   { id: 'ladder', t: 'Ladder troop training', e: '🪜', ev: [], cat: 'dev', d: 'ea8e909292be5451' },
+  { id: 'shops', t: 'Shops: what to buy first', e: '🛍️', ev: [], cat: 'dev', d: '472b252b2b072a05' },
   // Blue's new ones (23 Dec, "i’m making all the missing guides now"); their text is the ready-made description with the same id (GDESC)
   { id: 'origin-of-the-curse', t: 'Origin of the Curse', e: '🔮', ev: ['Origin of the Curse'], cat: 'events', d: '17476717450d2b11' },
   { id: 'kingdom-war-points', t: 'Kingdom War: how to earn points', e: '⚔️', ev: [], cat: 'kvk', d: '1506f9e3b347970f' },
   { id: 'kvk-battle-day', t: 'KvK battle day', e: '🛡️', ev: ['KvK battle'], cat: 'kvk', d: '5f8687c4cec64617' },
   { id: 'celia', t: 'Celia’s Hunting Day', e: '🏹', ev: ['Celia’s Hunting Day'], cat: 'events', d: '0bce6e0a2eda2646' },
-  { id: 'canyon-lanes', t: 'Canyon lanes', e: '🗺️', ev: [], cat: 'lead', d: '578da5ccad898c13' },
+  { id: 'canyon-lanes', t: 'Canyon lanes', e: '🗺️', ev: [], cat: 'lead', d: '1b920705ab2b0b53' },
   { id: 'strange-bazaar', t: 'Strange Bazaar', e: '🪙', ev: [], cat: 'events', d: '9e2f2125242d574f' },
   { id: 'surprise-encounter', t: 'Surprise Encounter', e: '🎁', ev: [], cat: 'events', d: '2bc02bada984a74d' },
 ];

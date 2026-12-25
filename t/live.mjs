@@ -198,6 +198,9 @@ const results = [], errs = [];
 const ok = (c, m) => { results.push((c ? 'ok   ' : 'FAIL ') + m); };
 async function phone(name, ua) {
   const ctx = await b.newContext({ viewport: { width: 320, height: 720 }, serviceWorkers: 'block', ...(ua ? { userAgent: ua } : {}) });
+  // On a real Pandemic last day (a Friday) its pop-up covers the whole app, so pages start with today's pop-up already seen.
+  // The Pandemic test clears these keys itself before it checks the pop-up.
+  await ctx.addInitScript(() => { const d = new Date(Date.now() - 2 * 3600e3).toISOString().slice(0, 10); for (const s of ['376', '402']) try { localStorage.setItem('bhq.panpop.' + s + '.' + d, '1'); } catch {} });
   await ctx.route('https://xclgbsqjrkzkzysrnsbs.supabase.co/functions/v1/api', async rt => {
     const body = JSON.parse(rt.request().postData() || '{}');
     try { await rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handle(body)) }); }
@@ -474,7 +477,8 @@ ok(await p.evaluate(() => [...document.querySelectorAll('#nav button')].every(b 
 await tabTo(p, 'guides');
 for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main')); i++) await p.waitForTimeout(150);
 // Blue, 22 Dec: everything under her Discord forum tags (6+ guides), the other alliance's guides under "Other alliance guides", Leaders' guides for leaders only
-ok((await p.$$('.gcard')).length === 18 && (await p.$$('#gcat-events .gcard')).length === 13 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 2 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+// (25 Dec: + What to buy first under Development)
+ok((await p.$$('.gcard')).length === 19 && (await p.$$('#gcat-events .gcard')).length === 13 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 3 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 ok(!/Leaders only guide|Leaders’ guides/.test(await p.textContent('#main')) && !(await p.$('#gcat-lead')) && !(await p.$('[data-gadd]')), 'members don’t see Leaders’ guides or Add a guide');
 ok(await p.evaluate(() => [...document.querySelectorAll('.gcat h2')].map(h => h.textContent.replace(/\s*\d+$/, '')).join('|')) === '🏆 Events|⚡ Processes|🎖️ KvK|✅ Development', 'category order follows Blue’s Discord tags');
@@ -812,7 +816,8 @@ await subTo(p, 'alliance', 'roles'); ok(/Diplomat/.test(await txt(p)) && /Counci
 ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(await p.$$eval('.role .pw.au', e => e.map(x => x.textContent).join(' '))), 'role cards say what is already automatic');
 // Blue, 24 Dec: "gimme the option to say another leader finished a task, or that the leader allocated did"
 { await tabTo(p, 'lead'); await p.click('[data-lsub="duty"]'); await p.waitForTimeout(300);
-  const ids = await p.$$eval('.dj:not(.done) .djh', e => e.map(x => x.dataset.plopen)), id = ids[ids.length - 1];
+  // today's own jobs only: a job carried over from yesterday drops off the list once it's ticked, so its "ticked by" line can't be read
+  const ids0 = await p.$$eval('.dj:not(.done) .djh', e => e.map(x => x.dataset.plopen)), ids = ids0.filter(x => x && x.startsWith(sday())).length ? ids0.filter(x => x && x.startsWith(sday())) : ids0, id = ids[ids.length - 1];
   if (id) { await p.click(`[data-plopen="${id}"]`); await p.waitForTimeout(250); }
   const by = await p.$('.djb [data-plby]'); if (by) { await by.click(); await p.waitForTimeout(200); }
   const pick = await p.$$eval('.djb [data-plset*="|done|"]', e => e.map(x => x.dataset.plset));
