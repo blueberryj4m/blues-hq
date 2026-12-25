@@ -11,7 +11,8 @@ export const P = { REACT: B(6), MCHAN: B(4), VIEW: B(10), SEND: B(11), MMSG: B(1
 const ADMIN = B(3);
 // what a copy takes over from the original besides "can view"
 export const COPY = P.REACT | P.SEND | P.HIST | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
-const BABEL_ALLOW = P.VIEW | P.SEND | P.EMBED | P.HIST | P.REACT | P.MWEBHOOK | P.MTHREADS | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
+// webhooks and thread clean-up come from BabelBot's own server role (checked in 'plan'); our bot doesn't hold those rights
+const BABEL_ALLOW = P.VIEW | P.SEND | P.EMBED | P.HIST | P.REACT | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
 const SELF_ALLOW = P.VIEW | P.SEND | P.MCHAN;
 
 // the roles that open channels today, and what their language twin is called
@@ -168,12 +169,14 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     return { chans: ch.j as J[], roles, perms, self: self.id, babel: babel.id };
   };
   if (a === 'state') return { state: s };
+  if (a === 'nick') { const r = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { nick: String(b.nick || '').slice(0, 32) }, 'Language picker'); return { ok: r.ok, status: r.status, nick: r.j && r.j.nick, err: r.ok ? undefined : r.j }; }
   if (a === 'plan') { // dry run: reads only
     const w = await live(), lr = { P: 'x1', R: 'x2', T: 'x3', N: 'x4' }, out: J[] = [];
     for (const [id] of CHANS) { const c = w.chans.find(x => x.id === id); if (!c) { out.push({ id, missing: true }); continue; }
       const cp = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel);
       out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g as keyof typeof lr])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
-    return { total: w.chans.length, roles: w.roles.length, out };
+    const has = (r: string) => Object.entries(P).filter(([, v]) => ((w.perms[r] | w.perms[GID]) & v) === v).map(([k]) => k).join(' ');
+    return { total: w.chans.length, roles: w.roles.length, ours: has(w.self), babel: has(w.babel), out };
   }
   if (a === 'build') { // makes what is missing, then stops; safe to run again
     const w = await live(), langs = ((b.langs as string[]) || s.langs || []).filter(l => LANGS[l] && l !== 'en'), made: string[] = [], left = () => budget - (Date.now() - t0);
