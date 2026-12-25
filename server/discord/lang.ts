@@ -265,6 +265,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const w = await live(), me = await call(tok, 'GET', '/users/@me'), m = await call(tok, 'GET', `/guilds/${GID}/members/${me.j.id}`), mine = (m.j.roles || []).map(String);
     const bits = (x: bigint) => Array.from({ length: 53 }, (_, i) => i).filter(i => x >> BigInt(i) & 1n).join(','), name = (id: string) => id === GID ? '@everyone' : (w.roles.find(r => r.id === id) || { name: id }).name;
     return { bot: mine.map(name), guild: bits(mine.reduce((x: bigint, r: string) => x | w.perms[r], w.perms[GID])), out: listOf(s).map(([id]) => w.chans.find(c => c.id === id)).filter(c => c && (!b.ids || b.ids.includes(c.id))).map((c: J) => ({ id: c.id, name: c.name, bot: bits(effective(mine, c.permission_overwrites, w.perms)), people: c.permission_overwrites.filter((o: Ow) => o.type === 1).length,
+      byAdmins: c.permission_overwrites.filter((o: Ow) => o.type === 1 && !(big(o.allow) === 0n && big(o.deny) === P.VIEW)).map((o: Ow) => `${o.id} +${bits(big(o.allow))} -${bits(big(o.deny))}`),
       ow: c.permission_overwrites.filter((o: Ow) => o.type === 0).map((o: Ow) => `${name(o.id)} +${bits(big(o.allow))} -${bits(big(o.deny))}`) })) };
   }
   if (a === 'nick') { const r = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { nick: String(b.nick || '').slice(0, 32) }, 'Language picker'); return { ok: r.ok, status: r.status, nick: r.j && r.j.nick, err: r.ok ? undefined : r.j }; }
