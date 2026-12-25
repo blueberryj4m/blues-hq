@@ -663,8 +663,8 @@ function remPost(c, v, f) {
     const T = { 'Canyon Conquest|Sign up': ['Canyon Conquest is on this week. Don’t forget to sign up.', 'An R4 sorts out the rest.'], 'Canyon Conquest|Update your squad': ['If your squad got stronger since you signed up, press Edit Troop in the Canyon Conquest event tab before 19:00 server time.', ''],
       'Canyon Conquest|On this week': [v.den ? 'Canyon Conquest is on this week. We’re aiming to win 2 of the 3 lanes.' : 'Canyon Conquest is on this week. The goal is 2 of the 3 lanes.', 'Sign up if you haven’t yet.'],
       'Demon Blight|Daily reminder': ['Use all 10 Demon Blight attacks today.', 'It’s our biggest source of Kingdom War points.'], 'Celia’s Hunting Day|On today': ['Celia’s Hunting Day is on today (Monday and Tuesday, server time).', ''],
-      'Pandemic Experience|On today': ['Pandemic Experience is on now (Wednesday to Friday, server time).', 'Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry.'],
-      'Thief Hunt|On today': ['Gold Thieves are out (Wednesday to Friday, server time).', 'If you can’t beat a boss you found, post its coordinates in AC or WC.'], 'Quiz of Wisdom|On today': ['Quiz of Wisdom is on today.', 'Don’t forget to do it.'] }[ev + '|' + m] || ['', ''];
+      'Pandemic Experience|On today': ['Pandemic Experience is on now (Wednesday until Saturday reset).', 'Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry.'],
+      'Thief Hunt|On today': ['Gold Thieves are out (Wednesday until Saturday reset).', 'If you can’t beat a boss you found, post its coordinates in AC or WC.'], 'Quiz of Wisdom|On today': ['Quiz of Wisdom is on today.', 'Don’t forget to do it.'] }[ev + '|' + m] || ['', ''];
     [when, tip] = T;
   } else if (m === RSIGN) { name = 'Elixir Scramble sign-ups'; when = 'Elixir Scramble sign-ups are due before Wednesday 08:00 server time.'; tip = 'Events › Elixir Scramble › Select Participants › Request to Battle, and tick every time you can make. Only sign up if you’ll be there.'; }
   else {
@@ -798,10 +798,10 @@ const POSTS = [
   { id: 'celia', ev: '🏹 Celia’s Hunting Day', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && c.d >= 1 && c.d <= 2, kinds: K3, needs: 'Add your Celia tips with Edit', gen: c => ({
     t: '🏹 Celia’s Hunting Day', lead: `On ${c.d === 2 ? 'today, the last day' : 'today and tomorrow'} (Monday and Tuesday, server time) 🩵`, brief: `On ${c.d === 2 ? 'today, the last day' : 'today and tomorrow'} (server time) 🩵` }) },
   { id: 'pandemic', ev: '🧬 Pandemic Experience', guide: 1, single: 1, when: c => c.ev.wt === 'pandemic' && c.d >= 3 && c.d <= 5, kinds: K3, gen: () => ({
-    brief: 'Runs Wednesday to Friday (server time). Pick the highest level you can 🩵', t: '🧬 Pandemic Experience', lead: 'Runs Wednesday to Friday (server time) 🩵',
+    brief: 'Runs from Wednesday until Saturday reset. Pick the highest level you can 🩵', t: '🧬 Pandemic Experience', lead: 'Runs from Wednesday until Saturday reset 🩵',
     secs: [['The plan', ['Pick the highest level you can. Higher levels give better rewards', 'If it’s too strong for you, rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }) },
   { id: 'thief', ev: '💰 Thief Hunt', guide: 1, single: 1, when: c => c.ev.wt === 'thief' && c.d >= 3 && c.d <= 5, kinds: K3, gen: () => ({
-    brief: 'Gold Thieves are out Wednesday to Friday (server time). If you can’t beat a boss you found, post its coordinates in AC or WC 🩵', t: '💰 Thief Hunt', lead: 'Gold Thieves are out Wednesday to Friday (server time) 🩵',
+    brief: 'Gold Thieves are out from Wednesday until Saturday reset. If you can’t beat a boss you found, post its coordinates in AC or WC 🩵', t: '💰 Thief Hunt', lead: 'Gold Thieves are out from Wednesday until Saturday reset 🩵',
     secs: [['The plan', ['Defeat Gold Thieves to find bosses', 'If you can’t beat a boss you found or you’re saving stamina, post its coordinates in AC or WC so someone else can take it', 'You still get good rewards when someone else defeats it']]] }) },
   // Hunt Battle (Blue, 14 Dec: PRSM, scheduled Tue 15 Dec 17:00). Facts: wiki-last-asylum.com/en/wiki/hunt-battle (checked against the game 10 Sep 2026; last-asylum-wiki.vercel.app agrees on 5 waves):
   // R4/R5 starts it once per event, one difficulty for the whole battle, 5-minute prep, 5 waves of 30 Blights + a boss, rewards by Blights killed in each wave's time, fixed 15 s march, boss = 5x Alliance Coins, Gearstones for hero gear

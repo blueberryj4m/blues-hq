@@ -149,8 +149,8 @@ function planDay(srv, k, X) {
   if (d === 5) { on.push(`🧪 Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); onM.push(`Elixir Scramble at ${v('eli', 'two of 09:00, 18:00 and 23:00')}`); }
   for (const r of ev.rows) if (r.added && !/Cheese|Undead|Crystal|Royal|Hunt|KvK/.test(r.n)) { on.push(`${r.e} ${r.n} at ${planHm(r.h)}`); onM.push(`${r.n} at ${planHm(r.h)}`); }
   if (celia) { const last = d === 2; on.push(`🏹 Celia’s Hunting Day (${last ? 'last day' : 'today and tomorrow'})`); onM.push(`Celia’s Hunting Day (${last ? 'last day' : 'today and tomorrow'})`); }
-  if (pan) { on.push(`🧬 Pandemic Experience (${d === 5 ? 'last day' : 'until Friday'})`); onM.push(`Pandemic Experience (${d === 5 ? 'last day' : 'until Friday'})`); }
-  if (thief) { on.push(`💰 Thief Hunt (${d === 5 ? 'last day' : 'until Friday'})`); onM.push(`Thief Hunt (${d === 5 ? 'last day' : 'until Friday'})`); }
+  if (pan) { on.push(`🧬 Pandemic Experience (${d === 5 ? 'last day' : 'until Saturday reset'})`); onM.push(`Pandemic Experience (${d === 5 ? 'last day' : 'until Saturday reset'})`); }
+  if (thief) { on.push(`💰 Thief Hunt (${d === 5 ? 'last day' : 'until Saturday reset'})`); onM.push(`Thief Hunt (${d === 5 ? 'last day' : 'until Saturday reset'})`); }
   if (canyon && d === 1) { on.push('🏜️ Canyon Conquest registration'); onM.push('Canyon Conquest registration'); }
   else if (canyon && (d >= 3 || d === 0)) { const r = d === 0 ? 5 : d - 2; on.push(`🏜️ Canyon Conquest round ${r} of 5`); onM.push(`Canyon Conquest round ${r} of 5`); }
   if (d >= 1 && d <= 3) { on.push(`🧪 Elixir Scramble sign-ups${d === 3 ? ' (last day)' : ''}`); onM.push(`Elixir Scramble sign-ups${d === 3 ? ' (last day)' : ''}`); }
@@ -184,8 +184,8 @@ function planDay(srv, k, X) {
   if (d === 5) onD.push(`🧪 ${T('elixirplan', 'Elixir Scramble')} at ${v('elit', 'two of ⤷ ゛09:00 ˎˊ˗, ⤷ ゛18:00 ˎˊ˗ and ⤷ ゛23:00 ˎˊ˗')}`);
   for (const r of ev.rows) if (r.added && !/Cheese|Undead|Crystal|Royal|Hunt|KvK/.test(r.n)) onD.push(`${r.e} ${r.n} at ${tW(r.h)}`);
   if (celia) onD.push(`🏹 ${T('celia', 'Celia’s Hunting Day')} (${d === 2 ? LAST : `until ${dW('Tuesday')}`})`);
-  if (pan) onD.push(`🧬 ${T('pandemic', 'Pandemic Experience')} (${d === 5 ? LAST : `until ${dW('Friday')}`})`);
-  if (thief) onD.push(`💰 ${T('thief', 'Thief Hunt')} (${d === 5 ? `${LAST}) Trade in your coins for rewards before it ends` : `until ${dW('Friday')})`}`);
+  if (pan) onD.push(`🧬 ${T('pandemic', 'Pandemic Experience')} (${d === 5 ? LAST : `until ${dW('Saturday reset')}`})`);
+  if (thief) onD.push(`💰 ${T('thief', 'Thief Hunt')} (${d === 5 ? `${LAST}) Trade in your coins for rewards before it ends` : `until ${dW('Saturday reset')})`}`);
   if (canyon && d === 1) onD.push(`🏜️ ${T('canyon', 'Canyon Conquest')} registration`);
   else if (canyon && (d >= 3 || d === 0)) onD.push(`🏜️ ${T('canyon', 'Canyon Conquest')} round ${d === 0 ? 5 : d - 2} of 5`);
   if (d >= 1 && d <= 3) onD.push(`🧪 ${T('elixir', 'Elixir Scramble')} signups${d === 3 ? ` (${LAST})` : ''}`);
@@ -315,10 +315,10 @@ function planDay(srv, k, X) {
   }
   // ---- One-off events: a mail reminder on their last day (Blue, 22 Dec: "make sure to add both of these things to mail reminders on their last day"; both end at the Sunday to Monday reset) ----
   for (const o of PLAN_ONCE) if (o.srv === srv && o.last === k) R.mail.push('', o.t, ...o.lines.map(x => '- ' + x));
-  // ---- Pandemic Experience and Thief Hunt (Wednesday to Friday) ----
+  // ---- Pandemic Experience and Thief Hunt (Wednesday to Friday; Blue, 25 Dec: "the thief and pandemic event actually go til sat reset") ----
   for (const [on_, id, name, help, last] of [[pan, 'pandemic', 'Pandemic Experience', 'Pick the highest level you can, and rally it if you need to', ''], [thief, 'thief', 'Thief Hunt', 'If a thief is too strong for you, send its coordinates to alliance chat or kingdom chat', 'Trade in your coins for rewards before it ends']]) {
     if (!on_) continue;
-    if (d === 3) { R.mail.push('', name.toUpperCase(), '- On this week, Wednesday to Friday', '- ' + help); notice(id, 'goddess', name, { t: `${id === 'thief' ? '💰' : '🧬'} ${name}`, lead: 'Runs Wednesday to Friday (server time) 🩵', secs: [['The plan', id === 'thief' ? ['Defeat Gold Thieves to find bosses', help, 'You still get good rewards when someone else defeats it', 'Trade in your coins for rewards before it ends'] : ['Pick the highest level you can. Higher levels give better rewards', 'If it’s too strong for you, rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }, { pic: `the ${name} guide picture` }); }
+    if (d === 3) { R.mail.push('', name.toUpperCase(), '- On from Wednesday until Saturday reset', '- ' + help); notice(id, 'goddess', name, { t: `${id === 'thief' ? '💰' : '🧬'} ${name}`, lead: 'Runs from Wednesday until Saturday reset 🩵', secs: [['The plan', id === 'thief' ? ['Defeat Gold Thieves to find bosses', help, 'You still get good rewards when someone else defeats it', 'Trade in your coins for rewards before it ends'] : ['Pick the highest level you can. Higher levels give better rewards', 'If it’s too strong for you, rally it or ask, other members can carry you', 'An R4 spawns Hell Doctors once enough of us have cleared a level, and everyone gets the rewards no matter who joins']]] }, { pic: `the ${name} guide picture` }); }
     if (d === 4) R.mail.push('', name.toUpperCase(), '- ' + help, '- Reach out if you need help');
     if (d === 5) { R.mail.push('', name.toUpperCase(), '- Last day to get rewards', ...(last ? ['- ' + last] : [])); }
     // Blue, 24 Dec: the Manager is "about staying on top of people’s progress. like checking AD points, posting the AD check in" and "make it their job to check how people are going in pandemic experience and stuff. like there’s a lot on the goddess’s plate"
@@ -696,7 +696,7 @@ function panCard() {
   const lead = isLead() && f.picks ? (() => { const ps = f.picks.filter(p => p.event === 'pandemic').map(p => { const m = /^L(\d+)(d?)$/.exec(p.choice || '') || []; return { who: p.who, lv: +m[1] || 0, done: !!m[2] }; }).sort((a, b) => b.lv - a.lv);
     const dn = ps.filter(p => p.done), td = ps.filter(p => !p.done), nm = l => l.map(p => `${esc(p.who)} <span class="muted">Lv ${p.lv}</span>`).join(', ');
     return `<details class="small lsum"><summary>Leaders: ✅ ${dn.length} completed · ⏳ ${td.length} still going</summary>${dn.length ? `<p style="margin:4px 0 0"><b>Completed</b>: ${nm(dn)}</p>` : ''}${td.length ? `<p style="margin:4px 0 0"><b>Still going</b>: ${nm(td)}</p>` : ''}${ps.length ? '' : '<p style="margin:4px 0 0" class="muted">Nobody has answered yet.</p>'}</details>`; })() : '';
-  return `<section class="card" id="pancard"><h2>🧬 Pandemic Experience <small>${last ? 'last day today' : 'until Friday'}</small></h2><p class="small" style="margin:0 0 8px">Pick the highest level you can. Put in the level you did, then tick it once you’ve completed it so the leaders know.</p>${panForm()}${lead}</section>`;
+  return `<section class="card" id="pancard"><h2>🧬 Pandemic Experience <small>${last ? 'last day today' : 'until Saturday reset'}</small></h2><p class="small" style="margin:0 0 8px">Pick the highest level you can. Put in the level you did, then tick it once you’ve completed it so the leaders know.</p>${panForm()}${lead}</section>`;
 }
 function panPop() {
   if (!S || !ONLINE) return '';
