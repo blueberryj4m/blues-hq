@@ -15,6 +15,9 @@ select cron.schedule('lang376-sync', '*/10 * * * *', $$select private.lang_op('{
 -- BabelBot's copies don't ping. While English is hidden, this repeats each ping under the copy. Its first run only notes where every chat is.
 select cron.schedule('lang376-pings', '* * * * *', $$select private.lang_op('{"a":"pings"}')$$);
 
+-- New people are tagged in the picker channel, so choosing a language is one of the first things they see. Its first run only notes the time.
+select cron.schedule('lang376-greet', '* * * * *', $$select private.lang_op('{"a":"greet"}')$$);
+
 -- Older messages on their way into the language channels (old.ts). Private chats: only the server itself can read these tables.
 create table if not exists public.lang_old (mid text primary key, ch text not null, th text not null default '', thname text not null default '', at timestamptz not null,
   who text not null, re text not null default '', body text not null default '', pics text[] not null default '{}', skip text[] not null default '{}');

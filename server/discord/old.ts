@@ -67,9 +67,9 @@ const all = async (q: (a: number, z: number) => J): Promise<J[]> => { const out:
 
 export async function oldOp(b: J, tok: string, db: J): Promise<J> {
   const t0 = Date.now(), a = String(b.a), s = await loadState(db), left = () => 100e3 - (Date.now() - t0);
-  if (a === 'oldflag') { // lets the bot read message text (the "Message Content" switch in the developer portal)
+  if (a === 'oldflag') { // the bot's switches in the developer portal: message text ("Message Content"), or with b.members the member list ("Server Members")
     const me = await call(tok, 'GET', '/applications/@me'); if (!me.ok) throw new Error('app: ' + me.status);
-    const f = Number(me.j.flags || 0), want = b.on === false ? f & ~(1 << 19) : f | (1 << 19); if (f === want) return { flags: f, same: true };
+    const f = Number(me.j.flags || 0), bit = b.members ? 1 << 15 : 1 << 19, want = b.on === false ? f & ~bit : f | bit; if (f === want) return { flags: f, same: true };
     const r = await call(tok, 'PATCH', '/applications/@me', { flags: want }); return { was: f, now: r.j && r.j.flags, ok: r.ok, err: r.ok ? undefined : r.j };
   }
   if (a === 'oldlook') { // reads only: which originals can the bot open, and what reached the copies since b.since?
