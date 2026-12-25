@@ -459,17 +459,19 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const people: J[] = [];
     for (let after = '0'; ;) { const r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000&after=${after}`); if (!r.ok) throw new Error(`can’t read the member list: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`); people.push(...r.j as J[]); if (r.j.length < 1000) break; after = r.j[r.j.length - 1].user.id; }
     const [st, pk] = [await db.from('app_kv').select('v').eq('k', 'lang_greet').maybeSingle(), await db.from('lang_pick').select('discord_id').eq('gid', GID).limit(5000)]; if (st.error || pk.error) throw new Error('greet: can’t read the notes');
-    const g: { since: number; msgs: Record<string, string>; calls: string[]; called?: number } = (st.data && st.data.v) || { since: Date.now(), msgs: {}, calls: [] }, picked = new Set((pk.data || []).map((p: J) => p.discord_id));
+    const g: { since: number; msgs: Record<string, string>; calls: string[]; called?: number; names?: Record<string, string[]>; menu?: string } = (st.data && st.data.v) || { since: Date.now(), msgs: {}, calls: [] }, picked = new Set((pk.data || []).map((p: J) => p.discord_id));
     const note = async () => { const { error } = await db.from('app_kv').upsert({ k: 'lang_greet', v: g, updated_at: new Date().toISOString() }); if (error) throw new Error('greet not saved: ' + error.message); };
     const humans = people.filter(m => !m.user.bot && !picked.has(m.user.id)), base = pickerMsg(s);
     const say = (ids: string[], text: string) => call(tok, 'POST', `/channels/${s.home}/messages`, { ...base, content: text, allowed_mentions: { parse: [], users: ids } });
+    // the tags are one small list of names over several posts, with the menu under the last one
+    const tags = (ids: string[], menu: boolean) => ({ content: '-# ' + ids.map(u => `<@${u}>`).join(' '), components: menu ? base.components : [], allowed_mentions: { parse: [], users: ids } });
     if (a === 'call') { // once: tags everyone already here who hasn't picked yet. Admins see every language anyway. b.send = really do it
       const ids = humans.filter(m => !(m.roles || []).some((r: string) => (s.admins || []).includes(String(r)))).map(m => String(m.user.id)), parts: string[][] = [];
-      for (let i = 0; i < ids.length; i += 60) parts.push(ids.slice(i, i + 60));
+      for (let i = 0; i < ids.length; i += 80) parts.push(ids.slice(i, i + 80)); // a post holds 2,000 characters
       if (!b.send) return { members: people.length, bots: people.filter(m => m.user.bot).length, tag: ids.length, posts: parts.length, called: g.called };
       if (g.called) return { already: g.called };
       g.called = Date.now(); await note(); // saved before anything is sent: never twice
-      let sent = 0, err; for (const x of parts) { const r = await say(x, base.content + '\n\n' + x.map(u => `<@${u}>`).join(' ')); if (r.ok) { sent++; g.calls.push(String(r.j.id)); } else err ||= `${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; }
+      let sent = 0, err; for (const x of parts) { const r = await call(tok, 'POST', `/channels/${s.home}/messages`, tags(x, x === parts[parts.length - 1])); if (r.ok) { sent++; const id = String(r.j.id); g.calls.push(id); (g.names ||= {})[id] = x; g.menu = id; } else err ||= `${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; }
       await note(); return { tagged: ids.length, sent, err };
     }
     // every minute: tag each new person under a picker of their own. It goes away once they picked, left, or after a week
@@ -480,9 +482,20 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     for (const m of fresh) { const u = String(m.user.id), r = await say([u], `👋 <@${u}>\n` + base.content); if (r.ok) { g.msgs[u] = String(r.j.id); sent++; } else fail++; }
     const here = new Set(people.map(m => String(m.user.id))), drop = async (id: string) => { const r = await call(tok, 'DELETE', `/channels/${s.home}/messages/${id}`); if (r.ok || r.status === 404) { gone++; return true; } fail++; return false; };
     for (const u in g.msgs) if (picked.has(u) || !here.has(u) || age(g.msgs[u]) > 7 * 864e5) if (await drop(g.msgs[u])) delete g.msgs[u];
-    for (const id of [...g.calls]) if (age(id) > 14 * 864e5 && await drop(id)) g.calls = g.calls.filter(x => x !== id);
-    if (sent || gone) await note();
-    return { greeted: sent, gone, fail, waiting: Object.keys(g.msgs).length };
+    // names drop off the list as people pick. Editing never pings again
+    const names = g.names ||= {}, left: Record<string, string[]> = {}; let edits = 0;
+    for (const id of [...g.calls]) {
+      if (!names[id]) { const r = await call(tok, 'GET', `/channels/${s.home}/messages/${id}`); if (!r.ok && r.status !== 404) { fail++; left[id] = ['?']; continue; } names[id] = r.ok ? [...String(r.j.content).matchAll(/<@(\d+)>/g)].map(x => x[1]) : []; g.menu = undefined; edits++; }
+      left[id] = age(id) > 14 * 864e5 ? [] : names[id].filter(u => here.has(u) && !picked.has(u));
+      if (!left[id].length && await drop(id)) { g.calls = g.calls.filter(x => x !== id); delete names[id]; }
+    }
+    const menu = g.calls[g.calls.length - 1];
+    for (const id of g.calls) if (names[id] && left[id].length && (left[id].length !== names[id].length || (g.menu !== menu && (!g.menu || id === menu)))) {
+      const r = await call(tok, 'PATCH', `/channels/${s.home}/messages/${id}`, tags(left[id], id === menu)); if (r.ok) { names[id] = left[id]; edits++; } else fail++;
+    }
+    if (g.menu !== menu && !fail) { g.menu = menu; edits++; }
+    if (sent || gone || edits) await note();
+    return { greeted: sent, gone, fail, waiting: Object.keys(g.msgs).length, listed: Object.values(names).reduce((n, x) => n + x.length, 0) };
   }
   if (a === 'on' || a === 'off') { s.on = a === 'on'; await saveState(db, s); return { on: s.on }; }
   if (a === 'sync') { // keeps language roles matched to normal roles; b.dry = only say what would change
