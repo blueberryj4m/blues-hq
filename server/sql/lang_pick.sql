@@ -9,8 +9,8 @@ revoke all on public.lang_pick from anon, authenticated;
 grant select, insert, update, delete on public.lang_pick to service_role;
 
 -- Keeps language roles matched to normal roles (someone who loses R5/R4 loses the R5/R4 copies too).
--- Does nothing while the picker is off.
-select cron.schedule('lang376-sync', '*/10 * * * *', $$select private.lang_op('{"a":"sync"}')$$);
+-- Does nothing while the picker is off. 'repair' also finishes anyone whose switch was cut off half way.
+select cron.schedule('lang376-sync', '*/10 * * * *', $$select private.lang_op('{"a":"sync","repair":true}')$$);
 
 -- BabelBot's copies don't ping. While English is hidden, this repeats each ping under the copy. Its first run only notes where every chat is.
 select cron.schedule('lang376-pings', '* * * * *', $$select private.lang_op('{"a":"pings"}')$$);
