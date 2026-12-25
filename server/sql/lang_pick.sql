@@ -15,7 +15,8 @@ select cron.schedule('lang376-sync', '*/10 * * * *', $$select private.lang_op('{
 create table if not exists public.lang_old (mid text primary key, ch text not null, th text not null default '', thname text not null default '', at timestamptz not null,
   who text not null, re text not null default '', body text not null default '', pics text[] not null default '{}', skip text[] not null default '{}');
 create table if not exists public.lang_old_tr (mid text not null, lang text not null, body text not null, by text not null default 'auto', at timestamptz not null default now(), primary key (mid, lang));
-alter table public.lang_old_tr add column if not exists sent text;
+alter table public.lang_old_tr add column if not exists sent text; -- the post it went into
+alter table public.lang_old_tr add column if not exists pick int[]; -- which of the message's pictures this language gets (empty = all)
 alter table public.lang_old enable row level security;
 alter table public.lang_old_tr enable row level security;
 revoke all on public.lang_old, public.lang_old_tr from anon, authenticated;

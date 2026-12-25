@@ -60,6 +60,8 @@ const HEAD: Record<string, [string, string]> = {
   uk: ['📜 **Повідомлення за останні 7 днів**\n-# Перекладено автоматично, можливі помилки', '📜 **Гайди та повідомлення з англійського каналу**\n-# Звичайні повідомлення перекладено автоматично, можливі помилки'],
   pt: ['📜 **As mensagens dos últimos 7 dias**\n-# Traduzidas automaticamente, pode haver erros', '📜 **Guias e mensagens do canal em inglês**\n-# As mensagens normais foram traduzidas automaticamente, pode haver erros'],
 };
+// channels with guides, rules and how-tos: their old posts are copied in full
+const INFO = [...KEEP, '1575245630065090570', '1577160477845233846', '1553468158667661323'];
 const all = async (q: (a: number, z: number) => J): Promise<J[]> => { const out: J[] = []; for (let n = 0; ; n += 1000) { const { data, error } = await q(n, n + 999); if (error) throw new Error(error.message); out.push(...data); if (data.length < 1000) return out; } };
 
 export async function oldOp(b: J, tok: string, db: J): Promise<J> {
@@ -101,7 +103,7 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
   if (a === 'oldpost') { // posts b.lang's copies in order, silently; safe to run again, it goes on where it stopped
     const l = String(b.lang), cm = (s.chans || {})[l]; if (!HEAD[l] || !cm) throw new Error('lang?');
     const src = await all((x, y) => { let q = db.from('lang_old').select('*').order('mid').range(x, y); if (b.ch) q = q.in('ch', b.ch); return q; }) as Row[];
-    const tr = Object.fromEntries((await all((x, y) => db.from('lang_old_tr').select('mid, body, sent').eq('lang', l).order('mid').range(x, y))).map(t => [t.mid, t]));
+    const tr = Object.fromEntries((await all((x, y) => db.from('lang_old_tr').select('mid, body, sent, pick').eq('lang', l).order('mid').range(x, y))).map(t => [t.mid, t]));
     const mark = async (mids: string[], sent: string) => { for (const mid of mids) { const { error } = await db.from('lang_old_tr').upsert({ mid, lang: l, body: (tr[mid] || {}).body || '', sent, ...(tr[mid] ? {} : { by: 'none' }) }); if (error) throw new Error(error.message); } };
     const out: string[] = []; let n = 0;
     for (const id of [...CHANS, ...FORUMS].map(c => c[0])) {
@@ -114,7 +116,7 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
           const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`), name = ('📜 ' + set[0].thname).slice(0, 100), have = (act.j.threads as J[]).find(t => t.parent_id === to && t.name === name);
           if (have) to = have.id; else { const r = await call(tok, 'POST', `/channels/${to}/threads`, { name, type: 11, auto_archive_duration: 10080 }); if (!r.ok) throw new Error(`thread: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`); to = r.j.id; }
         }
-        for (const p of posts(todo.map(r => ({ ...r, tr: (tr[r.mid] || {}).body || '' })), todo.length === set.length ? HEAD[l][KEEP.includes(id) ? 1 : 0] : '')) {
+        for (const p of posts(todo.map(r => { const t = tr[r.mid] || {}; return { ...r, tr: t.body || '', pics: t.pick ? t.pick.map((x: number) => r.pics[x - 1]).filter(Boolean) : r.pics }; }).filter(r => r.tr || r.pics.length), todo.length === set.length ? HEAD[l][INFO.includes(id) ? 1 : 0] : '')) {
           if (left() < 6000) return { done: false, n, out };
           const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: p.text, flags: 4096, allowed_mentions: { parse: [] } });
           if (!r.ok) throw new Error(`${l} ${id}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
@@ -147,5 +149,6 @@ export async function langJob(b: J, db: J): Promise<J> {
     const { error } = await db.from('lang_old_tr').upsert(rows, { onConflict: 'mid,lang', ignoreDuplicates: true }); if (error) throw new Error(error.message);
     return { saved: rows.length };
   }
+  if (b.op === 'pics') { const { data: rows } = await db.from('lang_old').select('mid, who, pics').eq('ch', String(b.ch)).neq('pics', '{}').order('mid'); return { rows }; }
   return { err: 'op' };
 }
