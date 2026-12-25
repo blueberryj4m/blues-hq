@@ -119,7 +119,7 @@ async function call(tok: string, method: string, path: string, body?: unknown, r
     return { ok: r.ok, status: r.status, j };
   }
 }
-export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; post?: { ch: string; msg: string } };
+export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string> };
 const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
 const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
 const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
@@ -229,10 +229,20 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     }
     return { checked: n, problems: out };
   }
-  if (a === 'post') { // the picker in #welcome
-    const ch = clean(b.ch), r = s.post ? await call(tok, 'PATCH', `/channels/${s.post.ch}/messages/${s.post.msg}`, pickerMsg(s)) : await call(tok, 'POST', `/channels/${ch}/messages`, pickerMsg(s));
-    if (!r.ok) throw new Error(`post: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
-    s.post = { ch: s.post ? s.post.ch : ch, msg: String(r.j.id) }; await saveState(db, s); return { post: s.post };
+  if (a === 'home') { // a read-only channel for the picker next to #welcome, because people with only the R5/R4 role can't open #welcome
+    const by = clean(b.by), w = await live(), wel = w.chans.find(c => c.id === by); if (!wel) throw new Error('can’t see that channel');
+    if (s.home && w.chans.some(c => c.id === s.home)) return { home: s.home };
+    const talk = P.SEND | P.PUBTHR | P.PRIVTHR | P.SENDTHR | P.REACT;
+    const r = await call(tok, 'POST', `/guilds/${GID}/channels`, { name: '🌐choose-your-language', type: 0, parent_id: wel.parent_id, position: wel.position, permission_overwrites: [
+      { id: GID, type: 0, allow: String(P.VIEW | P.HIST), deny: String(talk) }, { id: w.self, type: 0, allow: String(P.VIEW | P.SEND), deny: '0' }] }, 'Language picker');
+    if (!r.ok) throw new Error(`home: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
+    s.home = String(r.j.id); await saveState(db, s); return { home: s.home };
+  }
+  if (a === 'post') { // puts the picker in b.ch, and brings every picker already posted up to date
+    const ch = clean(b.ch), done: J[] = []; s.posts ||= {};
+    if (ch && !s.posts[ch]) { const r = await call(tok, 'POST', `/channels/${ch}/messages`, pickerMsg(s)); if (!r.ok) throw new Error(`post: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); s.posts[ch] = String(r.j.id); await saveState(db, s); done.push({ ch, new: true }); }
+    for (const c in s.posts) if (c !== ch || !done.length) done.push({ ch: c, status: (await call(tok, 'PATCH', `/channels/${c}/messages/${s.posts[c]}`, pickerMsg(s))).status });
+    return { posts: s.posts, done };
   }
   if (a === 'on' || a === 'off') { s.on = a === 'on'; await saveState(db, s); return { on: s.on }; }
   if (a === 'sync') { // keeps language roles matched to normal roles; b.dry = only say what would change
