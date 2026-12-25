@@ -63,6 +63,12 @@ export const CHANS: [string, Record<string, string>][] = [
   ['1578804044775039057', { ru: 'праздничное-веселье', de: 'festlicher-spaß', fr: 'fêtes-pour-tous', es: 'diversión-festiva', ja: 'お祭り広場', uk: 'святкові-веселощі', pt: 'diversão-festiva' }],
   ['1582405634530349148', { ru: 'топ-10', de: 'top-10', fr: 'top-10', es: 'top-10', ja: 'トップ10', uk: 'топ-10', pt: 'top-10' }],
 ];
+// forums, copied only once Ellie says so (op 'build' with forums:true); leaders can comment there but not start posts, same as in the originals
+export const FORUMS: [string, Record<string, string>][] = [
+  ['1579950321453633576', { ru: 'форум-r4-r5', de: 'r4-r5-forum', fr: 'forum-r4-r5', es: 'foro-r4-r5', ja: 'r4-r5フォーラム', uk: 'форум-r4-r5', pt: 'fórum-r4-r5' }],
+  ['1579859380034216048', { ru: 'стратегия-квк', de: 'kvk-strategie', fr: 'stratégie-kvk', es: 'estrategia-kvk', ja: 'kvk戦略', uk: 'стратегія-квк', pt: 'estratégia-kvk' }],
+];
+const listOf = (s: State) => s.forums ? [...CHANS, ...FORUMS] : CHANS;
 
 // ---------- permissions ----------
 type Ow = { id: string; type: number; allow: string; deny: string };
@@ -119,7 +125,7 @@ async function call(tok: string, method: string, path: string, body?: unknown, r
     return { ok: r.ok, status: r.status, j };
   }
 }
-export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[] };
+export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean };
 const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
 const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
 const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
@@ -177,8 +183,10 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const L: Record<string, string> = { G: GID, X: '1553493093872042107', ...Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.id])) };
     const rows = (b.rows as string[]).map((r, n) => { const [id, type, slow, ow] = r.split(' ');
       return { id, name: String(b.names[n]), type: Number(type), rate_limit_per_user: Number(slow), permission_overwrites: (ow || '').split(',').filter(Boolean).map(o => { const [al, de] = o.slice(1).split('/'); if (!L[o[0]]) throw new Error('unknown role ' + o); return { id: L[o[0]], type: 0, allow: String(BigInt('0x' + al)), deny: String(BigInt('0x' + de)) }; }) }; });
-    if (rows.length !== CHANS.length || rows.some((r, n) => r.id !== CHANS[n][0])) throw new Error('rows don’t match the channel list');
-    const { error } = await db.from('app_kv').upsert({ k: 'lang_orig', v: { rows }, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
+    const known = [...CHANS, ...FORUMS].map(c => c[0]); if (!rows.length || rows.some(r => !known.includes(r.id))) throw new Error('rows don’t match the channel list');
+    const { data: old } = await db.from('app_kv').select('v').eq('k', 'lang_orig').maybeSingle();
+    const all = [...((old && old.v && old.v.rows) || []).filter((o: J) => !rows.some(r => r.id === o.id)), ...rows].sort((x, y) => known.indexOf(x.id) - known.indexOf(y.id));
+    const { error } = await db.from('app_kv').upsert({ k: 'lang_orig', v: { rows: all }, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
     const w = await live(); // where the bot can see the original itself, both readings must agree
     const differs = rows.filter(r => { const c = w.chans.find(x => x.id === r.id); return c && (c.name !== r.name || Object.values(L).some(id => { const f = (o: Ow[]) => { const x = o.find(y => y.id === id); return x ? `${big(x.allow) & (COPY | P.VIEW)}/${big(x.deny) & (COPY | P.VIEW)}` : '0/0'; }; return f(c.permission_overwrites) !== f(r.permission_overwrites); })); }).map(r => r.name);
     return { saved: rows.length, compared: rows.filter(r => w.chans.some(x => x.id === r.id)).length, differs };
@@ -187,7 +195,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   if (a === 'nick') { const r = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { nick: String(b.nick || '').slice(0, 32) }, 'Language picker'); return { ok: r.ok, status: r.status, nick: r.j && r.j.nick, err: r.ok ? undefined : r.j }; }
   if (a === 'plan') { // dry run: reads only
     const w = await live(), lr = { P: 'x1', R: 'x2', T: 'x3', N: 'x4' }, out: J[] = [];
-    for (const [id] of CHANS) { const c = w.orig(id); if (!c) { out.push({ id, missing: true }); continue; }
+    for (const [id] of [...CHANS, ...FORUMS]) { const c = w.orig(id); if (!c) { out.push({ id, missing: true }); continue; }
       const cp = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel);
       out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g as keyof typeof lr])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
     const has = (r: string) => Object.entries(P).filter(([, v]) => ((w.perms[r] | w.perms[GID]) & v) === v).map(([k]) => k).join(' ');
@@ -195,7 +203,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'build') { // makes what is missing, then stops; safe to run again
     const w = await live(), langs = ((b.langs as string[]) || s.langs || []).filter(l => LANGS[l] && l !== 'en'), made: string[] = [], left = () => budget - (Date.now() - t0);
-    s.langs = langs; s.roles ||= {}; s.cats ||= {}; s.chans ||= {};
+    s.langs = langs; if (b.forums) s.forums = true; s.roles ||= {}; s.cats ||= {}; s.chans ||= {};
     const must = (r: { ok: boolean; status: number; j: J }, what: string) => { if (!r.ok) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); return r.j; };
     for (const l of langs) {
       const L = LANGS[l], lr = (s.roles[l] ||= {}), cm = (s.chans[l] ||= {});
@@ -208,13 +216,13 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         s.cats[l] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: `${L.flag} ${L.name}`, type: 4, permission_overwrites: ow }, 'Language channels'), 'category').id;
         await saveState(db, s); made.push('category ' + l);
       }
-      for (const [k, [id, names]] of CHANS.entries()) {
+      for (const [k, [id, names]] of listOf(s).entries()) {
         if (cm[id] && w.chans.some(c => c.id === cm[id])) continue;
         if (left() < 8000) return { done: false, made };
         const c = w.orig(id); if (!c) throw new Error('original gone: ' + id);
         const ow = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(c.permission_overwrites, ow, w.perms, lr);
         if (bad.length) throw new Error(`${c.name}: ${bad.join('; ')}`);
-        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
+        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: c.type === 15 ? 15 : 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
         await saveState(db, s); made.push(l + ' ' + c.name);
       }
     }
@@ -222,7 +230,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'verify') { // compares every copy as it really is with its original
     const w = await live(), out: string[] = []; let n = 0;
-    for (const l of s.langs || []) for (const [id] of CHANS) {
+    for (const l of s.langs || []) for (const [id] of listOf(s)) {
       const o = w.orig(id), c = w.chans.find(x => x.id === ((s.chans || {})[l] || {})[id]); n++;
       if (!o || !c) { out.push(`${l} ${id} missing`); continue; }
       for (const x of checkCopy(o.permission_overwrites, c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
