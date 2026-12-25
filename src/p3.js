@@ -79,6 +79,7 @@ const GUIDES = [
   { id: 'ladder', t: 'Ladder troop training', e: '🪜', ev: [], cat: 'dev', d: 'ea8e909292be5451' },
   { id: 'shops', t: 'Shops: what to buy first', e: '🛍️', ev: [], cat: 'dev', d: '472b252b2b072a05' },
   { id: 'alliance-research', t: 'Alliance tech', e: '⭐', ev: [], cat: 'dev', d: '1a2b562a57575595' },
+  { id: 'curios', t: 'Curios', e: '🏺', ev: [], cat: 'dev', d: '16571356154b2e2f' },
   // Blue's new ones (23 Dec, "i’m making all the missing guides now"); their text is the ready-made description with the same id (GDESC)
   { id: 'origin-of-the-curse', t: 'Origin of the Curse', e: '🔮', ev: ['Origin of the Curse'], cat: 'events', d: '17476717450d2b11' },
   { id: 'kingdom-war-points', t: 'Kingdom War: how to earn points', e: '⚔️', ev: [], cat: 'kvk', d: '1506f9e3b347970f' },
