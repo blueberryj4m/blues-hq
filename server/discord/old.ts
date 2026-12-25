@@ -26,7 +26,7 @@ export function cut(t: string, max: number): string[] {
   if (t) out.push(t); return out;
 }
 // several messages per post, each with a small line saying who and when; pictures always close a post so they sit under their message
-export function posts(rows: (Row & { tr: string })[], head: string): { text: string; mids: string[] }[] {
+export function posts(rows: (Row & { tr: string })[], head: string, pic = 'pic'): { text: string; mids: string[] }[] {
   const out: { text: string; mids: string[] }[] = []; let cur = { text: head, mids: [] as string[] }, last: Row | null = null;
   const flush = () => { if (cur.text) out.push(cur); cur = { text: '', mids: [] }; last = null; };
   for (const r of rows) {
@@ -38,7 +38,7 @@ export function posts(rows: (Row & { tr: string })[], head: string): { text: str
     cur.text += (cur.text ? '\n' : '') + l2 + (parts[0] || ''); cur.mids.push(r.mid);
     for (const p of parts.slice(1)) { const keep = cur.mids; cur.mids = []; flush(); cur = { text: p, mids: keep }; }
     if (r.pics.length) {
-      const links = r.pics.map(p => `[🖼️](${p})`); let first = true;
+      const links = r.pics.map((p, i) => `[${/\.(mov|mp4|webm)(\?|$)/i.test(p) ? 'video' : pic}${r.pics.length > 1 ? ' ' + (i + 1) : ''}](${p})`); let first = true; // a label with an emoji shows as raw text
       while (links.length) {
         const some: string[] = []; while (links.length && some.length < 4 && some.join(' ').length + links[0].length < 1800) some.push(links.shift()!);
         if (!some.length) { some.push(links.shift()!); }
@@ -51,6 +51,7 @@ export function posts(rows: (Row & { tr: string })[], head: string): { text: str
   }
   flush(); return out;
 }
+const PIC: Record<string, string> = { ru: 'картинка', de: 'Bild', fr: 'image', es: 'imagen', ja: '画像', uk: 'картинка', pt: 'imagem' };
 const HEAD: Record<string, [string, string]> = {
   ru: ['📜 **Сообщения за последние 7 дней**\n-# Переведено автоматически, возможны ошибки', '📜 **Гайды и сообщения из английского канала**\n-# Обычные сообщения переведены автоматически, возможны ошибки'],
   de: ['📜 **Die Nachrichten der letzten 7 Tage**\n-# Automatisch übersetzt, Fehler sind möglich', '📜 **Guides und Nachrichten aus dem englischen Kanal**\n-# Normale Nachrichten sind automatisch übersetzt, Fehler sind möglich'],
@@ -116,7 +117,7 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
           const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`), name = ('📜 ' + set[0].thname).slice(0, 100), have = (act.j.threads as J[]).find(t => t.parent_id === to && t.name === name);
           if (have) to = have.id; else { const r = await call(tok, 'POST', `/channels/${to}/threads`, { name, type: 11, auto_archive_duration: 10080 }); if (!r.ok) throw new Error(`thread: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`); to = r.j.id; }
         }
-        for (const p of posts(todo.map(r => { const t = tr[r.mid] || {}; return { ...r, tr: t.body || '', pics: t.pick ? t.pick.map((x: number) => r.pics[x - 1]).filter(Boolean) : r.pics }; }).filter(r => r.tr || r.pics.length), todo.length === set.length ? HEAD[l][INFO.includes(id) ? 1 : 0] : '')) {
+        for (const p of posts(todo.map(r => { const t = tr[r.mid] || {}; return { ...r, tr: t.body || '', pics: t.pick ? t.pick.map((x: number) => r.pics[x - 1]).filter(Boolean) : r.pics }; }).filter(r => r.tr || r.pics.length), todo.length === set.length ? HEAD[l][INFO.includes(id) ? 1 : 0] : '', PIC[l])) {
           if (left() < 6000) return { done: false, n, out };
           const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: p.text, flags: 4096, allowed_mentions: { parse: [] } });
           if (!r.ok) throw new Error(`${l} ${id}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
