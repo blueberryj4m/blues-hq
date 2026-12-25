@@ -183,11 +183,12 @@ async function setHidden(tok: string, db: J, uid: string, hid: string[], want: s
   const add = want.filter(id => !now.has(id));
   if (add.length) {
     let list = chans; if (!list) { const r = await call(tok, 'GET', `/guilds/${GID}/channels`); list = r.ok ? r.j as J[] : []; }
-    await saveHid(db, uid, [...new Set([...now, ...add])]); // written first: if we stop half way, everything we may have hidden is still on the list
-    for (const id of add) {
+    // a rule someone already has there was made by an admin: it stays, and it never goes on our list
+    const todo = add.filter(id => !((list!.find(x => x.id === id) || {}).permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === uid));
+    if (todo.length) await saveHid(db, uid, [...new Set([...now, ...todo])]); // written first: if we stop half way, everything we may have hidden is still on the list
+    for (const id of todo) {
       const c = list.find(x => x.id === id);
       if (!c) { out.fail++; now.delete(id); continue; }
-      if ((c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === uid)) { now.delete(id); continue; }
       const r = await call(tok, 'PUT', `/channels/${id}/permissions/${uid}`, { type: 1, allow: '0', deny: String(P.VIEW) }, 'Language picker');
       if (r.ok) { now.add(id); out.add++; } else { out.fail++; out.err ||= `${id}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; }
     }
@@ -455,8 +456,8 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       seen++;
       const have = (m.j.roles || []).map(String), name = m.j.nick || (m.j.user && (m.j.user.global_name || m.j.user.username));
       if (b.dry) { const want = p.lang === 'en' ? [] : groupsOf(have); out.push({ id: p.discord_id, name, lang: p.lang, groups: want.join(''), hides: hideList(s, have, p.lang).length, hid: (p.hid || []).length }); continue; }
-      // b.repair: a run that was cut off may have noted chats as hidden that it never got to
-      if (b.repair) p.hid = (p.hid || []).filter(id => (cl!.j as J[]).some(c => c.id === id && (c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === p.discord_id)));
+      // b.repair: a run that was cut off may have noted chats as hidden that it never got to. An entry that isn’t exactly ours was made by an admin, so it’s not on the list
+      if (b.repair) p.hid = (p.hid || []).filter(id => (cl!.j as J[]).some(c => c.id === id && (c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === p.discord_id && big(o.allow) === 0n && big(o.deny) === P.VIEW)));
       const r = await apply(tok, db, s, p, have, cl!.j); writes += r.add.length + r.del.length + r.hidden + r.shown + r.fail;
       if (r.add.length || r.del.length || r.hidden || r.shown || r.fail) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, hidden: r.hidden, shown: r.shown, fail: r.fail, err: r.err });
     }
