@@ -393,14 +393,15 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`); if (!m.ok) continue;
       const have = (m.j.roles || []).map(String), name = m.j.nick || m.j.user.global_name || m.j.user.username, n = { en: 0, own: 0, other: 0 }, admin = have.some((r: string) => (w.perms[r] || 0n) & ADMIN);
       for (const [id] of listOf(s)) {
-        const o = w.orig(id), en = sees(p.discord_id, have, o), should = !!(effective(have, o.permission_overwrites, w.perms) & P.VIEW);
+        const o = w.orig(id), en = sees(p.discord_id, have, o), rule = o.permission_overwrites.find((x: Ow) => x.type === 1 && x.id === p.discord_id), ours = !!rule && big(rule.allow) === 0n && big(rule.deny) === P.VIEW, should = rule && !ours ? en : !!(effective(have, o.permission_overwrites, w.perms) & P.VIEW); // with a rule an admin made just for them
         const mine = w.chans.find(x => x.id === ((s.chans || {})[p.lang] || {})[id]), own = !!mine && sees(p.discord_id, have, mine);
         if (en) n.en++; if (own) n.own++;
         for (const l of s.langs || []) if (l !== p.lang) { const x = w.chans.find(y => y.id === ((s.chans || {})[l] || {})[id]); if (x && sees(p.discord_id, have, x)) n.other++; }
         if (admin) continue;
         if (should && !en && !own) problems.push(`${name}: lost ${o.name}`);
         if (own && !should) problems.push(`${name}: gained ${o.name}`);
-        if (s.hide && en && own && (s.opens || {})[id] && !(s.hide === 'chats' && KEEP.includes(id))) problems.push(`${name}: still sees English ${o.name}`);
+        if (should && !own && p.lang !== 'en') problems.push(`${name}: no ${p.lang} copy of ${o.name}`);
+        if (s.hide && en && own && !(rule && !ours) && (s.opens || {})[id] && !(s.hide === 'chats' && KEEP.includes(id))) problems.push(`${name}: still sees English ${o.name}`);
       }
       if (!admin && n.other) problems.push(`${name}: sees ${n.other} channels in other languages`);
       out.push([name, p.lang, n.en, n.own, n.other, admin ? 'admin' : ''].join(' | '));
