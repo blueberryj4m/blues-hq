@@ -3,12 +3,14 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, text?, tag?, to?: ['376','402'], lead?: true, dry?: true }. dry = check access, permissions and tags, post nothing.
+// Body: { id, title, img, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true }. dry = check access, permissions and tags, post nothing.
+// Blue, 25 Dec: "if i change or update a guide, gonna need you to replace them for me where you posted them on discord also". replace: true
+// (same id, new img) swaps the picture in the message already posted, so the thread, its link and its place in the forum stay the same.
 // Blue, 25 Dec: "any leaders guides or r4 guides need to go to" the R4 guides channels (DEN and PRSM), "and on the app where only the
 // leaders can see". lead: true posts there instead of the public guides forums. A forum channel gets a thread like the public ones;
 // a plain text channel gets the title and ↓ in one message, then the picture under it.
 // tag: a name or a list, best first (['KvK', 'Events']); 'Squad Development' also finds PRSM's 'SQUAD'.
-// app_kv 'guidepost'.done[id][srv] = {th, pic, txt}: a second call finishes what's missing and never posts a step twice.
+// app_kv 'guidepost'.done[id][srv] = {th, pic, txt, img}: a second call finishes what's missing and never posts a step twice.
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
 const SB_KEY = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return ''; } })() || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const DAPI = 'https://discord.com/api/v10';
@@ -66,7 +68,13 @@ async function run(b: J, cfg: J, tok: string) {
     return await r.json();
   };
   const say = (body: J) => ({ method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ ...body, allowed_mentions: { parse: [] } }) });
-  const lead = b.lead === true, MAP = lead ? R4 : FORUM, slot = (s: string) => (lead ? 'r4-' : '') + s;
+  const lead = b.lead === true, replace = b.replace === true, MAP = lead ? R4 : FORUM, slot = (s: string) => (lead ? 'r4-' : '') + s;
+  const upload = async (path: string, method: string) => { // the picture as a file, posted new or swapped into a message
+    const png = /\.png$/.test(b.img), fn = `${b.id}.${png ? 'png' : 'jpg'}`, fd = new FormData();
+    fd.append('payload_json', JSON.stringify({ allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
+    fd.append('files[0]', new Blob([await pic!.arrayBuffer()], { type: png ? 'image/png' : 'image/jpeg' }), fn);
+    return await dc(path, { method, headers: H, body: fd });
+  };
   const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(MAP)).filter((s: string) => MAP[s]);
   if (!b.dry) {
     if (!/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
@@ -89,7 +97,8 @@ async function run(b: J, cfg: J, tok: string) {
       }
       if (needTag && !tag) throw new Fail(400, 'This forum needs one of its tags: ' + tags.map(t => t.name).join(', '));
       const done = ((cfg.done ||= {})[id] ||= {}), st = (done[slot(srv)] ||= {});
-      if (!pic && !st.pic) {
+      const swap = replace && !!st.pic && st.img !== b.img; // an updated guide: same messages, new picture
+      if (!pic && (!st.pic || swap)) {
         const r = await fetch(b.img);
         if (!r.ok) throw new Fail(400, 'picture ' + r.status);
         pic = await r.blob();
@@ -99,12 +108,8 @@ async function run(b: J, cfg: J, tok: string) {
         else { st.head = (await dc(`/channels/${f.ch}/messages`, say({ content: title + '\n↓' }))).id; st.th = f.ch; }
         await kvSet('guidepost', cfg);
       }
-      if (!st.pic) {
-        const png = /\.png$/.test(b.img), fn = `${id}.${png ? 'png' : 'jpg'}`, fd = new FormData();
-        fd.append('payload_json', JSON.stringify({ allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
-        fd.append('files[0]', new Blob([await pic!.arrayBuffer()], { type: png ? 'image/png' : 'image/jpeg' }), fn);
-        st.pic = (await dc(`/channels/${st.th}/messages`, { method: 'POST', headers: H, body: fd })).id; await kvSet('guidepost', cfg);
-      }
+      if (!st.pic) { st.pic = (await upload(`/channels/${st.th}/messages`, 'POST')).id; st.img = b.img; await kvSet('guidepost', cfg); }
+      else if (swap) { await upload(`/channels/${st.th}/messages/${st.pic}`, 'PATCH'); st.img = b.img; st.swapped = new Date().toISOString(); await kvSet('guidepost', cfg); }
       if (text && !st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await kvSet('guidepost', cfg); }
       out[srv] = { ok: true, link: `https://discord.com/channels/${f.guild}/${st.th}` + (st.head ? '/' + st.head : '') };
     } catch (e) { out[srv] = { ok: false, err: (e as Error).message }; } // one server failing never stops the other

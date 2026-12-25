@@ -12,7 +12,7 @@ globalThis.fetch=async(u,i={})=>{ u=String(u); const J=(v,s=200)=>new Response(J
   if(!i.method) return J({permission_overwrites:p.includes('1567650249344819250')?[{id:'1558865238336737450',allow:'0',deny:'2048'}]:[],name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
   const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:JSON.parse(i.body);
   if(breakAt&&breakAt(p,b)) return J({message:'Missing Access'},403);
-  calls.push([p,b]); return J({id:String(++n)}); };
+  calls.push([p,b,i.method]); return J({id:String(++n)}); };
 const m=await import('../server/guidepost/index.ts');
 const go=async(b,k=S)=>{const r=await handler(new Request('https://x/',{method:'POST',headers:{'x-guidepost':k},body:JSON.stringify(b)}));return [r.status,await r.json()]};
 const G={id:'strange-bazaar',title:'🪙 Strange Bazaar',img:`https://raw.githubusercontent.com/blueberryj4m/blues-hq/${'a'.repeat(40)}/guides/strange-bazaar.jpg`,text:'line 1\nline 2',tag:'events'};
@@ -41,4 +41,11 @@ assert.deepEqual(calls.map(c=>[c[0].replace(/\/\d+\//,'/#/'),c[1].content||c[1].
 assert.ok(!calls.some(c=>/1555198826061631528|1567650249344819250/.test(c[0])),'nothing in the public forums');
 assert.match(r[1]['376'].link,/1555190923678187582\/1580358642090246424\/\d+$/); assert.ok(kv.guidepost.done['canyon-lanes']['r4-376']&&!kv.guidepost.done['canyon-lanes']['376']);
 const nL=calls.length; r=await go(L); assert.equal(calls.length,nL,'a second call posts nothing');
+// an updated guide (Blue, 25 Dec): replace:true with a new picture swaps it into the picture message already posted, nothing new is posted
+const pics=['376','402'].map(x=>kv.guidepost.done['strange-bazaar'][x].pic), U={...G,img:G.img.replace('a'.repeat(40),'b'.repeat(40)),replace:true}; calls.length=0;
+r=await go(U); assert.ok(r[1]['376'].ok&&r[1]['402'].ok,JSON.stringify(r));
+assert.deepEqual(calls.map(c=>[c[2],c[0].split('/').slice(-2).join('/'),c[1].file,c[1].attachments.length]),pics.map(id=>['PATCH','messages/'+id,'strange-bazaar.jpg',1]));
+assert.equal(kv.guidepost.done['strange-bazaar']['376'].img,U.img); r=await go(U); assert.equal(calls.length,2,'the same update twice swaps once');
+r=await go({...G,img:U.img}); assert.equal(calls.length,2,'without replace an old guide is left alone');
+calls.length=0; r=await go({...U,id:'brand-new'}); assert.deepEqual(calls.map(c=>c[2]),['POST','POST','POST','POST','POST','POST'],'replace on a guide that was never posted just posts it');
 assert.ok(calls.every(c=>JSON.stringify((c[1].message||c[1]).allowed_mentions)==='{"parse":[]}')); console.log('ok',r[1]['376']);
