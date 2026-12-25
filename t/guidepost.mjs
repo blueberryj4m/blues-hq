@@ -48,4 +48,13 @@ assert.deepEqual(calls.map(c=>[c[2],c[0].split('/').slice(-2).join('/'),c[1].fil
 assert.equal(kv.guidepost.done['strange-bazaar']['376'].img,U.img); r=await go(U); assert.equal(calls.length,2,'the same update twice swaps once');
 r=await go({...G,img:U.img}); assert.equal(calls.length,2,'without replace an old guide is left alone');
 calls.length=0; r=await go({...U,id:'brand-new'}); assert.deepEqual(calls.map(c=>c[2]),['POST','POST','POST','POST','POST','POST'],'replace on a guide that was never posted just posts it');
+// two-page guides (25 Dec, "PAGE 2 OF 2"): img2 goes in its own message right under page 1; replace swaps only the page that changed
+const P2=G.img.replace('strange-bazaar.jpg','two-page-2.jpg'), T={...G,id:'two-page',img:G.img.replace('strange-bazaar','two-page'),img2:P2,text:undefined};
+assert.equal((await go({...T,img2:'https://evil.test/x.jpg'}))[0],400); assert.equal((await go({...T,img2:T.img}))[0],400);
+calls.length=0; r=await go(T); assert.ok(r[1]['376'].ok&&r[1]['402'].ok,JSON.stringify(r));
+assert.deepEqual(calls.map(c=>c[1].name||c[1].file),['ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','two-page.jpg','two-page-2.jpg','ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','two-page.jpg','two-page-2.jpg']);
+const st2=kv.guidepost.done['two-page']['402']; assert.ok(st2.pic&&st2.pic2&&st2.img2===P2);
+calls.length=0; r=await go({...T,img2:P2.replace('a'.repeat(40),'c'.repeat(40)),replace:true});
+assert.deepEqual(calls.map(c=>[c[2],c[0].split('/').pop(),c[1].file]),[['PATCH',kv.guidepost.done['two-page']['376'].pic2,'two-page-2.jpg'],['PATCH',st2.pic2,'two-page-2.jpg']]);
+calls.length=0; r=await go({...T,id:'strange-bazaar',img:U.img,replace:true}); assert.deepEqual(calls.map(c=>[c[2],c[1].file]),[['POST','strange-bazaar-2.jpg'],['POST','strange-bazaar-2.jpg']],'a page 2 added later goes under the posted page 1');
 assert.ok(calls.every(c=>JSON.stringify((c[1].message||c[1]).allowed_mentions)==='{"parse":[]}')); console.log('ok',r[1]['376']);
