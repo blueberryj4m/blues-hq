@@ -433,9 +433,9 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     if (!s.on && !b.dry && !b.force) return { off: true };
     const { data } = await db.from('lang_pick').select('discord_id, lang, hid').eq('gid', GID).order('at', { ascending: false }).limit(1000);
     const cl = b.dry ? null : await call(tok, 'GET', `/guilds/${GID}/channels`); if (cl && !cl.ok) throw new Error('can’t read the channels: ' + cl.status);
-    const out: J[] = []; let seen = 0;
+    const out: J[] = []; let seen = 0, writes = 0, more = false;
     for (const p of (data || []) as Pick[]) {
-      if (Date.now() - t0 > budget) break;
+      if (Date.now() - t0 > budget || writes > 80) { more = true; break; } // the server stops a run that does too much; the next one goes on from here
       const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`);
       if (!m.ok) { // someone who left: take our per-person rules off the channels again
         if (m.status !== 404) out.push({ id: p.discord_id, err: m.status });
@@ -444,10 +444,12 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       seen++;
       const have = (m.j.roles || []).map(String), name = m.j.nick || (m.j.user && (m.j.user.global_name || m.j.user.username));
       if (b.dry) { const want = p.lang === 'en' ? [] : groupsOf(have); out.push({ id: p.discord_id, name, lang: p.lang, groups: want.join(''), hides: hideList(s, have, p.lang).length, hid: (p.hid || []).length }); continue; }
-      const r = await apply(tok, db, s, p, have, cl!.j);
+      // b.repair: a run that was cut off may have noted chats as hidden that it never got to
+      if (b.repair) p.hid = (p.hid || []).filter(id => (cl!.j as J[]).some(c => c.id === id && (c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === p.discord_id)));
+      const r = await apply(tok, db, s, p, have, cl!.j); writes += r.add.length + r.del.length + r.hidden + r.shown + r.fail;
       if (r.add.length || r.del.length || r.hidden || r.shown || r.fail) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, hidden: r.hidden, shown: r.shown, fail: r.fail });
     }
-    return { picks: (data || []).length, seen, changed: out };
+    return { picks: (data || []).length, seen, more, changed: out };
   }
   throw new Error('unknown op');
 }
