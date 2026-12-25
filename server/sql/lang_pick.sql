@@ -4,6 +4,7 @@ create table if not exists public.lang_pick (
   by text not null default 'self', at timestamptz not null default now(), primary key (gid, discord_id));
 alter table public.lang_pick enable row level security;
 alter table public.lang_pick add column if not exists hid text[] not null default '{}'; -- English channels we hid for this person
+alter table public.lang_pick add column if not exists named text[] not null default '{}'; -- those of them where an admin had added the person by name (given back with the English one)
 revoke all on public.lang_pick from anon, authenticated;
 grant select, insert, update, delete on public.lang_pick to service_role;
 
