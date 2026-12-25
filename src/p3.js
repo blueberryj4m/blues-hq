@@ -89,6 +89,7 @@ const GUIDES = [
   { id: 'canyon-lanes', t: 'Canyon lanes', e: '🗺️', ev: [], cat: 'lead', d: '1b920705ab2b0b53' },
   { id: 'strange-bazaar', t: 'Strange Bazaar', e: '🪙', ev: [], cat: 'events', d: '9e2f2125242d574f' },
   { id: 'surprise-encounter', t: 'Surprise Encounter', e: '🎁', ev: [], cat: 'events', d: '2bc02bada984a74d' },
+  { id: 'epigraphs', t: 'Raven Epigraphs', e: '🐦‍⬛', ev: [], cat: 'squad', d: '0f2b25574b2a2351' },
 ];
 const guidesFor = name => allG().filter(g => g.ev.some(n => String(name || '').startsWith(n)));
 const gChip = name => guidesFor(name).map(g => `<button class="chip gbtn gch" data-guide="${g.id}">📘 Guide</button>`).slice(0, 1).join('');
