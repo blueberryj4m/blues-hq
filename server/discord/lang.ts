@@ -24,13 +24,13 @@ export const GROUPS: Record<string, { id: string; name: string }> = {
 };
 export const LANGS: Record<string, { flag: string; name: string; ok: string; off: string }> = {
   en: { flag: '🇬🇧', name: 'English', ok: '✅ You’re set to English, so you only see the main channels', off: '' },
-  ru: { flag: '🇷🇺', name: 'Русский', ok: '✅ Готово! Твои каналы на русском находятся в разделе 🇷🇺 Русский внизу списка', off: '⏳ Язык сохранён! Каналы на русском появятся, как только тебе дадут доступ к серверу' },
-  de: { flag: '🇩🇪', name: 'Deutsch', ok: '✅ Fertig! Deine deutschen Kanäle findest du unten in der Liste unter 🇩🇪 Deutsch', off: '⏳ Sprache gespeichert! Die deutschen Kanäle erscheinen, sobald du Zugang zum Server bekommst' },
-  fr: { flag: '🇫🇷', name: 'Français', ok: '✅ C’est fait ! Tes salons en français sont en bas de la liste, dans 🇫🇷 Français', off: '⏳ Langue enregistrée ! Les salons en français apparaîtront dès que tu auras accès au serveur' },
-  es: { flag: '🇪🇸', name: 'Español', ok: '✅ ¡Listo! Tus canales en español están abajo en la lista, en 🇪🇸 Español', off: '⏳ ¡Idioma guardado! Los canales en español aparecerán cuando te den acceso al servidor' },
-  ja: { flag: '🇯🇵', name: '日本語', ok: '✅ 完了！日本語のチャンネルはリストの下の「🇯🇵 日本語」にあります', off: '⏳ 言語を保存しました！サーバーへのアクセスが許可されると、日本語のチャンネルが表示されます' },
-  uk: { flag: '🇺🇦', name: 'Українська', ok: '✅ Готово! Твої канали українською в розділі 🇺🇦 Українська внизу списку', off: '⏳ Мову збережено! Канали українською з’являться, щойно тобі дадуть доступ до сервера' },
-  pt: { flag: '🇵🇹', name: 'Português', ok: '✅ Pronto! Os teus canais em português estão no fundo da lista, em 🇵🇹 Português', off: '⏳ Idioma guardado! Os canais em português aparecem assim que tiveres acesso ao servidor' },
+  ru: { flag: '🇷🇺', name: 'Русский', ok: '✅ Готово! Твои каналы на русском находятся внизу списка, в разделах с 🇷🇺', off: '⏳ Язык сохранён! Каналы на русском появятся, как только тебе дадут доступ к серверу' },
+  de: { flag: '🇩🇪', name: 'Deutsch', ok: '✅ Fertig! Deine deutschen Kanäle findest du unten in der Liste, in den Bereichen mit 🇩🇪', off: '⏳ Sprache gespeichert! Die deutschen Kanäle erscheinen, sobald du Zugang zum Server bekommst' },
+  fr: { flag: '🇫🇷', name: 'Français', ok: '✅ C’est fait ! Tes salons en français sont en bas de la liste, dans les catégories avec 🇫🇷', off: '⏳ Langue enregistrée ! Les salons en français apparaîtront dès que tu auras accès au serveur' },
+  es: { flag: '🇪🇸', name: 'Español', ok: '✅ ¡Listo! Tus canales en español están abajo en la lista, en las categorías con 🇪🇸', off: '⏳ ¡Idioma guardado! Los canales en español aparecerán cuando te den acceso al servidor' },
+  ja: { flag: '🇯🇵', name: '日本語', ok: '✅ 完了！日本語のチャンネルはリストの下の、🇯🇵 が付いたカテゴリにあります', off: '⏳ 言語を保存しました！サーバーへのアクセスが許可されると、日本語のチャンネルが表示されます' },
+  uk: { flag: '🇺🇦', name: 'Українська', ok: '✅ Готово! Твої канали українською внизу списку, у розділах з 🇺🇦', off: '⏳ Мову збережено! Канали українською з’являться, щойно тобі дадуть доступ до сервера' },
+  pt: { flag: '🇵🇹', name: 'Português', ok: '✅ Pronto! Os teus canais em português estão no fundo da lista, nas categorias com 🇵🇹', off: '⏳ Idioma guardado! Os canais em português aparecem assim que tiveres acesso ao servidor' },
 };
 // original channel -> its name in each language (order here = order in the category)
 export const CHANS: [string, Record<string, string>][] = [
@@ -68,6 +68,22 @@ export const CHANS: [string, Record<string, string>][] = [
 export const FORUMS: [string, Record<string, string>][] = [
   ['1579950321453633576', { ru: 'форум-r4-r5', de: 'r4-r5-forum', fr: 'forum-r4-r5', es: 'foro-r4-r5', ja: 'r4-r5フォーラム', uk: 'форум-r4-r5', pt: 'fórum-r4-r5' }],
   ['1579859380034216048', { ru: 'стратегия-квк', de: 'kvk-strategie', fr: 'stratégie-kvk', es: 'estrategia-kvk', ja: 'kvk戦略', uk: 'стратегія-квк', pt: 'estratégia-kvk' }],
+];
+// the same categories as the originals (Ellie, 25 Dec 2026: "make sure you replicate the categories too"), in the order they stand on the server
+export const CATS: { key: string; names: Record<string, string>; ch: string[] }[] = [
+  { key: 'news', names: { ru: '1️⃣ Объявления сервера', de: '1️⃣ Server-Ankündigungen', fr: '1️⃣ Annonces du serveur', es: '1️⃣ Anuncios del servidor', ja: '1️⃣ サーバーのお知らせ', uk: '1️⃣ Оголошення сервера', pt: '1️⃣ Anúncios do servidor' },
+    ch: ['1553468158667661323', '1553473012555055155', '1565794525820100668', '1575245630065090570', '1577160477845233846'] },
+  { key: 'game', names: { ru: '📖| Игровые материалы', de: '📖| Spielhilfen', fr: '📖| Ressources du jeu', es: '📖| Recursos del juego', ja: '📖| ゲーム資料', uk: '📖| Ігрові матеріали', pt: '📖| Recursos do jogo' },
+    ch: ['1553474129212997667', '1567685564491235401', '1553474240978747412', '1577707686957551736', '1578950502131957851', '1579553658952097953'] },
+  { key: 'peace', names: { ru: 'Мирный чат', de: 'Friedens-Chat', fr: 'Chat de paix', es: 'Chat de paz', ja: '和平チャット', uk: 'Мирний чат', pt: 'Chat de paz' },
+    ch: ['1582858712656257045', '1582858937684983951', '1583197595466211379', '1583197716421414952'] },
+  { key: 'r45', names: { ru: 'Обсуждения R4/R5', de: 'R4/R5-Besprechungen', fr: 'Discussions R4/R5', es: 'Debates R4/R5', ja: 'R4/R5の話し合い', uk: 'Обговорення R4/R5', pt: 'Discussões R4/R5' },
+    ch: ['1579859380034216048', '1579950321453633576', '1564384973673463959'] },
+  { key: 'rules', names: { ru: '📝Соблюдение правил', de: '📝Regeln', fr: '📝Respect des règles', es: '📝Cumplimiento de reglas', ja: '📝ルール管理', uk: '📝Дотримання правил', pt: '📝Cumprimento das regras' },
+    ch: ['1564514042779795546', '1565415253938929785', '1570834728163090593'] },
+  { key: 'talk', names: { ru: '🗣️Общение', de: '🗣️Allgemeine Gespräche', fr: '🗣️Discussions générales', es: '🗣️Charlas generales', ja: '🗣️雑談', uk: '🗣️Спілкування', pt: '🗣️Conversas gerais' },
+    ch: ['1553521902721703946', '1553475274539012196', '1553475314284363776', '1553475330776244305', '1566597866963734528', '1566601825166036992', '1575256210876276746', '1578804044775039057'] },
+  { key: 'old', names: { ru: 'Архив', de: 'Archiv', fr: 'Archives', es: 'Archivo', ja: 'アーカイブ', uk: 'Архів', pt: 'Arquivo' }, ch: ['1582405634530349148'] },
 ];
 const THREADS: Record<string, string> = { ru: '💬 Каждый пост из форума {c} появляется здесь отдельной веткой. Нажми на значок веток вверху канала, чтобы их увидеть', de: '💬 Jeder Beitrag aus dem Forum {c} erscheint hier als Thread. Tippe oben im Kanal auf das Thread-Symbol, um sie zu sehen',
   fr: '💬 Chaque post du forum {c} apparaît ici sous forme de fil. Touche l’icône des fils en haut du salon pour les voir', es: '💬 Cada publicación del foro {c} aparece aquí como un hilo. Toca el icono de hilos arriba en el canal para verlos',
@@ -130,7 +146,7 @@ async function call(tok: string, method: string, path: string, body?: unknown, r
     return { ok: r.ok, status: r.status, j };
   }
 }
-export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean };
+export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; tree?: Record<string, Record<string, string>>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean };
 const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
 const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
 const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
@@ -227,12 +243,39 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         const c = w.orig(id); if (!c) throw new Error('original gone: ' + id);
         const ow = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(c.permission_overwrites, ow, w.perms, lr);
         if (bad.length) throw new Error(`${c.name}: ${bad.join('; ')}`);
-        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
+        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: ((s.tree || {})[l] || {})[(CATS.find(x => x.ch.includes(id)) || CATS[0]).key] || s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
         await saveState(db, s); made.push(l + ' ' + c.name);
         if (FORUMS.some(f => f[0] === id)) must(await call(tok, 'POST', `/channels/${cm[id]}/messages`, { content: THREADS[l].replace('{c}', `#${c.name}`), allowed_mentions: { parse: [] } }), 'note');
       }
     }
     return { done: true, made };
+  }
+  if (a === 'cats') { // sorts every language's channels into the same categories as the originals; safe to run again
+    const w = await live(), made: string[] = []; let moved = 0; s.tree ||= {};
+    const must = (r: { ok: boolean; status: number; j: J }, what: string) => { if (!r.ok) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); return r.j; };
+    for (const l of s.langs || []) {
+      const lr = (s.roles || {})[l] || {}, cm = (s.chans || {})[l] || {}, tr = (s.tree[l] ||= {});
+      for (const [n, c] of CATS.entries()) {
+        const kids = c.ch.map(id => cm[id]).filter(Boolean); if (!kids.length) continue;
+        // the category opens for a language role only if at least one channel in it does
+        const sees = Object.values(lr).filter(r => kids.some(k => { const x = w.chans.find(y => y.id === k); const o = x && x.permission_overwrites.find((y: Ow) => y.id === r); return o && (big(o.allow) & P.VIEW); }));
+        const body = { name: `${LANGS[l].flag} ${c.names[l]}`, permission_overwrites: [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) }, ...sees.map(id => ({ id, type: 0, allow: String(P.VIEW), deny: '0' })),
+          { id: w.self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: w.babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }] };
+        if (!tr[c.key] || !w.chans.some(x => x.id === tr[c.key])) {
+          if (Date.now() - t0 > budget - 8000) return { done: false, made, moved };
+          const old = n === 0 && s.cats && s.cats[l] && w.chans.some(x => x.id === s.cats![l]) ? s.cats[l] : ''; // the single category made first becomes the first of the seven
+          tr[c.key] = must(old ? await call(tok, 'PATCH', `/channels/${old}`, body, 'Language channels') : await call(tok, 'POST', `/guilds/${GID}/channels`, { ...body, type: 4 }, 'Language channels'), 'category').id;
+          await saveState(db, s); made.push(`${l} ${c.key}`);
+        }
+        for (const [k, id] of kids.entries()) { const x = w.chans.find(y => y.id === id); if (!x || (x.parent_id === tr[c.key] && !b.sort)) continue;
+          if (Date.now() - t0 > budget - 8000) return { done: false, made, moved };
+          if (x.parent_id !== tr[c.key]) { must(await call(tok, 'PATCH', `/channels/${id}`, { parent_id: tr[c.key], position: k }, 'Language channels'), 'move'); moved++; } }
+      }
+    }
+    // our own categories only: one language after the other, below everything else
+    const order = (s.langs || []).flatMap((l, i) => CATS.map((c, n) => ({ id: s.tree![l][c.key], position: 100 + i * 10 + n }))).filter(x => x.id);
+    must(await call(tok, 'PATCH', `/guilds/${GID}/channels`, order, 'Language channels'), 'order');
+    return { done: true, made, moved };
   }
   if (a === 'verify') { // compares every copy as it really is with its original
     const w = await live(), out: string[] = []; let n = 0;
@@ -241,7 +284,11 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       if (!o || !c) { out.push(`${l} ${id} missing`); continue; }
       for (const x of checkCopy(o.permission_overwrites, c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
     }
-    return { checked: n, problems: out };
+    let cats = 0;
+    for (const l of s.langs || []) for (const c of CATS) { const t = ((s.tree || {})[l] || {})[c.key], x = w.chans.find(y => y.id === t); if (!t) continue; cats++; if (!x) { out.push(`${l} ${c.key} category missing`); continue; }
+      if (effective(Object.values(GROUPS).map(g => g.id), x.permission_overwrites, w.perms) & P.VIEW) out.push(`${l} ${c.key} category shows without the language`);
+      for (const id of c.ch) { const k = w.chans.find(y => y.id === ((s.chans || {})[l] || {})[id]); if (!k || k.parent_id !== t) out.push(`${l} ${id} in the wrong category`); } }
+    return { checked: n, cats, problems: out };
   }
   if (a === 'mktest') { // a throwaway channel only admins and the two bots can open; 'rmtest' deletes every one made here and nothing else
     const w = await live(), type = Number(b.type) === 15 ? 15 : 0;
