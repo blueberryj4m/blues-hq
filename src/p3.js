@@ -85,6 +85,7 @@ const GUIDES = [
   { id: 'kingdom-war-points', t: 'Kingdom War: how to earn points', e: '⚔️', ev: [], cat: 'kvk', d: '1506f9e3b347970f' },
   { id: 'kvk-battle-day', t: 'KvK battle day', e: '🛡️', ev: ['KvK battle'], cat: 'kvk', d: '5f8687c4cec64617' },
   { id: 'celia', t: 'Celia’s Hunting Day', e: '🏹', ev: ['Celia’s Hunting Day'], cat: 'events', d: '0bce6e0a2eda2646' },
+  { id: 'royal-city', t: 'Royal City Scramble', e: '👑', ev: ['Royal City Scramble'], cat: 'events', d: 'f3abaa16434e163e' },
   { id: 'canyon-lanes', t: 'Canyon lanes', e: '🗺️', ev: [], cat: 'lead', d: '1b920705ab2b0b53' },
   { id: 'strange-bazaar', t: 'Strange Bazaar', e: '🪙', ev: [], cat: 'events', d: '9e2f2125242d574f' },
   { id: 'surprise-encounter', t: 'Surprise Encounter', e: '🎁', ev: [], cat: 'events', d: '2bc02bada984a74d' },
