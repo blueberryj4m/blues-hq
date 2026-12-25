@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as webpush from 'jsr:@negrel/webpush@0.5.0';
 import { langInteraction, langOp } from './lang.ts';
+import { langJob, oldOp } from './old.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -242,7 +243,7 @@ Deno.serve(async req => {
     const { data } = await db.from('app_kv').select('v').eq('k', 'lang_secret').maybeSingle();
     const want = data && typeof data.v === 'string' ? data.v : '', got = req.headers.get('x-lang-secret') || '';
     if (want.length < 32 || u8ToHex(await sha(got)) !== u8ToHex(await sha(want))) return new Response('no', { status: 401 });
-    try { return Response.json(await langOp(await req.json(), (await cfg(true)).tok || '', db)); }
+    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (String(b.a).startsWith('old') ? oldOp : langOp)(b, tok, db)); }
     catch (e) { console.error(e); return Response.json({ err: String((e as Error).message || e) }, { status: 500 }); }
   }
   const origin = req.headers.get('origin') || '';
@@ -250,7 +251,11 @@ Deno.serve(async req => {
   if (OK_ORIGIN.test(origin)) cors['Access-Control-Allow-Origin'] = origin;
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return new Response('Blue’s HQ Discord', { status: 405, headers: cors });
-  try { return Response.json(await appOp(await req.json().catch(() => ({}))), { headers: cors }); }
+  try {
+    const b = await req.json().catch(() => ({}));
+    if (b.lj) return Response.json(await langJob(b, db), { headers: cors }); // the translating page, with its short-lived key
+    return Response.json(await appOp(b), { headers: cors });
+  }
   catch (e) {
     const code = e instanceof Fail ? e.code : 500;
     if (!(e instanceof Fail)) console.error(e);

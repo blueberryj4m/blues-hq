@@ -2,6 +2,8 @@
 // Used by index.ts. People: interactions whose custom_id starts with "lang_". Upkeep: ops with the x-lang-secret header.
 // Rule (Blue, 25 Dec 2026): nobody's access changes. A language copy is visible only to people who
 // (a) picked that language and (b) already hold a role that can see the original channel.
+// Later that day: "i dont want people to see english if they dont speak it. just english til they choose their language".
+// So op 'hide' takes the English original away, per person, wherever they have the copy. Normal roles are never touched.
 // deno-lint-ignore no-explicit-any
 type J = any;
 export const GID = '1553468157606367344';
@@ -89,12 +91,14 @@ const THREADS: Record<string, string> = { ru: '💬 Каждый пост из �
   fr: '💬 Chaque post du forum {c} apparaît ici sous forme de fil. Touche l’icône des fils en haut du salon pour les voir', es: '💬 Cada publicación del foro {c} aparece aquí como un hilo. Toca el icono de hilos arriba en el canal para verlos',
   ja: '💬 フォーラム {c} の投稿は、ここではスレッドとして表示されます。チャンネル上部のスレッドアイコンをタップすると見られます', uk: '💬 Кожен допис із форуму {c} з’являється тут окремою гілкою. Натисни на значок гілок угорі каналу, щоб їх побачити',
   pt: '💬 Cada publicação do fórum {c} aparece aqui como uma thread. Toca no ícone das threads no topo do canal para as veres' };
-const listOf = (s: State) => s.forums ? [...CHANS, ...FORUMS] : CHANS;
+export const listOf = (s: State) => s.forums ? [...CHANS, ...FORUMS] : CHANS;
+// guides and notes: the copies only get new posts, so with hide = 'chats' these stay visible in English
+export const KEEP = ['1553474129212997667', '1567685564491235401', '1577707686957551736', '1578950502131957851', '1579553658952097953', '1582858937684983951'];
 
 // ---------- permissions ----------
 type Ow = { id: string; type: number; allow: string; deny: string };
 export type Role = { id: string; name: string; permissions: string; position: number; managed?: boolean; tags?: J };
-const big = (x: unknown) => BigInt(String(x ?? '0'));
+export const big = (x: unknown) => BigInt(String(x ?? '0'));
 // what someone holding exactly these roles can do in a channel
 export function effective(roleIds: string[], ow: Ow[], perms: Record<string, bigint>, gid = GID): bigint {
   let b = perms[gid] || 0n;
@@ -137,7 +141,7 @@ export function checkCopy(orig: Ow[], copy: Ow[], perms: Record<string, bigint>,
 
 // ---------- Discord ----------
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-async function call(tok: string, method: string, path: string, body?: unknown, reason?: string): Promise<{ ok: boolean; status: number; j: J }> {
+export async function call(tok: string, method: string, path: string, body?: unknown, reason?: string): Promise<{ ok: boolean; status: number; j: J }> {
   for (let t = 0; ; t++) {
     const r = await fetch(DAPI + path, { method, headers: { authorization: 'Bot ' + tok, 'content-type': 'application/json', ...(reason ? { 'x-audit-log-reason': encodeURIComponent(reason) } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     const j = r.status === 204 ? null : await r.json().catch(() => null);
@@ -146,8 +150,9 @@ async function call(tok: string, method: string, path: string, body?: unknown, r
     return { ok: r.ok, status: r.status, j };
   }
 }
-export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; tree?: Record<string, Record<string, string>>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean };
-const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
+export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; tree?: Record<string, Record<string, string>>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean;
+  hide?: '' | 'chats' | 'all'; opens?: Record<string, string>; admins?: string[] };
+export const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
 const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
 const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
 // add or take away only our own language roles; never touches any other role
@@ -159,9 +164,49 @@ async function match(tok: string, s: State, uid: string, have: string[], lang: s
   for (const r of del) if (!(await call(tok, 'DELETE', `/guilds/${GID}/members/${uid}/roles/${r}`, undefined, 'Language picker')).ok) fail++;
   return { add, del, fail };
 }
+// the English channels someone doesn't need: the ones they have in their own language
+export function hideList(s: State, have: string[], lang: string): string[] {
+  if (!s.hide || lang === 'en' || have.some(r => (s.admins || []).includes(r))) return []; // Discord shows admins everything anyway
+  const g = groupsOf(have), cm = (s.chans || {})[lang] || {}, lr = (s.roles || {})[lang] || {};
+  return listOf(s).map(c => c[0]).filter(id => cm[id] && !(s.hide === 'chats' && KEEP.includes(id)) && g.some(k => lr[k] && ((s.opens || {})[id] || '').includes(k)));
+}
+type Pick = { discord_id: string; lang: string; hid?: string[] | null };
+const saveHid = async (db: J, uid: string, hid: string[]) => { const { error } = await db.from('lang_pick').update({ hid }).eq('gid', GID).eq('discord_id', uid); if (error) throw new Error('hidden list not saved: ' + error.message); };
+// hides or brings back originals for one person. 'hid' = only the ones we hid ourselves, so a rule an admin made for someone is never touched
+async function setHidden(tok: string, db: J, uid: string, hid: string[], want: string[], chans: J[] | null): Promise<{ add: number; del: number; fail: number }> {
+  const now = new Set(hid), out = { add: 0, del: 0, fail: 0 };
+  for (const id of hid) if (!want.includes(id)) {
+    const r = await call(tok, 'DELETE', `/channels/${id}/permissions/${uid}`, undefined, 'Language picker');
+    if (r.ok || r.status === 404) { now.delete(id); out.del++; } else out.fail++;
+  }
+  const add = want.filter(id => !now.has(id));
+  if (add.length) {
+    let list = chans; if (!list) { const r = await call(tok, 'GET', `/guilds/${GID}/channels`); list = r.ok ? r.j as J[] : []; }
+    await saveHid(db, uid, [...new Set([...now, ...add])]); // written first: if we stop half way, everything we may have hidden is still on the list
+    for (const id of add) {
+      const c = list.find(x => x.id === id);
+      if (!c) { out.fail++; now.delete(id); continue; }
+      if ((c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === uid)) { now.delete(id); continue; }
+      const r = await call(tok, 'PUT', `/channels/${id}/permissions/${uid}`, { type: 1, allow: '0', deny: String(P.VIEW) }, 'Language picker');
+      if (r.ok) { now.add(id); out.add++; } else out.fail++;
+    }
+  }
+  if (out.add || out.del || add.length) await saveHid(db, uid, [...now]);
+  return out;
+}
+// language roles and hidden originals together, in the order that never leaves someone with neither
+async function apply(tok: string, db: J, s: State, p: Pick, have: string[], chans: J[] | null) {
+  const hid = p.hid || [], want = hideList(s, have, p.lang);
+  const back = hid.some(id => !want.includes(id)) ? await setHidden(tok, db, p.discord_id, hid, hid.filter(id => want.includes(id)), chans) : { add: 0, del: 0, fail: 0 };
+  if (back.fail) return { add: [] as string[], del: [] as string[], fail: back.fail, hidden: 0, shown: back.del };
+  const r = await match(tok, s, p.discord_id, have, p.lang);
+  if (r.fail) return { ...r, hidden: 0, shown: back.del };
+  const h = await setHidden(tok, db, p.discord_id, hid.filter(id => want.includes(id)), want, chans);
+  return { ...r, fail: h.fail, hidden: h.add, shown: back.del };
+}
 const pickerMsg = (s: State) => ({
   content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => ({ ru: 'Выбери свой язык', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', es: 'Elige tu idioma', ja: '言語を選んでください', uk: 'Обери свою мову', pt: 'Escolhe o teu idioma' } as Record<string, string>)[l]).filter(Boolean),
-    '', '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
+    '', s.hide ? '-# Your chats switch to the language you pick. Pick English any time to switch back' : '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
   components: [{ type: 1, components: [{ type: 3, custom_id: 'lang_pick', placeholder: '🌐 Language · Язык · Sprache · Langue · Idioma', min_values: 1, max_values: 1,
     options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }],
   allowed_mentions: { parse: [] },
@@ -177,7 +222,8 @@ export async function langInteraction(i: J, tok: string, db: J, later: (p: Promi
   const have: string[] = (i.member.roles || []).map(String);
   later((async () => {
     const { error } = await db.from('lang_pick').upsert({ gid: GID, discord_id: uid, lang: l, by: 'self', at: new Date().toISOString() });
-    const r = error ? { fail: 1 } : await match(tok, s, uid, have, l);
+    const { data: row } = await db.from('lang_pick').select('hid').eq('gid', GID).eq('discord_id', uid).maybeSingle();
+    const r = error ? { fail: 1 } : await apply(tok, db, s, { discord_id: uid, lang: l, hid: row && row.hid }, have, null);
     const text = r.fail ? 'Something went wrong, please try again in a minute' : l === 'en' || twinsFor(have, (s.roles || {})[l]).length ? LANGS[l].ok : LANGS[l].off;
     await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: text, allowed_mentions: { parse: [] } });
   })());
@@ -313,20 +359,93 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     for (const c in s.posts) if (c !== ch || !done.length) done.push({ ch: c, status: (await call(tok, 'PATCH', `/channels/${c}/messages/${s.posts[c]}`, pickerMsg(s))).status });
     return { posts: s.posts, done };
   }
+  if (a === 'hide') { // b.mode: 'chats' | 'all' | '' (off). Only sets the rule; 'sync' then applies it, or undoes it
+    const mode = String(b.mode || '') as State['hide']; if (!['', 'chats', 'all'].includes(mode!)) throw new Error('mode?');
+    if (mode) {
+      const w = await live(), opens: Record<string, string> = {}, bad: string[] = [];
+      for (const [id] of listOf(s)) {
+        const c = w.chans.find(x => x.id === id); if (!c) { bad.push(id + ' can’t be opened by the bot'); continue; }
+        opens[id] = Object.keys(GROUPS).filter(g => effective([GROUPS[g].id], c.permission_overwrites, w.perms) & P.VIEW).join('');
+        for (const l of s.langs || []) if (!w.chans.some(x => x.id === ((s.chans || {})[l] || {})[id])) bad.push(`${c.name} has no ${l} copy`);
+      }
+      if (bad.length) return { hide: s.hide || '', bad };
+      s.opens = opens; s.admins = w.roles.filter(r => big(r.permissions) & ADMIN).map(r => r.id);
+    }
+    s.hide = mode; await saveState(db, s); return { hide: s.hide, opens: s.opens, admins: s.admins };
+  }
+  if (a === 'people') { // reads only: for everyone who picked, what can they open in English, in their language and in the others?
+    const w = await live(), out: J[] = [], problems: string[] = [];
+    const sees = (uid: string, have: string[], c: J) => { const e = effective(have, c.permission_overwrites, w.perms); if (e === ~0n) return true; const m = c.permission_overwrites.find((o: Ow) => o.type === 1 && o.id === uid); return !!((m ? (e & ~big(m.deny)) | big(m.allow) : e) & P.VIEW); };
+    const { data } = await db.from('lang_pick').select('discord_id, lang, hid').eq('gid', GID).limit(1000);
+    for (const p of (data || []) as Pick[]) {
+      const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`); if (!m.ok) continue;
+      const have = (m.j.roles || []).map(String), name = m.j.nick || m.j.user.global_name || m.j.user.username, n = { en: 0, own: 0, other: 0 }, admin = have.some((r: string) => (w.perms[r] || 0n) & ADMIN);
+      for (const [id] of listOf(s)) {
+        const o = w.orig(id), en = sees(p.discord_id, have, o), should = !!(effective(have, o.permission_overwrites, w.perms) & P.VIEW);
+        const mine = w.chans.find(x => x.id === ((s.chans || {})[p.lang] || {})[id]), own = !!mine && sees(p.discord_id, have, mine);
+        if (en) n.en++; if (own) n.own++;
+        for (const l of s.langs || []) if (l !== p.lang) { const x = w.chans.find(y => y.id === ((s.chans || {})[l] || {})[id]); if (x && sees(p.discord_id, have, x)) n.other++; }
+        if (admin) continue;
+        if (should && !en && !own) problems.push(`${name}: lost ${o.name}`);
+        if (own && !should) problems.push(`${name}: gained ${o.name}`);
+        if (s.hide && en && own && !(s.hide === 'chats' && KEEP.includes(id))) problems.push(`${name}: still sees English ${o.name}`);
+      }
+      if (!admin && n.other) problems.push(`${name}: sees ${n.other} channels in other languages`);
+      out.push([name, p.lang, n.en, n.own, n.other, admin ? 'admin' : ''].join(' | '));
+    }
+    return { problems, out };
+  }
+  if (a === 'pings') { // BabelBot's copies don't ping, so people who no longer see the English message would miss it. We repeat the ping under the copy.
+    if (!s.on || !s.hide) return { off: true };
+    const [ch, th, st, pk] = [await call(tok, 'GET', `/guilds/${GID}/channels`), await call(tok, 'GET', `/guilds/${GID}/threads/active`), await db.from('app_kv').select('v').eq('k', 'lang_ping').maybeSingle(), await db.from('lang_pick').select('discord_id, lang, hid').eq('gid', GID).neq('lang', 'en').limit(1000)];
+    if (!ch.ok || !th.ok || st.error || pk.error) throw new Error(`pings: ${ch.status}/${th.status}`);
+    const last: Record<string, string> = (st.data && st.data.v && st.data.v.last) || {}, first = !st.data, threads = th.j.threads as J[], picks = (pk.data || []) as Pick[];
+    const src = listOf(s).map(c => c[0]).filter(id => !(s.hide === 'chats' && KEEP.includes(id)));
+    const todo: { m: J; id: string; thread: boolean }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
+    for (const c of [...(ch.j as J[]).filter(c => src.includes(c.id) && c.type !== 15).map(c => ({ c, id: c.id, thread: false })), ...threads.filter(t => src.includes(t.parent_id)).map(c => ({ c, id: c.parent_id, thread: true }))]) {
+      const top = String(c.c.last_message_id || '0'); if (first) { next[c.c.id] = top; continue; }
+      const from = last[c.c.id] || (c.thread ? String(big(c.c.id) - 1n) : top); // a new post in a forum counts from its first message
+      if (big(top) <= big(from)) { next[c.c.id] = from; continue; }
+      const r = await call(tok, 'GET', `/channels/${c.c.id}/messages?after=${from}&limit=100`);
+      if (!r.ok) { next[c.c.id] = from; continue; }
+      next[c.c.id] = (r.j as J[]).reduce((x, m) => big(m.id) > big(x) ? m.id : x, top);
+      for (const m of r.j as J[]) if (!m.webhook_id && !(m.author && m.author.bot) && (m.mention_everyone || (m.mention_roles || []).length || (m.mentions || []).length)) todo.push({ m, id: c.id, thread: c.thread });
+    }
+    // saved before anything is sent: a ping may be missed after a crash, but never comes twice
+    const { error } = await db.from('app_kv').upsert({ k: 'lang_ping', v: { last: next }, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
+    let sent = 0, fail = 0;
+    for (const { m, id, thread } of todo.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) for (const l of s.langs || []) {
+      const people = picks.filter(p => p.lang === l && (p.hid || []).includes(id)); if (!people.length) continue;
+      const to = (s.chans || {})[l][id], open = (s.opens || {})[id] || '';
+      const roles = Object.keys(GROUPS).filter(g => open.includes(g) && (m.mention_everyone || (m.mention_roles || []).includes(GROUPS[g].id))).map(g => (s.roles || {})[l][g]);
+      const users = (m.mentions || []).map((u: J) => String(u.id)).filter((u: string) => u !== String(m.author && m.author.id) && people.some(p => p.discord_id === u));
+      if (!roles.length && !users.length) continue;
+      // forum: BabelBot's thread is the one under the copy that got a message right after this one
+      const gap = (t: J) => Number((big(t.last_message_id) >> 22n) - (big(m.id) >> 22n));
+      const near = thread ? threads.filter(t => t.parent_id === to && t.last_message_id && gap(t) >= 0 && gap(t) < 60e3).sort((x, y) => gap(x) - gap(y))[0] : null;
+      const r = await call(tok, 'POST', `/channels/${near ? near.id : to}/messages`, { content: '🔔 ' + [...roles.map(x => `<@&${x}>`), ...users.map((u: string) => `<@${u}>`)].join(' '), allowed_mentions: { parse: [], roles, users } });
+      if (r.ok) sent++; else fail++;
+    }
+    return { first, looked: todo.length, sent, fail };
+  }
   if (a === 'on' || a === 'off') { s.on = a === 'on'; await saveState(db, s); return { on: s.on }; }
   if (a === 'sync') { // keeps language roles matched to normal roles; b.dry = only say what would change
     if (!s.on && !b.dry && !b.force) return { off: true };
-    const { data } = await db.from('lang_pick').select('discord_id, lang').eq('gid', GID).order('at', { ascending: false }).limit(1000);
+    const { data } = await db.from('lang_pick').select('discord_id, lang, hid').eq('gid', GID).order('at', { ascending: false }).limit(1000);
+    const cl = b.dry ? null : await call(tok, 'GET', `/guilds/${GID}/channels`); if (cl && !cl.ok) throw new Error('can’t read the channels: ' + cl.status);
     const out: J[] = []; let seen = 0;
-    for (const p of data || []) {
+    for (const p of (data || []) as Pick[]) {
       if (Date.now() - t0 > budget) break;
       const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`);
-      if (!m.ok) { if (m.status !== 404) out.push({ id: p.discord_id, err: m.status }); continue; }
+      if (!m.ok) { // someone who left: take our per-person rules off the channels again
+        if (m.status !== 404) out.push({ id: p.discord_id, err: m.status });
+        else if ((p.hid || []).length && !b.dry) out.push({ id: p.discord_id, left: true, ...(await setHidden(tok, db, p.discord_id, p.hid!, [], cl!.j)) });
+        continue; }
       seen++;
       const have = (m.j.roles || []).map(String), name = m.j.nick || (m.j.user && (m.j.user.global_name || m.j.user.username));
-      if (b.dry) { const want = p.lang === 'en' ? [] : groupsOf(have); out.push({ id: p.discord_id, name, lang: p.lang, groups: want.join('') }); continue; }
-      const r = await match(tok, s, p.discord_id, have, p.lang);
-      if (r.add.length || r.del.length) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, fail: r.fail });
+      if (b.dry) { const want = p.lang === 'en' ? [] : groupsOf(have); out.push({ id: p.discord_id, name, lang: p.lang, groups: want.join(''), hides: hideList(s, have, p.lang).length, hid: (p.hid || []).length }); continue; }
+      const r = await apply(tok, db, s, p, have, cl!.j);
+      if (r.add.length || r.del.length || r.hidden || r.shown || r.fail) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, hidden: r.hidden, shown: r.shown, fail: r.fail });
     }
     return { picks: (data || []).length, seen, changed: out };
   }

@@ -1,0 +1,151 @@
+// Server 376: copies older messages into the language channels (Ellie, 25 Dec 2026: "can u make it so every language channel
+// has all the messages prev too", then "maybe only do the last 7 days"; guides in full: "recreate the guides in their language").
+// Steps: 'oldread' saves the messages in lang_old, a page in Ellie's own Chrome translates them (langJob), 'oldpost' posts them.
+// Hand-written guide translations (lang_old_tr by = 'hand') are never overwritten by the automatic ones.
+import { big, call, CHANS, FORUMS, GID, KEEP, LANGS, loadState } from './lang.ts';
+// deno-lint-ignore no-explicit-any
+type J = any;
+const flake = (ms: number) => String((BigInt(Math.round(ms)) - 1420070400000n) << 22n);
+export type Row = { mid: string; ch: string; th: string; thname: string; at: string; who: string; re: string; body: string; pics: string[]; skip: string[] };
+
+// what a message says: text, forwarded text, poll; and its pictures
+export function rowOf(m: J, ch: string, who: string, th = '', thname = ''): Row | null {
+  if (![0, 19].includes(m.type) || m.webhook_id || (m.author && m.author.bot)) return null;
+  const snaps = (m.message_snapshots || []).map((x: J) => x.message || {}), all = [m, ...snaps];
+  const poll = m.poll ? ['📊 ' + ((m.poll.question || {}).text || ''), ...(m.poll.answers || []).map((a: J) => {
+    const n = ((m.poll.results || {}).answer_counts || []).find((c: J) => c.id === a.answer_id); return `• ${(a.poll_media || {}).text || ''}${n && n.count ? ` (${n.count})` : ''}`; })].join('\n') : '';
+  const body = [...all.map((x: J) => String(x.content || '').trim()), poll].filter(Boolean).join('\n');
+  const pics = all.flatMap((x: J) => [...(x.attachments || []).map((a: J) => String(a.url)), ...(x.sticker_items || []).filter((k: J) => k.format_type !== 3).map((k: J) => `https://media.discordapp.net/stickers/${k.id}.${k.format_type === 4 ? 'gif' : 'png'}?size=160`)]);
+  if (!body && !pics.length) return null;
+  return { mid: String(m.id), ch, th, thname, at: m.timestamp, who, re: m.type === 19 && m.referenced_message && m.referenced_message.author ? String(m.referenced_message.author.id) : '', body, pics, skip: [] };
+}
+// cuts long text at a paragraph, else a line, else a space
+export function cut(t: string, max: number): string[] {
+  const out: string[] = [];
+  while (t.length > max) { let n = t.lastIndexOf('\n\n', max); if (n < max / 3) n = t.lastIndexOf('\n', max); if (n < max / 3) n = t.lastIndexOf(' ', max); if (n < max / 3) n = max; out.push(t.slice(0, n).trimEnd()); t = t.slice(n).trimStart(); }
+  if (t) out.push(t); return out;
+}
+// several messages per post, each with a small line saying who and when; pictures always close a post so they sit under their message
+export function posts(rows: (Row & { tr: string })[], head: string): { text: string; mids: string[] }[] {
+  const out: { text: string; mids: string[] }[] = []; let cur = { text: head, mids: [] as string[] }, last: Row | null = null;
+  const flush = () => { if (cur.text) out.push(cur); cur = { text: '', mids: [] }; last = null; };
+  for (const r of rows) {
+    const t = Math.floor(Date.parse(r.at) / 1000), same = last && last.who === r.who && !r.re && Date.parse(r.at) - Date.parse(last.at) < 6e5;
+    const line = same && cur.text ? '' : `-# **${r.who}** · <t:${t}:f>${r.re ? ' ↪ ' + r.re : ''}\n`;
+    const parts = cut(r.tr, 1850);
+    if (cur.text && cur.text.length + line.length + (parts[0] || '').length + 2 > 1950) flush();
+    const l2 = cur.text ? line : `-# **${r.who}** · <t:${t}:f>${r.re ? ' ↪ ' + r.re : ''}\n`;
+    cur.text += (cur.text ? '\n' : '') + l2 + (parts[0] || ''); cur.mids.push(r.mid);
+    for (const p of parts.slice(1)) { const keep = cur.mids; cur.mids = []; flush(); cur = { text: p, mids: keep }; }
+    if (r.pics.length) {
+      const links = r.pics.map(p => `[🖼️](${p})`); let first = true;
+      while (links.length) {
+        const some: string[] = []; while (links.length && some.length < 4 && some.join(' ').length + links[0].length < 1800) some.push(links.shift()!);
+        if (!some.length) { some.push(links.shift()!); }
+        const add = some.join(' ');
+        if (first && cur.text.length + add.length + 1 <= 1990) cur.text += '\n' + add; else { const keep = cur.mids; cur.mids = []; if (cur.text) flush(); cur = { text: add, mids: keep }; }
+        first = false;
+      }
+      flush();
+    } else last = r;
+  }
+  flush(); return out;
+}
+const HEAD: Record<string, [string, string]> = {
+  ru: ['📜 **Сообщения за последние 7 дней**\n-# Переведено автоматически, возможны ошибки', '📜 **Гайды и сообщения из английского канала**\n-# Обычные сообщения переведены автоматически, возможны ошибки'],
+  de: ['📜 **Die Nachrichten der letzten 7 Tage**\n-# Automatisch übersetzt, Fehler sind möglich', '📜 **Guides und Nachrichten aus dem englischen Kanal**\n-# Normale Nachrichten sind automatisch übersetzt, Fehler sind möglich'],
+  fr: ['📜 **Les messages des 7 derniers jours**\n-# Traduits automatiquement, il peut y avoir des erreurs', '📜 **Les guides et messages du salon anglais**\n-# Les messages normaux sont traduits automatiquement, il peut y avoir des erreurs'],
+  es: ['📜 **Los mensajes de los últimos 7 días**\n-# Traducidos automáticamente, puede haber errores', '📜 **Guías y mensajes del canal en inglés**\n-# Los mensajes normales están traducidos automáticamente, puede haber errores'],
+  ja: ['📜 **過去7日間のメッセージ**\n-# 自動翻訳のため、間違いがあるかもしれません', '📜 **英語チャンネルのガイドとメッセージ**\n-# 普通のメッセージは自動翻訳のため、間違いがあるかもしれません'],
+  uk: ['📜 **Повідомлення за останні 7 днів**\n-# Перекладено автоматично, можливі помилки', '📜 **Гайди та повідомлення з англійського каналу**\n-# Звичайні повідомлення перекладено автоматично, можливі помилки'],
+  pt: ['📜 **As mensagens dos últimos 7 dias**\n-# Traduzidas automaticamente, pode haver erros', '📜 **Guias e mensagens do canal em inglês**\n-# As mensagens normais foram traduzidas automaticamente, pode haver erros'],
+};
+const all = async (q: (a: number, z: number) => J): Promise<J[]> => { const out: J[] = []; for (let n = 0; ; n += 1000) { const { data, error } = await q(n, n + 999); if (error) throw new Error(error.message); out.push(...data); if (data.length < 1000) return out; } };
+
+export async function oldOp(b: J, tok: string, db: J): Promise<J> {
+  const t0 = Date.now(), a = String(b.a), s = await loadState(db), left = () => 100e3 - (Date.now() - t0);
+  if (a === 'oldflag') { // lets the bot read message text (the "Message Content" switch in the developer portal)
+    const me = await call(tok, 'GET', '/applications/@me'); if (!me.ok) throw new Error('app: ' + me.status);
+    const f = Number(me.j.flags || 0), want = b.on === false ? f & ~(1 << 19) : f | (1 << 19); if (f === want) return { flags: f, same: true };
+    const r = await call(tok, 'PATCH', '/applications/@me', { flags: want }); return { was: f, now: r.j && r.j.flags, ok: r.ok, err: r.ok ? undefined : r.j };
+  }
+  if (a === 'oldlook') { // reads only: which originals can the bot open, and what reached the copies since b.since?
+    const ch = await call(tok, 'GET', `/guilds/${GID}/channels`), th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), out: string[] = [], from = flake(Date.parse(b.since)), l = String(b.lang || 'ru');
+    for (const [id] of [...CHANS, ...FORUMS]) {
+      const c = (ch.j as J[]).find(x => x.id === id), k = (ch.j as J[]).find(x => x.id === ((s.chans || {})[l] || {})[id]);
+      if (!c) { out.push(id + ' closed to the bot'); continue; }
+      const get = async (x: string) => { const r = await call(tok, 'GET', `/channels/${x}/messages?after=${from}&limit=100`); return r.ok ? (r.j as J[]).map(m => `${String(m.timestamp).slice(5, 16)}${m.webhook_id ? 'w' : m.author.bot ? 'b' : ''}${m.content || (m.attachments || []).length ? '' : '∅'}`).reverse().join(' ') : 'err ' + r.status; };
+      const ts = (x: string) => (th.j.threads as J[]).filter(t => t.parent_id === x).map(t => `«${t.name}» ${t.message_count}`).join('; ');
+      out.push(c.type === 15 ? `${c.name}: forum ${ts(id)} || copy threads ${k ? ts(k.id) : '-'}` : `${c.name}: ${await get(id)} || ${k ? await get(k.id) : 'no copy'}`);
+    }
+    return { out };
+  }
+  if (a === 'oldread') { // b.days for the chats, everything for the guide channels, up to b.until
+    const from = flake(Date.now() - Number(b.days || 7) * 864e5), until = big(flake(Date.parse(b.until || new Date().toISOString()))), rows: Row[] = [], names: Record<string, string> = {}, out: string[] = [];
+    const nm = async (u: J) => { const id = String(u.id || u); if (names[id]) return names[id]; const m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`); return names[id] = ((m.ok && (m.j.nick || m.j.user.global_name || m.j.user.username)) || u.global_name || u.username || '?').replace(/[*_`~|]/g, ''); };
+    const read = async (at: string, ch: string, after: string, th = '', thname = '') => { let n = 0;
+      for (let x = after; ;) { const r = await call(tok, 'GET', `/channels/${at}/messages?after=${x}&limit=100`); if (!r.ok) throw new Error(`${at}: ${r.status}`);
+        const ms = (r.j as J[]).sort((p, q) => big(p.id) < big(q.id) ? -1 : 1);
+        for (const m of ms) { if (big(m.id) > until) continue; const w = rowOf(m, ch, '', th, thname); if (!w) continue; w.who = await nm(m.author); if (w.re) w.re = await nm(m.referenced_message.author); rows.push(w); n++; }
+        if (ms.length < 100) break; x = ms[ms.length - 1].id; }
+      return n; };
+    for (const [id, x] of CHANS) if (!b.ch || b.ch.includes(id)) out.push(`${x.de} ${await read(id, id, KEEP.includes(id) ? '0' : from)}`);
+    const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`);
+    for (const [id, x] of FORUMS) if (!b.ch || b.ch.includes(id)) {
+      const arc = await call(tok, 'GET', `/channels/${id}/threads/archived/public?limit=100`); if (!arc.ok) throw new Error(`forum ${arc.status}`);
+      for (const t of [...(act.j.threads as J[]).filter(t => t.parent_id === id), ...(arc.j.threads as J[])]) if (big(t.last_message_id) > big(from)) out.push(`${x.de} «${t.name}» ${await read(t.id, id, from, t.id, t.name)}`);
+    }
+    for (let n = 0; n < rows.length; n += 200) { const { error } = await db.from('lang_old').upsert(rows.slice(n, n + 200).map(({ skip: _, ...r }) => r)); if (error) throw new Error(error.message); }
+    return { rows: rows.length, chars: rows.reduce((n, r) => n + r.body.length, 0), pics: rows.reduce((n, r) => n + r.pics.length, 0), out };
+  }
+  if (a === 'oldpost') { // posts b.lang's copies in order, silently; safe to run again, it goes on where it stopped
+    const l = String(b.lang), cm = (s.chans || {})[l]; if (!HEAD[l] || !cm) throw new Error('lang?');
+    const src = await all((x, y) => { let q = db.from('lang_old').select('*').order('mid').range(x, y); if (b.ch) q = q.in('ch', b.ch); return q; }) as Row[];
+    const tr = Object.fromEntries((await all((x, y) => db.from('lang_old_tr').select('mid, body, sent').eq('lang', l).order('mid').range(x, y))).map(t => [t.mid, t]));
+    const mark = async (mids: string[], sent: string) => { for (const mid of mids) { const { error } = await db.from('lang_old_tr').upsert({ mid, lang: l, body: (tr[mid] || {}).body || '', sent, ...(tr[mid] ? {} : { by: 'none' }) }); if (error) throw new Error(error.message); } };
+    const out: string[] = []; let n = 0;
+    for (const id of [...CHANS, ...FORUMS].map(c => c[0])) {
+      const mine = src.filter(r => r.ch === id && !(r.skip || []).includes(l)); if (!mine.length) continue;
+      const miss = mine.filter(r => r.body && !(tr[r.mid] && tr[r.mid].body)); if (miss.length) { out.push(`${id}: ${miss.length} not translated yet`); continue; }
+      for (const th of [...new Set(mine.map(r => r.th))]) {
+        const set = mine.filter(r => r.th === th), todo = set.filter(r => !(tr[r.mid] && tr[r.mid].sent)); if (!todo.length) continue;
+        let to = cm[id];
+        if (th) { // a forum post: one thread per post in the copy
+          const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`), name = ('📜 ' + set[0].thname).slice(0, 100), have = (act.j.threads as J[]).find(t => t.parent_id === to && t.name === name);
+          if (have) to = have.id; else { const r = await call(tok, 'POST', `/channels/${to}/threads`, { name, type: 11, auto_archive_duration: 10080 }); if (!r.ok) throw new Error(`thread: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`); to = r.j.id; }
+        }
+        for (const p of posts(todo.map(r => ({ ...r, tr: (tr[r.mid] || {}).body || '' })), todo.length === set.length ? HEAD[l][KEEP.includes(id) ? 1 : 0] : '')) {
+          if (left() < 6000) return { done: false, n, out };
+          const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: p.text, flags: 4096, allowed_mentions: { parse: [] } });
+          if (!r.ok) throw new Error(`${l} ${id}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
+          await mark(p.mids, String(r.j.id)); n++;
+        }
+        out.push(`${id} ok`);
+      }
+    }
+    return { done: true, n, out };
+  }
+  if (a === 'oldclear') { // once everything is posted: the saved text goes, only the ids stay
+    const { error: e1 } = await db.from('lang_old').update({ body: '', pics: [] }).neq('mid', ''); const { error: e2 } = await db.from('lang_old_tr').update({ body: '' }).eq('by', 'auto'); const { error: e3 } = await db.from('app_kv').update({ v: {} }).eq('k', 'lang_job');
+    return { ok: !e1 && !e2 && !e3 };
+  }
+  throw new Error('unknown op');
+}
+
+// ---------- the translating page (Blue's HQ origin, short-lived key in app_kv 'lang_job') ----------
+export async function langJob(b: J, db: J): Promise<J> {
+  const { data } = await db.from('app_kv').select('v').eq('k', 'lang_job').maybeSingle(), v = (data && data.v) || {};
+  if (typeof v.tok !== 'string' || v.tok.length < 32 || b.lj !== v.tok || !(Date.parse(v.until) > Date.now())) return { err: 'no' };
+  const langs = Object.keys(LANGS).filter(l => l !== 'en');
+  if (b.op === 'get') {
+    const { data: rows, error } = await db.from('lang_old').select('mid, body, skip').gt('mid', String(b.after || '')).neq('body', '').order('mid').limit(60); if (error) throw new Error(error.message);
+    const { data: tr } = await db.from('lang_old_tr').select('mid, lang').in('mid', rows.map((r: J) => r.mid)).neq('body', '').limit(1000);
+    return { last: rows.length ? rows[rows.length - 1].mid : '', rows: rows.map((r: J) => ({ mid: r.mid, body: r.body, need: langs.filter(l => !(r.skip || []).includes(l) && !(tr || []).some((t: J) => t.mid === r.mid && t.lang === l)) })).filter((r: J) => r.need.length) };
+  }
+  if (b.op === 'put') {
+    const rows = (b.rows as J[] || []).slice(0, 500).filter(r => /^\d{15,25}$/.test(r.mid) && langs.includes(r.lang) && typeof r.body === 'string' && r.body.length <= 8000).map(r => ({ mid: r.mid, lang: r.lang, body: r.body, by: 'auto' }));
+    const { error } = await db.from('lang_old_tr').upsert(rows, { onConflict: 'mid,lang', ignoreDuplicates: true }); if (error) throw new Error(error.message);
+    return { saved: rows.length };
+  }
+  return { err: 'op' };
+}

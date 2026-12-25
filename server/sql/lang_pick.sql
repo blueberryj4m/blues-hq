@@ -3,9 +3,20 @@ create table if not exists public.lang_pick (
   gid text not null, discord_id text not null, lang text not null check (lang ~ '^[a-z]{2}$'),
   by text not null default 'self', at timestamptz not null default now(), primary key (gid, discord_id));
 alter table public.lang_pick enable row level security;
+alter table public.lang_pick add column if not exists hid text[] not null default '{}'; -- English channels we hid for this person
 revoke all on public.lang_pick from anon, authenticated;
 grant select, insert, update, delete on public.lang_pick to service_role;
 
 -- Keeps language roles matched to normal roles (someone who loses R5/R4 loses the R5/R4 copies too).
 -- Does nothing while the picker is off.
 select cron.schedule('lang376-sync', '*/10 * * * *', $$select private.lang_op('{"a":"sync"}')$$);
+
+-- Older messages on their way into the language channels (old.ts). Private chats: only the server itself can read these tables.
+create table if not exists public.lang_old (mid text primary key, ch text not null, th text not null default '', thname text not null default '', at timestamptz not null,
+  who text not null, re text not null default '', body text not null default '', pics text[] not null default '{}', skip text[] not null default '{}');
+create table if not exists public.lang_old_tr (mid text not null, lang text not null, body text not null, by text not null default 'auto', at timestamptz not null default now(), primary key (mid, lang));
+alter table public.lang_old_tr add column if not exists sent text;
+alter table public.lang_old enable row level security;
+alter table public.lang_old_tr enable row level security;
+revoke all on public.lang_old, public.lang_old_tr from anon, authenticated;
+grant select, insert, update, delete on public.lang_old, public.lang_old_tr to service_role;
