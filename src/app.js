@@ -160,7 +160,9 @@ function duelCard(c) {
   const dn = a.doNow.concat(c.d === 1 && typeof EPI_SRV !== 'undefined' && EPI_SRV.includes(c.srv) ? [EPI_TXT] : []); // DEN has epigraphs (Blue, 22 Dec)
   // the alliance's own guides for the duel (leaders set them in 📘 Guide links): Alliance Duel on duel days, raid day guide on Saturday (Blue, 22 Dec)
   const dgl = (typeof gLinks === 'function' && gLinks(c.srv).v) || {}, dgk = [...(c.d >= 1 ? ['ad'] : []), ...(c.d === 6 ? ['raid'] : [])].filter(x => /^https:\/\//.test(dgl[x] || ''));
-  const dgHtml = dgk.length ? `<div class="chips" style="margin-top:8px">${dgk.map(x => `<a class="chip gbtn" href="${esc(dgl[x])}" target="_blank" rel="noopener">📘 ${x === 'raid' ? 'Raid day guide' : 'Alliance Duel guide'}</a>`).join('')}</div>` : '';
+  // Blue's own guide picture for this duel day (ids duel-day-<1..6>-<mon..sat> in the Guides tab, 25 Dec)
+  const bgd = c.d >= 1 && typeof allG === 'function' ? allG().find(g => String(g.id).startsWith('duel-day-' + c.d + '-')) : null;
+  const dgHtml = dgk.length || bgd ? `<div class="chips" style="margin-top:8px">${bgd ? `<button class="chip gbtn gch" data-guide="${esc(bgd.id)}">📘 Today’s duel guide</button>` : ''}${dgk.map(x => `<a class="chip gbtn" href="${esc(dgl[x])}" target="_blank" rel="noopener">📘 ${x === 'raid' ? 'Raid day guide' : 'Alliance Duel guide'}</a>`).join('')}</div>` : '';
   return `<section class="card hero">
 <div class="eyebrow">${DF[c.d]} (server) · ${a.n} · ${WEEKN[wt]}</div>
 <div class="theme">${a.theme}</div><div class="muted">${a.sub}</div><div class="muted small">Alliance Duel is called Alliance League on some older servers. Same event.</div>
