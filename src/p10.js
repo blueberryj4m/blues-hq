@@ -115,6 +115,42 @@ function mailParts(lines) {
   const n = parts.length;
   return parts.map((p, i) => (n > 1 ? `(${i + 1}/${n})\n` : '') + p.join('\n').replace(/^\n+/, '')); // the (1/2) sits on its own line
 }
+// Christmas Day, 25 Dec server time (Blue, 25 Dec 2026: "make the discord auto messages for today christmas themed as well. make alllll the
+// messages today christmas themed"): festive emoji in place of 🩵, a Christmas title on the daily and end-of-day posts, a greeting in both
+// mails, and a Christmas line on every post, notice and leaders' copy text. Game mail shows no emoji, so the mail lines use her symbols
+const XMAS_EMO = ['🎄', '🎁', '❄️', '⛄', '🎅', '✨'], XMAS_NOTE = ['🎄', '🎁', '🎅'], XMAS_RE = /🎄|🎁|❄️|⛄|🎅|✨/u;
+function planXmas(out) {
+  let i = 0;
+  const next = () => XMAS_EMO[i++ % XMAS_EMO.length];
+  // one festive emoji per line, so a pair like "🩵 §S381§ 🩵" stays a matching pair
+  const swap = t => String(t).split('\n').map(l => l.includes('🩵') ? l.replace(/🩵/gu, next()) : l).join('\n');
+  const tail = (lines, e) => { for (let n = lines.length - 1; n >= 0; n--) if (!/^\s*\{\{/.test(lines[n]) && lines[n].trim()) { lines[n] = lines[n].replace(/(?<!\.)\.?\s*$/, ' ' + e); return; } };
+  // notices: the same text on the notice and on its leader job, so the emoji go by line number, not by a running count
+  const note = t0 => {
+    let t = String(t0).split('\n').map((l, n) => l.includes('🩵') ? l.replace(/🩵/gu, XMAS_NOTE[n % XMAS_NOTE.length]) : l).join('\n');
+    if (!XMAS_RE.test(t.split('\n')[0])) t = t.replace(/^([^\n]*)/, '$1 🎄');
+    const end = t + '\n\nMerry Christmas everyone 🎁';
+    return planBytes(planLinks(end)) <= 1000 ? end : planBytes(planLinks(t)) <= 1000 ? t : t0;
+  };
+  for (const p of out.posts) {
+    p.t = swap(p.t).replace('‧˚ʚ Daily Mail ɞ˚‧｡', '‧˚ʚ Christmas Daily Mail ɞ˚‧｡ 🎄').replace('‧˚ʚ End of Day ɞ˚‧｡', '‧˚ʚ Christmas End of Day ɞ˚‧｡ 🎄')
+      .replace('🐪 The caravan is set up', '🐪 The Christmas caravan is set up');
+    p.b = p.b.map(swap);
+    if (p.id === 'reset') p.b.splice(1, 0, `\n🎅 Merry Christmas, ${out.al}! Thank you for being such a lovely alliance this year 🎁`);
+    if (p.id === 'eod') p.b.push('\nMerry Christmas everyone, enjoy the rest of your day 🎄');
+    if (!XMAS_RE.test(p.t + p.b.join('\n'))) tail(p.b, next());
+  }
+  for (const n of out.notices) n.text = note(n.text);
+  const M = out.mail;
+  if (M.reset.length) M.reset.unshift('⋆˙⟡ Merry Christmas ⟡˙⋆', 'Thank you for being such a lovely alliance this year ♡', '');
+  if (M.eod.length) { M.eod = M.eod.map(l => l === 'We’re near the end of the day <3' ? 'We’re near the end of Christmas Day <3' : l); M.eod.push('', 'Merry Christmas everyone ♡'); }
+  for (const t of out.tasks) for (const c of t.copy || []) {
+    if (c.k === 'notice') { c.text = note(c.text); continue; }
+    if (/^m/.test(c.k) || c.k === 'poll') continue;
+    c.text = swap(c.text);
+    if (!XMAS_RE.test(c.text)) { const L = c.text.split('\n'); tail(L, next()); c.text = L.join('\n'); }
+  }
+}
 function planDay(srv, k, X) {
   X = X || {};
   const cfg = SRV[srv], d = dow(k), ev = events(cfg, k), A = AD[d], AN = AD[(d + 1) % 7], al = PLAN_SH[srv] || srv;
@@ -425,6 +461,7 @@ function planDay(srv, k, X) {
     { k: 'm', l: 'Mail', text: 'ORIGIN OF THE CURSE\n- Our alliance finished ✏️ rank …\n- Thank you all for every potion, idol and bone you brought home' }] });
   if (!kw) out.tasks = out.tasks.filter(t => !(t.need || []).includes('kw'));
   if (!ooc) out.tasks = out.tasks.filter(t => !(t.need || []).includes('ooc'));
+  if (k.slice(5) === '12-25') planXmas(out);
   out.posts.forEach(p => { p.b = p.b.map(planNoDot); });
   out.tasks.forEach(t => (t.copy || []).forEach(c => { c.text = /^m/.test(c.k) ? planMail(c.text) : c.k === 'poll' ? c.text : planNoDot(c.text); }));
   return out;

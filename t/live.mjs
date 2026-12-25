@@ -765,6 +765,17 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   // Blue, 22 Dec: "wdym send yours out that doesn’t make sense" (the 18:00 caravan post)
   { let cp = null; try { cp = ctx.__P('376', '2026-12-23', { ph: 1 }).posts.find(p => p.id === 'car'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
     ok(!!cp && cp.t === '🐪 The caravan is set up' && cp.b.join(' ') === 'Jump on whenever you’re ready 🩵' && !/send yours/.test(src), 'the caravan post just says it’s set up, jump on'); }
+  // Blue, 25 Dec: "make alllll the messages today christmas themed" (25 Dec server time only)
+  { let x = null, y = null, z = null; try { x = ctx.__P('402', '2026-12-25', { ph: 1 }); y = ctx.__P('376', '2026-12-25', { ph: 1 }); z = ctx.__P('402', '2026-12-26', { ph: 1 }); } catch (e) { console.log('  (christmas: ' + e.message + ')'); }
+    const fest = /🎄|🎁|❄️|⛄|🎅|✨/u, txt = p => [p.t, ...p.b].join('\n'), r = x && x.posts.find(p => p.id === 'reset'), e = x && x.posts.find(p => p.id === 'eod');
+    const big = x ? x.notices.map(n => new TextEncoder().encode(n.text.replace(/§S(\d+)§/g, '<link=500&500&$1>S$1</link>')).length) : [];
+    ok(!!r && r.t === '# ‧˚ʚ Christmas Daily Mail ɞ˚‧｡ 🎄' && /Merry Christmas, PRSM! /.test(r.b.join('\n')) && /Merry Christmas, DEN! /.test(txt(y.posts.find(p => p.id === 'reset')))
+      && e.t === '# ‧˚ʚ Christmas End of Day ɞ˚‧｡ 🎄' && x.posts.every(p => fest.test(txt(p)) && !/🩵/.test(txt(p)) && !/\. \S+$/.test(p.b.join('\n')))
+      && x.notices.every(n => /Merry Christmas everyone 🎁$/.test(n.text) && !/🩵/.test(n.text)) && Math.max(...big) <= 1000
+      && x.tasks.filter(t => /^n-/.test(t.id)).every(t => t.copy[0].text === x.notices.find(n => 'n-' + n.id === t.id).text)
+      && x.mail.reset[0] === '⋆˙⟡ Merry Christmas ⟡˙⋆' && x.mail.eod[0] === 'We’re near the end of Christmas Day <3' && x.mail.eod.at(-1) === 'Merry Christmas everyone ♡'
+      && !z.posts.some(p => fest.test(txt(p))) && z.mail.reset[0] !== '⋆˙⟡ Merry Christmas ⟡˙⋆',
+      'Christmas Day (25 Dec server time): every post, notice and mail gets a festive touch, notices stay under 1,000 bytes, other days are untouched'); }
   // Blue, 22 Dec: one-off events get a mail reminder on their last day (Strange Bazaar PRSM, Surprise Encounter DEN, until Sun 27 Dec)
   { let m1 = null, m2 = null, m0 = null; try { m1 = ctx.__P('402', '2026-12-27', { ph: 1 }).mail.reset.join('\n'); m2 = ctx.__P('376', '2026-12-27', { ph: 1 }).mail.reset.join('\n'); m0 = ctx.__P('402', '2026-12-26', { ph: 1 }).mail.reset.join('\n'); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
     ok(!!m1 && /STRANGE BAZAAR\n- Last day today/.test(m1) && !/SURPRISE ENCOUNTER/.test(m1) && /SURPRISE ENCOUNTER\n- Last day today\n- Do your free Encounter/.test(m2) && !/STRANGE BAZAAR/.test(m2) && !/STRANGE BAZAAR/.test(m0), 'one-off events get a last-day line in that alliance’s daily mail only'); }
