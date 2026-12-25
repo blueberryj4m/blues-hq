@@ -63,11 +63,16 @@ export const CHANS: [string, Record<string, string>][] = [
   ['1578804044775039057', { ru: 'праздничное-веселье', de: 'festlicher-spaß', fr: 'fêtes-pour-tous', es: 'diversión-festiva', ja: 'お祭り広場', uk: 'святкові-веселощі', pt: 'diversão-festiva' }],
   ['1582405634530349148', { ru: 'топ-10', de: 'top-10', fr: 'top-10', es: 'top-10', ja: 'トップ10', uk: 'топ-10', pt: 'top-10' }],
 ];
-// forums, copied only once Ellie says so (op 'build' with forums:true); leaders can comment there but not start posts, same as in the originals
+// forums, copied only once Ellie says so (op 'build' with forums:true). Tested 25 Dec 2026: BabelBot can't copy a forum into a forum, but a forum
+// into a normal channel works both ways, each post becoming a thread. Leaders can write in the threads but not start posts, same as in the originals.
 export const FORUMS: [string, Record<string, string>][] = [
   ['1579950321453633576', { ru: 'форум-r4-r5', de: 'r4-r5-forum', fr: 'forum-r4-r5', es: 'foro-r4-r5', ja: 'r4-r5フォーラム', uk: 'форум-r4-r5', pt: 'fórum-r4-r5' }],
   ['1579859380034216048', { ru: 'стратегия-квк', de: 'kvk-strategie', fr: 'stratégie-kvk', es: 'estrategia-kvk', ja: 'kvk戦略', uk: 'стратегія-квк', pt: 'estratégia-kvk' }],
 ];
+const THREADS: Record<string, string> = { ru: '💬 Каждый пост из форума {c} появляется здесь отдельной веткой. Нажми на значок веток вверху канала, чтобы их увидеть', de: '💬 Jeder Beitrag aus dem Forum {c} erscheint hier als Thread. Tippe oben im Kanal auf das Thread-Symbol, um sie zu sehen',
+  fr: '💬 Chaque post du forum {c} apparaît ici sous forme de fil. Touche l’icône des fils en haut du salon pour les voir', es: '💬 Cada publicación del foro {c} aparece aquí como un hilo. Toca el icono de hilos arriba en el canal para verlos',
+  ja: '💬 フォーラム {c} の投稿は、ここではスレッドとして表示されます。チャンネル上部のスレッドアイコンをタップすると見られます', uk: '💬 Кожен допис із форуму {c} з’являється тут окремою гілкою. Натисни на значок гілок угорі каналу, щоб їх побачити',
+  pt: '💬 Cada publicação do fórum {c} aparece aqui como uma thread. Toca no ícone das threads no topo do canal para as veres' };
 const listOf = (s: State) => s.forums ? [...CHANS, ...FORUMS] : CHANS;
 
 // ---------- permissions ----------
@@ -222,8 +227,9 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         const c = w.orig(id); if (!c) throw new Error('original gone: ' + id);
         const ow = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(c.permission_overwrites, ow, w.perms, lr);
         if (bad.length) throw new Error(`${c.name}: ${bad.join('; ')}`);
-        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: c.type === 15 ? 15 : 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
+        cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
         await saveState(db, s); made.push(l + ' ' + c.name);
+        if (FORUMS.some(f => f[0] === id)) must(await call(tok, 'POST', `/channels/${cm[id]}/messages`, { content: THREADS[l].replace('{c}', `#${c.name}`), allowed_mentions: { parse: [] } }), 'note');
       }
     }
     return { done: true, made };
