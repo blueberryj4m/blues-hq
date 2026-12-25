@@ -173,8 +173,8 @@ export function hideList(s: State, have: string[], lang: string): string[] {
 type Pick = { discord_id: string; lang: string; hid?: string[] | null };
 const saveHid = async (db: J, uid: string, hid: string[]) => { const { error } = await db.from('lang_pick').update({ hid }).eq('gid', GID).eq('discord_id', uid); if (error) throw new Error('hidden list not saved: ' + error.message); };
 // hides or brings back originals for one person. 'hid' = only the ones we hid ourselves, so a rule an admin made for someone is never touched
-async function setHidden(tok: string, db: J, uid: string, hid: string[], want: string[], chans: J[] | null): Promise<{ add: number; del: number; fail: number }> {
-  const now = new Set(hid), out = { add: 0, del: 0, fail: 0 };
+async function setHidden(tok: string, db: J, uid: string, hid: string[], want: string[], chans: J[] | null): Promise<{ add: number; del: number; fail: number; err?: string }> {
+  const now = new Set(hid), out: { add: number; del: number; fail: number; err?: string } = { add: 0, del: 0, fail: 0 };
   for (const id of hid) if (!want.includes(id)) {
     const r = await call(tok, 'DELETE', `/channels/${id}/permissions/${uid}`, undefined, 'Language picker');
     if (r.ok || r.status === 404) { now.delete(id); out.del++; } else out.fail++;
@@ -188,7 +188,7 @@ async function setHidden(tok: string, db: J, uid: string, hid: string[], want: s
       if (!c) { out.fail++; now.delete(id); continue; }
       if ((c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === uid)) { now.delete(id); continue; }
       const r = await call(tok, 'PUT', `/channels/${id}/permissions/${uid}`, { type: 1, allow: '0', deny: String(P.VIEW) }, 'Language picker');
-      if (r.ok) { now.add(id); out.add++; } else out.fail++;
+      if (r.ok) { now.add(id); out.add++; } else { out.fail++; out.err ||= `${id}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; }
     }
   }
   if (out.add || out.del || add.length) await saveHid(db, uid, [...now]);
@@ -198,11 +198,11 @@ async function setHidden(tok: string, db: J, uid: string, hid: string[], want: s
 async function apply(tok: string, db: J, s: State, p: Pick, have: string[], chans: J[] | null) {
   const hid = p.hid || [], want = hideList(s, have, p.lang);
   const back = hid.some(id => !want.includes(id)) ? await setHidden(tok, db, p.discord_id, hid, hid.filter(id => want.includes(id)), chans) : { add: 0, del: 0, fail: 0 };
-  if (back.fail) return { add: [] as string[], del: [] as string[], fail: back.fail, hidden: 0, shown: back.del };
+  if (back.fail) return { add: [] as string[], del: [] as string[], fail: back.fail, hidden: 0, shown: back.del, err: back.err };
   const r = await match(tok, s, p.discord_id, have, p.lang);
-  if (r.fail) return { ...r, hidden: 0, shown: back.del };
+  if (r.fail) return { ...r, hidden: 0, shown: back.del, err: 'role' };
   const h = await setHidden(tok, db, p.discord_id, hid.filter(id => want.includes(id)), want, chans);
-  return { ...r, fail: h.fail, hidden: h.add, shown: back.del };
+  return { ...r, fail: h.fail, hidden: h.add, shown: back.del, err: h.err };
 }
 const pickerMsg = (s: State) => ({
   content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => ({ ru: 'Выбери свой язык', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', es: 'Elige tu idioma', ja: '言語を選んでください', uk: 'Обери свою мову', pt: 'Escolhe o teu idioma' } as Record<string, string>)[l]).filter(Boolean),
@@ -435,6 +435,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const cl = b.dry ? null : await call(tok, 'GET', `/guilds/${GID}/channels`); if (cl && !cl.ok) throw new Error('can’t read the channels: ' + cl.status);
     const out: J[] = []; let seen = 0, writes = 0, more = false;
     for (const p of (data || []) as Pick[]) {
+      if (b.uid && p.discord_id !== String(b.uid)) continue; // one person only
       if (Date.now() - t0 > budget || writes > 80) { more = true; break; } // the server stops a run that does too much; the next one goes on from here
       const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`);
       if (!m.ok) { // someone who left: take our per-person rules off the channels again
@@ -447,7 +448,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       // b.repair: a run that was cut off may have noted chats as hidden that it never got to
       if (b.repair) p.hid = (p.hid || []).filter(id => (cl!.j as J[]).some(c => c.id === id && (c.permission_overwrites || []).some((o: Ow) => o.type === 1 && o.id === p.discord_id)));
       const r = await apply(tok, db, s, p, have, cl!.j); writes += r.add.length + r.del.length + r.hidden + r.shown + r.fail;
-      if (r.add.length || r.del.length || r.hidden || r.shown || r.fail) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, hidden: r.hidden, shown: r.shown, fail: r.fail });
+      if (r.add.length || r.del.length || r.hidden || r.shown || r.fail) out.push({ id: p.discord_id, name, lang: p.lang, add: r.add.length, del: r.del.length, hidden: r.hidden, shown: r.shown, fail: r.fail, err: r.err });
     }
     return { picks: (data || []).length, seen, more, changed: out };
   }
