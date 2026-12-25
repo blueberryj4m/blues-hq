@@ -166,13 +166,28 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const roles = ro.j as Role[], perms: Record<string, bigint> = Object.fromEntries(roles.map(r => [r.id, big(r.permissions)]));
     const self = roles.find(r => r.tags && r.tags.bot_id === String(me.j.id)), babel = roles.find(r => r.tags && r.tags.bot_id === '1345392991413735434');
     if (!self || !babel) throw new Error('bot role missing: ' + (!self ? 'ours' : 'BabelBot'));
-    return { chans: ch.j as J[], roles, perms, self: self.id, babel: babel.id };
+    // Discord only shows a bot the channels it can open, and ours stays out of the private ones.
+    // Their settings are read once from Ellie's own view and kept in app_kv 'lang_orig' (op 'orig').
+    const { data: od } = await db.from('app_kv').select('v').eq('k', 'lang_orig').maybeSingle();
+    const origs = ((od && od.v && od.v.rows) || []) as J[], seen = ch.j as J[];
+    const orig = (id: string) => seen.find(c => c.id === id) || origs.find(c => c.id === id);
+    return { chans: seen, orig, roles, perms, self: self.id, babel: babel.id };
   };
+  if (a === 'orig') { // rows "id type slowmode G0/400,P400/0" (hex allow/deny), names in the same order
+    const L: Record<string, string> = { G: GID, X: '1553493093872042107', ...Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.id])) };
+    const rows = (b.rows as string[]).map((r, n) => { const [id, type, slow, ow] = r.split(' ');
+      return { id, name: String(b.names[n]), type: Number(type), rate_limit_per_user: Number(slow), permission_overwrites: (ow || '').split(',').filter(Boolean).map(o => { const [al, de] = o.slice(1).split('/'); if (!L[o[0]]) throw new Error('unknown role ' + o); return { id: L[o[0]], type: 0, allow: String(BigInt('0x' + al)), deny: String(BigInt('0x' + de)) }; }) }; });
+    if (rows.length !== CHANS.length || rows.some((r, n) => r.id !== CHANS[n][0])) throw new Error('rows don’t match the channel list');
+    const { error } = await db.from('app_kv').upsert({ k: 'lang_orig', v: { rows }, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
+    const w = await live(); // where the bot can see the original itself, both readings must agree
+    const differs = rows.filter(r => { const c = w.chans.find(x => x.id === r.id); return c && (c.name !== r.name || Object.values(L).some(id => { const f = (o: Ow[]) => { const x = o.find(y => y.id === id); return x ? `${big(x.allow) & (COPY | P.VIEW)}/${big(x.deny) & (COPY | P.VIEW)}` : '0/0'; }; return f(c.permission_overwrites) !== f(r.permission_overwrites); })); }).map(r => r.name);
+    return { saved: rows.length, compared: rows.filter(r => w.chans.some(x => x.id === r.id)).length, differs };
+  }
   if (a === 'state') return { state: s };
   if (a === 'nick') { const r = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { nick: String(b.nick || '').slice(0, 32) }, 'Language picker'); return { ok: r.ok, status: r.status, nick: r.j && r.j.nick, err: r.ok ? undefined : r.j }; }
   if (a === 'plan') { // dry run: reads only
     const w = await live(), lr = { P: 'x1', R: 'x2', T: 'x3', N: 'x4' }, out: J[] = [];
-    for (const [id] of CHANS) { const c = w.chans.find(x => x.id === id); if (!c) { out.push({ id, missing: true }); continue; }
+    for (const [id] of CHANS) { const c = w.orig(id); if (!c) { out.push({ id, missing: true }); continue; }
       const cp = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel);
       out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g as keyof typeof lr])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
     const has = (r: string) => Object.entries(P).filter(([, v]) => ((w.perms[r] | w.perms[GID]) & v) === v).map(([k]) => k).join(' ');
@@ -196,7 +211,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       for (const [k, [id, names]] of CHANS.entries()) {
         if (cm[id] && w.chans.some(c => c.id === cm[id])) continue;
         if (left() < 8000) return { done: false, made };
-        const c = w.chans.find(x => x.id === id); if (!c) throw new Error('original gone: ' + id);
+        const c = w.orig(id); if (!c) throw new Error('original gone: ' + id);
         const ow = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(c.permission_overwrites, ow, w.perms, lr);
         if (bad.length) throw new Error(`${c.name}: ${bad.join('; ')}`);
         cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
@@ -208,7 +223,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   if (a === 'verify') { // compares every copy as it really is with its original
     const w = await live(), out: string[] = []; let n = 0;
     for (const l of s.langs || []) for (const [id] of CHANS) {
-      const o = w.chans.find(c => c.id === id), c = w.chans.find(x => x.id === ((s.chans || {})[l] || {})[id]); n++;
+      const o = w.orig(id), c = w.chans.find(x => x.id === ((s.chans || {})[l] || {})[id]); n++;
       if (!o || !c) { out.push(`${l} ${id} missing`); continue; }
       for (const x of checkCopy(o.permission_overwrites, c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
     }
