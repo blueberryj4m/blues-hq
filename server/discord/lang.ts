@@ -16,6 +16,7 @@ export const COPY = P.REACT | P.SEND | P.HIST | P.PUBTHR | P.PRIVTHR | P.SENDTHR
 // webhooks and thread clean-up come from BabelBot's own server role (checked in 'plan'); our bot doesn't hold those rights
 const BABEL_ALLOW = P.VIEW | P.SEND | P.EMBED | P.HIST | P.REACT | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
 const SELF_ALLOW = P.VIEW | P.SEND | P.MCHAN;
+const MPERMS = B(28); // Manage Permissions
 
 // the roles that open channels today, and what their language twin is called
 export const GROUPS: Record<string, { id: string; name: string }> = {
@@ -369,15 +370,18 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const mode = String(b.mode || '') as State['hide']; if (!['', 'chats', 'all'].includes(mode!)) throw new Error('mode?');
     if (mode) {
       const w = await live(), opens: Record<string, string> = {}, bad: string[] = [];
+      const me = await call(tok, 'GET', '/users/@me'), m = await call(tok, 'GET', `/guilds/${GID}/members/${me.j && me.j.id}`); if (!m.ok) throw new Error('can’t read the bot’s roles: ' + m.status);
       for (const [id] of listOf(s)) {
         const c = w.chans.find(x => x.id === id); if (!c) { bad.push(id + ' can’t be opened by the bot'); continue; }
+        // where the bot isn’t allowed Manage Permissions, Discord refuses: that chat stays visible in English
+        if (!(effective((m.j.roles || []).map(String), c.permission_overwrites, w.perms) & MPERMS)) { opens[id] = ''; continue; }
         opens[id] = Object.keys(GROUPS).filter(g => effective([GROUPS[g].id], c.permission_overwrites, w.perms) & P.VIEW).join('');
         for (const l of s.langs || []) if (!w.chans.some(x => x.id === ((s.chans || {})[l] || {})[id])) bad.push(`${c.name} has no ${l} copy`);
       }
       if (bad.length) return { hide: s.hide || '', bad };
       s.opens = opens; s.admins = w.roles.filter(r => big(r.permissions) & ADMIN).map(r => r.id);
     }
-    s.hide = mode; await saveState(db, s); return { hide: s.hide, opens: s.opens, admins: s.admins };
+    s.hide = mode; await saveState(db, s); return { hide: s.hide, cant: Object.keys(s.opens || {}).filter(id => mode && !s.opens![id]), opens: s.opens, admins: s.admins };
   }
   if (a === 'people') { // reads only: for everyone who picked, what can they open in English, in their language and in the others?
     const w = await live(), out: J[] = [], problems: string[] = [];
@@ -394,7 +398,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         if (admin) continue;
         if (should && !en && !own) problems.push(`${name}: lost ${o.name}`);
         if (own && !should) problems.push(`${name}: gained ${o.name}`);
-        if (s.hide && en && own && !(s.hide === 'chats' && KEEP.includes(id))) problems.push(`${name}: still sees English ${o.name}`);
+        if (s.hide && en && own && (s.opens || {})[id] && !(s.hide === 'chats' && KEEP.includes(id))) problems.push(`${name}: still sees English ${o.name}`);
       }
       if (!admin && n.other) problems.push(`${name}: sees ${n.other} channels in other languages`);
       out.push([name, p.lang, n.en, n.own, n.other, admin ? 'admin' : ''].join(' | '));
