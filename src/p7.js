@@ -60,7 +60,7 @@ function ltLoad(st) {
     if (!d || !d.v) throw new Error('There’s no leaders’ record for this alliance yet. Tell Blue.');
     let v = d.v, dirty = false;
     try { const dr = JSON.parse(localStorage.getItem(ltKey(st.s)) || 'null'); if (dr && dr.rev === d.rev && dr.state) { v = dr.state; dirty = true; } else if (dr) ltStore(ltKey(st.s), null); } catch {}
-    st.rev = d.rev; st.ROOT = ltLink(structuredClone(v)); st.dirty = dirty; st.undo = [];
+    st.rev = d.rev; st.base = JSON.stringify(d.v); st.ROOT = ltLink(structuredClone(v)); st.dirty = dirty; st.undo = [];
     if (!st.m) ltMount(st, L); else ltBind(st);
     st.stale = new Set(['car', 'eli', 'opt']);
     if (dirty) ltQueue(st);
@@ -185,6 +185,32 @@ async function ltOcrJson(prompt, images) {
 const LT_SMP = { json: (prompt, o) => ltOcrJson(prompt, (o && o.images) || []) };
 const ltBind = st => { st.m.car.bind(st.ROOT.car); st.m.eli.bind(st.ROOT.eli); st.m.opt.bind(st.ROOT.opt); };
 const ltDraft = st => ltStore(ltKey(st.s), JSON.stringify({ rev: st.rev, state: st.ROOT }));
+// Blue, 25 Dec ("the update now button is not working. won't remove her"): Meggimoos was saving Games & results while Blue used the
+// team builder, so Blue's save clashed and her change was thrown away. Now a clash merges: what only this phone changed goes on top of
+// the newer copy, down to single Elixir games, weeks and caravan days. Only the same thing changed on both phones still loses ours.
+function ltM3(b, m, t, depth) {
+  const J = x => JSON.stringify(x === undefined ? null : x), obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const ida = x => Array.isArray(x) && x.every(e => obj(e) && typeof e.id === 'string');
+  if (J(m) === J(b) || J(m) === J(t)) return { v: t }; // not changed here, or changed the same way
+  if (J(t) === J(b)) return { v: m }; // changed only here
+  if (depth > 4) return null;
+  if (obj(m) && obj(t) && (b == null || obj(b))) {
+    const out = {};
+    for (const k of new Set([...Object.keys(b || {}), ...Object.keys(m), ...Object.keys(t)])) { const r = ltM3((b || {})[k], m[k], t[k], depth + 1); if (!r) return null; if (r.v !== undefined) out[k] = r.v; }
+    return { v: out };
+  }
+  if (ida(m) && ida(t) && (b == null || ida(b))) { // e.g. Elixir games and players: matched by id, their order first, then ones added here
+    const B = new Map((b || []).map(e => [e.id, e])), M = new Map(m.map(e => [e.id, e])), T = new Map(t.map(e => [e.id, e])), out = [];
+    for (const id of [...T.keys(), ...[...M.keys()].filter(id => !T.has(id))]) { const r = ltM3(B.get(id), M.get(id), T.get(id), depth + 1); if (!r) return null; if (r.v !== undefined) out.push(r.v); }
+    return { v: out };
+  }
+  return null;
+}
+function ltMerge(base, mine, theirs) {
+  const c = x => { const y = JSON.parse(JSON.stringify(x)); delete y.updated; return y; };
+  const r = base && mine && theirs ? ltM3(c(base), c(mine), c(theirs), 0) : null;
+  return r && r.v ? Object.assign(r.v, { updated: theirs.updated }) : null;
+}
 function ltChange(st, fn) {
   st.undo.push(JSON.stringify(st.ROOT)); if (st.undo.length > 40) st.undo.shift();
   fn(); st.n++; st.dirty = true; st.msg = ''; ltDraft(st);
@@ -200,7 +226,7 @@ async function ltSave(st) {
   st.saving = true; st.msg = ''; ltBar();
   try {
     const r = await api('put', { srv: st.s, k: 'lead', v, rev: st.rev });
-    st.saving = false; st.rev = r.rev; st.ROOT.updated = v.updated;
+    st.saving = false; st.rev = r.rev; st.base = JSON.stringify(v); st.ROOT.updated = v.updated; st.merges = 0;
     st.dirty = st.n !== n0; // more taps while it was saving: they go out next
     if (st.dirty) { ltDraft(st); ltQueue(st); } else ltStore(ltKey(st.s), null);
     ltToast(st, 'Saved ✓ everyone sees this now', true);
@@ -208,10 +234,20 @@ async function ltSave(st) {
     if (ONLINE && S) loadLive(st.s); // members' Me and Today pick it up straight away
   } catch (e) {
     st.saving = false;
+    if (/someone else/i.test((e && e.message) || '') && (st.merges || 0) < 3) {
+      let d = null, mv = null;
+      try { d = await api('doc', { srv: st.s, k: 'lead' }); mv = d && d.v ? ltMerge(st.base ? JSON.parse(st.base) : null, JSON.parse(JSON.stringify(st.ROOT)), d.v) : null; } catch {}
+      if (mv) { // both leaders' changes kept: save the merged copy straight away
+        st.merges = (st.merges || 0) + 1; st.rev = d.rev; st.base = JSON.stringify(d.v); st.ROOT = ltLink(mv); ltBind(st); st.undo = []; st.n++; st.dirty = true; ltDraft(st);
+        st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltToast(st, 'Another leader saved at the same time. Both changes are kept, saving now…', true);
+        return ltSave(st);
+      }
+    }
     if (/someone else/i.test((e && e.message) || '')) {
+      st.merges = 0;
       ltStore('bhq.lt.lost.' + st.s, JSON.stringify({ at: Date.now(), rev: st.rev, state: st.ROOT })); // kept on this phone, in case it's needed
       ltStore(ltKey(st.s), null); st.dirty = false; st.undo = [];
-      ltToast(st, 'Another leader saved a newer version just now. Loading theirs, so check and redo your change.');
+      ltToast(st, 'Another leader changed the same thing just now. Loading theirs, so check and redo your change.');
       st.p = null; ltLoad(st);
     } else { ltToast(st, (e && e.message) || 'Couldn’t save just now. Try again in a moment.'); ltQueue(st); }
   }
@@ -300,4 +336,4 @@ function ltEsubBar() {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ltesub]'); if (b) { ltEsub = b.dataset.ltesub; ltStore('bhq.lt.esub', ltEsub); render(); } });
 // leaving with unsaved changes: save them first if we can
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const st of Object.values(LT)) if (st.dirty && !st.saving) ltSave(st); });
-window.__LT = LT; window.__ltEliPics = ltEliPics; // for the tests
+window.__LT = LT; window.__ltEliPics = ltEliPics; window.__ltChange = (k, fn) => ltChange(LT[k], () => fn(LT[k].ROOT)); window.__ltSave = k => ltSave(LT[k]); // for the tests

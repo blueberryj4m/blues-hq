@@ -257,6 +257,40 @@ PATCH += [
      "  else if (a === 'cpic') { const c = await sheet(g, sheetRu.has(v)).catch(() => null);"),
     ("  else if (a === 'spic') { const c = await sheet(g).catch(() => null); if (c && DL) { try { await DL.save({ filename: `elixir-team-${g.team}-${g.date}.png`",
      "  else if (a === 'spic') { const c = await sheet(g, sheetRu.has(v)).catch(() => null); if (c && DL) { try { await DL.save({ filename: `elixir-team-${g.team}-${g.date}${sheetRu.has(v) ? '-ru' : ''}.png`"),
+    # Blue, 25 Dec: "keep it all in the plan part. but have it automatically create the new game with the info. in games": every plan made or
+    # changed in the team builder goes into 🧪 Games & results by itself (same as 🔒 Lock in). A team with results, or one a leader changed by
+    # hand in Games & results since, is left alone (never lose data); 🔒 Lock in again still replaces it on purpose.
+    ("const change = fn => ctx.change(fn);\n",
+     "let autoBusy = false;\nconst change = fn => { ctx.change(fn); if (!autoBusy) autoLock(); };\n"),
+    ("function lockIn() {\n  const P = wR(W).plan; if (!P) return; const kept = [];\n  change(() => {\n    const w = wW(W), E = ROOT().eli; E.games = E.games || []; const L = { at: now(), pair: P.pair.slice(), pos: {}, gids: {}, mail: mailParts(W, P) };\n    for (const t of ['A', 'B']) {\n      const T = P[t]; let g = E.games.find(x => x.date === W && x.team === t);\n      if (g && (g.res || g.pl.length)) { kept.push(t); continue; }\n",
+     "const planSig = P => JSON.stringify([P.pair, P.A && [P.A.s, P.A.m, P.A.sb], P.B && [P.B.s, P.B.m, P.B.sb], P.pos]);\n"
+     "const lockSig = L => L.sig || JSON.stringify([L.pair, L.A && [L.A.s, L.A.m, L.A.sb], L.B && [L.B.s, L.B.m, L.B.sb], L.pos]);\n"
+     "const suOf = T => [...T.m.map(id => ({ id, sub: false })), ...T.sb.map(id => ({ id, sub: true }))];\n"
+     "// the game is still exactly what the last lock wrote (nobody changed it in Games & results since)\n"
+     "const asLocked = (g, L0, t) => !!(L0 && L0[t]) && g.time === HM[L0[t].s] && JSON.stringify(g.su) === JSON.stringify(suOf(L0[t])) && JSON.stringify(g.pos || {}) === JSON.stringify((L0.pos || {})[t] || {});\n"
+     "function autoLock() { // after every change: a plan that isn't in Games & results yet, or changed since, goes in\n"
+     "  const w = wR(W), P = w.plan; if (!P || !P.A || !P.B || (w.lock && lockSig(w.lock) === planSig(P))) return;\n"
+     "  autoBusy = true; try { lockIn(true); } finally { autoBusy = false; }\n"
+     "}\n"
+     "const sameAsPlan = (g, P, t) => g.time === HM[P[t].s] && JSON.stringify(g.su) === JSON.stringify(suOf(P[t])) && JSON.stringify(g.pos || {}) === JSON.stringify(P.pos[t] || {});\n"
+     "function lockIn(auto) {\n  const P = wR(W).plan; if (!P) return; const kept = [], hand = []; let n = 0;\n"
+     "  if (auto) { const L0 = wR(W).lock || null, todo = ['A', 'B'].filter(t => { const g = games().find(x => x.date === W && x.team === t); return !(g && (g.res || (g.pl || []).length)) && !(g && !asLocked(g, L0, t)) && !(g && sameAsPlan(g, P, t)); }); if (!todo.length) return; }\n"
+     "  change(() => {\n    const w = wW(W), E = ROOT().eli; E.games = E.games || []; const L0 = w.lock || null, L = { at: now(), pair: P.pair.slice(), pos: {}, gids: {}, mail: mailParts(W, P) };\n"
+     "    const keep = t => { if (L0 && L0[t]) { L[t] = L0[t]; L.pos[t] = (L0.pos || {})[t]; L.gids[t] = (L0.gids || {})[t]; } }; // a team left as is keeps its earlier roster\n"
+     "    for (const t of ['A', 'B']) {\n      const T = P[t]; let g = E.games.find(x => x.date === W && x.team === t);\n      if (g && (g.res || g.pl.length)) { kept.push(t); keep(t); continue; }\n"
+     "      if (auto && g && !asLocked(g, L0, t) && !sameAsPlan(g, P, t)) { hand.push(t); keep(t); continue; }\n      n++;\n"),
+    ("      L[t] = { s: T.s, m: T.m.slice(), sb: T.sb.slice() }; L.pos[t] = JSON.parse(JSON.stringify(P.pos[t])); L.gids[t] = g.id;\n    }\n    w.lock = L;\n",
+     "      L[t] = { s: T.s, m: T.m.slice(), sb: T.sb.slice() }; L.pos[t] = JSON.parse(JSON.stringify(P.pos[t])); L.gids[t] = g.id;\n    }\n    if (!hand.length) L.sig = planSig(P); // with a team left out, the card keeps saying the plan isn't all in\n    w.lock = L;\n"),
+    ("  flash = kept.length ? `Locked in. Team ${kept.join(' and ')} already had results in the Elixir tab, so ${kept.length > 1 ? 'they were' : 'it was'} left as is.` : 'Locked in ✓ Both teams are in the Elixir tab with positions.';\n",
+     "  flash = [n ? `✓ ${n === 2 ? 'Both teams are' : 'Team ' + ['A', 'B'].find(t => !kept.includes(t) && !hand.includes(t)) + ' is'} in 🧪 Games & results with times, subs and positions.` : '',\n"
+     "    kept.length ? `Team ${kept.join(' and ')} already had results, so ${kept.length > 1 ? 'they were' : 'it was'} left as is.` : '',\n"
+     "    hand.length ? `Team ${hand.join(' and ')} was changed in Games & results, so ${hand.length > 1 ? 'they were' : 'it was'} left as is. Tap 🔒 Lock in again to replace ${hand.length > 1 ? 'them' : 'it'} with this plan.` : ''].filter(Boolean).join(' ');\n"),
+    ("<section class=\"card\"><h2>Lock in</h2>${L && L.pos && JSON.stringify(L.pos) !== JSON.stringify(P.pos) ? '<p class=\"owarn\">Spots changed since you locked in. Lock in again to update the Elixir tab.</p>' : ''}<p class=\"note\">Saves both teams, subs and positions to the Elixir tab’s record book, and keeps this roster in the archive.${L ? ' Locking in again replaces the earlier roster unless results are already in.' : ''}</p><div class=\"row\"><button class=\"btn\" data-oa=\"lock\">🔒 ${L ? 'Lock in again' : 'Lock in these teams'}</button>${L ? '<button class=\"btn alt\" data-oa=\"toeli\">Open Elixir tab</button>' : ''}</div></section>",
+     "<section class=\"card\"><h2>🧪 Games & results</h2>${!L || lockSig(L) !== planSig(P) ? '<p class=\"owarn\">This plan isn’t in Games & results yet. Tap 🔒 Lock in again to put it there.</p>' : ''}<p class=\"note\">Whenever you make or change the plan, both teams go into Games & results by themselves, with times, subs and positions, and the roster is kept in the archive. A team that already has results, or that was changed in Games & results, is left as is. 🔒 Lock in again replaces it with this plan, unless results are in.</p><div class=\"row\"><button class=\"btn alt\" data-oa=\"lock\">🔒 Lock in again</button><button class=\"btn\" data-oa=\"toeli\">Open Games & results</button></div></section>"),
+    # 25 Dec: the team builder's history uses told() since 24 Dec (🙋 told us), but it only lived in Elixir, so a plan with any
+    # results saved stopped with "told is not defined" (Update now, Generate). The team builder gets its own copy.
+    ("const hasRes = g => ",
+     "const told = (g, id) => (g.ex || []).includes(id); // the same as Elixir's (🙋 told us)\nconst hasRes = g => "),
 ]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')

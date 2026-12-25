@@ -997,14 +997,46 @@ await p.click('[data-ltesub="opt"]'); await p.locator('#ltool #opt .osub').first
 ok(/Team builder/.test(await p.locator('#ltool').innerText()) && await p.isVisible('[data-ltesub="eli"]'), 'the team builder is part of Elixir');
 await p.screenshot({ path: shots + '/b-lead-opt.png', fullPage: true });
 ok(await noSide(p), 'team builder fits 320 px');
-// someone else saved in between: the next save is refused and the newer copy is loaded
-DB.docs['376'].lead.rev += 1;
-await p.click('[data-lsub="caravan"]'); await p.waitForTimeout(300);
-if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="edgo"][data-v="plan"]').first().click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);
-await p.click('#ltool [data-lt="save"]'); await p.waitForTimeout(800);
-ok(/newer version/.test(await p.locator('#ltool .ltbar').innerText()), 'a clash with another leader’s save says so');
-await p.waitForTimeout(1200);
-ok(await p.evaluate(r => window.__LT['376'].rev === r && !window.__LT['376'].dirty, DB.docs['376'].lead.rev) && await p.isVisible('#ltool #car [data-act="edgo"]'), '…and loads the newer copy');
+// Blue, 25 Dec: "keep it all in the plan part. but have it automatically create the new game with the info. in games"
+{ const W = await p.evaluate(() => { const st = window.__LT['376'], R = st.ROOT, O = R.opt, W = st.m.opt.view().W, ids = R.players.filter(x => !x.gone).slice(0, 24).map(x => x.id);
+    window.__eliKeep = R.eli.games.filter(g => g.date === W); R.eli.games = R.eli.games.filter(g => g.date !== W); window.__wKeep = O.weeks[W];
+    O.weeks[W] = { reg: Object.fromEntries(ids.map((id, i) => [id, i % 2 ? ['09', '18'] : ['18', '23']])), poll: {}, pin: {}, adj: [] }; return W; });
+  await p.click('[data-lsub="caravan"]'); await p.waitForTimeout(200); await p.click('[data-lsub="elixir"]'); await p.waitForTimeout(200); await p.click('[data-ltesub="opt"]'); await p.waitForTimeout(300);
+  await p.click('#ltool #opt [data-oa="view"][data-v="plan"]'); await p.waitForTimeout(300);
+  await p.click('#ltool #opt [data-oa="gen"]'); await p.waitForTimeout(500);
+  const gs = () => p.evaluate(W => window.__LT['376'].ROOT.eli.games.filter(g => g.date === W).map(g => ({ t: g.team, time: g.time, n: g.su.length, pos: !!g.pos && Object.keys(g.pos).length > 0, src: g.src })).sort((a, b) => a.t < b.t ? -1 : 1), W);
+  const a = await gs(), ot = await p.locator('#ltool #opt').innerText();
+  ok(a.length === 2 && a[0].t === 'A' && a[1].t === 'B' && a.every(g => g.n > 0 && /^\d\d:00$/.test(g.time) && g.pos && g.src === 'opt') && /Both teams are in 🧪 Games & results/.test(ot) && !/isn’t in Games & results yet/.test(ot), 'making the plan puts both teams in Games & results by itself: ' + JSON.stringify(a));
+  // a team a leader changed in Games & results is left alone when the plan changes; the other one follows the plan
+  await p.evaluate(W => { const g = window.__LT['376'].ROOT.eli.games.find(x => x.date === W && x.team === 'A'); if (g) { g.su = g.su.slice(1); window.__handN = g.su.length; } }, W);
+  const cur = await p.evaluate(W => (window.__LT['376'].ROOT.opt.weeks[W].plan || {}).pair.join(), W);
+  const f = p.locator(`#ltool #opt [data-oa="force"]:not([data-v="${cur}"])`).first(), nf = await f.count(); // another pair of times, so the plan changes
+  if (nf) { await f.click(); await p.waitForTimeout(500); }
+  const b = await gs(), ot2 = await p.locator('#ltool #opt').innerText(), hn = await p.evaluate(() => window.__handN);
+  ok(nf > 0 && b.length === 2 && !!hn && b[0].n === hn && /Team A was changed in Games & results, so it was left as is/.test(ot2), '…a team changed by hand in Games & results is left as is and the card says so: ' + JSON.stringify(b));
+  await p.click('#ltool #opt [data-oa="lock"]'); await p.waitForTimeout(400);
+  const c = await gs();
+  ok(c.length === 2 && c[0].n !== hn && !/isn’t in Games & results yet/.test(await p.locator('#ltool #opt').innerText()), '…and 🔒 Lock in again replaces it with the plan');
+  await p.evaluate(W => { const R = window.__LT['376'].ROOT; R.eli.games = R.eli.games.filter(g => g.date !== W).concat(window.__eliKeep); const O = window.__LT['376'].ROOT.opt; if (window.__wKeep) O.weeks[W] = window.__wKeep; else delete O.weeks[W]; }, W);
+}
+// someone else saved in between. Blue, 25 Dec ("the update now button is not working"): a clash keeps both leaders' changes
+// when they changed different things (here another leader added an Elixir game while this phone changed the caravan)
+{ const other = JSON.parse(JSON.stringify(DB.docs['376'].lead.v)); other.eli = other.eli || { games: [] }; other.eli.games = (other.eli.games || []).concat([{ id: 'gother1', date: '2026-12-04', team: 'A', time: '', su: [], pl: [], res: false, unk: [] }]);
+  await p.waitForFunction(() => !window.__LT['376'].saving && !window.__LT['376'].dirty, null, { timeout: 20000 }).catch(() => {});
+  await p.evaluate(() => window.__ltChange('376', R => { R.opt.cfg.clashMark = 'mine'; }));
+  DB.docs['376'].lead = { v: other, rev: DB.docs['376'].lead.rev + 1 };
+  await p.evaluate(() => window.__ltSave('376')); await p.waitForTimeout(1500);
+  const sv = DB.docs['376'].lead, me = await p.evaluate(() => { const st = window.__LT['376']; return { rev: st.rev, dirty: st.dirty, g: st.ROOT.eli.games.some(g => g.id === 'gother1'), msg: st.msg }; });
+  ok(sv.v.eli.games.some(g => g.id === 'gother1') && sv.v.opt.cfg.clashMark === 'mine' && me.rev === sv.rev && !me.dirty && me.g && /Both changes are kept|Saved/.test(me.msg), 'a clash keeps both leaders’ changes when they changed different things: ' + JSON.stringify(me)); }
+// …and when both changed the very same thing, the newer copy wins and this phone says so
+{ const other = JSON.parse(JSON.stringify(DB.docs['376'].lead.v)); other.opt.cfg.clashMark = 'theirs';
+  await p.evaluate(() => window.__ltChange('376', R => { R.opt.cfg.clashMark = 'mine2'; }));
+  DB.docs['376'].lead = { v: other, rev: DB.docs['376'].lead.rev + 1 };
+  await p.evaluate(() => window.__ltSave('376')); await p.waitForTimeout(800);
+  const msg = await p.evaluate(() => window.__LT['376'].msg);
+  ok(/changed the same thing/.test(msg), 'a clash on the same thing says so: ' + msg);
+  await p.waitForTimeout(1200);
+  ok(await p.evaluate(r => { const st = window.__LT['376']; return st.rev === r && !st.dirty && st.ROOT.opt.cfg.clashMark === 'theirs'; }, DB.docs['376'].lead.rev), '…and loads the newer copy'); }
 await p.click('[data-srv="402"]'); await p.waitForTimeout(600); await tabTo(p, 'lead');
 await p.click('[data-lsub="elixir"]'); await p.waitForTimeout(200); await p.click('[data-ltesub="opt"]');
 await p.locator('#ltool.s402 #opt .osub').first().waitFor({ timeout: 20000 });

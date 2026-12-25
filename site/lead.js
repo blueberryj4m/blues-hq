@@ -1200,7 +1200,8 @@ const games = () => (ROOT().eli || {}).games || [];
 const B = () => ctx.B() || [];
 let ART = null, SMP = null, DL = null, RO = false;
 const editable = () => ART && !RO;
-const change = fn => ctx.change(fn);
+let autoBusy = false;
+const change = fn => { ctx.change(fn); if (!autoBusy) autoLock(); };
 const nextFri = () => { const k = today(); return add(k, (5 - dow(k) + 7) % 7); };
 function defView() { const s = srv(), d = s.getUTCDay(), h = s.getUTCHours(); return d === 6 || d === 0 ? 'arc' : d === 4 || d === 5 || (d === 3 && h >= 0) ? 'plan' : 'reg'; }
 let view = ss.get('opt-view') || defView(), W = nextFri(), q = { reg: '', ppl: '' }, openP = '', arcSel = '', az = '', pasteO = '', pastePend = {}, adjOpen = false, AQ = [], AQbad = [], aiBusy = false, aiMsg = '', setOpen = false, flash = '', editT = '', selS = null, fullT = '';
@@ -1218,6 +1219,7 @@ const tog = (obj, id, x, on) => { const s = new Set(obj[id] || []); if (on) s.ad
 
 // ---------- history and reliability ----------
 let SC = new Map();
+const told = (g, id) => (g.ex || []).includes(id); // the same as Elixir's (🙋 told us)
 const hasRes = g => !!g.res && (g.pl.length + (g.unk || []).length) > 0;
 function hist(pid) {
   const ev = [], C = ROOT().car || {};
@@ -1691,7 +1693,7 @@ ${adjOpen ? vAdj(P) : ''}
 <section class="card"><h2>All three pairs</h2><div class="tw"><table class="otab"><thead><tr><th>Times</th><th class="n">In</th><th class="n">Expected</th><th class="n">Might A/B</th><th></th></tr></thead><tbody>${altRows}</tbody></table></div><p class="note">Expected = how many mains should turn up, from each player’s reliability. Ties go to the more even Might split, then rank.</p></section>
 ${checks(P)}
 <div class="oteams">${teamCard(P, 'A')}${teamCard(P, 'B')}</div>${P.hand ? '<p class="note">Regenerate or Update now puts the spots back to the tool’s pick.</p>' : ''}
-<section class="card"><h2>Lock in</h2>${L && L.pos && JSON.stringify(L.pos) !== JSON.stringify(P.pos) ? '<p class="owarn">Spots changed since you locked in. Lock in again to update the Elixir tab.</p>' : ''}<p class="note">Saves both teams, subs and positions to the Elixir tab’s record book, and keeps this roster in the archive.${L ? ' Locking in again replaces the earlier roster unless results are already in.' : ''}</p><div class="row"><button class="btn" data-oa="lock">🔒 ${L ? 'Lock in again' : 'Lock in these teams'}</button>${L ? '<button class="btn alt" data-oa="toeli">Open Elixir tab</button>' : ''}</div></section>
+<section class="card"><h2>🧪 Games & results</h2>${!L || lockSig(L) !== planSig(P) ? '<p class="owarn">This plan isn’t in Games & results yet. Tap 🔒 Lock in again to put it there.</p>' : ''}<p class="note">Whenever you make or change the plan, both teams go into Games & results by themselves, with times, subs and positions, and the roster is kept in the archive. A team that already has results, or that was changed in Games & results, is left as is. 🔒 Lock in again replaces it with this plan, unless results are in.</p><div class="row"><button class="btn alt" data-oa="lock">🔒 Lock in again</button><button class="btn" data-oa="toeli">Open Games & results</button></div></section>
 <section class="card"><h2>Mail roster</h2><p class="note">${mail.length > 1 ? `Split into ${mail.length} mails to stay under 1,000 characters.` : 'One mail.'}</p>${mail.map((m, i) => box('omail' + i, mail.length > 1 ? `Mail ${i + 1} of ${mail.length}` : 'Mail', m, 1000, 'characters')).join('')}</section>
 <section class="card"><h2>How it works (for players)</h2><p class="note">Copy this for anyone who asks how times and teams are picked.</p>${box('oexp-p', 'Discord', pt, 2000, 'characters')}</section>
 <section class="card"><h2>Leader breakdown</h2><p class="note">Why this pair and split beat the others.</p>${box('oexp-l', 'For R4s', lt, 2000, 'characters')}</section>
@@ -1815,20 +1817,37 @@ function sugs(o, val) {
 function filt(inp) { const sk = skel(inp.value), list = inp.parentNode.querySelector('.olist'); if (!list) return; for (const r of list.querySelectorAll('.orow')) r.hidden = !!sk && !r.dataset.n.includes(sk); for (const h of list.querySelectorAll('.ohd')) h.hidden = !!sk; for (const pc of list.querySelectorAll('.oprof')) pc.hidden = !!sk && pc.previousElementSibling && pc.previousElementSibling.hidden; }
 async function copyTxt(t, b, lbl) { try { await navigator.clipboard.writeText(t); b.textContent = 'Copied ✓'; } catch { b.textContent = 'Select and copy'; } setTimeout(() => { if (b.isConnected) b.textContent = lbl; }, 1800); }
 const gidNew = () => 'g' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
-function lockIn() {
-  const P = wR(W).plan; if (!P) return; const kept = [];
+const planSig = P => JSON.stringify([P.pair, P.A && [P.A.s, P.A.m, P.A.sb], P.B && [P.B.s, P.B.m, P.B.sb], P.pos]);
+const lockSig = L => L.sig || JSON.stringify([L.pair, L.A && [L.A.s, L.A.m, L.A.sb], L.B && [L.B.s, L.B.m, L.B.sb], L.pos]);
+const suOf = T => [...T.m.map(id => ({ id, sub: false })), ...T.sb.map(id => ({ id, sub: true }))];
+// the game is still exactly what the last lock wrote (nobody changed it in Games & results since)
+const asLocked = (g, L0, t) => !!(L0 && L0[t]) && g.time === HM[L0[t].s] && JSON.stringify(g.su) === JSON.stringify(suOf(L0[t])) && JSON.stringify(g.pos || {}) === JSON.stringify((L0.pos || {})[t] || {});
+function autoLock() { // after every change: a plan that isn't in Games & results yet, or changed since, goes in
+  const w = wR(W), P = w.plan; if (!P || !P.A || !P.B || (w.lock && lockSig(w.lock) === planSig(P))) return;
+  autoBusy = true; try { lockIn(true); } finally { autoBusy = false; }
+}
+const sameAsPlan = (g, P, t) => g.time === HM[P[t].s] && JSON.stringify(g.su) === JSON.stringify(suOf(P[t])) && JSON.stringify(g.pos || {}) === JSON.stringify(P.pos[t] || {});
+function lockIn(auto) {
+  const P = wR(W).plan; if (!P) return; const kept = [], hand = []; let n = 0;
+  if (auto) { const L0 = wR(W).lock || null, todo = ['A', 'B'].filter(t => { const g = games().find(x => x.date === W && x.team === t); return !(g && (g.res || (g.pl || []).length)) && !(g && !asLocked(g, L0, t)) && !(g && sameAsPlan(g, P, t)); }); if (!todo.length) return; }
   change(() => {
-    const w = wW(W), E = ROOT().eli; E.games = E.games || []; const L = { at: now(), pair: P.pair.slice(), pos: {}, gids: {}, mail: mailParts(W, P) };
+    const w = wW(W), E = ROOT().eli; E.games = E.games || []; const L0 = w.lock || null, L = { at: now(), pair: P.pair.slice(), pos: {}, gids: {}, mail: mailParts(W, P) };
+    const keep = t => { if (L0 && L0[t]) { L[t] = L0[t]; L.pos[t] = (L0.pos || {})[t]; L.gids[t] = (L0.gids || {})[t]; } }; // a team left as is keeps its earlier roster
     for (const t of ['A', 'B']) {
       const T = P[t]; let g = E.games.find(x => x.date === W && x.team === t);
-      if (g && (g.res || g.pl.length)) { kept.push(t); continue; }
+      if (g && (g.res || g.pl.length)) { kept.push(t); keep(t); continue; }
+      if (auto && g && !asLocked(g, L0, t) && !sameAsPlan(g, P, t)) { hand.push(t); keep(t); continue; }
+      n++;
       if (!g) { g = { id: gidNew(), date: W, team: t, time: '', su: [], pl: [], res: false, unk: [] }; E.games.push(g); }
       g.time = HM[T.s]; g.su = [...T.m.map(id => ({ id, sub: false })), ...T.sb.map(id => ({ id, sub: true }))]; g.pos = JSON.parse(JSON.stringify(P.pos[t])); g.src = 'opt';
       L[t] = { s: T.s, m: T.m.slice(), sb: T.sb.slice() }; L.pos[t] = JSON.parse(JSON.stringify(P.pos[t])); L.gids[t] = g.id;
     }
+    if (!hand.length) L.sig = planSig(P); // with a team left out, the card keeps saying the plan isn't all in
     w.lock = L;
   });
-  flash = kept.length ? `Locked in. Team ${kept.join(' and ')} already had results in the Elixir tab, so ${kept.length > 1 ? 'they were' : 'it was'} left as is.` : 'Locked in ✓ Both teams are in the Elixir tab with positions.';
+  flash = [n ? `✓ ${n === 2 ? 'Both teams are' : 'Team ' + ['A', 'B'].find(t => !kept.includes(t) && !hand.includes(t)) + ' is'} in 🧪 Games & results with times, subs and positions.` : '',
+    kept.length ? `Team ${kept.join(' and ')} already had results, so ${kept.length > 1 ? 'they were' : 'it was'} left as is.` : '',
+    hand.length ? `Team ${hand.join(' and ')} was changed in Games & results, so ${hand.length > 1 ? 'they were' : 'it was'} left as is. Tap 🔒 Lock in again to replace ${hand.length > 1 ? 'them' : 'it'} with this plan.` : ''].filter(Boolean).join(' ');
   render();
 }
 function addVote(o, id) { change(() => tog(wW(W).poll, id, o, true)); }
