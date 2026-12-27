@@ -5,6 +5,10 @@
 // same planner (between the <plan> markers) so the server can post the automatic Discord parts at their times.
 // Things the build can't know are {{placeholders}} the server fills in when it posts (coachman, opponents, Elixir times...).
 // <plan>
+// Sunday's blight event (Blue, 27 Dec: "this week, wandering blight is 376 and shadow blight is 402"). Leaders pick it in 🗓️ This week on
+// Saturday or Sunday; it's kept as sblight on the week that Sunday starts (wander / shadow). Not picked = the line that names both.
+// The Wandering Phantom tip is from Blue's guide; the 3-blight tip is her old Sunday line. The server (dcFill) has the same texts.
+const SBL = { wander: ['Wandering Phantom', 'Wandering Blights are all over the map, so join every rally you can. Joining is free and you get rewards for up to 20 rallies'], shadow: ['Shadow Blight', 'If 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'], '': ['Blight event (Shadow Blight or Wandering Phantom)', 'If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'] };
 // One-off events with a last-day line in that alliance's daily mail (server dates)
 const PLAN_ONCE = [
   { srv: '402', last: '2026-12-27', t: 'STRANGE BAZAAR', lines: ['Last day today', 'Unused Strange Coins carry over to the next Bazaar'] },
@@ -189,7 +193,7 @@ function planDay(srv, k, X) {
   if (canyon && d === 1) { on.push('🏜️ Canyon Conquest registration'); onM.push('Canyon Conquest registration'); }
   else if (canyon && (d >= 3 || d === 0)) { const r = d === 0 ? 5 : d - 2; on.push(`🏜️ Canyon Conquest round ${r} of 5`); onM.push(`Canyon Conquest round ${r} of 5`); }
   if (d >= 1 && d <= 3) { on.push(`🧪 Elixir Scramble sign-ups${d === 3 ? ' (last day)' : ''}`); onM.push(`Elixir Scramble sign-ups${d === 3 ? ' (last day)' : ''}`); }
-  if (d === 0) { on.push('👻 Blight event (Shadow Blight or Wandering Phantom)'); onM.push('Blight event (Shadow Blight or Wandering Phantom)'); }
+  if (d === 0) { on.push('👻 ' + v('sbl', SBL[''][0])); onM.push(v('sbl', SBL[''][0])); }
   if (d === 6) { on.push('💥 Raid day'); onM.push('Raid day'); }
 
   // ---- Alliance Duel and double dips ----
@@ -224,7 +228,7 @@ function planDay(srv, k, X) {
   if (canyon && d === 1) onD.push(`🏜️ ${T('canyon', 'Canyon Conquest')} registration`);
   else if (canyon && (d >= 3 || d === 0)) onD.push(`🏜️ ${T('canyon', 'Canyon Conquest')} round ${d === 0 ? 5 : d - 2} of 5`);
   if (d >= 1 && d <= 3) onD.push(`🧪 ${T('elixir', 'Elixir Scramble')} signups${d === 3 ? ` (${LAST})` : ''}`);
-  if (d === 0) onD.push('👻 Blight event (Shadow Blight or Wandering Phantom)');
+  if (d === 0) onD.push('👻 ' + v('sbl', SBL[''][0]));
   if (d === 6) onD.push(`💥 ${T('raid', 'Raid day')}`);
   R.dc.push(`📅 · ${planDd(k)}`);
   if (d === 0) R.dc.push('\n🗓️ No Alliance Duel today, so it’s a calmer one 🩵');
@@ -291,8 +295,8 @@ function planDay(srv, k, X) {
     for (const h of [7.5, 15, 22.5]) post('bubble' + h, h, 'ann', '🛡️ Bubble check', ['If you’re not fighting, renew your shield now so it doesn’t drop. Blue’s HQ → Today → My timers has 🛡️ shield timers.'], { ping: true });
   }
   if (d === 0) {
-    R.dc.push('👻 Blight event today. If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard.', '🛒 Buy what you need from the shops before they reset.', G('shop'), G('blight'));
-    R.mail.push('', 'BLIGHT EVENT', '- If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard', '', 'SHOPS', '- Buy what you need from the shops before they reset');
+    R.dc.push(`👻 ${v('sbl', SBL[''][0])} today. ${v('sbltip', SBL[''][1])}`, '🛒 Buy what you need from the shops before they reset.', G('shop'), G('blight'));
+    R.mail.push('', 'BLIGHT EVENT', `- ${v('sbl', SBL[''][0])} today`, `- ${v('sbltip', SBL[''][1])}`, '', 'SHOPS', '- Buy what you need from the shops before they reset');
   }
 
   // ---- Elixir Scramble (sign-ups Mon to Wed, teams Thu, games Fri) ----
@@ -513,8 +517,12 @@ function undeadTxt(srv, k) {
 }
 function planX(srv, k) {
   const W = planWeek(srv, k), N = planWeek(srv, add(planMon(k), 7)), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
-  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), elit: eliTxt(W.eli).split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead: undeadTxt(srv, k), gl: gLinks(srv).v, nkvs: N.nokvk ? '' : N.kvs || '', nnokvk: !!N.nokvk };
+  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), elit: eliTxt(W.eli).split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead: undeadTxt(srv, k), gl: gLinks(srv).v, nkvs: N.nokvk ? '' : N.kvs || '', nnokvk: !!N.nokvk, sbl: N.sblight && SBL[N.sblight] ? SBL[N.sblight][0] : '', sbltip: N.sblight && SBL[N.sblight] ? SBL[N.sblight][1] : '' };
 }
+// the Sunday blight event leaders picked for that Sunday ('' = not picked); the Events tab and Today use it
+const sunBl = (srv, k) => { try { const s = planWeek(srv, add(planMon(k), 7)).sblight; return s && SBL[s] ? SBL[s][0] : ''; } catch (e) { return ''; } };
+// the week whose Sunday blight the This week card edits: tomorrow's on Saturday, today's on Sunday (kept on the week that Sunday starts)
+const planSbK = k => dow(k) === 0 ? add(k, 1) : dow(k) === 6 ? add(k, 2) : '';
 const planPolls = (srv, k) => (weekDoc(srv).v.polls || []).filter(p => p && p.t && (!p.until || p.until >= at(k, 0).toISOString()) && (!p.from || p.from <= at(k, 24).toISOString()));
 // fill the {{...}} bits the planner leaves for live data (the server does the same when it posts)
 // Blue, 22 Dec: "the links are too long. can't u tag the guides like #": same as the server's gLine (a Discord channel or forum-post link becomes a #tag)
@@ -627,9 +635,11 @@ const planOn = () => !!(F() || {}).dcplan;
 function weekCard() {
   const srv = SET.srv, k = today(), m = planWkM(k), W = planWeek(srv, m), wd = weekDoc(srv), pl = (wd.v.polls || []).filter(p => !p.until || p.until > new Date().toISOString());
   if (!plWk) return '';
+  const sbK = planSbK(k), SB = sbK ? planWeek(srv, sbK).sblight || '' : '';
   return `<section class="card wkb" id="wkb"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
 <div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
 <label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
+${sbK ? `<label>${dow(k) === 0 ? 'Today’s' : 'Tomorrow’s'} blight event (Sunday)<select id="plw-sbl"><option value="">not known yet</option>${['wander', 'shadow'].map(x => `<option value="${x}"${SB === x ? ' selected' : ''}>${SBL[x][0]}</option>`).join('')}</select></label>` : ''}
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
 <h3 class="plh">🗳️ Polls to mention in mail and Discord</h3>${pl.length ? `<ul class="plain small">${pl.map(p => `<li>${esc(p.t)}${p.until ? ` · until ${fd(sDayOf(p.until))} ${hm(srvH(p.until))}` : ''} <button class="chip gbtn" data-plpdel="${esc(p.id)}">✕</button></li>`).join('')}</ul>` : '<p class="small muted">None right now.</p>'}
 <div class="evf plf"><input id="plp-t" maxlength="80" placeholder="What the poll is about"><label>Open for<select id="plp-h"><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option></select></label><button class="chip gbtn" data-plpadd>＋ Add poll</button></div>
@@ -650,7 +660,8 @@ function weekBanner() {
   if (!ONLINE) return '';
   if (plWk) return weekCard();
   const srv = SET.srv, k = today(), W = planWeek(srv, planWkM(k)), miss = weekNeeds(srv, k), wn = 'This week';
-  const have = [W.ado ? `⚔️ Duel vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
+  const sbK = planSbK(k), sb = sbK ? planWeek(srv, sbK).sblight : '';
+  const have = [sb && SBL[sb] ? `👻 ${dow(k) === 0 ? 'Today' : 'Tomorrow'}: ${SBL[sb][0]}` : '', W.ado ? `⚔️ Duel vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
   if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in ${wn}${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in ${wn}</button></section>`;
   return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ ${wn}</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
 }
@@ -698,6 +709,7 @@ function onClick10(b) {
     const wd = weekDoc(), m = planWkM(today()), v = JSON.parse(JSON.stringify(wd.v)), g = id => (document.getElementById(id) || {}).value || '';
     v.w = v.w || {}; const W = v.w[m] = v.w[m] || {};
     W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked; W.side = ['att', 'def'].includes(g('plw-side')) ? g('plw-side') : '';
+    const sbK = planSbK(today()); if (sbK && document.getElementById('plw-sbl')) { const B = v.w[sbK] = v.w[sbK] || {}; B.sblight = ['wander', 'shadow'].includes(g('plw-sbl')) ? g('plw-sbl') : ''; }
     for (const x of Object.keys(v.w)) if (x < add(m, -21)) delete v.w[x];
     act(async () => { await planPut('week', v, wd.rev); plMsg = ''; plWk = false; plWkOk = true; }, e => { plMsg = e; }); return true;
   }

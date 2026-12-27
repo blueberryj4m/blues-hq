@@ -269,7 +269,8 @@ function events(cfg, k) {
   if (d === 1 || d === 2) G('🧪', 'Elixir Scramble sign-ups', 'open'); if (d === 3) G('🧪', 'Elixir Scramble sign-ups', 'last day, teams set at 17:00');
   if (w !== 'thief') { if (d === 1 || d === 2) G('🏹', "Celia's Hunting Day"); if (d >= 3 && d <= 5) G('🧬', 'Pandemic Experience'); } // Pandemic weeks only (fixed 14 Dec: this had come loose from the week check)
   // no Demon Blight on Sundays: it's the Shadow Blight event or Wandering Phantom instead (Blue, 14 Dec)
-  if (d === 0) G('👻', 'Shadow Blight or Wandering Phantom', 'whichever is on');
+  // Blue, 27 Dec: leaders pick which one it is in 🗓️ This week (sunBl in the app); not picked yet = both names
+  if (d === 0) { const sb = typeof sunBl === 'function' ? sunBl(Object.keys(SRV).find(x => SRV[x] === cfg), k) : ''; G('👻', sb || 'Shadow Blight or Wandering Phantom', sb ? '' : 'whichever is on'); }
   { const sv = Object.keys(SRV).find(x => SRV[x] === cfg), e = sv && TRI_ON[sv] ? TRI_ON[sv][1] : ''; if (triOn(sv, k)) G('🔺', 'Triangular Arena', `30 challenges a day, ${k === e ? 'last day' : `until ${DN[dow(e)]} ${kd(e).getUTCDate()} ${MN[kd(e).getUTCMonth()]}`}`); }
   if (d === 0) { R(2, '💎', 'Crystal Cluster Valley', 'slot 1 of 4'); R(9, '💎', 'Crystal Cluster Valley', 'slot 2 of 4'); R(18, '💎', 'Crystal Cluster Valley', 'slot 3 of 4'); R(23, '💎', 'Crystal Cluster Valley', 'slot 4 of 4'); G('🧠', 'Quiz of Wisdom'); G('🛠️', 'Gear upgrade event'); }
   if (d === 5) { R(12, '👑', 'Royal City Scramble'); G('🧪', 'Elixir Scramble', 'two of 09:00, 18:00, 23:00'); }

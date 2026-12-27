@@ -660,6 +660,8 @@ ok(await noSide(p), 'preview fits 320 px'); await p.screenshot({ path: shots + '
 await p.click('[data-plprev=""]'); await p.waitForTimeout(250);
 await p.click('[data-plwk]'); await p.waitForTimeout(200);
 ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens (on Sundays it fills in the week that starts then)'); ok(await noSide(p), 'This week fits 320 px');
+{ const sd = new Date(Date.now() - 72e5).getUTCDay(), opts = await p.$$eval('#plw-sbl option', o => o.map(x => x.textContent)).catch(() => []); // Blue, 27 Dec: Sunday's blight event
+  ok(sd === 0 || sd === 6 ? opts.join('|') === 'not known yet|Wandering Phantom|Shadow Blight' && /(Today|Tomorrow)’s blight event/.test(await txt(p)) : !opts.length, 'This week: Sunday blight picker on Saturday and Sunday only (' + opts.join('|') + ')'); }
 { // the planner on its own, the way the daily build runs it (no page needed)
   const { default: vm } = await import('node:vm'), src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), cal = fs.readFileSync(path.join(dir, 'hq.html'), 'utf8');
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
@@ -804,6 +806,11 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     ok(!!eod && eod.b.some(x => x.includes('🏰 This week’s KvK opponent: server {{nkvs}}')) && sv.mail.eod.some(x => x.includes('This week’s KvK opponent: server {{nkvs}}')) && !/Next week/.test(nt.text) && !!nt && nt.role === 'godofwar' && nt.text.includes('🩵 §S399§ 🩵 < click here to teleport') && /HOW TO EARN KVK POINTS/.test(nt.text) && Buffer.byteLength(nt.text) <= 1000 && sv.tasks.some(t => t.id === 'n-kvknext'), 'Sunday: 17:00 post and mail name this week’s KvK opponent (Blue: the week starts Sunday), and the God of War has its notice');
     ok(/✏️ Fill in this week’s KvK opponent/.test(sn.notices.find(n => n.id === 'kvknext').text) && !so.notices.some(n => n.id === 'kvknext') && !so.mail.eod.some(x => x.includes('{{nkvs}}')) && !mo.notices.some(n => n.id === 'kvknext'), 'Sunday KvK notice: asks for the opponent until it’s filled in, none in a No KvK week or on other days');
   } catch (e) { ok(false, 'Sunday next week’s KvK opponent: ' + e.message); }
+  // Blue, 27 Dec: "this week, wandering blight is 376 and shadow blight is 402": Sunday's posts name the blight event leaders picked
+  try { const ph = ctx.__P('376', '2027-01-03', { ph: 1 }), wa = ctx.__P('376', '2027-01-03', { sbl: 'Wandering Phantom', sbltip: 'Wandering Blights are all over the map, so join every rally you can' }), no = ctx.__P('402', '2027-01-03', {}), mo = ctx.__P('402', '2027-01-04', { ph: 1 });
+    const rs = ph.posts.find(p => p.id === 'reset').b.join('\n'), wm = wa.mail.reset.join('\n'), nm = no.mail.reset.join('\n');
+    ok(rs.includes('👻 {{sbl}} today. {{sbltip}}') && /👻 \{\{sbl\}\}/.test(rs.replace('👻 {{sbl}} today. {{sbltip}}', '')) && wm.includes('- Wandering Phantom today\n- Wandering Blights are all over the map') && nm.includes('- Blight event (Shadow Blight or Wandering Phantom) today') && !mo.posts.find(p => p.id === 'reset').b.join('\n').includes('{{sbl}}'), 'Sunday blight: the reset post leaves the name and tip for the server; the mail names the picked one, or both until it’s picked');
+  } catch (e) { ok(false, 'Sunday blight: ' + e.message); }
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(!!sat && sat.posts.find(p => p.id === 'reset').b.join('\n').includes('{{kw}}⚔️ KvK today: we’re {{kside}} against server {{kvs}}') && satv.notices.some(n => n.id === 'kvkpts' && /and we’re defending 🩵/.test(n.text)) && fri.tasks.some(t => t.id === 'kvkside'), 'Saturday’s reset post and KvK notice say if we’re attacking or defending (picked on Friday in This week)');

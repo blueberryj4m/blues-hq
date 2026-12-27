@@ -1155,6 +1155,8 @@ async function dcCtx(srv: string): Promise<DcCtx> {
   return { week: D.week || {}, glinks: D.glinks || {}, lead: D.lead || {}, roles: D.roles || {}, away: ((D.away || {}).rows || []) as J[], names, dcid: new Map((links || []).map(l => [l.username, l.discord_id])), uidUser, ev: new Map((evr || []).map(r => [r.key, r])) };
 }
 const playerUser = (C: DcCtx, id: string) => { const p = ((C.lead.players || []) as J[]).find(x => x.id === id); return p && p.uid && !p.gone ? C.uidUser.get(String(p.uid)) : undefined; };
+// Sunday's blight event (Blue, 27 Dec), picked in 🗓️ This week and kept as sblight on the week that Sunday starts. Same texts as SBL in src/p10.js.
+const SBL: Record<string, [string, string]> = { wander: ['Wandering Phantom', 'Wandering Blights are all over the map, so join every rally you can. Joining is free and you get rewards for up to 20 rallies'], shadow: ['Shadow Blight', 'If 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'], '': ['Blight event (Shadow Blight or Wandering Phantom)', 'If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'] };
 function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) {
   const W = (C.week.w || {})[monOf(k)] || {}, day = ((C.lead.car || {}).days || {})[k] || {}, pl = (C.lead.players || []) as J[];
   const coach = day.c ? (pl.find(p => p.id === day.c) || {}).name || '' : '', cu = day.c ? playerUser(C, day.c) : undefined, cid = cu ? C.dcid.get(cu) : undefined;
@@ -1164,7 +1166,8 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const undead = x && (x.lvl || um || x.sanc) ? ` (${[x.lvl ? 'Lv ' + x.lvl : '', um ? um + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})` : '';
   const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
   const N = (C.week.w || {})[addD(monOf(k), 7)] || {}; // next week (Blue, 27 Dec: Sunday posts name next week's KvK opponent)
-  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead };
+  const SB = SBL[String(N.sblight || '')] || SBL[''];
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', sbl: SB[0], sbltip: SB[1], royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead };
   const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const seen = new Set<string>(); // each guide's tag once a post (Blue's template, 23 Dec)

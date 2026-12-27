@@ -184,7 +184,7 @@ function upCard(c) {
   out.sort((a, b) => a.ms - b.ms);
   const ev = c.ev.tags.map(t => `<span class="chip">${t.e} ${esc(t.n)}${t.note ? ` · ${esc(t.note)}` : ''}</span>${gChip(t.n)}`).join('');
   return `<section class="card"><h2>Up next</h2>${ev ? `<div class="chips" style="margin:0 0 8px">${ev}</div>` : ''}<ul class="ev">${out.slice(0, 4).map(x => `<li>${tp(x.k, x.r.h, x.k !== c.k)}<span><b>${x.r.e} ${esc(x.r.n)}</b>${x.r.note ? ` <span class="muted small">${esc(x.r.note)}</span>` : ''} ${gChip(x.r.n)}</span><span class="cd">in ${inTxt(x.ms)}${alarmBtn(now() + x.ms, x.r.e + ' ' + x.r.n)}</span></li>`).join('') || '<li class="muted">Nothing timed coming up.</li>'}</ul>
-<p class="note">${c.d ? '👹 Demon Blight: 10 attacks today' : '👹 No Demon Blight on Sundays'} · full week in Events</p></section>`;
+<p class="note">${c.d ? '👹 Demon Blight: 10 attacks today' : sunBl(c.srv, c.k) ? `👻 ${sunBl(c.srv, c.k)} today` : '👹 No Demon Blight on Sundays'} · full week in Events</p></section>`;
 }
 
 // ---------- Me ----------
