@@ -1171,8 +1171,8 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   return text.split('\n').map(l => {
     if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
     if (l.includes('{{ooc}}')) { if (!W.nokvk) return null; l = l.replace(/\{\{ooc\}\}/g, ''); } // Origin of the Curse lines: only in weeks with no KvK
-    if (l.includes('{{kside}}') && !V.kside) return null;
-    if (l.includes('{{nkvs}}') && !V.nkvs) return null; // next week's KvK opponent: left out until a leader fills it in // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
+    if (l.includes('{{kside}}') && !V.kside) return null; // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
+    if (l.includes('{{nkvs}}') && !V.nkvs) return null; // next week's KvK opponent: left out until a leader fills it in
     if (l.includes('{{royal}} is taking') && !V.royal) l = l.replace(/\{\{royal\}\} is taking the Royal City\.?/, 'Leaders will confirm which alliance is taking the Royal City'); // not picked yet
     if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
