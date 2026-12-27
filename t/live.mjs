@@ -65,7 +65,6 @@ function hqCan(me, p, write) {
 const UIDS = {}; for (const ln of fs.readFileSync(sqlF, 'utf8').split('\n')) { const a = /^\('([^']*)'/.exec(ln), b = /'(\{[^']*\})'::jsonb\)/.exec(ln); if (a && b) UIDS[a[1]] = JSON.parse(b[1]); }
 const BSRC = fs.readFileSync(process.env.BHQ_BUILD || new URL('../build/build.mjs', import.meta.url), 'utf8');
 const LI = new Function(BSRC.slice(BSRC.indexOf('const ELIB ='), BSRC.indexOf('\n}\n', BSRC.indexOf('function leadInfo(')) + 3) + '; return { leadInfo, sDay };')();
-const dowNow = () => new Date(Date.now() - 72e5).getUTCDay(); // server day of the week
 const wk = () => { const t = new Date(Date.now() - 72e5), d = (t.getUTCDay() + 6) % 7; return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - d)).toISOString().slice(0, 10); };
 function withRoles(m) {
   const me = { u: m.u, n: m.n, role: m.role, srvs: m.srvs, own: !m.pin, jobs: {}, council: [], prefs: m.prefs };
@@ -660,7 +659,7 @@ ok(/👀/.test(pv) && /Discord/.test(pv) && /daily mail/.test(pv) && /Leaders’
 ok(await noSide(p), 'preview fits 320 px'); await p.screenshot({ path: shots + '/b-preview.png', fullPage: true });
 await p.click('[data-plprev=""]'); await p.waitForTimeout(250);
 await p.click('[data-plwk]'); await p.waitForTimeout(200);
-ok((dowNow() === 0 ? /Next week/ : /This week/).test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens (on Sundays it fills in next week)'); ok(await noSide(p), 'This week fits 320 px');
+ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens (on Sundays it fills in the week that starts then)'); ok(await noSide(p), 'This week fits 320 px');
 { // the planner on its own, the way the daily build runs it (no page needed)
   const { default: vm } = await import('node:vm'), src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), cal = fs.readFileSync(path.join(dir, 'hq.html'), 'utf8');
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
@@ -795,11 +794,15 @@ ok((dowNow() === 0 ? /Next week/ : /This week/).test(await txt(p)) && await p.is
   try { const sun = ctx.__P('376', '2027-01-03', {}), mon = ctx.__P('376', '2027-01-04', {}), tk = sun.tasks.find(t => t.id === 'adres');
     ok(!!tk && tk.slot === 'reset' && tk.role === 'manager' && tk.copy.length === 4 && tk.copy.some(c => c.k === 'dcwin' && /Alliance Duel results: we won this week against server \{\{ado\}\}/.test(c.text)) && tk.copy.some(c => c.k === 'mlose' && /^» ALLIANCE DUEL RESULTS/.test(c.text) && !/\p{Extended_Pictographic}/u.test(c.text)) && !mon.tasks.some(t => t.id === 'adres'), 'Sunday: the Manager posts the Alliance Duel results (won or lost, Discord and mail), only on Sundays');
   } catch (e) { ok(false, 'Sunday duel results job: ' + e.message); }
+  // Blue, 27 Dec: "stop doing the comment emoji it’s not landing"
+  try { const all = []; for (const d of ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10']) for (const s of ['376', '402']) { const P = ctx.__P(s, d, { kvs: '401', ado: '403', eli: '18:00 and 23:00', nkvs: '399' }); all.push(...P.notices.map(n => n.text), ...P.tasks.flatMap(t => (t.copy || []).map(c => c.text))); }
+    ok(all.length > 20 && !all.some(t => /Comment .{1,20} so (I|we) know|your fave emoji/.test(t)) && !all.some(t => /\n\s*$/.test(t)), 'no notice or copy text ends with the "Comment 🦙 so I know you’ve seen this" line any more (' + all.length + ' checked)');
+  } catch (e) { ok(false, 'comment emoji line: ' + e.message); }
   // Blue, 27 Dec: "on sunday we actually know our kvk opponent so we can announce it now for next week"
   try { const ph = ctx.__P('402', '2027-01-03', { ph: 1 }), sv = ctx.__P('402', '2027-01-03', { nkvs: '399' }), sn = ctx.__P('402', '2027-01-03', {}), so = ctx.__P('402', '2027-01-03', { nnokvk: true }), mo = ctx.__P('402', '2027-01-04', { nkvs: '399' });
     const eod = ph.posts.find(p => p.id === 'eod'), nt = sv.notices.find(n => n.id === 'kvknext');
-    ok(!!eod && eod.b.some(x => x.includes('🏰 Next week’s KvK opponent: server {{nkvs}}')) && sv.mail.eod.some(x => x.includes('Next week’s KvK opponent: server {{nkvs}}')) && !!nt && nt.role === 'godofwar' && nt.text.includes('🩵 §S399§ 🩵 < click here to teleport') && /HOW TO EARN KVK POINTS/.test(nt.text) && Buffer.byteLength(nt.text) <= 1000 && sv.tasks.some(t => t.id === 'n-kvknext'), 'Sunday: 17:00 post and mail name next week’s KvK opponent, and the God of War has its notice');
-    ok(/✏️ Fill in next week’s KvK opponent/.test(sn.notices.find(n => n.id === 'kvknext').text) && !so.notices.some(n => n.id === 'kvknext') && !so.mail.eod.some(x => x.includes('{{nkvs}}')) && !mo.notices.some(n => n.id === 'kvknext'), 'Sunday KvK notice: asks for the opponent until it’s filled in, none in a No KvK week or on other days');
+    ok(!!eod && eod.b.some(x => x.includes('🏰 This week’s KvK opponent: server {{nkvs}}')) && sv.mail.eod.some(x => x.includes('This week’s KvK opponent: server {{nkvs}}')) && !/Next week/.test(nt.text) && !!nt && nt.role === 'godofwar' && nt.text.includes('🩵 §S399§ 🩵 < click here to teleport') && /HOW TO EARN KVK POINTS/.test(nt.text) && Buffer.byteLength(nt.text) <= 1000 && sv.tasks.some(t => t.id === 'n-kvknext'), 'Sunday: 17:00 post and mail name this week’s KvK opponent (Blue: the week starts Sunday), and the God of War has its notice');
+    ok(/✏️ Fill in this week’s KvK opponent/.test(sn.notices.find(n => n.id === 'kvknext').text) && !so.notices.some(n => n.id === 'kvknext') && !so.mail.eod.some(x => x.includes('{{nkvs}}')) && !mo.notices.some(n => n.id === 'kvknext'), 'Sunday KvK notice: asks for the opponent until it’s filled in, none in a No KvK week or on other days');
   } catch (e) { ok(false, 'Sunday next week’s KvK opponent: ' + e.message); }
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }

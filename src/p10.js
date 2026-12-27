@@ -44,9 +44,8 @@ const planMail = t => planNoDot(String(t).replace(/(?![\u270F\u2665\u25B6\u26A0]
 // in-game server links work on notices only: §S381§ → <link=500&500&381>S381</link> (her HQ's own format)
 const planLinks = t => String(t).replace(/§S(\d+)§/g, (m, n) => `<link=500&500&${n}>S${n}</link>`).replace(/§S([^§\n]*)§/g, 'S$1');
 const planBytes = t => { let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; } return n; }; // UTF-8 bytes (the build's sandbox has no TextEncoder)
-// her "Comment 🦙 so I know you’ve seen this" line (the emoji changes by day and notice)
-const PLAN_E = ['🦙', '🐸', '🍓', '🦄', '🐙', '🍩', '🌵', '🐝', '🦋', '🍉', '🐧', '🌈', '🧁', '🐢'];
-const planEng = (id, k, why) => { let h = 7; for (const ch of id + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `Comment ${h % 6 === 0 ? 'your fave emoji' : PLAN_E[h % PLAN_E.length]} ${why || 'so I know you’ve seen this'}`; };
+// Blue, 27 Dec: "stop doing the comment emoji it’s not landing": notices no longer end with it (planNote leaves out an empty end)
+const planEng = () => '';
 // the opponent's server on its own line between hearts (her 14 Dec notices)
 const planTele = s => `🩵 §S${s}§ 🩵 < click here to teleport`;
 // Blue's Elixir time poll, word for word (her HQ, 14 Dec): multiple choice, public (not anonymous), open for 48 hours
@@ -321,7 +320,7 @@ function planDay(srv, k, X) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Teams are posted today. Check notices to see your team');
     post('eliteams', 0.05, 'ann', '🧪 Elixir Scramble teams', ['✏️ Paste the team list (text and picture).'], { auto: false, role: 'goddess' });
     task('reset', 'eliteams', 'goddess', '🧪', 'Post the Elixir teams', 'Post the team list (text and picture) on Discord and notices.', { dc: 'eliteams' });
-    notice('eliteams', 'goddess', 'Elixir Scramble teams', { t: '🧪 Elixir Scramble teams', lead: `For ${planDd(add(k, 1))} 🩵`, secs: [['Times (server)', [v('eli', '…')]], ['Teams', ['✏️ Paste the team list (and add the picture)']], ['Before you play', ['Your team and position are on the team sheet', 'Go everywhere in pairs', 'When the Elixir Castle opens, everyone heads there']]], end: 'If you can’t make it anymore, message our Goddess or an R4.\n\n' + planEng('eliteams', k, 'so we know you’ve seen your team') }, { pic: 'the team list picture' });
+    notice('eliteams', 'goddess', 'Elixir Scramble teams', { t: '🧪 Elixir Scramble teams', lead: `For ${planDd(add(k, 1))} 🩵`, secs: [['Times (server)', [v('eli', '…')]], ['Teams', ['✏️ Paste the team list (and add the picture)']], ['Before you play', ['Your team and position are on the team sheet', 'Go everywhere in pairs', 'When the Elixir Castle opens, everyone heads there']]], end: 'If you can’t make it anymore, message our Goddess or an R4' }, { pic: 'the team list picture' });
   }
   // Blue, 22 Dec: "i have a raid day guide on discord if you wanna do an automatic discord post an hour before saturday reset. add it where relevant" (DEN's guide;
   // the post only goes where the alliance has a raid day guide link in 📘 Guide links)
@@ -410,12 +409,12 @@ function planDay(srv, k, X) {
     post('blightchat', 17, 'chat', '👹 Demon Blight', ['Quick reminder to get your 10 Demon Blight hits in if you haven’t yet 🩵'], { need: ['kw'] });
   }
   // Blue, 27 Dec: "on sunday we actually know our kvk opponent so we can announce it now for next week" + "after saturday ends, it’s basically
-  // the start of the new week": on Sundays 🗓️ This week edits the new week, the 17:00 post and mail name the opponent ({{nkvs}}: left out
+  // the start of the new week", then "kvk opponent ... should say kvk opponent this week, from today": on Sundays 🗓️ This week edits the new week, the 17:00 post and mail name the opponent ({{nkvs}}: left out
   // until a leader fills it in) and the God of War posts the notice. Weeks marked No KvK get none of it.
   if (d === 0 && !X.nnokvk) {
-    R.dcE.push('🏰 Next week’s KvK opponent: server {{nkvs}}');
-    R.mailE.push('', 'Next week’s KvK opponent: server {{nkvs}}');
-    notice('kvknext', 'godofwar', 'Next week’s KvK opponent', { t: '🏰 Next week’s KvK opponent', lead: `Next week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in next week’s KvK opponent in This week first'}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
+    R.dcE.push('🏰 This week’s KvK opponent: server {{nkvs}}');
+    R.mailE.push('', 'This week’s KvK opponent: server {{nkvs}}');
+    notice('kvknext', 'godofwar', 'This week’s KvK opponent', { t: '🏰 This week’s KvK opponent', lead: `This week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in this week’s KvK opponent in This week first'}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
   }
   if (d === 0) { R.dcE.push('📅 Get ready for Monday’s duel (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'Tomorrow is Monday’s duel (gathering), so get ready for it and don’t forget to claim your blight rewards'); }
 
@@ -628,7 +627,7 @@ const planOn = () => !!(F() || {}).dcplan;
 function weekCard() {
   const srv = SET.srv, k = today(), m = planWkM(k), W = planWeek(srv, m), wd = weekDoc(srv), pl = (wd.v.polls || []).filter(p => !p.until || p.until > new Date().toISOString());
   if (!plWk) return '';
-  return `<section class="card wkb" id="wkb"><h2>🗓️ ${dow(k) === 0 ? 'Next week' : 'This week'} <small>from ${fd(m)} · fills in the posts and mails</small></h2>
+  return `<section class="card wkb" id="wkb"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
 <div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
 <label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
@@ -640,7 +639,7 @@ ${plMsg ? `<p class="small err">${esc(plMsg)}</p>` : ''}<div class="chips" style
 // It is loud while something the posts need is missing: the duel opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Fri–Sat).
 function weekNeeds(srv = SET.srv, k = today()) {
   const W = planWeek(srv, k), d = dow(k), miss = [];
-  if (d === 0) { const N = planWeek(srv, add(k, 1)); if (!N.nokvk && !N.kvs) miss.push('Next week’s KvK opponent (or tick No KvK)'); return miss; } // Blue, 27 Dec: known on Sunday
+  if (d === 0) { const N = planWeek(srv, add(k, 1)); if (!N.nokvk && !N.kvs) miss.push('KvK opponent (or tick No KvK)'); return miss; } // Blue, 27 Dec: known on Sunday
   if (!W.ado) miss.push('Duel opponent');
   if (!W.nokvk && !W.kvs) miss.push('KvK opponent (or tick No KvK)');
   if (d >= 3 && d <= 5 && !(W.eli && W.eli.length)) miss.push('Elixir times');
@@ -650,7 +649,7 @@ function weekNeeds(srv = SET.srv, k = today()) {
 function weekBanner() {
   if (!ONLINE) return '';
   if (plWk) return weekCard();
-  const srv = SET.srv, k = today(), W = planWeek(srv, planWkM(k)), miss = weekNeeds(srv, k), wn = dow(k) === 0 ? 'Next week' : 'This week';
+  const srv = SET.srv, k = today(), W = planWeek(srv, planWkM(k)), miss = weekNeeds(srv, k), wn = 'This week';
   const have = [W.ado ? `⚔️ Duel vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
   if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in ${wn}${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in ${wn}</button></section>`;
   return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ ${wn}</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
