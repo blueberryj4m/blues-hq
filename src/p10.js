@@ -440,6 +440,13 @@ function planDay(srv, k, X) {
   task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');
   // Blue, 21 Dec: "sundays is where goddess does the weekly caravan roster. posting it and the pic to discord announcements and notices."
   if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.', { post: 1, carpic: 1 });
+  // Blue, 27 Dec: "add a post for sunday about alliance duel results": the duel week ends at Sunday's reset, so the Manager posts how
+  // it went (win or lose) on Discord and in a mail. {{ado}} is the duel opponent from This week (Sunday belongs to the week before)
+  if (d === 0) task('reset', 'adres', 'manager', '🏆', 'Post the Alliance Duel results', 'Check how this week’s Alliance Duel ended, then post the result and thank everyone on Discord and in a mail (separate from the daily mail).', { copy: [
+    { k: 'dcwin', l: 'Discord if we won', text: '🏆 Alliance Duel results: we won this week against server {{ado}}!\nThank you all for every point you put in. Enjoy the rewards 🩵' },
+    { k: 'dclose', l: 'Discord if we lost', text: '⚔️ Alliance Duel results: server {{ado}} took it this week.\nThank you all for every point you put in. A new duel starts tomorrow 🩵' },
+    { k: 'mwin', l: 'Mail if we won', text: 'ALLIANCE DUEL RESULTS\n- We won this week against server {{ado}}!\n- Thank you all for every point you put in. Enjoy the rewards' },
+    { k: 'mlose', l: 'Mail if we lost', text: 'ALLIANCE DUEL RESULTS\n- Server {{ado}} took it this week\n- Thank you all for every point you put in. A new duel starts tomorrow' }] });
   if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our duel opponent on raid day), open for 24 hours.', { post: 1 });
   if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
   if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
