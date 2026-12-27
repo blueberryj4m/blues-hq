@@ -1163,14 +1163,16 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const um = x ? (x.might || SM[x.lvl] || '') : '';
   const undead = x && (x.lvl || um || x.sanc) ? ` (${[x.lvl ? 'Lv ' + x.lvl : '', um ? um + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})` : '';
   const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
-  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead };
+  const N = (C.week.w || {})[addD(monOf(k), 7)] || {}; // next week (Blue, 27 Dec: Sunday posts name next week's KvK opponent)
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead };
   const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const seen = new Set<string>(); // each guide's tag once a post (Blue's template, 23 Dec)
   return text.split('\n').map(l => {
     if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
     if (l.includes('{{ooc}}')) { if (!W.nokvk) return null; l = l.replace(/\{\{ooc\}\}/g, ''); } // Origin of the Curse lines: only in weeks with no KvK
-    if (l.includes('{{kside}}') && !V.kside) return null; // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
+    if (l.includes('{{kside}}') && !V.kside) return null;
+    if (l.includes('{{nkvs}}') && !V.nkvs) return null; // next week's KvK opponent: left out until a leader fills it in // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
     if (l.includes('{{royal}} is taking') && !V.royal) l = l.replace(/\{\{royal\}\} is taking the Royal City\.?/, 'Leaders will confirm which alliance is taking the Royal City'); // not picked yet
     if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);

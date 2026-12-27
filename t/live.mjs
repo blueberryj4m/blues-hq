@@ -65,6 +65,7 @@ function hqCan(me, p, write) {
 const UIDS = {}; for (const ln of fs.readFileSync(sqlF, 'utf8').split('\n')) { const a = /^\('([^']*)'/.exec(ln), b = /'(\{[^']*\})'::jsonb\)/.exec(ln); if (a && b) UIDS[a[1]] = JSON.parse(b[1]); }
 const BSRC = fs.readFileSync(process.env.BHQ_BUILD || new URL('../build/build.mjs', import.meta.url), 'utf8');
 const LI = new Function(BSRC.slice(BSRC.indexOf('const ELIB ='), BSRC.indexOf('\n}\n', BSRC.indexOf('function leadInfo(')) + 3) + '; return { leadInfo, sDay };')();
+const dowNow = () => new Date(Date.now() - 72e5).getUTCDay(); // server day of the week
 const wk = () => { const t = new Date(Date.now() - 72e5), d = (t.getUTCDay() + 6) % 7; return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - d)).toISOString().slice(0, 10); };
 function withRoles(m) {
   const me = { u: m.u, n: m.n, role: m.role, srvs: m.srvs, own: !m.pin, jobs: {}, council: [], prefs: m.prefs };
@@ -659,7 +660,7 @@ ok(/👀/.test(pv) && /Discord/.test(pv) && /daily mail/.test(pv) && /Leaders’
 ok(await noSide(p), 'preview fits 320 px'); await p.screenshot({ path: shots + '/b-preview.png', fullPage: true });
 await p.click('[data-plprev=""]'); await p.waitForTimeout(250);
 await p.click('[data-plwk]'); await p.waitForTimeout(200);
-ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens'); ok(await noSide(p), 'This week fits 320 px');
+ok((dowNow() === 0 ? /Next week/ : /This week/).test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens (on Sundays it fills in next week)'); ok(await noSide(p), 'This week fits 320 px');
 { // the planner on its own, the way the daily build runs it (no page needed)
   const { default: vm } = await import('node:vm'), src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), cal = fs.readFileSync(path.join(dir, 'hq.html'), 'utf8');
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
@@ -794,6 +795,12 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   try { const sun = ctx.__P('376', '2027-01-03', {}), mon = ctx.__P('376', '2027-01-04', {}), tk = sun.tasks.find(t => t.id === 'adres');
     ok(!!tk && tk.slot === 'reset' && tk.role === 'manager' && tk.copy.length === 4 && tk.copy.some(c => c.k === 'dcwin' && /Alliance Duel results: we won this week against server \{\{ado\}\}/.test(c.text)) && tk.copy.some(c => c.k === 'mlose' && /^» ALLIANCE DUEL RESULTS/.test(c.text) && !/\p{Extended_Pictographic}/u.test(c.text)) && !mon.tasks.some(t => t.id === 'adres'), 'Sunday: the Manager posts the Alliance Duel results (won or lost, Discord and mail), only on Sundays');
   } catch (e) { ok(false, 'Sunday duel results job: ' + e.message); }
+  // Blue, 27 Dec: "on sunday we actually know our kvk opponent so we can announce it now for next week"
+  try { const ph = ctx.__P('402', '2027-01-03', { ph: 1 }), sv = ctx.__P('402', '2027-01-03', { nkvs: '399' }), sn = ctx.__P('402', '2027-01-03', {}), so = ctx.__P('402', '2027-01-03', { nnokvk: true }), mo = ctx.__P('402', '2027-01-04', { nkvs: '399' });
+    const eod = ph.posts.find(p => p.id === 'eod'), nt = sv.notices.find(n => n.id === 'kvknext');
+    ok(!!eod && eod.b.some(x => x.includes('🏰 Next week’s KvK opponent: server {{nkvs}}')) && sv.mail.eod.some(x => x.includes('Next week’s KvK opponent: server {{nkvs}}')) && !!nt && nt.role === 'godofwar' && nt.text.includes('🩵 §S399§ 🩵 < click here to teleport') && /HOW TO EARN KVK POINTS/.test(nt.text) && Buffer.byteLength(nt.text) <= 1000 && sv.tasks.some(t => t.id === 'n-kvknext'), 'Sunday: 17:00 post and mail name next week’s KvK opponent, and the God of War has its notice');
+    ok(/✏️ Fill in next week’s KvK opponent/.test(sn.notices.find(n => n.id === 'kvknext').text) && !so.notices.some(n => n.id === 'kvknext') && !so.mail.eod.some(x => x.includes('{{nkvs}}')) && !mo.notices.some(n => n.id === 'kvknext'), 'Sunday KvK notice: asks for the opponent until it’s filled in, none in a No KvK week or on other days');
+  } catch (e) { ok(false, 'Sunday next week’s KvK opponent: ' + e.message); }
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(!!sat && sat.posts.find(p => p.id === 'reset').b.join('\n').includes('{{kw}}⚔️ KvK today: we’re {{kside}} against server {{kvs}}') && satv.notices.some(n => n.id === 'kvkpts' && /and we’re defending 🩵/.test(n.text)) && fri.tasks.some(t => t.id === 'kvkside'), 'Saturday’s reset post and KvK notice say if we’re attacking or defending (picked on Friday in This week)');

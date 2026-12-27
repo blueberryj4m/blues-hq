@@ -246,8 +246,9 @@ function planDay(srv, k, X) {
   // ---- Kingdom War (KvK weeks) ----
   const blightL = blightL0, plunL = `Plunder caravans from server ${v('kvs', '…')} only`;
   // her KvK opponent notice (14 Dec) + her 21 Dec spec: KvK server with link, AD opponent with link, how to earn KvK points through the week
+  const kwPts = sv => ['How to earn KvK points (Sunday to Friday)', ['Use all 10 Demon Blight attacks every day except Sunday', `Plunder caravans on §S${sv}§. They’re the only plunders that count for KvK points`, 'Use all 4 of your caravan plunders there. Only unplundered caravans, once each', `Covert ops: you can plunder any server, but check §S${sv}§ first to weaken them`, 'Survival Battle: aim to win your group']];
   const kwNote = (t, extra) => ({ t, lead: `This week’s KvK opponent is:\n\n${planTele(v('kvs', '…'))}\n\nThis week’s Alliance Duel opponent is:\n\n${planTele(v('ado', '…'))}`,
-    secs: [...(extra || []), ['How to earn KvK points (Sunday to Friday)', ['Use all 10 Demon Blight attacks every day except Sunday', `Plunder caravans on §S${v('kvs', '…')}§. They’re the only plunders that count for KvK points`, 'Use all 4 of your caravan plunders there. Only unplundered caravans, once each', `Covert ops: you can plunder any server, but check §S${v('kvs', '…')}§ first to weaken them`, 'Survival Battle: aim to win your group']]], end: planEng('kw', k) });
+    secs: [...(extra || []), kwPts(v('kvs', '…'))], end: planEng('kw', k) });
   if (d === 1 && kw) {
     const L = [`🏰 Kingdom War this week: server ${v('kvs', '…')}. Alliance Duel opponent: server ${v('ado', '…')}.`, `• Every day: ${blightL.replace(/^Hit/, 'hit')} and plunder caravans from server ${v('kvs', '…')}`, G('kw'), G('blight')];
     R.dc.push(...L.map(x => KW + x));
@@ -408,6 +409,14 @@ function planDay(srv, k, X) {
   if (d === 1 && kw) {
     post('blightchat', 17, 'chat', '👹 Demon Blight', ['Quick reminder to get your 10 Demon Blight hits in if you haven’t yet 🩵'], { need: ['kw'] });
   }
+  // Blue, 27 Dec: "on sunday we actually know our kvk opponent so we can announce it now for next week" + "after saturday ends, it’s basically
+  // the start of the new week": on Sundays 🗓️ This week edits the new week, the 17:00 post and mail name the opponent ({{nkvs}}: left out
+  // until a leader fills it in) and the God of War posts the notice. Weeks marked No KvK get none of it.
+  if (d === 0 && !X.nnokvk) {
+    R.dcE.push('🏰 Next week’s KvK opponent: server {{nkvs}}');
+    R.mailE.push('', 'Next week’s KvK opponent: server {{nkvs}}');
+    notice('kvknext', 'godofwar', 'Next week’s KvK opponent', { t: '🏰 Next week’s KvK opponent', lead: `Next week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in next week’s KvK opponent in This week first'}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
+  }
   if (d === 0) { R.dcE.push('📅 Get ready for Monday’s duel (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'Tomorrow is Monday’s duel (gathering), so get ready for it and don’t forget to claim your blight rewards'); }
 
   // ---- Discord posts with times ----
@@ -495,6 +504,8 @@ const weekDoc = (srv = SET.srv) => { const f = FS[srv], d = f && f.docs && f.doc
 const gLinks = (srv = SET.srv) => { const f = FS[srv], d = f && f.docs && f.docs.glinks; return { v: (d && d.v) || {}, rev: d ? d.rev : undefined }; };
 const gLink = (key, srv = SET.srv) => { const l = gLinks(srv).v[key]; return l || (PLAN_GAPP[key] ? PL_SITE() + 'guides/' + PLAN_GAPP[key] + '.webp' : ''); };
 const planWeek = (srv, k) => ((weekDoc(srv).v.w || {})[planMon(k)]) || {};
+// Blue, 27 Dec: "after saturday ends, it’s basically the start of the new week": on Sundays 🗓️ This week fills in the week that starts tomorrow
+const planWkM = k => dow(k) === 0 ? add(k, 1) : planMon(k);
 const eliTxt = a => a && a.length ? planList(a.map(s => s + ':00')) : '';
 function undeadTxt(srv, k) {
   const x = (typeof EVD !== 'undefined' && EVD[srv] || {})['siege-' + k]; if (!x || !(x.lvl || x.might || x.sanc)) return '';
@@ -502,8 +513,8 @@ function undeadTxt(srv, k) {
   return ` (${[x.lvl ? 'Lv ' + x.lvl : '', m ? m + ' might' : '', x.sanc ? `Sanctuary Lv ${x.sanc}+` : ''].filter(Boolean).join(' · ')})`;
 }
 function planX(srv, k) {
-  const W = planWeek(srv, k), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
-  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), elit: eliTxt(W.eli).split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead: undeadTxt(srv, k), gl: gLinks(srv).v };
+  const W = planWeek(srv, k), N = planWeek(srv, add(planMon(k), 7)), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
+  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), elit: eliTxt(W.eli).split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead: undeadTxt(srv, k), gl: gLinks(srv).v, nkvs: N.nokvk ? '' : N.kvs || '', nnokvk: !!N.nokvk };
 }
 const planPolls = (srv, k) => (weekDoc(srv).v.polls || []).filter(p => p && p.t && (!p.until || p.until >= at(k, 0).toISOString()) && (!p.from || p.from <= at(k, 24).toISOString()));
 // fill the {{...}} bits the planner leaves for live data (the server does the same when it posts)
@@ -520,7 +531,7 @@ function planFill(text, srv, k, extra) {
     if (l === '{{pollsm}}') return pl.length ? ['', 'POLLS', ...pl.map(p => `- ${p.t}${untilTxt(p)}`)].join('\n') : null;
     const g = /^\{\{G:(\w+)\}\}$/.exec(l); if (g) { const u = gLink(g[1], srv); if (!u || seen.has(g[1])) return null; seen.add(g[1]); return planGLine(PLAN_GK[g[1]] || 'Guide', u); }
     l = l.replace(/\{\{T:(\w+):([^:}]*)\}\}/g, (m, key, name) => { const u = gLink(key, srv); if (!u) return name; seen.add(key); return planGTag(name, u); });
-    if (/\{\{(adst|adtip|kside)\}\}/.test(l) && [...l.matchAll(/\{\{(adst|adtip|kside)\}\}/g)].some(m => !X[m[1]])) return null;
+    if (/\{\{(adst|adtip|kside|nkvs)\}\}/.test(l) && [...l.matchAll(/\{\{(adst|adtip|kside|nkvs)\}\}/g)].some(m => !X[m[1]])) return null;
     return l.replace(/\{\{(\w+)\}\}/g, (m, n) => X[n] != null && X[n] !== '' ? X[n] : n === 'undead' || n === 'adst' ? '' : '…');
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim().replace(/§S(\d+)§|§S([^§\n]*)§/g, (m, n, o) => n ? `<link=500&500&${n}>S${n}</link>` : 'S' + o);
 }
@@ -615,9 +626,9 @@ function planPreview(k) {
 }
 const planOn = () => !!(F() || {}).dcplan;
 function weekCard() {
-  const srv = SET.srv, k = today(), m = planMon(k), W = planWeek(srv, k), wd = weekDoc(srv), pl = (wd.v.polls || []).filter(p => !p.until || p.until > new Date().toISOString());
+  const srv = SET.srv, k = today(), m = planWkM(k), W = planWeek(srv, m), wd = weekDoc(srv), pl = (wd.v.polls || []).filter(p => !p.until || p.until > new Date().toISOString());
   if (!plWk) return '';
-  return `<section class="card wkb" id="wkb"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
+  return `<section class="card wkb" id="wkb"><h2>🗓️ ${dow(k) === 0 ? 'Next week' : 'This week'} <small>from ${fd(m)} · fills in the posts and mails</small></h2>
 <div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
 <label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
@@ -628,7 +639,8 @@ ${plMsg ? `<p class="small err">${esc(plMsg)}</p>` : ''}<div class="chips" style
 // 🗓️ This week sits at the top of the Leaders tab (Blue, 22 Dec: "it’s super important that we update that on mondays so our notices are correct").
 // It is loud while something the posts need is missing: the duel opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Fri–Sat).
 function weekNeeds(srv = SET.srv, k = today()) {
-  const W = planWeek(srv, k), d = dow(k), miss = []; if (d === 0) return miss;
+  const W = planWeek(srv, k), d = dow(k), miss = [];
+  if (d === 0) { const N = planWeek(srv, add(k, 1)); if (!N.nokvk && !N.kvs) miss.push('Next week’s KvK opponent (or tick No KvK)'); return miss; } // Blue, 27 Dec: known on Sunday
   if (!W.ado) miss.push('Duel opponent');
   if (!W.nokvk && !W.kvs) miss.push('KvK opponent (or tick No KvK)');
   if (d >= 3 && d <= 5 && !(W.eli && W.eli.length)) miss.push('Elixir times');
@@ -638,10 +650,10 @@ function weekNeeds(srv = SET.srv, k = today()) {
 function weekBanner() {
   if (!ONLINE) return '';
   if (plWk) return weekCard();
-  const srv = SET.srv, k = today(), W = planWeek(srv, k), miss = weekNeeds(srv, k);
+  const srv = SET.srv, k = today(), W = planWeek(srv, planWkM(k)), miss = weekNeeds(srv, k), wn = dow(k) === 0 ? 'Next week' : 'This week';
   const have = [W.ado ? `⚔️ Duel vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
-  if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in This week${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in This week</button></section>`;
-  return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ This week</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
+  if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in ${wn}${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in ${wn}</button></section>`;
+  return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ ${wn}</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
 }
 function glCard() {
   if (!plGl) return `<button class="btn alt sm" data-plgl style="margin-top:8px">📘 Guide links for Discord</button>`;
@@ -682,9 +694,9 @@ function onClick10(b) {
   }
   if ('plwk' in d) { plWk = !plWk; plMsg = ''; plWkOk = false; render(); if (plWk) { const e = document.getElementById('wkb'); if (e) e.scrollIntoView({ block: 'nearest' }); } return true; }
   if ('plgl' in d) { plGl = !plGl; render(); return true; }
-  if (d.plweli) { const wd = weekDoc(), m = planMon(today()), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {}; const W = v.w[m] = v.w[m] || {}; const s = new Set(W.eli || []); if (s.has(d.plweli)) s.delete(d.plweli); else if (s.size < 2) s.add(d.plweli); W.eli = [...s].sort(); act(async () => { await planPut('week', v, wd.rev); }, e => { plMsg = e; }); return true; }
+  if (d.plweli) { const wd = weekDoc(), m = planWkM(today()), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {}; const W = v.w[m] = v.w[m] || {}; const s = new Set(W.eli || []); if (s.has(d.plweli)) s.delete(d.plweli); else if (s.size < 2) s.add(d.plweli); W.eli = [...s].sort(); act(async () => { await planPut('week', v, wd.rev); }, e => { plMsg = e; }); return true; }
   if ('plwsave' in d) {
-    const wd = weekDoc(), m = planMon(today()), v = JSON.parse(JSON.stringify(wd.v)), g = id => (document.getElementById(id) || {}).value || '';
+    const wd = weekDoc(), m = planWkM(today()), v = JSON.parse(JSON.stringify(wd.v)), g = id => (document.getElementById(id) || {}).value || '';
     v.w = v.w || {}; const W = v.w[m] = v.w[m] || {};
     W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked; W.side = ['att', 'def'].includes(g('plw-side')) ? g('plw-side') : '';
     for (const x of Object.keys(v.w)) if (x < add(m, -21)) delete v.w[x];
