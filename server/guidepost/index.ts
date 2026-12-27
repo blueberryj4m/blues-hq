@@ -3,7 +3,7 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true }. dry = check access, permissions and tags, post nothing.
+// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread } }. dry = check access, permissions and tags, post nothing.
 // Blue, 25 Dec: "if i change or update a guide, gonna need you to replace them for me where you posted them on discord also". replace: true
 // (same id, new img) swaps the picture in the message already posted, so the thread, its link and its place in the forum stay the same.
 // img2 = page 2 of a two-page guide ("PAGE 2 OF 2"): its own message right under page 1, so both show full size, page 1 first.
@@ -56,8 +56,11 @@ async function kvGet(k: string): Promise<J> {
   if (!r.ok) throw new Fail(500, 'settings ' + r.status);
   return ((await r.json())[0] || {}).v;
 }
-async function kvSet(k: string, v: J) {
-  const r = await fetch(`${SB_URL}/rest/v1/app_kv?on_conflict=k`, { method: 'POST', headers: { ...sbHead(), prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ k, v, updated_at: new Date().toISOString() }) });
+
+// 27 Dec: 19 guides sent at once each read the store at the start and wrote it back whole, so the last save wiped the other guides'
+// rows (their posts were fine). Each save now writes only this guide's row, in one database statement (guidepost_done).
+async function saveDone(id: string, cfg: J) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/guidepost_done`, { method: 'POST', headers: sbHead(), body: JSON.stringify({ gid: id, rw: cfg.done[id] }) });
   if (!r.ok) throw new Fail(500, 'save ' + r.status);
 }
 
@@ -98,6 +101,19 @@ async function run(b: J, cfg: J, tok: string) {
         const cant = missing(f.guild, roles, mine, me, ch.permission_overwrites || []);
         out[srv] = { ok: !cant.length, cant, name: ch.name, type: ch.type, forum, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue;
       }
+      if (b.adopt) { // a row lost to the old whole-store saves: the posts are up, so find them and write the row back. Posts nothing.
+        const done = ((cfg.done ||= {})[id] ||= {}), st = (done[slot(srv)] ||= {}), th = String(b.adopt[slot(srv)] || '');
+        if (!st.th) {
+          if (!forum || !/^\d{17,20}$/.test(th)) throw new Fail(400, 'adopt: give the thread id for ' + slot(srv));
+          if ((await dc('/channels/' + th, { headers: H })).parent_id !== f.ch) throw new Fail(400, 'adopt: that thread is not in this forum');
+          const me = (await dc('/users/@me', { headers: H })).id, num = (x: J) => BigInt(x.id);
+          const ms = ((await dc(`/channels/${th}/messages?limit=20`, { headers: H })) as J[]).filter(x => x.author?.id === me && (x.attachments || []).length).sort((x, y) => (num(x) < num(y) ? -1 : 1));
+          if (ms.length !== imgs.length) throw new Fail(400, `adopt: ${ms.length} pictures in the thread, expected ${imgs.length}`);
+          st.th = th; imgs.forEach((u, i) => { const [pk, ik] = KEY(i); st[pk] = ms[i].id; st[ik] = u; });
+          await saveDone(id, cfg);
+        }
+        out[srv] = { ok: true, adopted: true, link: `https://discord.com/channels/${f.guild}/${st.th}` }; continue;
+      }
       if (needTag && !tag) throw new Fail(400, 'This forum needs one of its tags: ' + tags.map(t => t.name).join(', '));
       const done = ((cfg.done ||= {})[id] ||= {}), st = (done[slot(srv)] ||= {});
       // what each page needs: post it (not up yet), swap it (an updated guide: same message, new picture) or nothing
@@ -110,16 +126,16 @@ async function run(b: J, cfg: J, tok: string) {
       if (!st.th) {
         if (forum) st.th = (await dc(`/channels/${f.ch}/threads`, say({ name: title, message: { content: '↓', allowed_mentions: { parse: [] } }, ...(tag ? { applied_tags: [tag.id] } : {}) }))).id;
         else { st.head = (await dc(`/channels/${f.ch}/messages`, say({ content: title + '\n↓' }))).id; st.th = f.ch; }
-        await kvSet('guidepost', cfg);
+        await saveDone(id, cfg);
       }
       for (let i = 0; i < imgs.length; i++) { // page 1, then page 2
         const [pk, ik] = KEY(i);
         if (todo[i] === 'post') st[pk] = (await upload(i, `/channels/${st.th}/messages`, 'POST')).id;
         else if (todo[i] === 'swap') { await upload(i, `/channels/${st.th}/messages/${st[pk]}`, 'PATCH'); st.swapped = new Date().toISOString(); }
         else continue;
-        st[ik] = imgs[i]; await kvSet('guidepost', cfg);
+        st[ik] = imgs[i]; await saveDone(id, cfg);
       }
-      if (text && !st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await kvSet('guidepost', cfg); }
+      if (text && !st.txt) { st.txt = (await dc(`/channels/${st.th}/messages`, say({ content: text }))).id; await saveDone(id, cfg); }
       out[srv] = { ok: true, link: `https://discord.com/channels/${f.guild}/${st.th}` + (st.head ? '/' + st.head : '') };
     } catch (e) { out[srv] = { ok: false, err: (e as Error).message }; } // one server failing never stops the other
   }

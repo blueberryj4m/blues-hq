@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict';
 let handler; const env={SUPABASE_URL:'https://sb.test',SUPABASE_SECRET_KEYS:'{"default":"sb_secret_x"}'};
 globalThis.Deno={env:{get:k=>env[k]},serve:h=>{handler=h}};
-const S='s'.repeat(40); let kv={guidepost:{secret:S},dcapp:{tok:'T0K'}}, calls=[], n=100, breakAt=null, flags=0;
+const S='s'.repeat(40); let kv={guidepost:{secret:S},dcapp:{tok:'T0K'}}, calls=[], THREADS={}, MSGS={}, n=100, breakAt=null, flags=0;
 globalThis.fetch=async(u,i={})=>{ u=String(u); const J=(v,s=200)=>new Response(JSON.stringify(v),{status:s});
-  if(u.startsWith('https://sb.test')){ assert.equal(i.headers.apikey,'sb_secret_x'); if(i.method==='POST'){const b=JSON.parse(i.body);kv[b.k]=b.v;return new Response('',{status:201});} const k=/k=eq\.(\w+)/.exec(u)[1]; return J(kv[k]?[{v:JSON.parse(JSON.stringify(kv[k]))}]:[]); }
+  if(u.startsWith('https://sb.test')){ assert.equal(i.headers.apikey,'sb_secret_x'); if(i.method==='POST'&&u.includes('/rpc/guidepost_done')){const b=JSON.parse(i.body);await new Promise(r=>setTimeout(r,Math.random()*5));((kv.guidepost.done||={}))[b.gid]=JSON.parse(JSON.stringify(b.rw));return new Response(null,{status:204});} if(i.method==='POST'){const b=JSON.parse(i.body);kv[b.k]=b.v;return new Response('',{status:201});} const k=/k=eq\.(\w+)/.exec(u)[1]; return J(kv[k]?[{v:JSON.parse(JSON.stringify(kv[k]))}]:[]); }
   if(u.startsWith('https://raw')) return new Response(new Uint8Array(5000));
   assert.equal(i.headers.authorization,'Bot T0K'); const p=u.replace('https://discord.com/api/v10','');
   if(p==='/users/@me') return J({id:'me'}); if(/roles$/.test(p)) return J([{id:/guilds.(\d+)/.exec(p)[1],permissions:String((1n<<10n)|(1n<<11n)|(1n<<15n))},{id:'r1',permissions:String(1n<<38n)}]); if(/members/.test(p)) return J({roles:['r1']});
   if(!i.method&&p.includes('1580358642090246424')) return J({permission_overwrites:[],name:'r4-guides',type:0,flags:0});
+  if(!i.method&&/\/messages\?limit=/.test(p)) return J(MSGS[p.split('/')[2]]||[]);
+  if(!i.method&&THREADS[p.split('/')[2]]) return J({id:p.split('/')[2],parent_id:THREADS[p.split('/')[2]],type:11});
   if(!i.method) return J({permission_overwrites:p.includes('1567650249344819250')?[{id:'1558865238336737450',allow:'0',deny:'2048'}]:[],name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
   const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:JSON.parse(i.body);
   if(breakAt&&breakAt(p,b)) return J({message:'Missing Access'},403);
@@ -24,7 +26,7 @@ const PT=[{id:1,name:'EVENTS'},{id:2,name:'SQUAD'}]; assert.equal(m.pickTag(PT,'
 assert.equal((await go({...G,img:'https://evil.test/x.jpg'}))[0],400);
 // PRSM fails on the picture: DEN still finishes, then a second call only fills in what's missing
 let deny=null; breakAt=(p,b)=>b.file&&calls.filter(c=>c[1].file).length===1;
-r=await go(G); assert.ok(r[1]['376'].ok); assert.ok(!r[1]['402'].ok); 
+r=await go(G); assert.ok(r[1]['376'].ok, JSON.stringify(r)); assert.ok(!r[1]['402'].ok); 
 assert.deepEqual(calls.map(c=>c[1].name||c[1].file||c[1].content),['ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ','strange-bazaar.jpg','line 1\nline 2','ꜱᴛʀᴀɴɢᴇ ʙᴀᴢᴀᴀʀ']);
 assert.equal(calls[0][1].message.content,'↓'); assert.deepEqual(calls[0][1].applied_tags,['7']); assert.equal(calls[1][1].size,5000);
 assert.ok(calls[0][0].includes('1555198826061631528')); assert.ok(calls[3][0].includes('1567650249344819250'));
@@ -58,3 +60,19 @@ calls.length=0; r=await go({...T,img2:P2.replace('a'.repeat(40),'c'.repeat(40)),
 assert.deepEqual(calls.map(c=>[c[2],c[0].split('/').pop(),c[1].file]),[['PATCH',kv.guidepost.done['two-page']['376'].pic2,'two-page-2.jpg'],['PATCH',st2.pic2,'two-page-2.jpg']]);
 calls.length=0; r=await go({...T,id:'strange-bazaar',img:U.img,replace:true}); assert.deepEqual(calls.map(c=>[c[2],c[1].file]),[['POST','strange-bazaar-2.jpg'],['POST','strange-bazaar-2.jpg']],'a page 2 added later goes under the posted page 1');
 assert.ok(calls.every(c=>JSON.stringify((c[1].message||c[1]).allowed_mentions)==='{"parse":[]}')); console.log('ok',r[1]['376']);
+// 27 Dec: 19 guides sent together wiped each other's rows (each save wrote the whole store). Saves now keep the other guides' rows.
+calls.length=0; const C=(x,ii)=>({...G,id:'conc-'+x,text:undefined,img:G.img.replace('strange-bazaar','conc-'+x)});
+r=await Promise.all(['a','b','c','d'].map(C).map(b=>go(b))); assert.ok(r.every(x=>x[1]['376'].ok&&x[1]['402'].ok),JSON.stringify(r));
+assert.deepEqual(['a','b','c','d'].map(x=>!!(kv.guidepost.done['conc-'+x]['376'].pic&&kv.guidepost.done['conc-'+x]['402'].pic)),[true,true,true,true],'every guide sent at once keeps its row');
+assert.equal(calls.length,16); r=await Promise.all(['a','b','c','d'].map(C).map(b=>go(b))); assert.equal(calls.length,16,'sending them again posts nothing');
+// adopt: a lost row is written back from the posts already in the thread (pictures in order), nothing is posted
+calls.length=0; THREADS['1586595496212963440']='1555198826061631528'; THREADS['1586595509059977258']='1567650249344819250';
+MSGS['1586595496212963440']=[{id:'1586595500000000002',author:{id:'me'},attachments:[{}]},{id:'1586595500000000001',author:{id:'me'},attachments:[{}]},{id:'1586595496212963440',author:{id:'me'},attachments:[]}];
+MSGS['1586595509059977258']=[{id:'1586595510000000009',author:{id:'me'},attachments:[{}]},{id:'1586595510000000008',author:{id:'someone'},attachments:[{}]},{id:'1586595510000000007',author:{id:'me'},attachments:[{}]}];
+const A={...G,id:'smart-spending',text:undefined,img:G.img.replace('strange-bazaar','smart-spending'),img2:G.img.replace('strange-bazaar.jpg','smart-spending-2.jpg')};
+r=await go({...A,adopt:{'376':'1586595496212963440','402':'1586595509059977258'}}); assert.ok(r[1]['376'].adopted&&r[1]['402'].adopted,JSON.stringify(r)); assert.equal(calls.length,0);
+const sa=kv.guidepost.done['smart-spending']; assert.deepEqual([sa['376'].th,sa['376'].pic,sa['376'].pic2,sa['402'].pic,sa['402'].pic2,sa['402'].img2],['1586595496212963440','1586595500000000001','1586595500000000002','1586595510000000007','1586595510000000009',A.img2]);
+r=await go(A); assert.equal(calls.length,0,'after adopt a normal send posts nothing');
+r=await go({...A,id:'not-there',adopt:{'376':'1586595496212963440'}}); assert.ok(r[1]['376'].ok,'adopt reads that thread'); assert.ok(!r[1]['402'].ok&&/thread id/.test(r[1]['402'].err));
+r=await go({...A,id:'wrong-forum',adopt:{'376':'1586595509059977258'}}); assert.ok(/not in this forum/.test(r[1]['376'].err)); assert.equal(calls.length,0);
+console.log('ok adopt + saves', sa['402']);
