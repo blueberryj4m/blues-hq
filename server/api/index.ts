@@ -1273,6 +1273,15 @@ async function tick(b: Record<string, unknown>) {
     // Blue, 23 Dec: "the first thing the timers say is SERVER NUMBER: HELP/CLAIM": new timer names start "402: ", so no ⏱️ in front of those
     items.push({ key: 'tmr-' + t.id, at: Date.parse(t.ping_at), topic: '', users: [t.username], title: /^\d{3}: /.test(t.label) ? t.label : '⏱️ ' + t.label, body: left >= 60e3 ? `${Math.round(left / 6e4)} minutes to go.` : 'Time’s up!', url: SITE + '#today', silent: t.silent === true });
   }
+  // Blue, 27 Dec: "i wanna get the timer 1 or 2 mins before. not just the ping": a timer whose ping comes early (Elixir/event 10 or 5 min, SB,
+  // shields, Other) goes off again 2 minutes before it ends. Covert Ops already ping at 2 min, and 'when it ends' pings are the end itself.
+  const LAST = 2 * 6e4;
+  const { data: ts2 } = await db.from('timers').select('id, username, label, ends_at, ping_at, silent, created_at').not('ping_at', 'is', null).gt('ends_at', new Date(from + LAST).toISOString()).lte('ends_at', new Date(now + LAST).toISOString());
+  for (const t of ts2 || []) {
+    const e = Date.parse(t.ends_at), at2 = e - LAST;
+    if (e - Date.parse(t.ping_at) <= LAST + 60e3 || Date.parse(t.created_at) > at2) continue;
+    items.push({ key: 'tmr2-' + t.id, at: at2, topic: '', users: [t.username], title: /^\d{3}: /.test(t.label) ? t.label : '⏱️ ' + t.label, body: '2 minutes to go.', url: SITE + '#today', silent: t.silent === true });
+  }
   if (b.fast) return { sent: await sendItems(items), due: items.length };
   const all = await siteSched(), dcs = all.filter(i => i.key.startsWith('dc-'));
   items.push(...(await schedFix(all.filter(i => !i.key.startsWith('dc-')))).filter(i => i.at <= now && i.at > from && !/^(car|eli)-/.test(i.key)));

@@ -66,7 +66,11 @@ async function tmDel(id) {
   if (!t.loc && tmOnline()) { try { await api('untimer', { id: t.id }); } catch (e) { TM.msg = e.message; render(); return; } }
   TM.list = L.filter(x => x !== t); tmSave(); render();
 }
-function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: tmName(t.label, t.srv), mins: 5, alarms: [5, 0] })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
+// Blue, 27 Dec: "i wanna get the timer 1 or 2 mins before. not just the ping": an early ping (10 or 5 min) is followed by the timer itself
+// TM_LAST minutes before the end: a second push (server), the ⏰ phone alarm, and a calendar alert
+const TM_LAST = 2;
+const tmAlerts = t => { const e = t.ping_at ? Math.round((Date.parse(t.ends_at) - Date.parse(t.ping_at)) / 6e4) : 0; return e > TM_LAST ? [e, TM_LAST] : [TM_LAST, 0]; };
+function tmIcs(ts) { saveIcs(ts.map(t => ({ s: Date.parse(t.ends_at), n: tmName(t.label, t.srv), mins: 5, alarms: tmAlerts(t) })), ts.length > 1 ? 'blues-hq-timers' : 'blues-hq-timer'); }
 
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "automatic alarms for covert ops could be like 1:57 (because most are 2 hrs long) and then also
 // higher lvl ones are 4 hours long"): one tap = a 2 h or 4 h timer with a ping CO_MIN minutes before it ends, and a ⏰ alarm then if alarms are on.
@@ -85,7 +89,7 @@ function shieldOp(h, a) {
   if (!QSH.includes(h)) return;
   const end = now() + h * 36e5, ping = end - 5 * 6e4, lab = shLab(h);
   tmAdd('other', lab, end, tmOnline() ? ping : null);
-  if (a) a.href = alarmUrl(ping, tmName(lab + ', 5 min left', SET.srv));
+  if (a) a.href = alarmUrl(end - TM_LAST * 6e4, tmName(lab + `, ${TM_LAST} min left`, SET.srv));
 }
 // ⚔️ Survival Battle round (Blue, 23 Dec: "set it up so i can auto press a timer that goes off 5 or 10 mins before the end of training SB no
 // matter what time it is", "also i want it to say how much time between that time"; 24 Dec: "with the training timer ending before sb ends. can u
@@ -105,7 +109,7 @@ function sbOp(mins, a) {
   const ping = R.end - mins * 6e4, have = tmLocal().some(t => t.srv === SET.srv && /^(\d{3}: )?(SB |Survival Battle)/.test(t.label) && Date.parse(t.ends_at) === R.end && Date.parse(t.ping_at || 0) === ping);
   if (have) { TM.msg = 'That round already has this timer.'; render(); return; }
   tmAdd('other', sbLabOf(R.r), R.end, tmOnline() ? ping : null);
-  if (a) a.href = alarmUrl(ping, tmName(`SB ${SBN[R.r][1]}, ${mins} min left`, SET.srv));
+  if (a) a.href = alarmUrl(R.end - TM_LAST * 6e4, tmName(`SB ${SBN[R.r][1]}, ${TM_LAST} min left`, SET.srv));
 }
 // ⏱️ next to each event on the Events tab (Blue, 23 Dec: "have the option to set timers next to the individual events for 5 or 10 mins before"):
 // tap ⏱️, then 10 or 5 min: a timer to the event's start with its ping that many minutes before (and a ⏰ alarm on iPhone if alarms are on)
@@ -123,7 +127,7 @@ function evtOp(key, a) {
   const start = +at(k, h), ping = start - mins * 6e4, lab = evtLab(r);
   if (ping <= now() || evtHas(start, lab, mins)) { render(); return; }
   tmAdd('other', lab, start, tmOnline() ? ping : null);
-  if (a) a.href = alarmUrl(ping, tmName(`${r.n}, ${mins} min`, SET.srv));
+  if (a) a.href = alarmUrl(start - TM_LAST * 6e4, tmName(`${r.n}, ${TM_LAST} min`, SET.srv));
 }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-tquick]'); if (a) quickOp(+a.dataset.tquick, a); const b = e.target.closest && e.target.closest('a[data-tshield]'); if (b) shieldOp(+b.dataset.tshield, b); const c = e.target.closest && e.target.closest('a[data-tsb]'); if (c) sbOp(+c.dataset.tsb, c); const v = e.target.closest && e.target.closest('a[data-evtm]'); if (v) evtOp(v.dataset.evtm, v); });
 function timersCard() {
@@ -144,7 +148,7 @@ ${(() => { const R = sbCur(5); if (!R) return ''; const [e, nm] = SBN[R.r];
   return `<div class="tquick" id="tsb"><span class="small">${e} <span>Survival Battle round: tap for a ping before it ends.</span></span><span class="small muted"><span>${R.start <= now() ? 'On now:' : 'Next:'}</span> <b>${esc(nm)}</b> <span>ends</span> <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">${e} <span>${m} min before</span></a>` : `<button class="chip tk" data-tsb="${m}">${e} <span>${m} min before</span></button>`).join('')}</div>`; })()}
 <div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
-${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? '. Your phone gets a ping when it’s time' : ''}.</p>`}
+${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? `. Your phone gets a ping when it’s time. If that ping comes early, the timer goes off again ${TM_LAST} minutes before the end` : ''}.</p>`}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
 </section>`;
 }

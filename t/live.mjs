@@ -402,7 +402,7 @@ ok(t1 && /^(376|402): (Minister of [A-Za-z ]+|Chief of \w+|Queen) \S+$/.test(t1.
   ok(!!m && /^(376|402): Minister of War ⚔️$/.test(m.label) && Math.abs(Date.parse(m.ends_at) - want) < 1500, 'the timer runs to that time, named "<server>: Minister of War ⚔️": ' + (m && m.label + ' ' + (Date.parse(m.ends_at) - want)));
   if (m) DB.timers = DB.timers.filter(t => t !== m); }
 const dl = p.waitForEvent('download'); await p.click('#timers [data-tmics]'); const ics = fs.readFileSync(await (await dl).path(), 'utf8');
-ok(/TRIGGER:PT0S/.test(ics) && /TRIGGER:-PT5M/.test(ics) && /SUMMARY:(376|402): /.test(ics), 'calendar file alerts at the end and 5 minutes before' + (/PT0S/.test(ics) ? '' : ' ' + ics.replace(/\r?\n/g, ' | ').slice(0, 400)));
+ok(/TRIGGER:-PT2M/.test(ics) && /TRIGGER:(PT0S|-PT\d+M)[\s\S]*TRIGGER:(PT0S|-PT\d+M)/.test(ics) && /SUMMARY:(376|402): /.test(ics), 'calendar file alerts 2 minutes before the end, and at the ping or the end' + (/PT2M/.test(ics) ? '' : ' ' + ics.replace(/\r?\n/g, ' | ').slice(0, 400)));
 const nT = DB.timers.length; await p.click('#timers [data-tmdel]', { timeout: 8000 }); await p.waitForTimeout(400);
 ok(DB.timers.length === nT - 1, 'a timer can be removed');
 // ⚡ Quick Covert Ops (Blue, 21 Dec: "like 1:57 (because most are 2 hrs long) and then also higher lvl ones are 4 hours long")
@@ -478,7 +478,7 @@ await tabTo(p, 'guides');
 for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main')); i++) await p.waitForTimeout(150);
 // Blue, 22 Dec: everything under her Discord forum tags (6+ guides), the other alliance's guides under "Other alliance guides", Leaders' guides for leaders only
 // (25 Dec: + What to buy first, Alliance tech and Curios under Development, Royal City Scramble and Alliance Duel days 1 to 6 under Events, Raven Epigraphs under Squad Development)
-ok((await p.$$('.gcard')).length === 29 && (await p.$$('#gcat-events .gcard')).length === 20 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 5 && (await p.$$('#gcat-squad .gcard')).length === 1 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+ok((await p.$$('.gcard')).length === 39 && (await p.$$('#gcat-events .gcard')).length === 28 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 6 && (await p.$$('#gcat-squad .gcard')).length === 2 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 // Blue's duel day guides open from the Duel & SB card on their own day (25 Dec: day 1 only so far)
 { const src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
@@ -1376,6 +1376,13 @@ await subTo(p, 'today', 'timers'); await p.click('[data-cyc="stam"]'); await p.w
   const at = new Date(t0 + 4 * 36e5 - 2 * 6e4), hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, at.getTime());
   ok(!!q && /^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h || '') && (h || '').includes('text=' + hh) && /text=\d\d%3A\d\d%7C(376|402)%3A%20CLAIM%204%20h%20op%2C%202%20min%20left$/.test(h || ''), 'iPhone with alarms on: the 4 h button saves the timer and sets a ⏰ alarm for 3:58 from now');
   ok(/It sets a phone alarm too/.test(await p.textContent('#timers')), 'the quick buttons say they set an alarm too'); }
+// Blue, 27 Dec: "i wanna get the timer 1 or 2 mins before. not just the ping": the shield's ping stays 5 min before, its ⏰ alarm is 2 min before
+{ await p.evaluate(() => window.addEventListener('click', e => { const a = e.target.closest('a[data-tshield]'); if (a) { window.__sh = a.href; e.preventDefault(); } }));
+  const t0 = Date.now(); await p.click('#timers a[data-tshield="8"]'); await p.waitForTimeout(400);
+  const h = await p.evaluate(() => window.__sh || ''), q = DB.timers.find(t => t.username === 'farmiwwwa' && /Shield · 8 h$/.test(t.label));
+  const hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, t0 + 8 * 36e5 - 2 * 6e4);
+  ok(!!q && Math.round((Date.parse(q.ends_at) - Date.parse(q.ping_at)) / 6e4) === 5 && (h || '').includes('text=' + hh) && /2%20min%20left$/.test(h || ''), 'shield: ping 5 min before, ⏰ alarm 2 min before it drops');
+  ok(/the timer goes off again 2 minutes before the end/.test(await p.textContent('#timers')), 'My timers says the timer goes off again 2 minutes before the end'); }
 await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
 ok(!(await p.$('#cyc a.al')), 'turning it off hides the ⏰ buttons');
 await ctx.close();
