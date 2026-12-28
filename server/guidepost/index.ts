@@ -3,7 +3,8 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true, find?: 'words' }. dry = check access, permissions and tags, post nothing. find = list this forum's threads whose name has those words (open and archived), post nothing.
+// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true, find?: 'words', into?: { '402': thread } }. dry = check access, permissions and tags, post nothing. find = list this forum's threads whose name has those words (open and archived), post nothing. into = post the pictures in a thread
+// that's already there (someone else's post of the same guide) instead of starting a new one; that thread is never removed.
 // Blue, 25 Dec: "if i change or update a guide, gonna need you to replace them for me where you posted them on discord also". replace: true
 // (same id, new img) swaps the picture in the message already posted, so the thread, its link and its place in the forum stay the same.
 // img2 = page 2 of a two-page guide ("PAGE 2 OF 2"): its own message right under page 1, so both show full size, page 1 first.
@@ -110,7 +111,7 @@ async function run(b: J, cfg: J, tok: string) {
       // has moved, and forgets its row. Only a post this bot made in this forum, and never one where anyone else has written.
       if (b.remove) {
         const row = (cfg.done || {})[id] || {}, st = row[slot(srv)];
-        if (!st?.th || st.head) { out[srv] = { ok: true, removed: false }; continue; }
+        if (!st?.th || st.head || st.into) { out[srv] = { ok: true, removed: false }; continue; }
         if ((await dc('/channels/' + st.th, { headers: H })).parent_id !== f.ch) throw new Fail(400, 'remove: that thread is not in this forum');
         const me = (await dc('/users/@me', { headers: H })).id, ms = (await dc(`/channels/${st.th}/messages?limit=100`, { headers: H })) as J[];
         const others = ms.filter(x => x.author?.id !== me).length;
@@ -140,6 +141,11 @@ async function run(b: J, cfg: J, tok: string) {
         const r = await fetch(imgs[i]);
         if (!r.ok) throw new Fail(400, `picture ${i + 1}: ${r.status}`);
         pics[i] = await r.blob();
+      }
+      const into = String((b.into || {})[slot(srv)] || '');
+      if (!st.th && into) { // 28 Dec: Blue's Coachman guide was already up in PRSM's forum, so the new picture goes under it
+        if (!forum || !/^\d{17,20}$/.test(into) || (await dc('/channels/' + into, { headers: H })).parent_id !== f.ch) throw new Fail(400, 'into: that thread is not in this forum');
+        st.th = into; st.into = true; await saveDone(id, cfg);
       }
       if (!st.th) {
         if (forum) st.th = (await dc(`/channels/${f.ch}/threads`, say({ name: title, message: { content: '↓', allowed_mentions: { parse: [] } }, ...(tag ? { applied_tags: [tag.id] } : {}) }))).id;
