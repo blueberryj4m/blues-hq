@@ -93,7 +93,7 @@ const CK_PLACE = [
   ['rewards', 'reset'], ['readnm', 'reset'], ['covert', 'reset', 'Send out covert ops'],
   ['caravanj', 'ally'], ['donate', 'ally', 'Donate to alliance tech'], ['gifts', 'ally', 'Claim alliance gift points'], ['allyops', 'ally'],
   ['minister', 'ad'], ['build', 'ad'],
-  ['evtab', 'ev'], ['undead', 'ev'], ['blight', 'ev'], ['sunblight', 'ev'], ['quiz', 'ev'],
+  ['evtab', 'ev'], ['undead', 'ev'], ['blight', 'ev'], ['sunblight', 'ev'], ['quiz', 'ev'], ['celia', 'ev'], ['pandemic', 'ev'], ['thief', 'ev'], ['thiefshop', 'ev'],
   ['plunder', 'kvk'], ['enemyops', 'kvk'],
   ['gear', 'when'], ['explv', 'when'], ['shops', 'when'], ['exped', 'when'],
   ['train', 'off'], ['gather', 'off', 'Send squads out gathering'], ['canyonsq', 'off']
@@ -136,10 +136,15 @@ const CK_OLDG = { reset: 'reset', timed: 'sb', day: 'gen', off: 'off', lead: 'le
 const CK_NEW = [
   ['lead', 'leadtab', 'Check the Leadership tab'], // "when they click it it takes them to the page"
   ['reset', 'readnm', 'Read notices and mail'],
-  ['ev', 'evtab', 'View the Events tab for today', null, c => c.ev.rows.map(r => `${r.n} ${tx(c.k, r.h)}`).join(' · ') || 'no timed events today']
+  ['ev', 'evtab', 'View the Events tab for today', null, c => c.ev.rows.map(r => `${r.n} ${tx(c.k, r.h)}`).join(' · ') || 'no timed events today'],
+  // Blue, 28 Dec: "also on days with events like thief hunt, celia’s, pandemic. add it to their lists". Wording from her guides and the event reminders.
+  ['ev', 'celia', 'Join the Celia’s Hunting Day rallies', c => c.ev.wt === 'pandemic' && (c.d === 1 || c.d === 2), c => c.d === 2 ? 'Last day. Joining is free and uses no stamina. Tap Claim on your Celia shards (3 and 5 rallies) before reset' : 'Joining is free and uses no stamina. There are Celia shards at 3 rallies and again at 5, so tap Claim'],
+  ['ev', 'pandemic', 'Do the Pandemic Experience', c => c.ev.wt === 'pandemic' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, it ends at Saturday reset. Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry' : 'Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry'],
+  ['ev', 'thief', 'Hunt the Gold Thieves', c => c.ev.wt === 'thief' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, they leave at Saturday reset. If you can’t beat a boss you found, post its coordinates in AC or WC' : 'If you can’t beat a boss you found, post its coordinates in AC or WC'],
+  ['ev', 'thiefshop', 'Spend your Lion Coins in the Thief Hunt shop', c => c.ev.wt === 'thief' && c.d === 5, () => 'It ends at Saturday reset. Awakening Shards and Recruit Tickets first, resources last']
 ];
 const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
-const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
+const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
 const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Alliance tech donations help everyone’s research.',
   // Blue, 23 Dec: "make sure you put as the tip, in order for a squad to garrison after you’ve ticked it - you must keep that squad at your sanctuary. don’t send it out to gather if you need reinforcements"
   gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
@@ -157,13 +162,16 @@ function checkItems(c) {
     return { g, id, name, tip: tip || (cy ? ' ' : ''), cy, o: at.has(id) ? at.get(id) : 999 };
   }).concat((AD[c.d].doNow || []).map((t, i) => /Falcon Quests/.test(t)
     ? { g: 'ad', id: 'falc', name: t, cy: cyOf('falc'), tip: 'They come back every 6 hours, so claim again when this unticks. Claim them all again 30 minutes before reset', o: (at.get('minister') || 0) + (i + 1) / 100 }
-    : { g: 'ad', id: 'ad' + (i + 1), name: t, tip: '', dd: adDD(c, t), o: (at.get('minister') || 0) + (i + 1) / 100 }), sbRows(c))
+    : { g: 'ad', id: 'ad' + (i + 1), name: t, tip: '', dd: adDD(c, t), o: (at.get('minister') || 0) + (i + 1) / 100 }),
+    // Blue, 28 Dec: "on mondays after a certain day, we can open epigraph chests. on 376 we can" (EPI_SRV in p10)
+    c.d === 1 && EPI_SRV.includes(c.srv) ? [{ g: 'ad', id: 'adepi', name: 'Open your Epigraph Chests', tip: EPI_TXT, o: (at.get('minister') || 0) + 0.095 }] : [], sbRows(c))
     .filter(x => x.g !== 'lead' || lead).sort((a, b) => a.o - b.o);
 }
 // test hook (t/live.mjs): the plunder row's name with a KvK server put in This week, then put back
 window.bhqPlunderTest = ks => { const f = FS[SET.srv]; if (!f) return 'no feed'; f.docs = f.docs || {}; const old = f.docs.week, k = planWkM(today()), w = JSON.parse(JSON.stringify((old && old.v && old.v.w) || {}));
   w[k] = Object.assign({}, w[k], { kvs: ks, nokvk: false }); f.docs.week = { v: { w }, rev: old ? old.rev : 1 };
   try { const x = checkItems(ctx(today())).find(r => r.id === 'plunder'); return x ? x.name : 'no row'; } finally { if (old) f.docs.week = old; else delete f.docs.week; } };
+window.bhqCkTest = k => { const c = ctx(k); return { wt: c.ev.wt, ids: checkItems(c).map(x => x.id) }; }; // test hook: a day's checklist row ids on this alliance
 function checklistCard(c) {
   const items = checkItems(c), isOn = x => x.cy ? cyOn(x.cy) : tick(c.k, x.id), done = items.filter(isOn).length, all = !!DEV.tipsOn;
   const jobs = dayJobs(c, { den: c.srv === '376' }).filter(j => !CANYON_JOB.test(j)); // Canyon's Edit Troop line is under 'Before you log off'

@@ -455,7 +455,16 @@ ok(/Every few hours/.test(await ckT()) && (await p.$$('[data-ck="stam"],[data-ck
   const inG = await p.evaluate(() => { const b = document.querySelector('[data-ck="falc"]'); let n = b && b.closest('.ck'); while (n && !n.classList.contains('lbl')) n = n.previousElementSibling; return n ? n.querySelector('.lbn').textContent : ''; });
   ok([1, 3, 5].includes(sd) ? inG === 'Alliance Duel' : inG === 'Every few hours', 'Falcon Quests: the 6-hour timed row sits under Alliance Duel on Falcon days (' + inG + ')');
   const dd = await p.$$eval('.ckdd', l => l.map(x => x.textContent));
-  ok(sd === 0 ? !dd.length : dd.length > 0 && dd.every(x => /^✨ Double points \S/.test(x)), 'Alliance Duel rows say when they count double (' + (dd[0] || 'none') + ')'); }
+  ok(sd === 0 ? !dd.length : dd.length > 0 && dd.every(x => /^✨ Double points \S/.test(x)), 'Alliance Duel rows say when they count double (' + (dd[0] || 'none') + ')');
+  // Blue, 28 Dec: "on mondays after a certain day, we can open epigraph chests. on 376 we can" (this member is on 376)
+  const ep = await p.evaluate(() => { const b = document.querySelector('[data-ck="adepi"]'); return b ? b.closest('.ck').textContent : ''; });
+  // Blue, 28 Dec: "also on days with events like thief hunt, celia’s, pandemic. add it to their lists"
+  { const D = {}; for (const k of ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2027-01-01', '2027-01-02', '2027-01-04', '2027-01-06', '2027-01-08']) D[k] = await p.evaluate(k => window.bhqCkTest(k), k);
+    const has = (k, id) => D[k].ids.includes(id), wk = k => D[k].wt, ev = ['celia', 'pandemic', 'thief', 'thiefshop'];
+    const want = k => { const d = new Date(k + 'T00:00:00Z').getUTCDay(), w = wk(k); return ev.filter(id => id === 'celia' ? w === 'pandemic' && (d === 1 || d === 2) : id === 'pandemic' ? w === 'pandemic' && d >= 3 && d <= 5 : id === 'thief' ? w === 'thief' && d >= 3 && d <= 5 : w === 'thief' && d === 5); };
+    const bad = Object.keys(D).filter(k => ev.filter(id => has(k, id)).join() !== want(k).join());
+    ok(!bad.length && ev.every(id => Object.keys(D).some(k => has(k, id))) && has('2026-12-28', 'adepi') && !has('2026-12-29', 'adepi'), 'event days add Celia’s rallies (Mon–Tue), Pandemic Experience (Wed–Fri), Gold Thieves (Wed–Fri) and the Lion Coin shop (Fri) to My day: ' + (bad.join(', ') || Object.keys(D).map(k => k.slice(5) + ':' + wk(k)[0] + ev.filter(id => has(k, id)).length).join(' '))); }
+  ok(sd === 1 ? /Open your Epigraph Chests/.test(ep) : !ep, 'DEN’s Monday Alliance Duel list has Open your Epigraph Chests, and no other day does (' + (ep.slice(0, 40) || 'none') + ')'); }
 // Blue, 28 Dec: "on the list, have it update ppl’s task to plunder caravans from (kvk server)"
 { const r = await p.evaluate(() => window.bhqPlunderTest('371'));
   ok(/Plunder 4 caravans from server 371/.test(r), 'the plunder row names this week’s KvK server once it’s in This week: ' + r.slice(0, 60)); }
