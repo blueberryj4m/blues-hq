@@ -54,7 +54,7 @@ const planEng = () => '';
 // the opponent's server on its own line between hearts (her 14 Dec notices)
 const planTele = s => `🩵 §S${s}§ 🩵 < click here to teleport`;
 // Blue's Elixir time poll, word for word (her HQ, 14 Dec): multiple choice, public (not anonymous), open for 48 hours
-const PLAN_ELIPOLL = 'ELIXIR - Vote for every time you can make. You still need to sign up in game.\n\n' + ['09:00', '09:00 (reserve)', '18:00', '18:00 (reserve)', '23:00', '23:00 (reserve)'].map(o => '○ ' + o).join('\n');
+const PLAN_ELIPOLL = 'ELIXIR - Vote for every time you can make. You still need to sign up in game.\n\n' + ['09:00', '09:00 (sub)', '18:00', '18:00 (sub)', '23:00', '23:00 (sub)'] /* Blue, 28 Dec: "instead of reserve put (sub)" */.map(o => '○ ' + o).join('\n');
 // Blue, 22 Dec ("this is how i want the dc ad update to look", "it has a tip in there too"): her post is
 // "⚔ AD UPDATE 🩵" / blank / **We’re behind in AD today and need a push.** / "Every point helps! Hero antitoxin will boost us today if you
 // have no more raven items to contribute 🙂" / blank / *Tomorrow: Territory Development. Hold your …*. Monday's tip is hers word for word;
@@ -381,7 +381,7 @@ function planDay(srv, k, X) {
       ['How it works', ['5 minutes to get ready, then 5 waves of Blights, each one harder than the last', 'The more Blights we kill before each wave’s time runs out, the better the rewards']],
       ['What to do', ['Be on time so you’re ready before the first wave', 'Green circle = Blight. Attack 1 at a time so everyone gets rewards', 'March lines on a Blight mean someone’s already on it, so pick another', 'Gold circle = boss. Everyone can hit it together', 'Keep sending marches. It’s 15 seconds there and 15 seconds back, wherever your sanctuary is', 'If you can’t find one, tap the red button in the top left to find a Blight']]] }, { pic: 'the Hunt Battle guide picture' });
   }
-  if (d === 1 && weekType(cfg, k) === 'thief') task('reset', 'huntsched', 'goddess', '🎯', 'Schedule the Hunt Battle', 'It shows up on Monday to be scheduled. Pick the time in game, then add it in Events → ✏️ Change the schedule so the posts and alerts go out.');
+  if (d === 1 && weekType(cfg, k) === 'thief') task('reset', 'huntsched', 'goddess', '🎯', `Schedule the Hunt Battle for Tuesday ${planHm((events(cfg, add(k, 1)).rows.find(r => r.n === 'Hunt Battle') || { h: 17 }).h)} server time`, `It shows up on Monday to be scheduled. Set it for Tuesday at ${planHm((events(cfg, add(k, 1)).rows.find(r => r.n === 'Hunt Battle') || { h: 17 }).h)} server time, like the calendar says: Event → Hunt Battle → pick the level → Select Difficulty → Summon Settings → Start Time → OK. Then add it in Events → ✏️ Change the schedule so the posts and alerts go out.`); // Blue, 28 Dec: "put in the leader tasks when to schedule the hunt battle for"
   // ---- Cheese Thief and Undead Siege ----
   if (undead) {
     R.dc.push(`🧟 Undead Siege: shield before you log off. Put your squads on your walls and tick it in Blue’s HQ. If you meet the Sanctuary level but still need reinforcements, ask in the app.`);
@@ -391,7 +391,11 @@ function planDay(srv, k, X) {
     R.mailE.push('', `Undead Siege is over, you can take your squads off your walls now! If you get a chance, rate ${cheese.length ? 'Cheese Thief 1 and Undead Siege' : 'the level'} in Blue’s HQ (Events tab) and tell us if you got through all 20 waves without reinforcements. If you garrisoned but burned before wave 20, add the wave you burned at and upload a screenshot of your battle report in Blue’s HQ x`);
   }
   else if (cheese.some(r => r.h < 17)) R.mailE.push('', 'If you did Cheese Thief 1 today, rate the level in Blue’s HQ (Events tab) when you get a chance so we pick the right one next time x');
-  if (!cheese.length) task('reset', 'lvls', 'goddess', '🧀', 'Set the next Cheese Thief and Undead Siege', 'Set them in game, then enter the levels in Events → 🏆 Event levels (Undead: level, might needed and lowest Sanctuary level).');
+  // Blue, 28 Dec: "make setting cheese thief and setting undead siege separate tasks. because right now undead is on cooldown" (its search has a 48-hour cooldown)
+  if (!cheese.length) {
+    task('reset', 'lvls', 'goddess', '🧀', 'Set the next Cheese Thief', 'Set it in game, then enter the level in Events → 🏆 Event levels.');
+    task('reset', 'lvlu', 'goddess', '🧟', 'Set the next Undead Siege', 'Its search has a 48-hour cooldown. If the button says On CD, come back when the time under it runs out. Then enter the level, might needed and lowest Sanctuary level in Events → 🏆 Event levels.');
+  }
   // ---- Crystal Cluster Valley and Royal City Scramble ----
   if (crystal.length) {
     R.mail.push('', 'CRYSTAL CLUSTER VALLEY', `- On today at ${planList(crystal.map(r => planHm(r.h)))}. See the guide on notices`);
@@ -577,6 +581,9 @@ let plByK = ''; // Blue, 24 Dec: "gimme the option to say another leader finishe
 let plOpen = '', plMsg = '', plPrev = '', plAd = {}, plWk = false, plGl = false, plBusy = false, plWho = '', plWkOk = false;
 const PCOPY = [];
 const pcopy = (text, label) => { PCOPY.push(text); return `<button class="chip gbtn" data-plcopy="${PCOPY.length - 1}">${copied === 'pl' + (PCOPY.length - 1) ? '✓ Copied' : '📋 ' + esc(label || 'Copy')}</button>`; };
+// Blue, 28 Dec: "let me copy each bit separately. same w all polls": the game takes a poll one box at a time, so the question and each option get their own Copy
+const pPoll = (text, label) => { const [q, ...rest] = String(text).split(/\n\s*\n/), opts = rest.join('\n').split('\n').map(s => s.replace(/^○\s*/, '').trim()).filter(Boolean), Q = q.trim();
+  return `<div class="plbox plpoll"><div class="plbh"><b class="small">${esc(label)}</b><span class="small muted">One Copy per box</span></div><div class="plpr"><div class="plpt"><span class="small muted">Question</span>${esc(Q)}</div>${pcopy(Q, 'Copy')}</div>${opts.map((o, i) => `<div class="plpr"><div class="plpt"><span class="small muted">Option ${i + 1}</span>${esc(o)}</div>${pcopy(o, 'Copy')}</div>`).join('')}</div>`; };
 const pBox = (text, label) => `<div class="plbox"><div class="plbh"><b class="small">${esc(label)}</b>${pcopy(text, 'Copy')}</div><pre class="plpre">${esc(text)}</pre></div>`;
 const slotAt = (k, slot) => at(k, slot === 'reset' ? 0 : 17).getTime();
 function planTaskRow(t, srv, k, ro) {
@@ -590,7 +597,7 @@ function planTaskRow(t, srv, k, ro) {
     if (W.note) bits.push(`<p class="small pw">🏖️ ${esc(W.note)}</p>`);
     if (t.carried) bits.push(`<p class="small muted">Carried over from ${fd(t.day)} because it isn’t ticked off yet.</p>`);
     if (t.mail) { const parts = mailParts(planFill(P.mail[t.mail].join('\n'), srv, t.day).split('\n')); parts.forEach((x, i) => bits.push(pBox(x, `Mail${parts.length > 1 ? ` part ${i + 1} of ${parts.length}` : ''}`))); }
-    for (const c of t.copy || []) { const x = planFill(c.text, srv, t.day); bits.push(pBox(/^m/.test(c.k || '') ? planWrap(x) : x, c.l)); } // mail kinds (m, mwin, mlose) get mail line breaks
+    for (const c of t.copy || []) { const x = planFill(c.text, srv, t.day); bits.push(c.k === 'poll' ? pPoll(x, c.l) : pBox(/^m/.test(c.k || '') ? planWrap(x) : x, c.l)); } // mail kinds (m, mwin, mlose) get mail line breaks
     if (t.ad) bits.push(`<div class="chips">${Object.keys(PLAN_AD).map(x => `<button class="chip gbtn${plAd[t.day] === x ? ' on' : ''}" data-plad="${t.day}|${x}">${PLAN_ADL[x]}</button>`).join('')}</div>`);
     if (t.dc) {
       const p = P.posts.find(x => x.id === t.dc);

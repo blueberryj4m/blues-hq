@@ -1316,7 +1316,7 @@ function cands(k) {
   }
   return out;
 }
-const caps = () => ({ m: num(O.cfg.cap) || 0, s: num(O.cfg.subCap) || 0 });
+const caps = () => ({ m: num(O.cfg.cap) || 20, s: num(O.cfg.subCap) || 10 }); // Blue confirmed 28 Dec: 20 a team plus 10 subs
 // a pair of times -> Team A (earlier) and Team B, everyone in one time only
 function evalA(C, pair, cap) {
   const T = { A: { m: [], s: [] }, B: { m: [], s: [] } }, over = [], wait = [];
@@ -1678,7 +1678,7 @@ function tlockCard(P) {
 }
 function vPlan() {
   const w = wR(W), P = w.plan, stale = P && P.sig !== sigOf(W), any = Object.keys(w.reg).length;
-  const cap = `<details class="card oset"${setOpen ? ' open' : ''}><summary data-oa="setx">Team size</summary><p class="note">The team size limit isn’t confirmed yet, so there’s no cap unless you set one. Extra mains go to the sub list (least reliable first).</p><div class="row"><label class="note">Main spots per team <input inputmode="numeric" data-oc="cap" value="${esc(O.cfg.cap ?? '')}" placeholder="no limit" style="width:110px"></label><label class="note">Sub spots per team <input inputmode="numeric" data-oc="subCap" value="${esc(O.cfg.subCap ?? '')}" placeholder="no limit" style="width:110px"></label></div></details>`;
+  const cap = `<details class="card oset"${setOpen ? ' open' : ''}><summary data-oa="setx">Team size</summary><p class="note">Each team has 20 main spots and 10 sub spots. Extra mains go to the sub list (least reliable first).</p><div class="row"><label class="note">Main spots per team <input inputmode="numeric" data-oc="cap" value="${esc(O.cfg.cap ?? '')}" placeholder="20" style="width:110px"></label><label class="note">Sub spots per team <input inputmode="numeric" data-oc="subCap" value="${esc(O.cfg.subCap ?? '')}" placeholder="10" style="width:110px"></label></div></details>`;
   if (!P) return tlockCard(P) + `<section class="card ohero"><h2>Generate the plan</h2><p>${any ? `${any} players signed up in game for ${fDay(W)}.` : `No in-game sign-ups yet for ${fDay(W)}. Add them under Sign-ups first.`}</p><div class="row"><button class="btn" data-oa="gen"${any ? '' : ' disabled'}>✨ Generate plan</button></div></section>${cap}`;
   const ch = P.alt.find(a => a.pair.join() === P.pair.join()), mA = sigma(P.A.m, pwOf), mB = sigma(P.B.m, pwOf), tot = mA + mB || 1;
   const L = w.lock, mail = mailParts(W, P), pt = playerText(W, P), lt = leaderText(W, P);

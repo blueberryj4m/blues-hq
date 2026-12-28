@@ -416,3 +416,9 @@ details.gcat>summary::before{content:none}
 .qse{font-size:20px;flex:none;width:26px;text-align:center}.qst{display:flex;flex-direction:column;min-width:0}.qst b{font-weight:600;overflow-wrap:anywhere}.qst small{color:var(--soft);font-size:12.5px}
 .qsflash{animation:qsfl 1.8s ease}@keyframes qsfl{0%,40%{box-shadow:0 0 0 3px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
 .gfoldw{margin:-2px 0 8px;text-align:right}.gfoldw .lk{font-size:13.5px}
+
+/* in-game polls: one Copy per box (Blue, 28 Dec) */
+.plpoll .plbh{padding:6px 10px}
+.plpr{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-top:1px solid var(--line)}
+.plpt{flex:1;min-width:0;word-break:break-word;font-size:.85rem;line-height:1.35}
+.plpt .small{display:block;font-size:.72rem}

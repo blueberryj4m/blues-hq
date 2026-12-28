@@ -316,7 +316,7 @@ document.addEventListener('click', e => {
 const EURL = API.replace(/\/api$/, '/events');
 const EVT = { 'Cheese Thief 1': 'ch1', 'Cheese Thief 2': 'ch1', 'Undead Siege': 'siege', 'Hunt Battle': 'hunt' }; // Blue: "cheese 1 and 2 are always gonna be the same level": one row a day
 // Undead Siege enemy might per level: only these three are known (guides). The rest come from leaders or Blue's screenshot of the level list.
-const SIEGE_M = { 1: '2.4M', 3: '4.9M', 10: '24.5M' };
+const SIEGE_M = { 1: '2.4M', 2: '3.3M', 3: '4.2M', 4: '6.1M', 5: '8.0M', 6: '11.5M', 7: '14.0M', 8: '17.4M', 9: '20.2M', 10: '24.5M' }; // wiki-last-asylum.com, matches Blue's Lv 5 and Lv 6 screens (28 Dec; game-mechanics.md). Lv 3 was 4.9M from a Discord guide
 const RATEL = [['easy', '😌 Easy'], ['ok', '🙂 Alright'], ['hard', '😤 Hard']];
 let EVD = {}, EVAT = {}, evBusy = {}, evMsg = '', evOpen = '', evEdit = '', evOld = false, evBurn = '', evShots = '', evUp = '', evLater = false;
 async function eapi(op, body = {}) {
@@ -336,7 +336,7 @@ function evRuns(from, to) { // levelled alliance events from day offset from..to
   const cfg = SRV[SET.srv], t = today(), d = EVD[SET.srv] || {}, out = [];
   for (let i = from; i <= to; i++) { const k = add(t, i);
     for (const r of events(cfg, k).rows) { const id = EVT[r.n]; if (!id) continue; const key = id + '-' + k;
-      if (id === 'hunt' && r.note !== 'scheduled' && !d[key]) continue;
+      if (id === 'hunt' && r.note !== 'scheduled' && !r.added && !r.moved && !d[key]) continue; // a Hunt Battle a leader added or moved with ✏ Change counts too (same test as p10)
       const same = out.find(o => o.key === key); if (same) { same.h2 = r.h; same.n = 'Cheese Thief 1 & 2'; continue; }
       out.push({ id, key, k, h: r.h, e: r.e, n: r.n, start: at(k, r.h).getTime() }); } }
   return out;

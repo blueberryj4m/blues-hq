@@ -822,7 +822,7 @@ const POSTS = [
       secs: [['How to sign up', ['Events › Elixir Scramble › Select Participants › Request to Battle', 'Tick every time you can make', 'Vote in the in-game poll too. The poll alone doesn’t sign you up']], ['When', ['Teams are set at Wednesday 08:00 server time', 'After that, message me or management directly before reset', 'The two times with the most interest are the ones we play']], ['Remember', ['Only people who signed up can play', 'Matchmaking uses your Might even if you don’t show, so only sign up if you’ll be there']]], eng: 1 }; } },
   // poll wording is Blue's own (14 Dec)
   { id: 'elixpoll', ev: '🧪 Elixir Scramble poll', when: c => c.d >= 1 && c.d <= 3, kinds: ['poll', ...K3], needs: POLL_SET, gen: c => {
-    const f = add(c.k, (5 - c.d + 7) % 7), opts = ['09:00', '09:00 (reserve)', '18:00', '18:00 (reserve)', '23:00', '23:00 (reserve)'];
+    const f = add(c.k, (5 - c.d + 7) % 7), opts = ['09:00', '09:00 (sub)', '18:00', '18:00 (sub)', '23:00', '23:00 (sub)'];
     return { poll: `ELIXIR - Vote for every time you can make. You still need to sign up in game.\n\n${opts.map(o => '○ ' + o).join('\n')}`, t: `🧪 Elixir Scramble · ${fd(f)}`, lead: 'Vote in the in-game poll for every time you can make. You still need to sign up in game (Request to Battle) 🩵', secs: [['Times (server)', opts]] }; } },
   { id: 'elixfinal', ev: '🧪 Elixir teams are set', when: c => c.d === 3, kinds: ['notice', 'discord', 'mail'], needs: 'Then delete the old sign-up notices and Discord announcements', gen: (c, v) => ({
     t: '🧪 Elixir Scramble teams are set', lead: hi(v, 'Thanks to everyone who signed up 🩵', 'Thanks for signing up 🩵'),
