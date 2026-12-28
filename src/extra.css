@@ -405,6 +405,7 @@ html.app main{padding-bottom:20px}
 details.gcat>summary{list-style:none;cursor:pointer;display:flex;align-items:center}details.gcat>summary::-webkit-details-marker{display:none}
 details.gcat>summary h2{margin:0;flex:1}details.gcat>summary::after{content:'▾';font-size:18px;color:var(--soft);transition:transform .15s;margin-left:8px}
 details.gcat:not([open])>summary::after{transform:rotate(-90deg)}details.gcat[open]>summary{margin-bottom:10px}details.gcat[hidden]{display:none}
+details.gcat>summary::before{content:none}
 .gcard[hidden],.gg[hidden],h3.gother[hidden]{display:none}
 #qso{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}#qso[hidden]{display:none}
 #qso .qsbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--esp)}
