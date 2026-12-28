@@ -93,7 +93,7 @@ const CK_PLACE = [
   ['rewards', 'reset'], ['readnm', 'reset'], ['covert', 'reset', 'Send out covert ops'],
   ['caravanj', 'ally'], ['donate', 'ally', 'Donate to alliance tech'], ['gifts', 'ally', 'Claim alliance gift points'], ['allyops', 'ally'],
   ['minister', 'ad'], ['build', 'ad'],
-  ['evtab', 'ev'], ['undead', 'ev'], ['blight', 'ev'], ['sunblight', 'ev'], ['quiz', 'ev'], ['celia', 'ev'], ['pandemic', 'ev'], ['thief', 'ev'], ['thiefshop', 'ev'],
+  ['evtab', 'ev'], ['undead', 'ev'], ['blight', 'ev'], ['wblight', 'ev'], ['sunblight', 'ev'], ['quiz', 'ev'], ['celia', 'ev'], ['pandemic', 'ev'], ['thief', 'ev'], ['thiefshop', 'ev'],
   ['plunder', 'kvk'], ['enemyops', 'kvk'],
   ['gear', 'when'], ['explv', 'when'], ['shops', 'when'], ['exped', 'when'],
   ['train', 'off'], ['gather', 'off', 'Send squads out gathering'], ['canyonsq', 'off']
@@ -138,6 +138,8 @@ const CK_NEW = [
   ['reset', 'readnm', 'Read notices and mail'],
   ['ev', 'evtab', 'View the Events tab for today', null, c => c.ev.rows.map(r => `${r.n} ${tx(c.k, r.h)}`).join(' · ') || 'no timed events today'],
   // Blue, 28 Dec: "also on days with events like thief hunt, celia’s, pandemic. add it to their lists". Wording from her guides and the event reminders.
+  // Blue, 28 Dec: "also everyone’s gotta fight one wandering blight a day at least" (tip from the rally guide's Blights line)
+  ['ev', 'wblight', 'Fight at least one Wandering Blight', null, () => 'Join or start a rally. Fill all 5 spots, and skip the levels that are too high'],
   ['ev', 'celia', 'Join the Celia’s Hunting Day rallies', c => c.ev.wt === 'pandemic' && (c.d === 1 || c.d === 2), c => c.d === 2 ? 'Last day. Joining is free and uses no stamina. Tap Claim on your Celia shards (3 and 5 rallies) before reset' : 'Joining is free and uses no stamina. There are Celia shards at 3 rallies and again at 5, so tap Claim'],
   ['ev', 'pandemic', 'Do the Pandemic Experience', c => c.ev.wt === 'pandemic' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, it ends at Saturday reset. Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry' : 'Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry'],
   ['ev', 'thief', 'Hunt the Gold Thieves', c => c.ev.wt === 'thief' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, they leave at Saturday reset. If you can’t beat a boss you found, post its coordinates in AC or WC' : 'If you can’t beat a boss you found, post its coordinates in AC or WC'],
