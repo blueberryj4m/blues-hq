@@ -206,7 +206,7 @@ a.chip.tk{text-decoration:none;color:inherit}
 #ltool .ltmsg:empty,#ltool .ltbar:empty{display:none}
 #ltool .hbar{position:fixed;left:0;right:0;bottom:calc(59px + env(safe-area-inset-bottom,0px));z-index:5;padding:8px max(4vw,12px);background:rgba(42,30,25,.97);color:var(--cream);border-top:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:600;font-size:14px}
 #ltool .hbar .ok{color:#cfe0c4}
-#ltool .hb{border:0;border-radius:999px;padding:6px 14px;min-height:36px;font:600 14px Jost,system-ui,sans-serif;background:var(--gold);color:var(--esp);cursor:pointer}
+#ltool .hb{width:auto;height:auto;border:0;border-radius:999px;padding:6px 14px;min-height:36px;font:600 14px Jost,system-ui,sans-serif;background:var(--gold);color:var(--esp);cursor:pointer}
 #ltool .hb.alt{background:transparent;color:var(--cream);border:1px solid rgba(255,255,255,.3)}
 #ltool .ltsrv .wrap{max-width:none;margin:0;padding:0}
 #ltool .ltsrv .top{margin:0 0 10px}
@@ -260,7 +260,7 @@ a.chip.tk{text-decoration:none;color:inherit}
 .scn{flex:1 1 100%;min-width:0}.schr input[type=time]{width:7.2em}.scha{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.scha select,.scha input{flex:1 1 9em;min-width:0}
 .pw{margin:8px 0 0;padding:6px 8px;border-radius:10px;background:rgba(86,104,75,.1)}.kpw summary{cursor:pointer;list-style:none;gap:6px;flex-wrap:wrap}.kpw summary::-webkit-details-marker{display:none}
 
-.aw{margin:0}.awr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.06)}.awr:first-child{border-top:0}
+.aw{margin:0}.awr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.06)}.awr:first-child{border-top:0}.awr button{flex:none;width:auto}
 .awf{display:grid;gap:8px;margin-top:8px}.awf label{display:grid;gap:4px;font-size:14px}.awf input{min-width:0}
 .rogue-new{display:block;width:100%;text-align:left;cursor:pointer;border:2px solid #b0577a;background:#fbeef3}
 
@@ -382,6 +382,9 @@ html.app main{padding-bottom:20px}
 .tpt{display:flex;flex-direction:column;min-width:0;flex:1}
 .tpt small{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpa{font-size:22px;opacity:.6}
+#pcf .seg{display:flex}#pcf .seg button{flex:1 1 auto;padding:5px 4px;font-size:14px;white-space:nowrap}
+@media(max-width:360px){#pcf .seg button{font-size:12.5px;white-space:normal}}
+.role .plt{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.role b:has(+ .plt){flex:none}.role .plt + .rn{max-width:46%}
 /* how to use Blue's HQ (p11.js) */
 #hto{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}#hto[hidden]{display:none}
 #hto .lobar{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--esp);color:#fff}#hto .lobar b{flex:1;font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hto .lobar .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent;flex:none}

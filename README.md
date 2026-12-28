@@ -9,7 +9,7 @@ The alliance app for DEN (376) and PRSM (402): notices, today’s plan, events, 
 - `server/api/`: the server (a Supabase Edge Function) for logins, posts, the mailbox, picks, roles, members’ timers and notifications. `server/sql/` holds the table set-ups. Its data tables are locked so only this function can read them.
 - `t/`: Playwright checks at phone sizes (`test.mjs`, `live.mjs` against a stand-in server) and the Home Screen app checks (`pwa.mjs`).
 
-- `howto/`: the how-to pages (the ? button and the thread in each Discord's Notices). `pages.mjs` holds the words and what each arrow points at, `demo.mjs` builds a made-up app with invented players, `shoot.mjs` takes the pictures into `site/howto/` and `text.mjs` writes `site/howto/pages.json` (or prints the Discord messages). After an app change that members can see: `node howto/shoot.mjs && node howto/text.mjs`.
+- `howto/`: the how-to pages (the ? button and the thread in each Discord's Notices), and the leaders' ones (`lead-pages.mjs`: behind ? for leaders only, and a thread in each Discord's R4 guides; `node howto/shoot.mjs both '' lead` takes their pictures). `pages.mjs` holds the words and what each arrow points at, `demo.mjs` builds a made-up app with invented players, `shoot.mjs` takes the pictures into `site/howto/` and `text.mjs` writes `site/howto/pages.json` (or prints the Discord messages). After an app change that members can see: `node howto/shoot.mjs && node howto/text.mjs`.
 
 ## Branches
 - `main`: source.

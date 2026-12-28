@@ -98,7 +98,7 @@ function handle(b) {
   const u = DB.ses[b.tok]; if (!u) throw new Fail(401, 'login');
   const me = withRoles(mem[u]), srv = me.srvs.includes(b.srv) ? b.srv : me.srvs[0];
   switch (b.op) {
-    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead').map(([k, d]) => [k, k === 'away' && !lead(me) ? { v: { rows: d.v.rows.filter(r => r.u === me.u) }, rev: d.rev } : d])); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
+    case 'boot': { const o = feed(me, srv); o.docs = Object.fromEntries(Object.entries(DB.docs[srv] || {}).filter(([k]) => k !== 'lead').map(([k, d]) => [k, k === 'away' && !lead(me) ? { v: { rows: d.v.rows.filter(r => r.u === me.u) }, rev: d.rev } : d])); if (b.built) { o.keys = { built: b.built, ak: {}, lk: {}, mk: derive(`me|${me.u}|${b.built}`) }; for (const s of me.srvs) { o.keys.ak[s] = derive(`al|${s}|${b.built}`); if (lead(me)) o.keys.lk[s] = derive(`ld|${s}|${b.built}`); } } if (lead(me)) { o.dcsent = []; o.dcplan = !!DB.dcplan; o.duty = DB.duty.filter(r => r.srv === srv && r.day === sday()); o.sugg = DB.sugg.filter(s => s.srv === srv && s.status === 'new' && (me.role === 'king' || s.by === me.u)).map(s => ({ ...s, who: mem[s.by].n })); o.rem = []; } return o; }
     case 'logout': delete DB.ses[b.tok]; return { ok: true };
     case 'hook': { if (me.role !== 'king') throw new Fail(403, 'Only Blue can set up Discord.');
       if (b.a === 'get') return { rows: DB.hooks.map(({ url, ...r }) => r), live: !!DB.dclive };
@@ -638,7 +638,10 @@ ok(await p.isVisible('.tut') && /Welcome, leader!/.test(await p.textContent('.tu
 // ❓ How to use Blue's HQ (p11.js): the ? button opens the wiki, with the tour inside it
 const tourUp = async () => { await p.click('#help'); await p.waitForSelector('#hto [data-httour]'); await p.click('[data-httour]'); await p.waitForTimeout(150); };
 { await p.click('#help'); await p.waitForSelector('#hto .htr'); const HP = JSON.parse(fs.readFileSync(path.join(dir, 'howto/pages.json'), 'utf8')), al = HP.pages.DEN.length;
-  ok(await p.locator('#hto .htr').count() >= al, `? lists all ${al} how-to pages`); ok(await noSide(p), 'how-to list fits 320 px'); await p.screenshot({ path: shots + '/m-howto.png' });
+  ok(await p.locator('#hto .htr').count() >= al, `? lists all ${al} how-to pages`);
+  const LP = JSON.parse(fs.readFileSync(path.join(dir, 'howto/lead.json'), 'utf8')), nl = await p.locator('#hto .htr[data-ht^="l-"]').count(), isL = !!(await p.$('#nav [data-tab="lead"]')); if (isL) await p.waitForSelector('#hto .htr[data-ht="l-tab"]');
+  ok(isL ? await p.locator('#hto .htr[data-ht^="l-"]').count() >= LP.pages.DEN.length : nl === 0, `the leaders’ how-to pages are ${isL ? 'there for a leader' : 'not there for a member'}`);
+  const lm = Object.entries({ DEN: '376', PRSM: '402' }).flatMap(([a, s]) => LP.pages[a].filter(x => x.w && !fs.existsSync(path.join(dir, 'howto/lead', s, x.id + '.webp'))).map(x => s + '/' + x.id)); ok(!lm.length, 'every leaders’ how-to picture is there ' + lm.join(', ')); ok(await noSide(p), 'how-to list fits 320 px'); await p.screenshot({ path: shots + '/m-howto.png' });
   const miss = Object.entries({ DEN: '376', PRSM: '402' }).flatMap(([a, s]) => HP.pages[a].filter(x => x.w && !fs.existsSync(path.join(dir, 'howto', s, x.id + '.webp'))).map(x => s + '/' + x.id)); ok(!miss.length, 'every how-to picture is there ' + miss.join(', '));
   let bad = []; for (const x of HP.pages.DEN) { await p.click(`#hto .htr[data-ht="${x.id}"]`); await p.waitForTimeout(40); if (!(await p.textContent('#hto .htp')).includes(x.h) || !(await noSide(p)) || !(await p.evaluate(() => { const b = document.querySelector('#hto .htb'); return b.scrollWidth <= b.clientWidth; }))) bad.push(x.id); await p.click('#hto .lobar [data-ht=""]'); }
   ok(!bad.length, 'each how-to page opens and fits 320 px ' + bad.join(', '));
@@ -673,7 +676,10 @@ await p.click('[data-plprev]'); await p.waitForTimeout(300);
 const pv = await txt(p);
 ok(/👀/.test(pv) && /Discord/.test(pv) && /daily mail/.test(pv) && /Leaders’ jobs/.test(pv), 'Preview the next reset shows posts, mails and jobs');
 ok(await noSide(p), 'preview fits 320 px'); await p.screenshot({ path: shots + '/b-preview.png', fullPage: true });
-await p.click('[data-plprev=""]'); await p.waitForTimeout(250);
+ok(/once you turn on the new schedule posts/.test(pv), 'preview says the schedule’s Discord posts are off');
+for (const on of [true, false]) { // the app has to keep what the server says about the schedule's Discord posts
+  DB.dcplan = on; await p.reload(); await p.waitForSelector('#nav [data-tab="lead"]'); await p.waitForTimeout(900); await p.click('#nav [data-tab="lead"]'); await p.waitForTimeout(250); await p.click('[data-lsub="duty"]'); await p.waitForTimeout(250);
+  if (on) { await p.click('[data-plprev]'); await p.waitForTimeout(300); const t = await txt(p); ok(/go out by themselves/.test(t) && !/once you turn on/.test(t), 'preview says they go out by themselves once they’re on'); await p.click('[data-plprev=""]'); await p.waitForTimeout(250); } }
 await p.click('[data-plwk]'); await p.waitForTimeout(200);
 ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week card opens (on Sundays it fills in the week that starts then)'); ok(await noSide(p), 'This week fits 320 px');
 { const sd = new Date(Date.now() - 72e5).getUTCDay(), opts = await p.$$eval('#plw-sbl option', o => o.map(x => x.textContent)).catch(() => []); // Blue, 27 Dec: Sunday's blight event

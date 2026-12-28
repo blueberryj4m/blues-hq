@@ -28,8 +28,9 @@ export async function openPhone(D, { w = 390, h = 844, scale = 2, app = true, io
   await p.goto(D.url); await p.evaluate(() => document.fonts.ready); return p;
 }
 export async function login(p, D, u) { await p.fill('#lu', u); await p.fill('#lp', D.mem[u].pin); await p.click('#lf button[type=submit]'); await p.waitForSelector('#nav button'); await p.waitForTimeout(500); }
-export async function go(p, tab, sub) {
+export async function go(p, tab, sub, tool) { // tool: one of the tiles on the Leaders tab
   await p.click(`#nav [data-tab="${tab}"]`); await p.waitForTimeout(300);
   const later = await p.$('#undpop [data-undpop], #panpop [data-undpop]'); if (later) { await later.click(); await p.waitForTimeout(200); }
   if (sub) { await p.click(`.subnav [data-sub="${tab}|${sub}"]`); await p.waitForTimeout(400); }
+  if (tool) { await p.click(`[data-lsub="${tool}"]`); await p.waitForTimeout(400); }
 }

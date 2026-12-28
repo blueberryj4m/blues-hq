@@ -1,0 +1,202 @@
+{
+ "title": "ʜᴏᴡ ᴛᴏ ᴜꜱᴇ ʙʟᴜᴇ’ꜱ ʜǫ: ʟᴇᴀᴅᴇʀꜱ",
+ "first": "↓",
+ "tags": [
+  "app",
+  "guides",
+  "guide",
+  "info"
+ ],
+ "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ᴇᴠᴇʀʏ ᴅᴀʏ**\n- ⭐ {{l-tab|The Leaders tab}}\n- 🗓️ {{l-week|This week: fill it in on Monday}}\n- ✅ {{l-jobs|Today: the job list}}\n- 📋 {{l-job|Today: do a job}}\n- 👀 {{l-preview|Today: see what’s next}}\n- 📣 {{l-posts|Posts}}\n- 📮 {{l-mail|Mailbox}}\n- 🗞️ {{l-recaps|Recaps}}\n**ᴄᴀʀᴀᴠᴀɴ ᴀɴᴅ ᴇʟɪxɪʀ**\n- 🐪 {{l-coachman|Caravan: today’s coachman}}\n- 🎲 {{l-caravan|Caravan: plan the week}}\n- 🖼️ {{l-carpic|Caravan: the picture to post}}\n- 🧪 {{l-signups|Elixir: sign-ups and votes}}\n- ✨ {{l-plan|Elixir: pick the times}}\n- 🧩 {{l-teams|Elixir: teams and the team sheet}}\n- 🏅 {{l-games|Elixir: results and no-shows}}\n**ᴇᴠᴇɴᴛꜱ**\n- 🙋 {{l-coming|Who’s coming}}\n- 🏆 {{l-levels|Set the event levels}}\n- ✏️ {{l-schedule|Change the event schedule}}\n**ᴍᴇᴍʙᴇʀꜱ**\n- 🤝 {{l-help|Needs help}}\n- 📈 {{l-activity|Activity}}\n- 📋 {{l-roster|Roster and stats}}\n- 🏖️ {{l-away|Time off}}\n- 🧭 {{l-roles|Roles}}\n- 🔑 {{l-logins|Logins}}\n**ᴇᴠᴇʀʏᴛʜɪɴɢ ᴇʟꜱᴇ**\n- 📝 {{l-notice|Post to Notices}}\n- 🏛️ {{l-tech|Alliance tech}}\n- 💾 {{l-save|Saving and undo}}",
+ "msgs": [
+  {
+   "id": "l-tab",
+   "text": "## ⭐ ᴛʜᴇ ʟᴇᴀᴅᴇʀꜱ ᴛᴀʙ\n-# ⭐ Leaders\n1️⃣ **This week** is always at the top. The posts and mails are filled in from it\n2️⃣ Each tile opens a tool, and the dark one is the one you’re in\n3️⃣ A number on a tile means something’s waiting, like new mail\n4️⃣ **Tour** shows you around again\n5️⃣ Only leaders see this tab\n- Everything here is shared live, so what you change is what the other leaders see\n- Your role and what it covers are at the bottom of every page\n- If you lead in both alliances, switch at the top. Each one has its own jobs, roster and Elixir",
+   "pic": "site/howto/lead/402/l-tab.webp",
+   "alt": "Blue’s HQ: The Leaders tab",
+   "sum": "ad0bb16ad742"
+  },
+  {
+   "id": "l-week",
+   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our duel and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Attacking or defending on Saturday, and who takes the Royal City, once you know\n3️⃣ The two Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card, so they’re wrong until it’s filled in\n- If something’s missing, the card turns into a reminder and lists what it needs",
+   "pic": "site/howto/lead/402/l-week.webp",
+   "alt": "Blue’s HQ: This week: fill it in on Monday",
+   "sum": "9d3f2552cc39"
+  },
+  {
+   "id": "l-jobs",
+   "text": "## ✅ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴊᴏʙ ʟɪꜱᴛ\n-# ⭐ Leaders → ✅ Today\n1️⃣ How many of today’s jobs are done\n2️⃣ See what’s planned for the next day\n3️⃣ Whose job it is\n4️⃣ The ones with a coloured border are yours\n5️⃣ **At reset** is for 00:00 and **End of day** is for 17:00\n- Anyone can pick up a job. If you do someone else’s it shows as you helping, never as them falling behind\n- When someone’s on leave, their jobs pass to the Shapeshifter, or to Blue\n- Some jobs, like sharing the KvK strategy, stay on the list the next day if they aren’t ticked\n- **🤖 Already automatic** at the bottom lists what you never need to post",
+   "pic": "site/howto/lead/402/l-jobs.webp",
+   "alt": "Blue’s HQ: Today: the job list",
+   "sum": "99ed18689f5a"
+  },
+  {
+   "id": "l-job",
+   "text": "## 📋 ᴛᴏᴅᴀʏ: ᴅᴏ ᴀ ᴊᴏʙ\n-# ⭐ Leaders → ✅ Today → tap a job\n1️⃣ **Copy** the ready-made notice or mail, then paste it in game\n2️⃣ Tap **I’ll do it** so nobody else starts it too\n3️⃣ Tap **Done** when it’s posted\n4️⃣ If someone else did it, tap **Another leader did it** and pick them, so they get the credit\n5️⃣ Discord jobs have a button that posts it in announcements for you\n- Use **@everyone** only when it’s urgent\n- Long mails come in parts that fit the game’s limit. Send them in order\n- If you ticked the wrong one, open it again and tap **Not done yet**\n- The words are only there to make it easier, so change them however you like",
+   "pic": "site/howto/lead/402/l-job.webp",
+   "alt": "Blue’s HQ: Today: do a job",
+   "sum": "3dfdb380f79c"
+  },
+  {
+   "id": "l-preview",
+   "text": "## 👀 ᴛᴏᴅᴀʏ: ꜱᴇᴇ ᴡʜᴀᴛ’ꜱ ɴᴇxᴛ\n-# ⭐ Leaders → ✅ Today → 👀 Preview the next reset\n1️⃣ Move between days with the arrows\n2️⃣ **✋** means a leader posts it, **🤖** means it goes out by itself\n3️⃣ Tap a mail or a notice to read it before the day comes\n4️⃣ The jobs for that day and who has them\n- Good to check before you log off, so you know if you’re needed at reset",
+   "pic": "site/howto/lead/402/l-preview.webp",
+   "alt": "Blue’s HQ: Today: see what’s next",
+   "sum": "3fb985fa8735"
+  },
+  {
+   "id": "l-posts",
+   "text": "## 📣 ᴘᴏꜱᴛꜱ\n-# ⭐ Leaders → 📣 Posts\n1️⃣ The post you need right now, already open\n2️⃣ Copy it, or post it to Discord from here\n3️⃣ Tick it when it’s up, so nobody posts it twice\n4️⃣ What the other leaders are posting today\n- These are the same jobs as in **✅ Today**, just the posts, so a tick shows in both\n- Automatic Discord posts aren’t in here because nobody needs to send them",
+   "pic": "site/howto/lead/402/l-posts.webp",
+   "alt": "Blue’s HQ: Posts",
+   "sum": "3bf68684599d"
+  },
+  {
+   "id": "l-mail",
+   "text": "## 📮 ᴍᴀɪʟʙᴏx\n-# ⭐ Leaders → 📮 Mailbox\n1️⃣ New ones have a gold line down the side\n2️⃣ Tap **Reply**, write it and tap **Send reply**. They get a ping and it shows in their own Mailbox\n3️⃣ Tap **Read**, **Working on it** or **Sorted**. The member sees it too, so they know someone’s on it\n- Help requests and rank requests come to you in full\n- Ideas, and Safe House reports about another player, only show that they came in. Only Blue can read those",
+   "pic": "site/howto/lead/402/l-mail.webp",
+   "alt": "Blue’s HQ: Mailbox",
+   "sum": "1c8dc7af6598"
+  },
+  {
+   "id": "l-recaps",
+   "text": "## 🗞️ ʀᴇᴄᴀᴘꜱ\n-# ⭐ Leaders → 🗞️ Recaps\n1️⃣ What’s been happening on the server and in Discord, and what’s next\n- A new one comes when Blue’s HQ gets its refresh, so you can catch up after time away\n- The same recap goes in the recaps channel on Discord\n- Reply in the main leadership chat, not under the recap, so they stay easy to read",
+   "pic": "site/howto/lead/402/l-recaps.webp",
+   "alt": "Blue’s HQ: Recaps",
+   "sum": "b088a16164ee"
+  },
+  {
+   "id": "l-coachman",
+   "text": "## 🐪 ᴄᴀʀᴀᴠᴀɴ: ᴛᴏᴅᴀʏ’ꜱ ᴄᴏᴀᴄʜᴍᴀɴ\n-# ⭐ Leaders → 🐪 Caravan\n1️⃣ Today’s coachman and guard\n2️⃣ If the coachman isn’t on, go down this list in order. Tap the first one who’s online and they’re today’s coachman\n3️⃣ If none of them are on, this gives you 10 more\n4️⃣ **Who’s online today** reads screenshots of the alliance member list, then picks from the ones who are on\n- Every leader sees the same list. It skips anyone who already drove or missed their turn this week, then goes by the most active with the fewest turns\n- The coachman gets picked in game between 17:45 and 18:00 server time",
+   "pic": "site/howto/lead/402/l-coachman.webp",
+   "alt": "Blue’s HQ: Caravan: today’s coachman",
+   "sum": "3406149caa49"
+  },
+  {
+   "id": "l-caravan",
+   "text": "## 🎲 ᴄᴀʀᴀᴠᴀɴ: ᴘʟᴀɴ ᴛʜᴇ ᴡᴇᴇᴋ\n-# ⭐ Leaders → 🐪 Caravan → ✏️ Edit this week\n1️⃣ Go to next week, or back\n2️⃣ **Plan the rest of this week** fills every free day. Fewest turns goes first and nobody drives twice\n3️⃣ If someone asks to be coachman, add them here and they get the first free day\n4️⃣ Pick a coachman or guard by hand. **🎲** picks someone else and **⭐** suggests strong guards\n5️⃣ **🔒** keeps that day as it is when you plan again. Picking by hand locks it for you\n6️⃣ Tap **👻** if they didn’t show up, then give the day to someone who’s on\n- Members see it on their Notices and in Alliance → Caravan straight away\n- **✏️ Edit next week** opens next week’s days the same way",
+   "pic": "site/howto/lead/402/l-caravan.webp",
+   "alt": "Blue’s HQ: Caravan: plan the week",
+   "sum": "520708a01cdd"
+  },
+  {
+   "id": "l-carpic",
+   "text": "## 🖼️ ᴄᴀʀᴀᴠᴀɴ: ᴛʜᴇ ᴘɪᴄᴛᴜʀᴇ ᴛᴏ ᴘᴏꜱᴛ\n-# ⭐ Leaders → 🐪 Caravan → Picture to post\n1️⃣ **Today** is one coachman, **Week** is the whole week\n2️⃣ **Copy picture**, then paste it straight into Discord\n3️⃣ **Save picture** puts it on your phone, for posting in game\n- For next week’s picture, tap **✏️ Edit next week** first, then come back and pick **Week**\n- If copying doesn’t work on your phone, press and hold the picture, or tap **Full screen** and take a screenshot",
+   "pic": "site/howto/lead/402/l-carpic.webp",
+   "alt": "Blue’s HQ: Caravan: the picture to post",
+   "sum": "d6db38042c76"
+  },
+  {
+   "id": "l-signups",
+   "text": "## 🧪 ᴇʟɪxɪʀ: ꜱɪɢɴ-ᴜᴘꜱ ᴀɴᴅ ᴠᴏᴛᴇꜱ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder\n1️⃣ Start in **Sign-ups**\n2️⃣ Tap the times each player ticked in game (Elixir Scramble → Select Participants)\n3️⃣ Then open **Poll** and add who voted for what on Discord. **Paste names** takes the whole voter list at once\n4️⃣ **A–Z list** lets you tap people one by one\n- Names in amber voted for a time they haven’t signed up for in game. They need to sign up, or they can’t be put in a team\n- If someone voted main and sub for the same time, they count as main",
+   "pic": "site/howto/lead/402/l-signups.webp",
+   "alt": "Blue’s HQ: Elixir: sign-ups and votes",
+   "sum": "abba2a07ebbf"
+  },
+  {
+   "id": "l-plan",
+   "text": "## ✨ ᴇʟɪxɪʀ: ᴘɪᴄᴋ ᴛʜᴇ ᴛɪᴍᴇꜱ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder → Plan\n1️⃣ Tap **Generate plan**. It picks the two times that get the most people who really turn up\n2️⃣ You can see how the three pairs compare. Tap **Use** to pick another one\n3️⃣ Tap **Lock these times** at Wednesday reset. That saves them for the app and the posts and closes the poll\n4️⃣ To move someone, tap **I need to make an adjustment**. You can type it, like “Move Clover to 18:00 sub”\n- Before 17:00 on Wednesday, add any late sign-ups and tap **Regenerate** for the final teams\n- **Players** has everyone’s reliability, history and favourite spots, which it uses to build the teams\n- Open **Team size** and put in 20 main and 10 sub, so nobody gets a spot the game won’t give them",
+   "pic": "site/howto/lead/402/l-plan.webp",
+   "alt": "Blue’s HQ: Elixir: pick the times",
+   "sum": "302c97db89c9"
+  },
+  {
+   "id": "l-teams",
+   "text": "## 🧩 ᴇʟɪxɪʀ: ᴛᴇᴀᴍꜱ ᴀɴᴅ ᴛʜᴇ ᴛᴇᴀᴍ ꜱʜᴇᴇᴛ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder → Plan\n1️⃣ Everyone’s spot for the first 10 minutes, then after\n2️⃣ Tap **Change spots**, then tap two names to swap them\n3️⃣ The subs. If someone’s missing, they fill in\n4️⃣ The team sheet is ready to copy into Discord or save for a notice\n- Mains without a spot hold buildings, so they’re listed too\n- Under the sheet there’s a Discord post and an in-game notice to copy\n- **Mail roster** further down splits the list into mails that fit the game’s limit\n- Both teams go into **🧪 Games & results** by themselves",
+   "pic": "site/howto/lead/402/l-teams.webp",
+   "alt": "Blue’s HQ: Elixir: teams and the team sheet",
+   "sum": "81810b881c5c"
+  },
+  {
+   "id": "l-games",
+   "text": "## 🏅 ᴇʟɪxɪʀ: ʀᴇꜱᴜʟᴛꜱ ᴀɴᴅ ɴᴏ-ꜱʜᴏᴡꜱ\n-# ⭐ Leaders → 🧪 Elixir → 🧪 Games & results\n1️⃣ Every game, newest first\n2️⃣ Who played and their points, best first\n3️⃣ Who didn’t show up\n4️⃣ After the game, tap **Edit** and add the results screenshots\n- Tap **🙋** next to someone’s name if they told you they couldn’t come, so it doesn’t count against them\n- The Team builder uses these results to work out who’s reliable\n- **🇷🇺 Russian** gives you the same team sheet in Russian",
+   "pic": "site/howto/lead/402/l-games.webp",
+   "alt": "Blue’s HQ: Elixir: results and no-shows",
+   "sum": "a17376f4c0aa"
+  },
+  {
+   "id": "l-coming",
+   "text": "## 🙋 ᴡʜᴏ’ꜱ ᴄᴏᴍɪɴɢ\n-# 📅 Events → 📍 Today\n1️⃣ Under each event there’s a line only leaders see, with how many said yes\n2️⃣ Tap it for the names\n3️⃣ Undead Siege: who has their squads on their walls, and who needs reinforcements\n- Cheese Thief picks clear after each one. The rest clear on Monday\n- Pandemic Experience has the same line, with who’s finished and who’s still going",
+   "pic": "site/howto/lead/402/l-coming.webp",
+   "alt": "Blue’s HQ: Who’s coming",
+   "sum": "c4afa2efdf71"
+  },
+  {
+   "id": "l-levels",
+   "text": "## 🏆 ꜱᴇᴛ ᴛʜᴇ ᴇᴠᴇɴᴛ ʟᴇᴠᴇʟꜱ\n-# 📅 Events → 🏆 Levels\n1️⃣ Put in the level we’re doing, before the event if you can\n2️⃣ **Later this week** lets you plan the next ones\n3️⃣ Undead Siege also takes the might and the lowest Sanctuary level, so members know if they need reinforcements\n- Members see it in Events and rate it after: easy, alright or hard\n- Use the ratings and comments to pick the next level. You can hide a comment that isn’t kind",
+   "pic": "site/howto/lead/402/l-levels.webp",
+   "alt": "Blue’s HQ: Set the event levels",
+   "sum": "0533d08d2198"
+  },
+  {
+   "id": "l-schedule",
+   "text": "## ✏️ ᴄʜᴀɴɢᴇ ᴛʜᴇ ᴇᴠᴇɴᴛ ꜱᴄʜᴇᴅᴜʟᴇ\n-# 📅 Events → 🗓️ Week → ✏️ Change\n1️⃣ Tap **Change** next to the day\n2️⃣ Type a new time and tap **Move**\n3️⃣ **Off today** takes an event out for that day only. **Put back** brings it back\n4️⃣ Add an event that isn’t on the list\n- Only the Goddess and Blue can do this, and Blue gets a ping\n- Everyone sees it straight away, and the reminders and Discord alerts follow the new time",
+   "pic": "site/howto/lead/402/l-schedule.webp",
+   "alt": "Blue’s HQ: Change the event schedule",
+   "sum": "c7c30a031d6c"
+  },
+  {
+   "id": "l-help",
+   "text": "## 🤝 ɴᴇᴇᴅꜱ ʜᴇʟᴘ\n-# ⭐ Leaders → 🤝 Needs help\n1️⃣ Who could use a hand, worst first, with why they’re on the list\n2️⃣ A message that’s ready to send in game, with real steps for their account\n3️⃣ Copy each part and send them one after the other\n- Someone’s listed when their main squad is low for their might, or when two things need work at once: hero levels, troops that aren’t full, or mixed troop tiers\n- It updates with the daily refresh, so they drop off once they’ve caught up",
+   "pic": "site/howto/lead/402/l-help.webp",
+   "alt": "Blue’s HQ: Needs help",
+   "sum": "48b28ed7b341"
+  },
+  {
+   "id": "l-activity",
+   "text": "## 📈 ᴀᴄᴛɪᴠɪᴛʏ\n-# ⭐ Leaders → 📈 Activity\n1️⃣ The whole alliance this week\n2️⃣ Show only the quiet ones, who’s not in the app, or who’s on time off\n3️⃣ The number is their activity this week\n4️⃣ **🎮** is the last day it went up, and **📱** is when they last opened Blue’s HQ\n- Quiet means nothing this week, or no change for 2 days or more\n- **🏖️** next to a name means they told us they’re away, so check that before you message them",
+   "pic": "site/howto/lead/402/l-activity.webp",
+   "alt": "Blue’s HQ: Activity",
+   "sum": "a6b0e0727bfd"
+  },
+  {
+   "id": "l-roster",
+   "text": "## 📋 ʀᴏꜱᴛᴇʀ ᴀɴᴅ ꜱᴛᴀᴛꜱ\n-# ⭐ Leaders → 📋 Roster or 📊 Stats\n1️⃣ Search for a name\n2️⃣ Tap a heading to sort by it, and again to turn it around. Slide the table sideways for more\n3️⃣ Tap someone to see their main squad, heroes and tips\n4️⃣ **📊 Stats** has the totals, biggest growth, top donors and who’s had no activity\n- It all comes from the tracker, once a day\n- The tracker can’t see duel, KvK or event points",
+   "pic": "site/howto/lead/402/l-roster.webp",
+   "alt": "Blue’s HQ: Roster and stats",
+   "sum": "ad09013ea722"
+  },
+  {
+   "id": "l-away",
+   "text": "## 🏖️ ᴛɪᴍᴇ ᴏꜰꜰ\n-# 🛡️ Alliance → 🏖️ Time off\n1️⃣ Who’s away now and who’s going soon. Only leaders see everyone\n2️⃣ Remove one when their plans change\n3️⃣ Add your own, so your jobs get covered while you’re gone\n- Members add theirs under **👤 Me**, and posts in the time off channel on Discord get added at each refresh\n- Check here before you message someone about being quiet",
+   "pic": "site/howto/lead/402/l-away.webp",
+   "alt": "Blue’s HQ: Time off",
+   "sum": "3901c00cfbe8"
+  },
+  {
+   "id": "l-roles",
+   "text": "## 🧭 ʀᴏʟᴇꜱ\n-# ⭐ Leaders → 🧭 Roles\n1️⃣ Who has each role\n2️⃣ Tap a role to see what it covers\n3️⃣ If something should change, tap **Suggest a change**, edit the list and send it to Blue\n4️⃣ The Council: R3s Blue picked, who get the leader tools too\n- Nothing changes until Blue says yes\n- Some roles can do extra things: the Recruiter has **🔑 Logins**, the Goddess changes the event schedule and the Guide looks after the guides",
+   "pic": "site/howto/lead/402/l-roles.webp",
+   "alt": "Blue’s HQ: Roles",
+   "sum": "9002b1e5fcd9"
+  },
+  {
+   "id": "l-logins",
+   "text": "## 🔑 ʟᴏɢɪɴꜱ\n-# 🔑 Logins (Recruiter only)\n1️⃣ When someone taps **Get my login** on Discord for the first time, they show up here. Check it’s really them, pick who they are and tap **That’s them**. The bot then DMs them their login\n2️⃣ Find a member\n3️⃣ **Copy** gives you a message with the link, their username and PIN to send in game\n4️⃣ **New PIN** if they forgot theirs. Tap it twice\n- New members get a login at the next daily refresh, marked **new**\n- **own PIN** means they changed it themselves, so nobody can see it\n- Only the Recruiter and Blue have this tab. Never post a login in a channel",
+   "pic": "site/howto/lead/402/l-logins.webp",
+   "alt": "Blue’s HQ: Logins",
+   "sum": "6c88e41dd494"
+  },
+  {
+   "id": "l-notice",
+   "text": "## 📝 ᴘᴏꜱᴛ ᴛᴏ ɴᴏᴛɪᴄᴇꜱ\n-# 📣 Notices → ✏️ Post to Notices, at the bottom\n1️⃣ **Announcement** is from you to the alliance. **Server news** is for what’s going on around the server\n2️⃣ A title helps, but you can skip it\n3️⃣ Pick how long it stays up\n4️⃣ Tap **Post**. It goes to the top of Notices with your name\n- An announcement also goes in the announcements channel on Discord by itself\n- Members with announcement pings on get a notification, so save it for things people need to know\n- To take one of yours down early, tap **Remove** on it",
+   "pic": "site/howto/lead/402/l-notice.webp",
+   "alt": "Blue’s HQ: Post to Notices",
+   "sum": "8430eadbeadf"
+  },
+  {
+   "id": "l-tech",
+   "text": "## 🏛️ ᴀʟʟɪᴀɴᴄᴇ ᴛᴇᴄʜ\n-# ⭐ Leaders → 🏛️ Tech\n1️⃣ The one to put the red thumbs up on in game\n2️⃣ What to research and why\n3️⃣ When a level finishes, tap **+** on it. The thumbs up moves to the next one for everyone\n- Tap **−** if you went one too far\n- The tracker can’t see alliance tech, so the levels here are the ones leaders put in\n- **Plan order** at the bottom shows every step, and you can change it there",
+   "pic": "site/howto/lead/402/l-tech.webp",
+   "alt": "Blue’s HQ: Alliance tech",
+   "sum": "4dd6ffeb4683"
+  },
+  {
+   "id": "l-save",
+   "text": "## 💾 ꜱᴀᴠɪɴɢ ᴀɴᴅ ᴜɴᴅᴏ\n-# 🐪 Caravan and 🧪 Elixir\n1️⃣ Changes save for everyone a few seconds after your last tap. **Save now** does it straight away\n2️⃣ **Undo** takes back your last change\n- Wait for the bar to say it’s saved before you close the app\n- If two leaders change the same thing at once, the app tells you and loads the newer one, so do your change again",
+   "pic": "site/howto/lead/402/l-save.webp",
+   "alt": "Blue’s HQ: Saving and undo",
+   "sum": "dd200aff34c9"
+  }
+ ]
+}

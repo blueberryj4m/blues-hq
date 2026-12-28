@@ -1,15 +1,17 @@
 // Takes the how-to pictures: opens the made-up app (demo.mjs), crops the parts each page talks about and draws numbered arrows
 // in the margins. The pages, their words and what each number points at are all in pages.mjs.
-//   node howto/shoot.mjs [376|402|both] [page id,page id…]     (needs python3 with Pillow for the webp files)
-// Pictures land in site/howto/<server>/<id>.webp
+//   node howto/shoot.mjs [376|402|both] [page id,page id…] [lead]     (needs python3 with Pillow for the webp files)
+// Pictures land in site/howto/<server>/<id>.webp. With lead at the end it takes the leaders' pages (lead-pages.mjs) as a made-up
+// leader, into site/howto/lead/<server>/
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startDemo, USER } from './demo.mjs';
+import { startDemo, USER, LEAD } from './demo.mjs';
 import { openPhone, login, go, browser } from './phone.mjs';
 import { pages } from './pages.mjs';
+import { leadPages } from './lead-pages.mjs';
 import { mock } from './mocks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SITE = path.join(HERE, '..', 'site');
@@ -50,15 +52,16 @@ function drawing(segs, marks, col) {
 .ph i{position:absolute;left:0;width:100%;height:${GAP}px;background:radial-gradient(circle,#8b7460 2px,transparent 2.6px) center/16px 100% repeat-x;background-size:16px ${GAP}px}svg{position:absolute;inset:0}</style><div class="ph">${parts.join('')}</div><svg width="${W + 2 * M}" height="${Math.ceil(H + TOP + PAD)}">${svg}</svg>` };
 }
 
-const [which = 'both', only = ''] = process.argv.slice(2);
+const args = process.argv.slice(2), lead = args.includes('lead'), [which = 'both', only = ''] = args.filter(a => a !== 'lead');
 const want = only ? only.split(',') : null, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'howto-')), done = [];
+if (lead) LOOK[402].t0 = LOOK[376].t0; // the leaders' pictures are all from a Wednesday, the busiest day for them
 for (const s of which === 'both' ? ['376', '402'] : [which]) {
-  const L = LOOK[s], D = await startDemo({ out: path.join(tmp, 'd' + s), t0: L.t0 }), out = path.join(SITE, 'howto', s);
+  const L = LOOK[s], D = await startDemo({ out: path.join(tmp, 'd' + s), t0: L.t0 }), out = path.join(SITE, 'howto', ...(lead ? ['lead'] : []), s);
   fs.mkdirSync(out, { recursive: true });
   // another day (t0) is another made-up app: for cards that aren't on in the main one
-  const phone = async ({ t0, ...o }) => { const X = t0 ? await startDemo({ out: path.join(tmp, 'd' + s + t0), t0 }) : D, p = await openPhone(X, { h: 4800, fontDir: FONTS, ...o }); p.setDefaultTimeout(5000); await login(p, X, USER[s]); return p; };
+  const phone = async ({ t0, who = 0, ...o }) => { const X = t0 ? await startDemo({ out: path.join(tmp, 'd' + s + t0), t0 }) : D, p = await openPhone(X, { h: lead ? 8000 : 4800, fontDir: FONTS, ...o }); p.setDefaultTimeout(5000); await login(p, X, lead ? LEAD[s][who] : USER[s]); return p; };
   const main = await phone({}), draw = await openPhone(D, { w: W + 2 * M, h: 900, fontDir: FONTS });
-  for (const P of pages(L.al)) {
+  for (const P of (lead ? leadPages : pages)(L.al)) {
     if (!P.pic || (want && !want.includes(P.id))) continue;
     try {
       const segs = [], marks = []; let y = 0, p = main;
@@ -67,6 +70,9 @@ for (const s of which === 'both' ? ['376', '402'] : [which]) {
         if (g.mock) { p = await openPhone(D, { h: 1400, fontDir: FONTS }); await p.setContent(mock(g.mock, L.al, D.url)); await p.waitForTimeout(400); }
         if (g.go) await go(p, ...g.go);
         if (g.prep) { await g.prep(p); await p.waitForTimeout(350); }
+        // links to the demo's own address read like the real app's
+        await p.evaluate(u => { const w = document.createTreeWalker(document.body, 4); for (let n; (n = w.nextNode());) if (n.data.includes(u)) n.data = n.data.split(u).join('https://blueberryj4m.github.io/blues-hq/'); }, new URL(D.url).origin + '/');
+        await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await p.waitForTimeout(60); // a tap further down a long page can scroll it
         const a = await edge(p, g.from ?? 0, 'top'), b = await edge(p, g.to, 'bottom'), h = Math.round(b - a);
         for (const [n, sel, side, at] of g.marks || []) {
           const t = p.locator(sel).first(), bb = await t.boundingBox(); if (!bb) throw new Error(`no box for mark ${n} ${sel}`);

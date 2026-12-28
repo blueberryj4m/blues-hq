@@ -32,15 +32,15 @@ function roster(srv, t0) {
   return { heroes: HERO, at: Math.round(t0 / 1000) - 15 * 3600, power: members.reduce((a, m) => a + m[3], 0), count: members.length, members };
 }
 function leadState(srv, today, r) {
-  const players = r.members.map((m, i) => ({ id: 'p' + i, uid: m[0], name: m[1], rank: m[2], might: m[3], sq: m[11][0][1], act: m[5], on: true }));
+  const players = r.members.map((m, i) => ({ id: 'p' + i, uid: m[0], name: m[1], rank: m[2], might: m[3], pw: m[3], sq: m[11][0][1], act: m[5], on: true }));
   const sun = addD(today, -new Date(today + 'T00:00:00Z').getUTCDay()), days = {};
   for (let i = -7; i < 14; i++) { const k = addD(sun, i); if (i < 11) days[k] = { c: 'p' + (12 + (i + 7) * 2), g: 'p' + (3 + (i + 7) % 6), ns: i === -3 ? ['p40'] : [] }; }
   days[addD(today, 2)].c = 'p0'; days[addD(sun, -6)].c = 'p0';
   const fri = addD(sun, 5), prev = addD(sun, -2), T = (o, n) => Array.from({ length: n }, (_, i) => 'p' + (o + i));
   const game = (date, team, time, o, me, res) => { const su = T(o, 24); if (me) su[7] = 'p0';
     const at = i => su[i];
-    return { id: 'g' + team + date, date, team, time, su: su.map((id, i) => ({ id, sub: i >= 20 })), pos: { obs: [at(0), at(1)], al1: [at(2), at(3)], al2: [at(4), at(5)], mig: [at(6)], ht1: [at(7), at(8)], ht2: [at(9), at(10)], hit: [at(11), at(12), at(13)], cas: [at(0), at(7), at(11)], alt: [at(2), at(4)], rel: [at(12), at(13)] }, pl: res ? su.slice(0, 20).map((id, i) => ({ id, pts: 5200000 - i * 211000 })) : [], res: !!res }; };
-  return { v: 1, listAt: today, players, car: { days, minAct: 100 }, eli: { games: [game(prev, 'A', '09:00', 1, true, true), game(prev, 'B', '18:00', 30, false, true), game(fri, 'A', '09:00', 1, true), game(fri, 'B', '18:00', 30, false)] }, opt: { v: 1, weeks: { [fri]: signups(players) } } };
+    return { id: 'g' + team + date, date, team, time, su: su.map((id, i) => ({ id, sub: i >= 20 })), pos: { obs: [at(0), at(1)], al1: [at(2), at(3)], al2: [at(4), at(5)], mig: [at(6)], ht1: [at(7), at(8)], ht2: [at(9), at(10)], hit: [at(11), at(12), at(13)], cas: [at(0), at(7), at(11)], alt: [at(2), at(4)], rel: [at(12), at(13)] }, pl: res ? [...su.slice(0, 18), su[20]].map((id, i) => ({ id, pts: 5200000 - i * 211000 })) : [], res: !!res }; };
+  return { v: 1, listAt: today, players, car: { days, minAct: 100 }, eli: { games: [game(prev, 'A', '09:00', 1, true, true), game(prev, 'B', '18:00', 30, false, true), game(fri, 'A', '09:00', 1, true), game(fri, 'B', '18:00', 30, false)] }, opt: { v: 1, cfg: { cap: 20, subCap: 10 }, weeks: { [fri]: signups(players) } } };
 }
 // who signed up in game for which Elixir time, and what they voted in the Discord poll
 function signups(players) {
@@ -60,6 +60,9 @@ export async function startDemo({ out, t0 }) {
   const today = new Date(t0 - 72e5).toISOString().slice(0, 10), master = path.join(out, 'master.key'); fs.writeFileSync(master, randomBytes(32).toString('base64'));
   for (const s of ['376', '402']) { const r = roster(s, t0); fs.writeFileSync(path.join(inD, `roster${s}.json`), JSON.stringify(r)); fs.writeFileSync(path.join(inD, `lead${s}.json`), JSON.stringify(leadState(s, today, r)));
     fs.writeFileSync(path.join(inD, `posts${s}.json`), JSON.stringify({ fields: { adopp: { day: today, s: '123' } } })); }
+  const act = {}; for (const s of ['376', '402']) { const M = JSON.parse(fs.readFileSync(path.join(inD, `roster${s}.json`), 'utf8')).members; act[s] = {};
+    for (let i = 5; i >= 1; i--) act[s][addD(today, -i)] = Object.fromEntries(M.map((m, j) => [m[0], [29, 47, 66].includes(j) ? m[5] : Math.round(m[5] * Math.max(0.1, 1 - i * 0.18))])); }
+  fs.writeFileSync(path.join(inD, 'hist.json'), JSON.stringify({ act }));
   fs.copyFileSync(path.join(REPO, 'site/hq.html'), path.join(inD, 'hq.html'));
   execFileSync('node', [path.join(REPO, 'build/build.mjs'), inD, path.join(out, 'b'), '--now', String(t0)], { env: { ...process.env, BLUES_MASTER: master }, stdio: 'pipe' });
   fs.cpSync(path.join(REPO, 'site'), site, { recursive: true }); fs.cpSync(path.join(out, 'b/site'), site, { recursive: true });
@@ -75,8 +78,9 @@ export async function startDemo({ out, t0 }) {
   process.env.BHQ_BUILD = path.join(REPO, 'build/build.mjs');
   const S = await import(pathToFileURL(mod).href + '?' + Date.now()); fs.rmSync(mod);
   seed(S, today, t0);
-  // as on the live server: the schedule's Discord posts are switched on (dcplan)
-  const handle = b => { const r = S.handle(b), on = o => { if (o && typeof o === 'object') { if (o.picks || o.inbox) o.dcplan = true; else for (const k of ['feed', '376', '402']) on(o[k]); } }; on(r); return r; };
+  const handle = b => { const r = S.handle(b), on = o => { if (o && typeof o === 'object') { if (o.picks || o.inbox) o.dcplan = true; else for (const k of ['feed', '376', '402']) on(o[k]); } }; on(r);
+    if (b.op === 'activity') r.seen.forEach((x, i) => { x.at = i % 11 === 7 ? null : new Date(t0 - (i * 7 % 46 + 1) * 36e5).toISOString(); }); // when each one last opened the app
+    return r; };
   return { ...S, handle, today, t0, site };
 }
 function seed({ DB, mem }, today, t0) {
@@ -110,5 +114,9 @@ function seed({ DB, mem }, today, t0) {
     DB.docs[s].away = { v: { rows: [row(U[11], -1, 2, 'Holiday, shield up'), row(U[19], 2, 5, 'Low activity'), row(U[26], 4, 9, 'Travelling', 'discord')] }, rev: 1 };
     const pick = (event, list) => list.forEach(([choice, a, b]) => U.slice(a, b).forEach(u => DB.picks.push({ srv: s, u, event, choice })));
     const ck = 'ch' + today.replace(/-/g, ''); pick(ck, [['c1', 0, 9], ['c2', 9, 14], ['off', 14, 18], ['no', 18, 20]]); pick('siege', [['in', 0, 24], ['no', 24, 27]]); pick('royal', [['in', 2, 21], ['no', 21, 23]]); pick('crystal', [['s1', 0, 8], ['s2', 8, 15], ['no', 15, 17]]);
+    pick('walls' + today.replace(/-/g, ''), [['y', 0, 17]]); pick('reinf' + today.replace(/-/g, ''), [['y', 5, 7]]); pick('pandemic', [['L9d', 0, 6], ['L7', 6, 17]]);
+    [['n-kw', 1], ['dccheck', 0], ['tech', 3]].forEach(([task, i]) => DB.duty.push({ srv: s, day: today, task, u: L[i], username: L[i], who: mem[L[i]].n, state: 'done', helping: false }));
+    if (s === '376') DB.bot.links = [];
+    DB.bot.links.push({ id: '10000000000000' + s, srv: s, u: U[33], typed: `[${s === '376' ? 'DEN' : 'PRSM'}] ${mem[U[33]].n}`, dname: 'sunnyside.up', st: 'pending', at: ago(0.3) }, ...[4, 9, 12].map(i => ({ id: '20000000000' + s + i, srv: s, u: U[i], typed: mem[U[i]].n, dname: mem[U[i]].n.toLowerCase() + '.plays', st: 'ok', at: ago(40 + i) })));
   }
 }
