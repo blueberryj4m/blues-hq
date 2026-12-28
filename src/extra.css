@@ -382,3 +382,13 @@ html.app main{padding-bottom:20px}
 .tpt{display:flex;flex-direction:column;min-width:0;flex:1}
 .tpt small{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpa{font-size:22px;opacity:.6}
+/* how to use Blue's HQ (p11.js) */
+#hto{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}#hto[hidden]{display:none}
+#hto .lobar{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--esp);color:#fff}#hto .lobar b{flex:1;font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hto .lobar .btn.alt{color:#fff;border-color:rgba(255,255,255,.45);background:transparent;flex:none}
+#hto .htb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 28px);width:100%;max-width:560px;margin:0 auto}
+#hto h2{font-size:25px;margin:2px 0;font-variant-caps:all-small-caps;letter-spacing:.03em;line-height:1.15}#hto h3{font-size:18px;margin:16px 0 6px;font-variant-caps:all-small-caps;letter-spacing:.06em;color:var(--soft)}#hto .htw{margin:0 0 10px;font-size:14px;color:var(--soft)}
+#hto .htp img{display:block;width:100%;height:auto;border-radius:16px;margin:10px 0 14px;background:#e9ddcd}
+#hto ol{list-style:none;counter-reset:ht;margin:0;padding:0;display:grid;gap:10px}#hto ol li{counter-increment:ht;display:flex;gap:10px;font-size:15.5px;line-height:1.45}#hto ol li::before{content:counter(ht);flex:none;width:25px;height:25px;border-radius:50%;background:var(--srv);color:#fffaf2;font-weight:600;font-size:14px;display:grid;place-items:center}
+#hto ul{margin:14px 0 0;padding:12px 14px 12px 30px;border-radius:14px;background:var(--card);font-size:14.5px;line-height:1.45;display:grid;gap:7px}#hto li{overflow-wrap:anywhere}#hto code{background:#eadfce;border-radius:5px;padding:0 5px}
+#hto .htr{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 14px;margin:0 0 7px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}#hto .htr b{flex:1;font-weight:500;min-width:0}#hto .htr i{font-style:normal;opacity:.5}
+#hto .htn{display:flex;justify-content:space-between;gap:10px;margin-top:18px}#hto .httour{margin-top:12px}
