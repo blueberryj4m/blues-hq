@@ -128,6 +128,11 @@ const GUIDES = [
   { id: 'plundering', t: 'Finding good plunders', e: '🗺️', ev: [], cat: 'dev', d: '33aaab9415194d4f', d2: '33119d96119c1ab2' },
   { id: 'ops-claim', t: 'Claim Covert Ops fast', e: '⏱️', ev: [], cat: 'dev', d: '0e743696161d2f3b' },
   { id: 'squad-low', t: 'Low spender plan', e: '💰', ev: [], cat: 'squad', d: '2f0b561593112a2f', d2: '276d55153533531e' },
+  // Blue's 28 Dec batch 4 (same "post everything" OK): the rest of the squad plans
+  { id: 'squad-warrior', t: 'Warrior squad', e: '⚔️', ev: [], cat: 'squad', d: '1e5656554d647757', d2: '1e6b51d6178b535f' },
+  { id: 'squad-ranger', t: 'Ranger squad', e: '🏹', ev: [], cat: 'squad', d: '2b6e4b474d65574e', d2: '2b5451530b1a4795' },
+  { id: 'squad-high', t: 'Big spender plan', e: '👑', ev: [], cat: 'squad', d: '2b16965a6bad5f5f', d2: '2b3a2531b6a92e37' },
+  { id: 'squad-modes', t: 'Best team for each mode', e: '🥊', ev: [], cat: 'squad', d: '1e943a4126cad757' },
   { id: 'elixir-setup', t: 'Setting up Elixir Scramble', e: '🧪', ev: ['Elixir Scramble'], cat: 'lead', d: '4bd717192f2d652e', d2: '6aaa2a491bab3e26' },
   { id: 'cheese-setup', t: 'Setting up Cheese Trap', e: '🧀', ev: ['Cheese Thief'], cat: 'lead', d: '2f2b2b2b8b4d5736', d2: '272a2b8c9b93565a' },
   { id: 'undead-setup', t: 'Setting up Undead Siege', e: '🧟', ev: ['Undead Siege'], cat: 'lead', d: '2eaa2b996d2b2f4f', d2: '8eab236997522f4d' },
