@@ -3,7 +3,7 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread } }. dry = check access, permissions and tags, post nothing.
+// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true }. dry = check access, permissions and tags, post nothing.
 // Blue, 25 Dec: "if i change or update a guide, gonna need you to replace them for me where you posted them on discord also". replace: true
 // (same id, new img) swaps the picture in the message already posted, so the thread, its link and its place in the forum stay the same.
 // img2 = page 2 of a two-page guide ("PAGE 2 OF 2"): its own message right under page 1, so both show full size, page 1 first.
@@ -82,8 +82,8 @@ async function run(b: J, cfg: J, tok: string) {
     return await dc(path, { method, headers: H, body: fd });
   };
   const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(MAP)).filter((s: string) => MAP[s]);
-  if (!b.dry) {
-    if (!/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
+  if (!b.dry && !/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
+  if (!b.dry && !b.remove) {
     if (!title || [...title].length > 100) throw new Fail(400, 'title');
     if (text.length > 2000) throw new Fail(400, 'text');
     if (!IMG_OK.test(String(b.img))) throw new Fail(400, 'img');
@@ -100,6 +100,19 @@ async function run(b: J, cfg: J, tok: string) {
         const me = (await dc('/users/@me', { headers: H })).id, roles = await dc(`/guilds/${f.guild}/roles`, { headers: H }), mine = (await dc(`/guilds/${f.guild}/members/${me}`, { headers: H })).roles;
         const cant = missing(f.guild, roles, mine, me, ch.permission_overwrites || []);
         out[srv] = { ok: !cant.length, cant, name: ch.name, type: ch.type, forum, needTag, tags: tags.map(t => t.name), tag: tag?.name || null }; continue;
+      }
+      // Blue, 28 Dec: "alliance tech guide should go into r4 guides". remove: true takes a guide's post down (the whole thread) once it
+      // has moved, and forgets its row. Only a post this bot made in this forum, and never one where anyone else has written.
+      if (b.remove) {
+        const row = (cfg.done || {})[id] || {}, st = row[slot(srv)];
+        if (!st?.th || st.head) { out[srv] = { ok: true, removed: false }; continue; }
+        if ((await dc('/channels/' + st.th, { headers: H })).parent_id !== f.ch) throw new Fail(400, 'remove: that thread is not in this forum');
+        const me = (await dc('/users/@me', { headers: H })).id, ms = (await dc(`/channels/${st.th}/messages?limit=100`, { headers: H })) as J[];
+        const others = ms.filter(x => x.author?.id !== me).length;
+        if (others || ms.length >= 100) throw new Fail(409, `remove: ${others} messages from others in the thread, so it stays up`);
+        await dc('/channels/' + st.th, { method: 'DELETE', headers: H });
+        delete row[slot(srv)]; cfg.done[id] = row; await saveDone(id, cfg);
+        out[srv] = { ok: true, removed: true }; continue;
       }
       if (b.adopt) { // a row lost to the old whole-store saves: the posts are up, so find them and write the row back. Posts nothing.
         const done = ((cfg.done ||= {})[id] ||= {}), st = (done[slot(srv)] ||= {}), th = String(b.adopt[slot(srv)] || '');

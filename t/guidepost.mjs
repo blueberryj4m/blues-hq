@@ -12,7 +12,7 @@ globalThis.fetch=async(u,i={})=>{ u=String(u); const J=(v,s=200)=>new Response(J
   if(!i.method&&/\/messages\?limit=/.test(p)) return J(MSGS[p.split('/')[2]]||[]);
   if(!i.method&&THREADS[p.split('/')[2]]) return J({id:p.split('/')[2],parent_id:THREADS[p.split('/')[2]],type:11});
   if(!i.method) return J({permission_overwrites:p.includes('1567650249344819250')?[{id:'1558865238336737450',allow:'0',deny:'2048'}]:[],name:'guides',type:15,flags,available_tags:[{id:'7',name:'Events'}]});
-  const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:JSON.parse(i.body);
+  const b=i.body instanceof FormData?{file:i.body.get('files[0]').name,size:i.body.get('files[0]').size,...JSON.parse(i.body.get('payload_json'))}:i.body?JSON.parse(i.body):{};
   if(breakAt&&breakAt(p,b)) return J({message:'Missing Access'},403);
   calls.push([p,b,i.method]); return J({id:String(++n)}); };
 const m=await import('../server/guidepost/index.ts');
@@ -76,3 +76,14 @@ r=await go(A); assert.equal(calls.length,0,'after adopt a normal send posts noth
 r=await go({...A,id:'not-there',adopt:{'376':'1586595496212963440'}}); assert.ok(r[1]['376'].ok,'adopt reads that thread'); assert.ok(!r[1]['402'].ok&&/thread id/.test(r[1]['402'].err));
 r=await go({...A,id:'wrong-forum',adopt:{'376':'1586595509059977258'}}); assert.ok(/not in this forum/.test(r[1]['376'].err)); assert.equal(calls.length,0);
 console.log('ok adopt + saves', sa['402']);
+// remove: a moved guide's public post comes down only when nobody else wrote in it; its row is forgotten, other rows stay
+calls.length=0; THREADS['1585889159397113936']='1555198826061631528'; THREADS['1585889169127768235']='1567650249344819250';
+kv.guidepost.done['alliance-research']={'376':{th:'1585889159397113936',pic:'1585889164354916498'},'402':{th:'1585889169127768235',pic:'1585889175377281065'},'r4-376':{th:'9',pic:'10'}};
+MSGS['1585889159397113936']=[{id:'1585889164354916498',author:{id:'me'},attachments:[{}]},{id:'1585889159397113936',author:{id:'me'},attachments:[]}];
+MSGS['1585889169127768235']=[{id:'1585889199999999999',author:{id:'someone'},attachments:[]},{id:'1585889175377281065',author:{id:'me'},attachments:[{}]}];
+r=await go({id:'alliance-research',remove:true}); assert.ok(r[1]['376'].removed,JSON.stringify(r)); assert.ok(!r[1]['402'].ok&&/1 messages from others/.test(r[1]['402'].err),JSON.stringify(r));
+assert.deepEqual(calls.map(c=>[c[0],c[2]]),[['/channels/1585889159397113936','DELETE']]);
+assert.deepEqual(Object.keys(kv.guidepost.done['alliance-research']).sort(),['402','r4-376']);
+r=await go({id:'alliance-research',remove:true,to:['376']}); assert.equal(r[1]['376'].removed,false); assert.equal(calls.length,1,'nothing left to remove');
+kv.guidepost.done['wrong']={'376':{th:'1585889169127768235',pic:'1'}}; r=await go({id:'wrong',remove:true,to:['376']}); assert.ok(/not in this forum/.test(r[1]['376'].err)); assert.equal(calls.length,1);
+console.log('ok remove');
