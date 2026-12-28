@@ -72,7 +72,7 @@ for (const [size, nm] of [[{ width: 320, height: 640 }, 'w320'], [{ width: 375, 
     ok(await p.isVisible('.srvsw'), `${nm}: Blue has the alliance switch`);
     await checkAll(p, `${nm} king 402`);
     await p.click('[data-srv="376"]'); await checkAll(p, `${nm} king 376`);
-    await p.click('#help'); ok(await p.isVisible('.tut'), `${nm}: ? opens the tour`); await p.click('[data-tut="done"]');
+    await p.click('#help'); await p.click('[data-httour]'); ok(await p.isVisible('.tut'), `${nm}: ? then 🎓 opens the tour`); await p.click('[data-tut="done"]');
     await go(p, 'alliance'); ok(await p.isVisible('.role'), `${nm}: who does what shows`); await shot(p, 'roles');
     await go(p, 'logins');
     const n = await p.$$eval('.lg', x => x.length); ok(n === Object.values(logins).filter(x => !x.left).length, `${nm}: Logins lists everyone (${n})`);

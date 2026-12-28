@@ -703,7 +703,7 @@ const dayJobs = (c, v) => { const d = c.d, j = [d ? 'Hit the Demon Blight all 10
   if (d === 1 && canyonOn(c.srv, c.k)) j.push('Register for Canyon Conquest, everyone who registers gets rewards, even if their squad doesn’t fight');
   if (d >= 3 && d <= 6 && canyonOn(c.srv, c.k)) j.push(d === 4 ? 'Hero day: once your hero upgrades are done, press Edit Troop in Canyon Conquest before 19:00 server time' : 'If you upgraded your squad or gear, press Edit Troop in Canyon Conquest before 19:00 server time');
   if (d === 1 || d === 2) j.push('Sign up for Elixir Scramble (Request to Battle) and vote in the poll');
-  if (d === 3) j.push('Last day for Elixir sign-ups. Teams are set at 08:00, then message me or management');
+  if (d === 3) j.push('Last day for Elixir sign-ups. Teams are set at 17:00, then message me or management');
   if (d === 3 && !noKvk(c)) j.push('Vote in the KvK poll');
   if (d === 4) j.push('Vote in the AD truce poll');
   if (d === 5) j.push(`Push your might before ${v.den ? '20:00' : 'reset'}, that’s when rankings are recorded`);

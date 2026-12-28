@@ -684,15 +684,23 @@ await tabTo(p, 'notices'); await tabTo(p, 'lead');
 ok(!(await p.isVisible('.tut')), 'the leaders’ tour shows only once');
 await p.click('[data-ltut]'); await p.waitForTimeout(150);
 ok(await p.isVisible('.tut') && /Welcome, leader!/.test(await p.textContent('.tut')), '🎓 Tour opens it again'); await close(p);
-await p.click('#help'); await p.waitForTimeout(150);
-ok(/Welcome to Blue’s HQ!/.test(await p.textContent('.tut')), '? still opens the members’ tour');
+// ❓ How to use Blue's HQ (p11.js): the ? button opens the wiki, with the tour inside it
+const tourUp = async () => { await p.click('#help'); await p.waitForSelector('#hto [data-httour]'); await p.click('[data-httour]'); await p.waitForTimeout(150); };
+{ await p.click('#help'); await p.waitForSelector('#hto .htr'); const HP = JSON.parse(fs.readFileSync(path.join(dir, 'howto/pages.json'), 'utf8')), al = HP.pages.DEN.length;
+  ok(await p.locator('#hto .htr').count() >= al, `? lists all ${al} how-to pages`); ok(await noSide(p), 'how-to list fits 320 px'); await p.screenshot({ path: shots + '/m-howto.png' });
+  const miss = Object.entries({ DEN: '376', PRSM: '402' }).flatMap(([a, s]) => HP.pages[a].filter(x => x.w && !fs.existsSync(path.join(dir, 'howto', s, x.id + '.webp'))).map(x => s + '/' + x.id)); ok(!miss.length, 'every how-to picture is there ' + miss.join(', '));
+  let bad = []; for (const x of HP.pages.DEN) { await p.click(`#hto .htr[data-ht="${x.id}"]`); await p.waitForTimeout(40); if (!(await p.textContent('#hto .htp')).includes(x.h) || !(await noSide(p)) || !(await p.evaluate(() => { const b = document.querySelector('#hto .htb'); return b.scrollWidth <= b.clientWidth; }))) bad.push(x.id); await p.click('#hto .lobar [data-ht=""]'); }
+  ok(!bad.length, 'each how-to page opens and fits 320 px ' + bad.join(', '));
+  await p.click('#hto [data-htclose]'); ok(!(await p.isVisible('#hto')), 'Back closes the how-to pages'); }
+await tourUp();
+ok(/Welcome to Blue’s HQ!/.test(await p.textContent('.tut')), 'the how-to pages still open the members’ tour');
 ok(await p.isVisible('[data-tutset="q"]') && await p.isVisible('[data-tutset="m"]'), 'the tour offers ⚡ Quick and 📖 Full');
 ok(await noSide(p), 'tour choice fits 320 px'); await p.screenshot({ path: shots + '/m-tour0.png' });
 { const tsteps = async () => { const seen = []; let n = 1; seen.push(await p.textContent('.tut')); while (await p.isVisible('[data-tut="next"]') && n < 30) { await p.click('[data-tut="next"]'); await p.waitForTimeout(60); n++; seen.push(await p.textContent('.tut')); } return [n, seen.join(' ')]; };
   await p.click('[data-tutset="q"]'); await p.waitForTimeout(100);
   const [nq, tq] = await tsteps();
   ok(nq === 5 && /Add to Home Screen/.test(tq) && /Turn on notifications/.test(tq) && /Where things are/.test(tq), 'quick tour: 5 steps with Home Screen + notifications');
-  await close(p); await p.click('#help'); await p.waitForTimeout(150);
+  await close(p); await tourUp();
   await p.click('[data-tutset="m"]'); await p.waitForTimeout(100);
   const [nf, tf] = await tsteps();
   ok(nf === 10 && /Add to Home Screen/.test(tf) && /Turn on notifications/.test(tf) && /gift codes/.test(tf), 'full tour: 10 steps with Home Screen + notifications');

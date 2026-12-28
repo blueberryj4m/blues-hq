@@ -96,7 +96,7 @@ function header() {
   if (!S) { $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>DEN · PRSM</span></div></div></div>`; $('#nav').innerHTML = ''; return; }
   const m = myAcc(), tabs = NAV.concat(isLead() ? [['lead', '⭐', 'Leaders']] : [], canLogins() ? [['logins', '🔑', 'Logins']] : []);
   $('#hdr').innerHTML = `<div class="row"><div class="brand"><div><h1>${BRAND}</h1><span>${esc(cfg.al)} · server ${SET.srv}</span></div></div>
-<div class="hbtns"><button class="hb" id="qsb" aria-label="Search Blue’s HQ">🔍</button>${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}${bootyBtn()}<button class="hb" id="help" aria-label="Help and tour">?</button></div></div>
+<div class="hbtns"><button class="hb" id="qsb" aria-label="Search Blue’s HQ">🔍</button>${S.srvs.length > 1 ? `<div class="srvsw" role="group" aria-label="Alliance">${S.srvs.map(s => `<button class="${s === SET.srv ? 'on' : ''}" aria-pressed="${s === SET.srv}" data-srv="${s}">${SRV[s].al}</button>`).join('')}</div>` : ''}${bootyBtn()}<button class="hb" id="help" aria-label="How to use Blue’s HQ">?</button></div></div>
 <div class="who">${avatarOf() ? `<img class="wav" src="${avatarOf()}" alt="" width="40" height="40">` : ''}<div><b>${esc(m ? m.name : S.n)}</b><span>${esc(titleTxt(m))}</span></div><div class="wm">${m ? `<b>${fm(m.might)}</b><span>might</span>` : ''}</div><button class="tz" id="tz" aria-label="${SET.local ? `Showing ${esc(tzName)}. Switch to server time` : `Showing server time. Switch to ${esc(tzName)}`}">${SET.local ? `🕒 ${esc(tzName)}` : '🕒 Server'}</button><button class="tz clk" id="clk" aria-label="${clk24() ? 'Your own time shows as 24-hour. Switch to 12-hour' : 'Your own time shows as 12-hour. Switch to 24-hour'}">${clk24() ? '24h' : '12h'}</button></div>`;
   $('#nav').className = 'bnav' + (tabs.length > 7 ? ' n8' : ''); $('#nav').innerHTML = tabs.map(([k, e, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
 }
@@ -269,7 +269,7 @@ function allianceView(part) {
 <div class="lbl">⏱️ First 10 mins</div>${ELIB.filter(b => b[3] === 1).map(b => `<div class="spot"><span>${b[2]} ${b[1]}</span><span>${(g.pos[b[0]] || []).filter(Boolean).map(n => `<b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b>`).join(', ') || '<span class="muted">–</span>'}</span></div>`).join('')}
 <div class="lbl">🏰 After 10 mins</div>${ELIB.filter(b => b[3] === 2).map(b => `<div class="spot"><span>${b[2]} ${b[1]}</span><span>${(g.pos[b[0]] || []).filter(Boolean).map(n => `<b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b>`).join(', ') || '<span class="muted">–</span>'}</span></div>`).join('')}
 ${g.su.some(x => x[1]) ? `<p class="small muted" style="margin:6px 0 0">Subs: ${g.su.filter(x => x[1]).map(x => esc(x[0])).join(', ')}</p>` : ''}
-${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top points: ${g.pts.slice(0, 3).map(x => `${esc(x[0])} ${fm(x[1])}`).join(' · ')}</p>` : ''}</div>`).join('') || '<p class="muted small" style="margin:0">No teams yet. Teams are set Wednesday 08:00.</p>'}<p class="note">Everyone not on a spot: stay on your buildings and secure as many as you can.</p></details>`; // Blue, 22 Dec: shut until tapped
+${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top points: ${g.pts.slice(0, 3).map(x => `${esc(x[0])} ${fm(x[1])}`).join(' · ')}</p>` : ''}</div>`).join('') || '<p class="muted small" style="margin:0">No teams yet. Teams are set Wednesday 17:00.</p>'}<p class="note">Everyone not on a spot: stay on your buildings and secure as many as you can.</p></details>`; // Blue, 22 Dec: shut until tapped
   const head = `<section class="card"><h2>${esc(a.name)} <small>${esc(cfg.al)} · server ${SET.srv}</small></h2><div class="kgrid">${kt(a.count, 'members')}${kt(fm(a.power), 'alliance might')}${kt(oppOf(SET.srv, t) && oppOf(SET.srv, t).s ? 'S' + esc(oppOf(SET.srv, t).s) : '–', 'duel opponent')}${kt(noKvk({ srv: SET.srv, k: t }) ? 'no' : '–', 'KvK this week')}</div><p class="note">Full caravan history and the Elixir record book: <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>.</p></section>`;
   return part === 'elixir' ? eli : head + techCard() + car; // Alliance → Caravan (with the 👍 tech line) / Elixir
 }
@@ -399,7 +399,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.tab) { tab = b.dataset.tab; msg = ''; if (tab === 'lead' && isLead() && !DEV.tutl && tut < 0) { tut = 0; tutSet = 'l'; } render(); pageTo(0); if (ONLINE) refresh2(); }
   else if (b.id === 'tz') { SET.local = !SET.local; saveDev(); render(); }
   else if (b.id === 'clk') { SET.clk = clk24() ? '12' : '24'; saveDev(); render(); }
-  else if (b.id === 'help') { tut = 0; tutSet = 'm'; render(); }
+  else if (b.id === 'help') htOpen();
   else if (b.id === 'inst') { const ev = instEv; instEv = null; if (ev) { ev.prompt(); ev.userChoice.finally(render); } }
   else if (b.id === 'instx') { DEV.inst = 1; saveDev(); render(); }
   else if (b.dataset.tutset) { tutSet = b.dataset.tutset; render(); }

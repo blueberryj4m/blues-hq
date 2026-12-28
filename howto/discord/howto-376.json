@@ -1,0 +1,187 @@
+{
+ "title": "ʜᴏᴡ ᴛᴏ ᴜꜱᴇ ʙʟᴜᴇ’ꜱ ʜǫ",
+ "first": "↓",
+ "tags": [
+  "app",
+  "guides",
+  "guide",
+  "info"
+ ],
+ "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ǫᴜɪᴄᴋ ꜱᴛᴀʀᴛ**\n- 🔑 {{login|Step 1: get your login}}\n- 📲 {{iphone|Step 2: Home Screen on iPhone}}\n- 📲 {{android|Step 2: Home Screen on Android}}\n- 🔔 {{pings|Step 3: turn on notifications}}\n**ᴀʀᴏᴜɴᴅ ᴛʜᴇ ᴀᴘᴘ**\n- 🧭 {{topbar|The top bar and the tabs}}\n- 📣 {{notices|Notices}}\n- ☀️ {{my-day|Today: my day}}\n- ⏱️ {{timers|Today: quick timers}}\n- 📷 {{add-timer|Today: add your own timer}}\n- ⚔️ {{duel|Today: the duel plan}}\n- ⏳ {{rounds|Today: Survival Battle and minister}}\n- 🙋 {{are-you-in|Events: are you in}}\n- 🧟 {{undead|Events: Undead Siege and Pandemic}}\n- 📅 {{event-list|Events: today and the week}}\n- 🏆 {{levels|Events: levels and ratings}}\n- 📘 {{guides|Guides}}\n- 🐪 {{caravan|Alliance: caravan}}\n- 🧪 {{elixir|Alliance: Elixir Scramble}}\n- 🏛️ {{tech|Alliance: tech}}\n- 🎁 {{codes|Alliance: gift codes}}\n- 👤 {{me|Me: your account and squad}}\n- 📮 {{mailbox|Me: mailbox}}\n- ⏰ {{alarms|Me: alarms on silent (iPhone)}}\n- 🙂 {{account|Me: language, picture, PIN and time off}}\n**ꜰɪxᴇꜱ**\n- 🛠️ {{fixes|If something isn’t working}}",
+ "msgs": [
+  {
+   "id": "login",
+   "text": "## 🔑 ꜱᴛᴇᴘ 1: ɢᴇᴛ ʏᴏᴜʀ ʟᴏɢɪɴ\n1️⃣ Go to the <#1585672335921385525> post and tap **Get my login**\n2️⃣ The first time, type your in-game name exactly as it shows in Last Asylum. A leader checks it’s really you\n3️⃣ The bot then DMs you your username and PIN. Tap **Open Blue’s HQ** and log in, it remembers you after that\n- If you lose it or no DM comes, tap **Get my login** again. Only you can see the reply\n- Typing `/login` anywhere in this server does the same thing\n- Keep your PIN to yourself, leaders will never need it",
+   "pic": "site/howto/376/login.webp",
+   "alt": "Blue’s HQ: Step 1: get your login",
+   "sum": "35c33da5ae33"
+  },
+  {
+   "id": "iphone",
+   "text": "## 📲 ꜱᴛᴇᴘ 2: ʜᴏᴍᴇ ꜱᴄʀᴇᴇɴ ᴏɴ ɪᴘʜᴏɴᴇ\n1️⃣ Open Blue’s HQ in **Safari** and tap **•••** next to the address\n2️⃣ Tap **Share** (the square with an arrow). On older iPhones it’s already in the bottom bar\n3️⃣ Scroll down and tap **Add to Home Screen**\n4️⃣ Leave **Open as Web App** on, then tap **Add**\n5️⃣ Open Blue’s HQ from its icon from now on, like any app\n- On iPhone, notifications only work from the Home Screen icon",
+   "pic": "site/howto/376/iphone.webp",
+   "alt": "Blue’s HQ: Step 2: Home Screen on iPhone",
+   "sum": "f11481dc6a29"
+  },
+  {
+   "id": "android",
+   "text": "## 📲 ꜱᴛᴇᴘ 2: ʜᴏᴍᴇ ꜱᴄʀᴇᴇɴ ᴏɴ ᴀɴᴅʀᴏɪᴅ\n1️⃣ Open Blue’s HQ in **Chrome** and tap **⋮**\n2️⃣ Tap **Add to Home screen**. Newer phones call it **Install and create shortcut**\n3️⃣ Tap **Install**\n4️⃣ Open Blue’s HQ from its icon from now on, like any app\n- If Notices shows a card with an **Install** button, that does it all in one tap",
+   "pic": "site/howto/376/android.webp",
+   "alt": "Blue’s HQ: Step 2: Home Screen on Android",
+   "sum": "1b5ff52b9502"
+  },
+  {
+   "id": "pings",
+   "text": "## 🔔 ꜱᴛᴇᴘ 3: ᴛᴜʀɴ ᴏɴ ɴᴏᴛɪꜰɪᴄᴀᴛɪᴏɴꜱ\n-# 👤 Me → 🔔 Notifications\n1️⃣ Tick what you want pings for\n2️⃣ Tap **Turn on notifications**, then **Allow** when your phone asks\n3️⃣ Tap **Send a test** to check it works\n4️⃣ If you change your ticks later, tap **Save**\n- **Every event, 10 min before** is off at first, tick it if you want all of them\n- Your caravan day, Cheese Thief and Elixir pings only come for your own turns\n- In both alliances: **One notification for both alliances** stops you getting the same ping twice",
+   "pic": "site/howto/376/pings.webp",
+   "alt": "Blue’s HQ: Step 3: turn on notifications",
+   "sum": "ed8f55bdef08"
+  },
+  {
+   "id": "topbar",
+   "text": "## 🧭 ᴛʜᴇ ᴛᴏᴘ ʙᴀʀ ᴀɴᴅ ᴛʜᴇ ᴛᴀʙꜱ\n1️⃣ The treasure chest sends a **BOOTY ALERT** to main chat on Discord. It asks you first, and it can go out once every 10 minutes\n2️⃣ **?** opens this wiki any time\n3️⃣ **🕒 Server** switches every time in the app between server time and your own time\n4️⃣ **12h** or **24h** changes how your own time looks. Server time is always 24h\n5️⃣ The six tabs are always at the bottom\n- In both DEN and PRSM: two buttons next to the chest switch between your alliances",
+   "pic": "site/howto/376/topbar.webp",
+   "alt": "Blue’s HQ: The top bar and the tabs",
+   "sum": "6b78af055875"
+  },
+  {
+   "id": "notices",
+   "text": "## 📣 ɴᴏᴛɪᴄᴇꜱ\n1️⃣ News from Blue and the leaders is at the top, urgent ones first\n2️⃣ Your own card: your next coachman day, your Elixir spot and tips for your squad\n3️⃣ **Starting soon** is everything in the next 3 hours\n4️⃣ **Today’s full plan** opens what to use and what to save for the duel\n- Keep scrolling for official game news and server news, and ROGUE by Booms",
+   "pic": "site/howto/376/notices.webp",
+   "alt": "Blue’s HQ: Notices",
+   "sum": "750cea0bc645"
+  },
+  {
+   "id": "my-day",
+   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n5️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- The list changes with the day, so duel and event jobs show up when they’re on\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
+   "pic": "site/howto/376/my-day.webp",
+   "alt": "Blue’s HQ: Today: my day",
+   "sum": "563fb2e38e3b"
+  },
+  {
+   "id": "timers",
+   "text": "## ⏱️ ᴛᴏᴅᴀʏ: ǫᴜɪᴄᴋ ᴛɪᴍᴇʀꜱ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Your running timers. **🔔** makes a ping silent, **📅** puts it in your phone’s calendar and **✕** removes it\n2️⃣ **Covert Ops:** tap 2 h or 4 h when you send one, and you get a ping 2 minutes before it ends\n3️⃣ **Survival Battle:** a ping 10 or 5 minutes before the round ends\n4️⃣ **Shield:** tap 8 h or 24 h, and you get a ping 5 minutes before it drops\n- Pings that come 5 or 10 minutes early also go off again about 2 minutes before the end\n- Stamina, Tavern, Falcon Quests, Sanctuary rewards, Explorer Camp and Generators are in **✅ My day**, under **Every few hours**",
+   "pic": "site/howto/376/timers.webp",
+   "alt": "Blue’s HQ: Today: quick timers",
+   "sum": "bc58f5a40d7a"
+  },
+  {
+   "id": "add-timer",
+   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n- It can read Covert Ops from the map or the list, a few at once\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
+   "pic": "site/howto/376/add-timer.webp",
+   "alt": "Blue’s HQ: Today: add your own timer",
+   "sum": "d567b4fb34da"
+  },
+  {
+   "id": "duel",
+   "text": "## ⚔️ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴅᴜᴇʟ ᴘʟᴀɴ\n-# ☀️ Today → ⚔️ Duel & SB\n1️⃣ Today’s duel theme and who we’re up against\n2️⃣ **✨** is the double dip: that Survival Battle round scores in the duel too\n3️⃣ Opens the picture guide for today’s duel day\n4️⃣ Which speedups to use today, with a **YES**, **NO** or **If needed** on each\n5️⃣ What to do today for duel points\n- **What scores today** lists the points for each thing\n- **Save for later** says what to hold on to, and which day it’s for",
+   "pic": "site/howto/376/duel.webp",
+   "alt": "Blue’s HQ: Today: the duel plan",
+   "sum": "c2fb06a16377"
+  },
+  {
+   "id": "rounds",
+   "text": "## ⏳ ᴛᴏᴅᴀʏ: ꜱᴜʀᴠɪᴠᴀʟ ʙᴀᴛᴛʟᴇ ᴀɴᴅ ᴍɪɴɪꜱᴛᴇʀ\n-# ☀️ Today → ⚔️ Duel & SB\n1️⃣ The round on now, and when it’s next on\n2️⃣ When each of the other rounds starts, so you can time your speedups\n3️⃣ All six rounds for today. Gold ones are double dips\n4️⃣ **Minister timing:** type how many people are ahead of you and it tells you when to apply\n5️⃣ **Add timer** pings you when it’s time to apply\n- Tap **ⓘ** on a round to see what to do in it\n- **Prep for tomorrow** at the bottom says what to get ready before reset",
+   "pic": "site/howto/376/rounds.webp",
+   "alt": "Blue’s HQ: Today: Survival Battle and minister",
+   "sum": "b38146304b23"
+  },
+  {
+   "id": "are-you-in",
+   "text": "## 🙋 ᴇᴠᴇɴᴛꜱ: ᴀʀᴇ ʏᴏᴜ ɪɴ\n-# 📅 Events → 📍 Today\n1️⃣ Tap the Cheese Thief you’re coming to, or **Joining offline** if you’ve ticked it in game\n2️⃣ **I’m in** or **Can’t make it** for Undead Siege and Royal City Scramble\n3️⃣ Crystal Cluster Valley: pick your slot\n- Tap it again to undo\n- Cheese Thief picks are for the next one only, the rest clear every Monday\n- This is how leaders know who’s coming, so they can plan",
+   "pic": "site/howto/376/are-you-in.webp",
+   "alt": "Blue’s HQ: Events: are you in",
+   "sum": "0a4b5a1b50d9"
+  },
+  {
+   "id": "undead",
+   "text": "## 🧟 ᴇᴠᴇɴᴛꜱ: ᴜɴᴅᴇᴀᴅ ꜱɪᴇɢᴇ ᴀɴᴅ ᴘᴀɴᴅᴇᴍɪᴄ\n-# 📅 Events → 📍 Today\n1️⃣ Tap this once your squads are on your walls\n2️⃣ Tap this if you meet the Sanctuary level but need reinforcements, so someone can send you some\n3️⃣ Pandemic Experience: type the highest level you did\n4️⃣ Tap **I’ve completed it** when you’re done\n- Each card only shows on the days that event is on\n- They also pop up when you open the app, so you can tick them straight away",
+   "pic": "site/howto/376/undead.webp",
+   "alt": "Blue’s HQ: Events: Undead Siege and Pandemic",
+   "sum": "4fbe55b5e01b"
+  },
+  {
+   "id": "event-list",
+   "text": "## 📅 ᴇᴠᴇɴᴛꜱ: ᴛᴏᴅᴀʏ ᴀɴᴅ ᴛʜᴇ ᴡᴇᴇᴋ\n-# 📅 Events → 📍 Today or 🗓️ Week\n1️⃣ **📘 Guide** opens the guide for that event\n2️⃣ **⏱️** sets a timer, pinging you 10 or 5 minutes before it starts\n3️⃣ **📅** adds it to your phone’s calendar\n4️⃣ **Week** shows this week and next week, day by day\n5️⃣ The two-week schedule picture is at the bottom of **Week**. Tap and hold to save it\n- Days that have passed are faded, and today has an outline",
+   "pic": "site/howto/376/event-list.webp",
+   "alt": "Blue’s HQ: Events: today and the week",
+   "sum": "07864d448c6e"
+  },
+  {
+   "id": "levels",
+   "text": "## 🏆 ᴇᴠᴇɴᴛꜱ: ʟᴇᴠᴇʟꜱ ᴀɴᴅ ʀᴀᴛɪɴɢꜱ\n-# 📅 Events → 🏆 Levels\n1️⃣ The level planned, and the might and Sanctuary level you need for it\n2️⃣ After it’s done, tap **Easy**, **Alright** or **Hard**\n3️⃣ Undead Siege: how far you got through the 20 waves\n4️⃣ Add a comment, or upload your battle report\n- Older ones are under **Earlier this week**\n- Leaders use these to pick the level next time, so rate every one you join",
+   "pic": "site/howto/376/levels.webp",
+   "alt": "Blue’s HQ: Events: levels and ratings",
+   "sum": "78a5ccc5afd0"
+  },
+  {
+   "id": "guides",
+   "text": "## 📘 ɢᴜɪᴅᴇꜱ\n1️⃣ Guides for what’s **on today**\n2️⃣ All of them, in groups: Events, Processes, KvK, Development and Squad Development. Tap one to open it\n3️⃣ The short version in words\n4️⃣ The picture. Pinch to zoom in, and scroll down when there’s more than one page\n5️⃣ **Back** takes you to where you were\n- The same guides are in the guides forum here on Discord\n- Not in English: **🌐** under a guide translates the picture",
+   "pic": "site/howto/376/guides.webp",
+   "alt": "Blue’s HQ: Guides",
+   "sum": "9d892ae18261"
+  },
+  {
+   "id": "caravan",
+   "text": "## 🐪 ᴀʟʟɪᴀɴᴄᴇ: ᴄᴀʀᴀᴠᴀɴ\n-# 🛡️ Alliance → 🐪 Caravan\n1️⃣ Who’s coachman and who’s guard, this week and next week. Your own name is underlined\n2️⃣ Today’s caravan. The coachman gets picked in game at 17:00 server time, so be online if it’s you\n3️⃣ **Top 10 guard picks** is our strongest main squads\n4️⃣ **Vanna’s Vault** has more guides and tools for DEN\n- Turns go to whoever’s had the fewest\n- If you can’t make your day, tell a leader before it’s picked\n- You get a ping on your day when **Your caravan day** is ticked in notifications",
+   "pic": "site/howto/376/caravan.webp",
+   "alt": "Blue’s HQ: Alliance: caravan",
+   "sum": "b90588de5661"
+  },
+  {
+   "id": "elixir",
+   "text": "## 🧪 ᴀʟʟɪᴀɴᴄᴇ: ᴇʟɪxɪʀ ꜱᴄʀᴀᴍʙʟᴇ\n-# 🛡️ Alliance → 🧪 Elixir\n1️⃣ Tap to open the teams, with the server time each one plays\n2️⃣ Where to go for the first 10 minutes. Your name is highlighted\n3️⃣ Where to go after 10 minutes\n- If you’re not on a spot, stay on your buildings and secure as many as you can\n- Subs are at the bottom of each team\n- You still need to sign up in the game too, sign-ups open every Monday",
+   "pic": "site/howto/376/elixir.webp",
+   "alt": "Blue’s HQ: Alliance: Elixir Scramble",
+   "sum": "21e4776b2ef4"
+  },
+  {
+   "id": "tech",
+   "text": "## 🏛️ ᴀʟʟɪᴀɴᴄᴇ: ᴛᴇᴄʜ\n-# 🛡️ Alliance → 🏛️ Tech\n1️⃣ What we’re researching next. Donate to the one with the red 👍 in game, every day\n2️⃣ Every tech and the level it’s on. The gold one is next\n- **Plan order** at the bottom shows what comes after\n- Leaders move the 👍 along as each level finishes",
+   "pic": "site/howto/376/tech.webp",
+   "alt": "Blue’s HQ: Alliance: tech",
+   "sum": "7d2736e1db19"
+  },
+  {
+   "id": "codes",
+   "text": "## 🎁 ᴀʟʟɪᴀɴᴄᴇ: ɢɪꜰᴛ ᴄᴏᴅᴇꜱ\n-# 🛡️ Alliance → 🎁 Codes\n1️⃣ **Copy** the code, then redeem it in game: your profile picture → Settings → Gift Code\n2️⃣ Tap **Rewards** to see what’s in it\n3️⃣ If you’ve got the rewards on your screen, send a screenshot so everyone can see what it gives\n4️⃣ Tap **Worked** or **Didn’t work**, so nobody wastes time on an old code\n- Codes are case-sensitive, so copying is easier than typing",
+   "pic": "site/howto/376/codes.webp",
+   "alt": "Blue’s HQ: Alliance: gift codes",
+   "sum": "3fed9d3ca1fb"
+  },
+  {
+   "id": "me",
+   "text": "## 👤 ᴍᴇ: ʏᴏᴜʀ ᴀᴄᴄᴏᴜɴᴛ ᴀɴᴅ ꜱǫᴜᴀᴅ\n-# 👤 Me\n1️⃣ **Battle Builder** plans your squads and battles, with your heroes already filled in\n2️⃣ Your might, Sanctuary, rank, activity, kills and tech donated\n3️⃣ Pick which squad is your main one, so your tips match it\n4️⃣ Your heroes, levels and stars\n- It updates after each daily reset, so a hero you just levelled shows up the next day\n- Below that: tips for your squad, your caravan days and your Elixir games\n- **Add my caravan days to my calendar** puts them all in your phone",
+   "pic": "site/howto/376/me.webp",
+   "alt": "Blue’s HQ: Me: your account and squad",
+   "sum": "4e62d87bdfa2"
+  },
+  {
+   "id": "mailbox",
+   "text": "## 📮 ᴍᴇ: ᴍᴀɪʟʙᴏx\n-# 👤 Me → 📮 Mailbox\n1️⃣ Pick what it’s about\n2️⃣ **Safe House** is private, for a problem with another player. Leaders only see the topic, never your message\n3️⃣ If it’s about a leader, tick this and only Blue sees it\n4️⃣ Replies come back here, under **What you’ve sent**\n- **Idea or feedback:** what you’d like added or changed\n- **Ask for help:** goes to your alliance’s leaders\n- **Send in a guide:** share one you’ve made\n- **Rank or leadership:** ask about moving up or helping out",
+   "pic": "site/howto/376/mailbox.webp",
+   "alt": "Blue’s HQ: Me: mailbox",
+   "sum": "afa0e2f0938d"
+  },
+  {
+   "id": "alarms",
+   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
+   "pic": "site/howto/376/alarms.webp",
+   "alt": "Blue’s HQ: Me: alarms on silent (iPhone)",
+   "sum": "5b20c7cdb190"
+  },
+  {
+   "id": "account",
+   "text": "## 🙂 ᴍᴇ: ʟᴀɴɢᴜᴀɢᴇ, ᴘɪᴄᴛᴜʀᴇ, ᴘɪɴ ᴀɴᴅ ᴛɪᴍᴇ ᴏꜰꜰ\n-# 👤 Me → 🙂 Your account\n1️⃣ Change the app’s language\n2️⃣ If yours isn’t there, tap **Ask for it** and Blue gets a message\n3️⃣ Pick your picture\n4️⃣ Change your username or PIN to something you’ll remember\n5️⃣ **My time off:** add the days you’re away, so leaders know you’re not inactive\n- PINs are 6 to 12 numbers\n- Forgot your PIN: ask Blue or the Recruiter for a new one\n- Only leaders can see your time off",
+   "pic": "site/howto/376/account.webp",
+   "alt": "Blue’s HQ: Me: language, picture, PIN and time off",
+   "sum": "185bb3b79748"
+  },
+  {
+   "id": "fixes",
+   "text": "## 🛠️ ɪꜰ ꜱᴏᴍᴇᴛʜɪɴɢ ɪꜱɴ’ᴛ ᴡᴏʀᴋɪɴɢ\n- **No pings on iPhone:** open the app from its Home Screen icon, not Safari, then turn notifications on in 👤 Me\n- **No pings on Android:** check notifications are allowed for Chrome and Blue’s HQ in your phone’s settings\n- **Still nothing:** tap **Turn off**, then **Turn on notifications** again and **Send a test**\n- **It looks old:** close the app all the way and open it again, it updates itself\n- **Your stats look old:** they update after each daily reset\n- **Wrong time:** tap **🕒** at the top to switch between server time and your own\n- **New phone:** log in, turn notifications on again and you’re set. Your timers come with you, only ticks and repeating timers stay on the old one\n- **Anything else:** 👤 Me → 📮 Mailbox → **Ask for help**",
+   "pic": null,
+   "sum": "9361550bdfc9"
+  }
+ ]
+}
