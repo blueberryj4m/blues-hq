@@ -18,10 +18,10 @@
   },
   {
    "id": "l-week",
-   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our duel and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Attacking or defending on Saturday, and who takes the Royal City, once you know\n3️⃣ The two Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card, so they’re wrong until it’s filled in\n- The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder\n- If something’s missing, the card turns into a reminder and lists what it needs",
+   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our duel and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Attacking or defending on Saturday, and who takes the Royal City, once you know\n3️⃣ The two Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card. Until you add an opponent, they leave it out\n- The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder\n- If something’s missing, the card turns into a reminder and lists what it needs",
    "pic": "site/howto/lead/402/l-week.webp",
    "alt": "Blue’s HQ: This week: fill it in on Monday",
-   "sum": "129fe32cbac6"
+   "sum": "843db567c9e5"
   },
   {
    "id": "l-jobs",
@@ -32,10 +32,10 @@
   },
   {
    "id": "l-job",
-   "text": "## 📋 ᴛᴏᴅᴀʏ: ᴅᴏ ᴀ ᴊᴏʙ\n-# ⭐ Leaders → ✅ Today → tap a job\n1️⃣ **Copy** the ready-made notice or mail, then paste it in game\n2️⃣ Tap **I’ll do it** so nobody else starts it too\n3️⃣ Tap **Done** when it’s posted\n4️⃣ If someone else did it, tap **Another leader did it** and pick them, so they get the credit\n5️⃣ Discord jobs have a button that posts it in announcements for you\n- Polls have a **Copy** for the question and each option, because the game takes them one box at a time\n- Use **@everyone** only when it’s urgent\n- Long mails come in parts that fit the game’s limit. Send them in order\n- If you ticked the wrong one, open it again and tap **Not done yet**\n- The words are only there to make it easier, so change them however you like",
+   "text": "## 📋 ᴛᴏᴅᴀʏ: ᴅᴏ ᴀ ᴊᴏʙ\n-# ⭐ Leaders → ✅ Today → tap a job\n1️⃣ **Copy** the ready-made notice or mail, then paste it in game\n2️⃣ Tap **I’ll do it** so nobody else starts it too\n3️⃣ Tap **Done** when it’s posted\n4️⃣ If someone else did it, tap **Another leader did it** and pick them, so they get the credit\n5️⃣ Discord jobs have a button that posts it in announcements for you\n- Polls have a **Copy** for the question and each option, because the game takes them one box at a time\n- Use **@everyone** only when it’s urgent\n- Guide links go in by themselves and open the guide in our guides forum. To use your own post instead, paste its link in **📘 Guide links for Discord** at the bottom\n- Long mails come in parts that fit the game’s limit. Send them in order\n- If you ticked the wrong one, open it again and tap **Not done yet**\n- The words are only there to make it easier, so change them however you like",
    "pic": "site/howto/lead/402/l-job.webp",
    "alt": "Blue’s HQ: Today: do a job",
-   "sum": "299a2f897915"
+   "sum": "19bba6da6738"
   },
   {
    "id": "l-preview",

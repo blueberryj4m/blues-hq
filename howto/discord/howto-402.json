@@ -53,10 +53,10 @@
   },
   {
    "id": "my-day",
-   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ **✨ Double points** shows when a duel job counts for Survival Battle too, so save it for then\n5️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n6️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- **Alliance Duel** is everything that scores for the duel today. **Survival Battle** only shows the round on now, so it changes every 4 hours\n- Event jobs, like Celia’s Hunting Day or Gold Thieves, show up on the days they’re on. **📘 Guide** next to one opens its guide\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- On iPhone with **⏰ Alarms on silent** set up, ticking one of these sets an alarm in your Clock app too, 2 minutes before it’s ready\n- In a KvK week the plunder job names the server to plunder, once the leaders add it\n- Falcon Quests are under **Alliance Duel** on Monday, Wednesday and Friday, and under **Every few hours** on the other days\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
+   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ **✨ Double points** shows when a duel job counts for Survival Battle too, so save it for then\n5️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n6️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- **Alliance Duel** is everything that scores for the duel today. **Survival Battle** only shows the round on now, so it changes every 4 hours\n- Event jobs, like Celia’s Hunting Day or Gold Thieves, show up on the days they’re on. **📘 Guide** next to one opens its guide\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- On iPhone, a tick can set an alarm in your Clock app too. Pick which jobs do that in **👤 Me → ⏰ Alarms on silent**\n- In a KvK week the plunder job names the server to plunder, once the leaders add it\n- Falcon Quests are under **Alliance Duel** on Monday, Wednesday and Friday, and under **Every few hours** on the other days\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
    "pic": "site/howto/402/my-day.webp",
    "alt": "Blue’s HQ: Today: my day",
-   "sum": "a5878ea78442"
+   "sum": "5e7e647acd0a"
   },
   {
    "id": "timers",
@@ -165,10 +165,10 @@
   },
   {
    "id": "alarms",
-   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n- Ticking an **Every few hours** job in **✅ My day** sets an alarm by itself, 2 minutes before it’s ready again\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
+   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Pick the **✅ My day** jobs that set an alarm by themselves when you tick them. They’re all off until you pick\n4️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n- Alarms from a tick go off 2 minutes before the job’s ready again. Jobs you didn’t pick still ping you\n- Covert Ops timers you start in **⏱️ My timers** set their alarm as you start them\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
    "pic": "site/howto/402/alarms.webp",
    "alt": "Blue’s HQ: Me: alarms on silent (iPhone)",
-   "sum": "1d3ebb4ff0dd"
+   "sum": "f22694344695"
   },
   {
    "id": "account",
