@@ -100,16 +100,31 @@ async function appServer() {
   return APPSERVER;
 }
 type Msg = { title: string; body: string; url?: string; tag?: string; silent?: boolean };
-type Sub = { endpoint: string; p256dh: string; auth: string; username: string; topics: string[] | null };
+type Quiet = { f: number; t: number; tz: string };
+type Sub = { endpoint: string; p256dh: string; auth: string; username: string; topics: string[] | null; quiet?: Quiet | null };
+// Blue, 28 Dec: "have the option to have timers not be set within certain times (aka 9pm-9am do not disturb)": quiet hours, in the phone's own
+// time zone, hold back the automatic double dip pings (QUIET_T). Everything else still comes through.
+const QUIET_T = ['dd'];
+function inQuiet(q: Quiet | null | undefined, at: number) {
+  if (!q || typeof q.f !== 'number' || typeof q.t !== 'number' || q.f === q.t) return false;
+  let h = -1; try { h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: q.tz || 'UTC', hour: '2-digit', hourCycle: 'h23' }).format(at)); } catch { return false; }
+  return q.f < q.t ? h >= q.f && h < q.t : h >= q.f || h < q.t;
+}
+function quietOf(x: unknown): Quiet | null {
+  const q = (x || {}) as J, f = Number(q.f), t = Number(q.t), tz = String(q.tz || '').slice(0, 64);
+  if (!Number.isInteger(f) || !Number.isInteger(t) || f < 0 || f > 23 || t < 0 || t > 23 || f === t) return null;
+  try { new Intl.DateTimeFormat('en', { timeZone: tz }); } catch { return null; }
+  return { f, t, tz };
+}
 type Where = { topic?: string; srvs?: string[]; users?: string[] };
 async function subsFor(where: Where): Promise<Sub[]> {
   if (where.users && !where.users.length) return [];
-  let q = db.from('push_subs').select('endpoint, p256dh, auth, username, topics');
+  let q = db.from('push_subs').select('endpoint, p256dh, auth, username, topics, quiet');
   if (where.topic) q = q.contains('topics', [where.topic]);
   if (where.srvs) q = q.overlaps('srvs', where.srvs);
   if (where.users) q = q.in('username', where.users);
-  const { data } = await q;
-  return (data || []) as Sub[];
+  const { data } = await q, now = Date.now();
+  return ((data || []) as Sub[]).filter(s => !(where.topic && QUIET_T.includes(where.topic) && inQuiet(s.quiet, now)));
 }
 async function push(where: Where, msg: Msg, skip?: Set<string>) {
   return sendTo((await subsFor(where)).filter(s => !skip || !skip.has(s.endpoint)), msg);
@@ -132,7 +147,7 @@ async function sendTo(subs: Sub[], msg: Msg) {
 }
 const TIMER_KINDS = ['claim', 'help', 'plunder', 'minister', 'other'];
 // 'split' isn't a topic: it keeps DEN's and PRSM's notifications apart for someone in both (see sendItems)
-const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset', 'split', 'blight'];
+const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset', 'split', 'blight', 'dd'];
 
 // ---------- feed ----------
 // ---- 🎁 Gift codes (Blue, 21 Dec: "a spot for all active gift codes - plus somewhere u can tick the ones you've used ... upload a sc of the rewards")
@@ -455,6 +470,22 @@ async function blightPushes(now: number, from: number) {
   }
   return out.filter(i => i.at <= now && i.at > from);
 }
+// Blue, 28 Dec: "i want the option (off and on) to have a timer set when the double dip round starts ... i want it daily". A double dip round is a
+// Survival Battle round whose type also scores in that day's Alliance Duel (the app's SB and AD[d].match in site/hq.html; same rounds as the
+// ✨ Double points lines in My day). One ping as each one starts, for people who ticked ✨ Double dip rounds; quiet hours hold them back (QUIET_T).
+const SB_DAY: Record<number, string[]> = { 0: ['Build', 'Train', 'Tech', 'Raven', 'Heroes', 'Build'], 1: ['Heroes', 'Build', 'Train', 'Tech', 'Raven', 'Heroes'], 2: ['Build', 'Train', 'Tech', 'Raven', 'Heroes', 'Build'],
+  3: ['Train', 'Tech', 'Raven', 'Heroes', 'Build', 'Train'], 4: ['Tech', 'Raven', 'Heroes', 'Build', 'Train', 'Tech'], 5: ['Raven', 'Heroes', 'Build', 'Train', 'Tech', 'Raven'], 6: ['Heroes', 'Build', 'Train', 'Tech', 'Raven', 'Heroes'] };
+const AD_MATCH: Record<number, string[]> = { 0: [], 1: ['Raven', 'Heroes'], 2: ['Build'], 3: ['Tech'], 4: ['Heroes'], 5: ['Train', 'Build', 'Tech'], 6: ['Build', 'Train', 'Tech'] };
+const SB_NAME: Record<string, string> = { Build: '🏛️ Build Territory', Train: '⚔️ Train Soldiers', Tech: '🔬 Technology Research', Heroes: '⭐ Enhance Heroes', Raven: '🐦 Enhance Raven' }; // SBN in site/hq.html
+const ddRounds = (d: number) => (SB_DAY[d] || []).map((r, i) => [r, i * 4] as [string, number]).filter(([r]) => (AD_MATCH[d] || []).includes(r));
+function ddPushes(now: number, from: number) {
+  const k = sDay(now), d = new Date(k + 'T00:00:00Z').getUTCDay(), out: Item[] = [], hh = (h: number) => String(h % 24).padStart(2, '0') + ':00';
+  for (const srv of SRVS) for (const [r, h] of ddRounds(d)) {
+    const only = d === 1 && r === 'Heroes' ? ' Today only antitoxin counts for the duel.' : '';
+    out.push({ key: `dd-${srv}-${k}-${h}`, at: atS(k, h) + 60e3, topic: 'dd', srvs: [srv], title: `✨ Double dip now: ${SB_NAME[r] || r}`, body: `${ALN[srv] || srv}: this Survival Battle round counts for the Alliance Duel too, until ${hh(h + 4)} server time.${only}`, url: SITE + '#today' });
+  }
+  return out.filter(i => i.at <= now && i.at > from);
+}
 async function leadPushes(now: number, from: number) {
   const items: Item[] = [];
   const { data: docs } = await db.from('docs').select('srv, v').eq('k', 'lead');
@@ -670,8 +701,13 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const s = b.sub as any;
       if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys?.p256dh || !s.keys?.auth) throw new Fail(400, 'Bad subscription.');
       const topics = (Array.isArray(b.topics) ? b.topics : []).map(String).filter(t => TOPICS.includes(t));
-      await db.from('push_subs').upsert({ endpoint: s.endpoint, username: me.username, p256dh: s.keys.p256dh, auth: s.keys.auth, topics, srvs: me.srvs, fails: 0 });
-      return { ok: true, topics };
+      const quiet = quietOf(b.quiet);
+      await db.from('push_subs').upsert({ endpoint: s.endpoint, username: me.username, p256dh: s.keys.p256dh, auth: s.keys.auth, topics, srvs: me.srvs, fails: 0, quiet });
+      return { ok: true, topics, quiet };
+    }
+    case 'subget': { // what the server has for this phone (a leader can turn a topic on for someone, so the phone shows what's really saved)
+      const { data } = await db.from('push_subs').select('topics, quiet').eq('endpoint', String(b.endpoint || '')).eq('username', me.username).maybeSingle();
+      return data ? { topics: data.topics || [], quiet: data.quiet || null } : { topics: null, quiet: null };
     }
     case 'unsub': await db.from('push_subs').delete().eq('endpoint', String(b.endpoint)).eq('username', me.username); return { ok: true };
     case 'testpush': return { sent: await push({ users: [me.username] }, { title: '🔔 Notifications are on', body: 'This is how Blue’s HQ will reach you. You can change what you get in Me → Notifications.', tag: 'test' }) };
@@ -1335,6 +1371,7 @@ async function tick(b: Record<string, unknown>) {
   } catch (e) { console.error('dcSend', e); }
   try { items.push(...await leadPushes(now, from)); } catch (e) { console.error('leadPushes', e); }
   try { items.push(...await blightPushes(now, from)); } catch (e) { console.error('blightPushes', e); }
+  try { items.push(...ddPushes(now, from)); } catch (e) { console.error('ddPushes', e); }
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
   const sent = await sendItems(items);

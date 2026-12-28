@@ -180,6 +180,10 @@ function cyPut(o) { try { localStorage.setItem(cyKey(), JSON.stringify(o)); } ca
 // when it was last collected: this phone's tap, or a server timer from another device (its end minus the hours)
 const cyOf = id => CYC.find(x => x[0] === id), cyNext = c => { const l = cyLast(c); return l ? l + c[2] * 36e5 : 0; }, cyOn = c => cyNext(c) > now();
 function cyLast(c) { let t = cyGet()[c[0]] || 0; for (const x of tmLocal()) if (isLab(x.label, cycLab(c[1])) && x.srv === SET.srv) t = Math.max(t, Date.parse(x.ends_at) - c[2] * 36e5); return t; }
+// Blue, 28 Dec: "i want all of the “timers” that I SET to actually be timers": on iPhone with ⏰ alarms on, ticking a timed checklist row
+// also sets the phone alarm, 2 minutes before it's ready again (like the quick timers). The collect runs after the click, so the link can open first.
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-ckal]'); if (!a) return; const cy = cyOf(a.dataset.ck); if (!cy) { e.preventDefault(); return; }
+  a.href = alarmUrl(now() + cy[2] * 36e5 - TM_LAST * 6e4, tmName(`${cy[1]} ready, ${TM_LAST} min left`, SET.srv)); setTimeout(() => cyCollect(cy[0]), 0); });
 async function cyCollect(id) {
   const c = CYC.find(x => x[0] === id); if (!c) return;
   const o = cyGet(); o[id] = now(); cyPut(o); CYM = ''; render();
@@ -262,7 +266,7 @@ function tmOcrView() {
     return `<div class="tfound small" id="opsfound"><b>Found ${OCR.ops.length} ops on your screenshot.</b> <span>Pick which ones to time:</span>
 <div class="pbtns" style="margin-top:6px"><button class="chip${f.up ? ' on' : ''}" data-opf="up">👍 only</button>${['UR', 'SSR', 'SR'].map(r => `<button class="chip${f.r.includes(r) ? ' on' : ''}" data-opf="${r}">${r}</button>`).join('')}</div>
 ${L.length ? `<ul class="opl">${L.map(o => `<li><label><input type="checkbox" data-opon="${o.i}"${o.on ? ' checked' : ''}> ${o.rar ? `<span class="rar ${RC[o.rar]}">${o.rar}</span>` : ''}<b translate="no">${esc(o.name || 'No name read')}</b>${o.up ? ' 👍' : ''} <span class="muted">${esc(o.t)}</span></label></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0">None match. Tick another rarity or turn off 👍 only.</p>'}
-<div class="pbtns"><button class="btn sm" data-opsadd${sel.length ? '' : ' disabled'}>Add ${sel.length} timer${sel.length === 1 ? '' : 's'}</button></div>
+<div class="pbtns"><button class="btn sm" data-opsadd${sel.length ? '' : ' disabled'}>Add ${sel.length} timer${sel.length === 1 ? '' : 's'}</button>${L.length > 1 ? (sel.length === L.length ? `<button class="btn alt sm" data-opsone>⭐ <span>Just the best one</span></button>` : `<button class="btn alt sm" data-opsall>☑️ <span>Tick them all</span></button>`) : ''}</div>${L.length > 1 && !OCR.all ? `<p class="muted" style="margin:4px 0 0"><span>Only the best one is ticked, so take a new screenshot when you go to claim it. Better ones may have shown up by then</span></p>` : ''}
 <p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one is named after the player and pings you 2 minutes before the time on your screen, so you’ve got time to open the game. Names and rarity are read from the picture, so check them.' : 'Each one is named after the player. Names and rarity are read from the picture, so check them.'}</p></div>`;
   }
   if (!OCR.found.length) return '';
@@ -368,7 +372,9 @@ function ocrOps(L, W, H, col) {
 }
 const OPS_KIND = ['claim', 'help', 'plunder'];
 // which ops the picker shows: 👍 only (or any), and the rarities ticked (UR + SSR to start); UR first, then SSR, SR, each in screen order
-const opsShown = () => { const f = OCR.f || { up: false, r: ['UR', 'SSR'] }; return (OCR.ops || []).map((o, i) => Object.assign({ i }, o)).filter(o => (!f.up || o.up) && (!o.rar || f.r.includes(o.rar))).sort((a, b) => (OPS_R[a.rar] ?? 3) - (OPS_R[b.rar] ?? 3) || a.y - b.y); };
+const opsShown = () => { const f = OCR.f || { up: false, r: ['UR', 'SSR'] }; return (OCR.ops || []).map((o, i) => Object.assign({ i }, o)).filter(o => (!f.up || o.up) && (!o.rar || f.r.includes(o.rar))).sort((a, b) => (OPS_R[a.rar] ?? 3) - (OPS_R[b.rar] ?? 3) || (b.up ? 1 : 0) - (a.up ? 1 : 0) || a.y - b.y); }; // best first: rarity, then 👍, then screen order
+// ticks only the best op shown (Blue, 28 Dec), or every shown op after ☑️ Tick them all (OCR.all); map timers have no rarity, so they all stay ticked
+const opsPick = () => { if (!OCR.ops || OCR.map) return; const L = opsShown(), keep = new Set(OCR.all ? L.map(o => o.i) : L.length ? [L[0].i] : []); OCR.ops.forEach((o, i) => { o.on = keep.has(i); }); };
 async function ocrRead(file) {
   OCR = { state: 'load', found: [], msg: '', base: 0, first: !OCRP, f: OCR.f };
   const lm = file.lastModified || 0; OCR.base = lm && lm < now() && lm > now() - 6 * 36e5 ? lm : now();
@@ -403,7 +409,7 @@ async function ocrRead(file) {
       const { L, c } = await read(false), cc = document.createElement('canvas'); cc.width = c.width; cc.height = c.height;
       const g = cc.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cc.width, cc.height);
       const ops = ocrOps(L, cc.width, cc.height, g.getImageData(0, 0, cc.width, cc.height).data);
-      if (ops.length > 1) { OCR.ops = ops; OCR.f = OCR.f || { up: false, r: ['UR', 'SSR'] }; }
+      if (ops.length > 1) { OCR.ops = ops; OCR.f = OCR.f || { up: false, r: ['UR', 'SSR'] }; opsPick(); }
       found = ocrTimes(L, c.height);
     }
     if (!found.length) found = await lines(true);
@@ -422,8 +428,10 @@ function timerClick(b) {
   if ('tfx' in d) { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
   if ('tfsil' in d) { DEV.tsilent = !DEV.tsilent; saveDev(); render(); return true; }
-  if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); render(); return true; }
+  if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); opsPick(); render(); return true; }
   if ('opsadd' in d) { opsAdd(); return true; }
+  if ('opsall' in d) { OCR.all = 1; opsPick(); render(); return true; }
+  if ('opsone' in d) { OCR.all = 0; opsPick(); render(); return true; }
   if ('tfmq' in d) { if (TF) { TF.at = 0; TF.fromShot = 0; } OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfo) { const f = OCR.found[+d.tfo]; if (f && TF) { TF.left = f.t; TF.fromShot = 1; if (f.ctx && !TF.noteTyped) TF.note = f.ctx; } render(); return true; }
   if ('tfadd' in d) {
@@ -453,7 +461,7 @@ function timerClick(b) {
 document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.opon; if (i == null || !OCR.ops || !OCR.ops[+i]) return; OCR.ops[+i].on = e.target.checked; render(); });
 // one timer per ticked op: "Covert Ops Help · <player> · UR", running to the time on the screenshot, ping CO_MIN minutes before it
 // test hook (t/live.mjs): show the picker for a made-up list, since the test can't carry a real screenshot with players' names
-window.bhqOpsTest = (kind, ops) => { TF = { kind }; OCR = { state: '', found: [], msg: '', base: Date.now(), f: { up: false, r: ['UR', 'SSR'] }, ops }; render(); };
+window.bhqOpsTest = (kind, ops) => { TF = { kind }; OCR = { state: '', found: [], msg: '', base: Date.now(), f: { up: false, r: ['UR', 'SSR'] }, ops }; opsPick(); render(); };
 async function opsAdd() {
   if (!TF || !OCR.ops) return;
   const [k, , nm] = tkOf(TF.kind), base = OCR.base || now(), L = OCR.map ? OCR.ops.filter(o => o.on) : opsShown().filter(o => o.on);

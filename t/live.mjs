@@ -368,12 +368,17 @@ ok(t1 && /^(376|402): PLUNDER/.test(t1.label) && Date.parse(t1.ends_at) - Date.p
       { ...t(0, 50, 0), name: 'SrPlayer', rar: 'SR', up: true, y: 100, on: true }, { ...t(0, 36, 32), name: 'AlphaUr', rar: 'UR', up: true, y: 200, on: true },
       { ...t(1, 13, 16), name: 'BetaSsr', rar: 'SSR', up: false, y: 300, on: true }, { ...t(0, 57, 44), name: 'GammaUr', rar: 'UR', up: false, y: 400, on: true }]); });
   const names = async () => p.$$eval('#opsfound .opl b', bs => bs.map(b => b.textContent).join(','));
-  ok(/Found 4 ops/.test(await p.textContent('#opsfound')) && await names() === 'AlphaUr,GammaUr,BetaSsr' && /Add 3 timers/.test(await p.textContent('#opsfound [data-opsadd]')), 'ops picker: UR + SSR to start, UR first, SR left out: ' + await names());
+  ok(/Found 4 ops/.test(await p.textContent('#opsfound')) && await names() === 'AlphaUr,GammaUr,BetaSsr' && /Add 1 timer\b/.test(await p.textContent('#opsfound [data-opsadd]')), 'ops picker: UR + SSR to start, UR first, SR left out: ' + await names());
+  // Blue, 28 Dec: "just to set a timer for the first one. the best one" ... "have that be the default, able to click if u want them all"
+  ok(await p.isChecked('#opsfound input[data-opon="1"]') && !(await p.isChecked('#opsfound input[data-opon="3"]')) && /Only the best one is ticked/.test(await p.textContent('#opsfound')) && !!(await p.$('#opsfound [data-opsall]')), 'only the best op (UR with 👍) is ticked to start, with ☑️ Tick them all');
   await p.click('#opsfound [data-opf="up"]'); await p.waitForTimeout(100);
   ok(await names() === 'AlphaUr' && /Add 1 timer\b/.test(await p.textContent('#opsfound [data-opsadd]')), '👍 only leaves the thumbs-up UR');
   await p.click('#opsfound [data-opf="SR"]'); await p.waitForTimeout(100);
   ok(await names() === 'AlphaUr,SrPlayer', 'SR adds the SR one, after the UR');
   await p.click('#opsfound [data-opf="up"]'); await p.waitForTimeout(100);
+  ok(/Add 1 timer\b/.test(await p.textContent('#opsfound [data-opsadd]')), 'changing the filters still ticks just the best one');
+  await p.click('#opsfound [data-opsall]'); await p.waitForTimeout(100);
+  ok(/Add 4 timers/.test(await p.textContent('#opsfound [data-opsadd]')) && !!(await p.$('#opsfound [data-opsone]')) && !/Only the best one is ticked/.test(await p.textContent('#opsfound')), '☑️ Tick them all ticks all 4, and ⭐ Just the best one takes it back');
   await p.uncheck('#opsfound input[data-opon="3"]'); await p.waitForTimeout(100);
   ok(/Add 3 timers/.test(await p.textContent('#opsfound [data-opsadd]')), 'unticking one leaves 3');
   ok(await noSide(p), 'ops picker fits 320 px'); await (await p.$('#timers')).screenshot({ path: shots + '/timers-ops.png' });
@@ -451,6 +456,9 @@ ok(/Every few hours/.test(await ckT()) && (await p.$$('[data-ck="stam"],[data-ck
   ok([1, 3, 5].includes(sd) ? inG === 'Alliance Duel' : inG === 'Every few hours', 'Falcon Quests: the 6-hour timed row sits under Alliance Duel on Falcon days (' + inG + ')');
   const dd = await p.$$eval('.ckdd', l => l.map(x => x.textContent));
   ok(sd === 0 ? !dd.length : dd.length > 0 && dd.every(x => /^✨ Double points \S/.test(x)), 'Alliance Duel rows say when they count double (' + (dd[0] || 'none') + ')'); }
+// Blue, 28 Dec: "on the list, have it update ppl’s task to plunder caravans from (kvk server)"
+{ const r = await p.evaluate(() => window.bhqPlunderTest('371'));
+  ok(/Plunder 4 caravans from server 371/.test(r), 'the plunder row names this week’s KvK server once it’s in This week: ' + r.slice(0, 60)); }
 await p.click('[data-ck="stam"]'); await p.waitForTimeout(500);
 let c1 = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): ⚡ Stamina ready$/.test(t.label));
 ok(c1 && c1.ping_at === c1.ends_at && Math.abs(Date.parse(c1.ends_at) - Date.now() - 4 * 36e5) < 15e3 && (await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) === 'true', 'ticking Stamina ticks it and sets a 4 h ping on the server');
@@ -471,6 +479,10 @@ await tabTo(p, 'me');
 await p.click('[data-mbk="safehouse"]'); await p.fill('#mbs', 'Spam in chat'); await p.fill('#mbb', 'Someone keeps spamming alliance chat.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
 await p.click('[data-mbk="safehouse"]'); await p.check('[data-mb="lead"]'); await p.fill('#mbs', 'Leader issue'); await p.fill('#mbb', 'A leader was rude to me.'); await p.click('#mbf button[type=submit]'); await p.waitForTimeout(500);
 ok(await p.isVisible('[data-push="on"]') || /Home Screen|can’t get/.test(await txt(p)), 'Notifications card shows');
+// Blue, 28 Dec: double dip pings (on/off) and quiet hours ("aka 9pm-9am do not disturb")
+if (await p.isVisible('[data-push="on"]')) { ok(!!(await p.$('#notif [data-pt="dd"]')) && !(await p.isChecked('#notif [data-pt="dd"]')) && !!(await p.$('#notif [data-qf]')) && await p.isDisabled('#notif [data-qt]') && /Quiet hours for double dip pings/.test(await p.textContent('#notif')), 'Notifications: ✨ Double dip rounds (off to start) and 🌙 quiet hours, Off to start');
+  await p.selectOption('#notif [data-qf]', '21'); await p.waitForTimeout(100);
+  ok(!(await p.isDisabled('#notif [data-qt]')) && await p.inputValue('#notif [data-qt]') === '9' && await noSide(p), 'picking a From hour opens the To hour (9 to start), fits 320 px'); }
 ok(!(await p.$('[data-joint]')), 'one alliance: no 🔗 both-alliances switch');
 ok(await p.isVisible('#unf') !== null, 'Account card shows');
 await p.click('[data-av="rat"]'); await p.waitForTimeout(300);
@@ -1469,7 +1481,15 @@ ok(await p.isVisible('#alarms') && /Blues HQ Alarm/.test(await p.textContent('#a
 ok(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(await p.getAttribute('#alarms a[href*="icloud.com/shortcuts"]', 'href').catch(() => '') || ''), 'Get the shortcut links to Blue’s iCloud shortcut');
 await p.check('[data-alarmon]'); await p.waitForTimeout(250);
 ok(await p.isVisible('[data-alarmtest]') && await noSide(p), 'turning on ⏰ buttons shows Test it, fits 320 px');
-await subTo(p, 'today', 'day'); if ((await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) !== 'true') { await p.click('[data-ck="stam"]'); await p.waitForTimeout(400); }
+await subTo(p, 'today', 'day'); if ((await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) === 'true') { await p.click('[data-ck="stam"]'); await p.waitForTimeout(400); }
+// Blue, 28 Dec: "i want all of the “timers” that I SET to actually be timers": with ⏰ alarms on, the tick itself runs the alarm shortcut, 2 min before it's ready again
+{ await p.evaluate(() => window.addEventListener('click', e => { const a = e.target.closest('a[data-ckal]'); if (a) { window.__ck = a.href; e.preventDefault(); } }));
+  ok(await p.evaluate(() => { const a = document.querySelector('[data-ck="stam"]'); return !!a && a.tagName === 'A' && a.dataset.ckal === '1'; }), 'iPhone with alarms on: an unticked timed row’s tick is an alarm link');
+  const t0 = Date.now(); await p.click('[data-ck="stam"]'); await p.waitForTimeout(500);
+  const h = await p.evaluate(() => window.__ck || ''), hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, t0 + 4 * 36e5 - 2 * 6e4);
+  const hh2 = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, t0 + 4 * 36e5 - 2 * 6e4 + 6e4);
+  ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h) && (h.includes('text=' + hh) || h.includes('text=' + hh2)) && /Stamina%20ready%2C%202%20min%20left$/.test(h) && (await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) === 'true',
+    'ticking Stamina sets a ⏰ alarm for 3:58 from now and ticks the row: ' + h.slice(0, 120)); }
 { const h = await p.evaluate(() => { const a = document.querySelector('[data-ck="stam"]').closest('.ck').querySelector('a.al'); return a ? a.getAttribute('href') : ''; });
   ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm&input=text&text=\d\d%3A\d\d%7C/.test(h || '') && /%7C(376|402)%3A%20.*Stamina%20ready/.test(h || ''), 'Stamina gets a ⏰ that runs the shortcut with time|label');
   ok(await noSide(p), 'Today with ⏰ buttons fits 320 px'); }

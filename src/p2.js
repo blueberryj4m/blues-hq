@@ -187,28 +187,41 @@ ${sent ? `<h3 class="sh">What you’ve sent</h3>${sent}` : ''}</section>`;
 // ---------- notifications ----------
 // Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers. maybe ppl who have two servers
 // have a joint notifications option": anyone in two alliances gets 🔗 One notification for both alliances (on unless 'split' is saved).
-const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset'], ['blight', '👹 Shadow Blight Sundays: each blight as it shows up, and a reminder to collect']];
+const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset'], ['blight', '👹 Shadow Blight Sundays: each blight as it shows up, and a reminder to collect'], ['dd', '✨ Double dip rounds: a ping as each one starts, every duel day']];
 const PUSH_DEF = ['urgent', 'news', 'duel', 'caravan', 'cheese', 'elixir'];
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushTopics = () => (DEV.push && DEV.push.topics) || PUSH_DEF.concat(isLead() ? ['leader'] : [], S && S.role === 'king' ? ['inbox'] : []);
 const ub64u = s => ub64(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
-async function pushSub(topics) {
+const QTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } };
+async function pushSub(topics, quiet) {
   if (!pushOK()) throw new Error('This browser can’t get notifications.');
   if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked. Allow them for Blue’s HQ in your phone’s settings, then try again.');
   const reg = await navigator.serviceWorker.ready, { key } = await api('vapid');
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ub64u(key) });
-  await api('sub', { sub: sub.toJSON(), topics });
-  DEV.push = { on: 1, topics, ep: sub.endpoint }; saveDev();
+  const q = quiet && quiet.f !== quiet.t ? { f: quiet.f, t: quiet.t, tz: QTZ() } : null;
+  await api('sub', { sub: sub.toJSON(), topics, quiet: q });
+  DEV.push = { on: 1, topics, ep: sub.endpoint, quiet: q ? { f: q.f, t: q.t } : null }; saveDev();
 }
+// once a session: take this phone's topics and quiet hours from the server, so one turned on for you there shows here (and Save keeps it)
+let pushSynced = 0;
+async function pushSync() { if (pushSynced || !DEV.push || !DEV.push.on || !DEV.push.ep) return; pushSynced = 1;
+  try { const r = await api('subget', { endpoint: DEV.push.ep }); if (r && Array.isArray(r.topics)) { DEV.push.topics = r.topics; DEV.push.quiet = r.quiet ? { f: r.quiet.f, t: r.quiet.t } : null; saveDev(); if (tab === 'me') render(); } } catch (e) {} }
+// Blue, 28 Dec: "have the option to have timers not be set within certain times (aka 9pm-9am do not disturb)": quiet hours for the double dip pings
+const hrL = h => { try { return new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' }); } catch (e) { return h + ':00'; } };
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-qf]')) { const t = document.querySelector('[data-qt]'); if (t) t.disabled = +e.target.value < 0; } });
+function quietRow() { const q = (DEV.push && DEV.push.quiet) || null, f = q ? q.f : -1, t = q ? q.t : -1;
+  const opt = (sel, none) => (none ? `<option value="-1"${sel < 0 ? ' selected' : ''}>${none}</option>` : '') + Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === sel ? ' selected' : ''}>${esc(hrL(h))}</option>`).join('');
+  return `<div class="qh" style="margin-top:8px"><div class="small"><b>🌙 <span>Quiet hours for double dip pings</span></b></div><div class="qhr"><label class="small"><span>From</span> <select data-qf>${opt(f, 'Off')}</select></label> <label class="small"><span>to</span> <select data-qt${f < 0 ? ' disabled' : ''}>${opt(t < 0 ? 9 : t)}</select></label></div><p class="note" style="margin:2px 0 0">No double dip pings between these times, in your phone’s time. Tap Save after you change them.</p></div>`; }
 async function pushOff() { try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { await api('unsub', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch {} DEV.push = { on: 0, topics: pushTopics() }; saveDev(); }
 function notifCard() {
-  const on = !!(DEV.push && DEV.push.on), ts = pushTopics(), extra = [].concat(isLead() ? [['leader', '⭐ Leaders: help requests']] : [], S.role === 'king' ? [['inbox', '📮 New mail (only you)']] : []);
+  const on = !!(DEV.push && DEV.push.on), ts = pushTopics(); if (on) setTimeout(pushSync, 0);
+  const extra = [].concat(isLead() ? [['leader', '⭐ Leaders: help requests']] : [], S.role === 'king' ? [['inbox', '📮 New mail (only you)']] : []);
   let body;
   if (!ON_WEB) body = '<p class="small muted" style="margin:0">Notifications work in the Blue’s HQ app on your phone, not in this preview.</p>';
   else if (IOS && !STANDALONE) body = '<p class="small" style="margin:0">On iPhone and iPad, add Blue’s HQ to your Home Screen first (Safari: <b>Share</b>, then <b>Add to Home Screen</b>). Open it from there and turn notifications on here.</p>';
   else if (!pushOK()) body = '<p class="small muted" style="margin:0">This browser can’t get notifications. Try Chrome or Safari.</p>';
   else body = `<p class="small" style="margin:0 0 8px">${on ? 'On for this phone. Pick what you get:' : 'Get a ping for the things you pick:'}</p><div class="tg">${PUSH_T.concat(extra).map(([k, l]) => `<label class="kp"><input type="checkbox" data-pt="${k}"${ts.includes(k) ? ' checked' : ''}> ${l}</label>`).join('')}</div>
-${S.srvs.length > 1 ? `<label class="kp jt" style="margin-top:8px"><input type="checkbox" data-joint${ts.includes('split') ? '' : ' checked'}> 🔗 One notification for both alliances</label><p class="note" style="margin:2px 0 0">When both your alliances send the same thing at the same time, you get it once.</p>` : ''}
+${quietRow()}${S.srvs.length > 1 ? `<label class="kp jt" style="margin-top:8px"><input type="checkbox" data-joint${ts.includes('split') ? '' : ' checked'}> 🔗 One notification for both alliances</label><p class="note" style="margin:2px 0 0">When both your alliances send the same thing at the same time, you get it once.</p>` : ''}
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${on ? '<button class="btn sm" data-push="save">Save</button><button class="btn alt sm" data-push="test">Send a test</button><button class="btn alt sm" data-push="off">Turn off</button>' : '<button class="btn sm" data-push="on">Turn on notifications</button>'}</div>`;
   return `<section class="card" id="notif"><h2>🔔 Notifications</h2>${body}${ON_WEB ? '<p class="small muted" style="margin:8px 0 0">Want a ping at an exact time? Tap ⏱️ next to any event in 📅 Events, or use ⏱️ My timers on 🏠 Today.</p>' : ''}${pushMsg ? `<p class="${/^✓/.test(pushMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(pushMsg)}</p>` : ''}</section>`;
 }
@@ -295,7 +308,7 @@ function onClick2(b) {
   if (d.pck) { pc.kind = d.pck; render(); return true; }
   if (d.unpost) { act(async () => { await api('unpost', { id: +d.unpost }); const f = F(); f.posts = f.posts.filter(p => p.id !== +d.unpost); }, m => { msg = m; }); return true; }
   if (d.push) { const v = d.push; pushMsg = ''; act(async () => {
-    if (v === 'on' || v === 'save') { const jt = document.querySelector('[data-joint]'), ts = [...document.querySelectorAll('[data-pt]')].filter(x => x.checked).map(x => x.dataset.pt).concat(jt && !jt.checked ? ['split'] : []); await pushSub(ts); pushMsg = v === 'on' ? '✓ Notifications are on. Send yourself a test to check.' : '✓ Saved.'; }
+    if (v === 'on' || v === 'save') { const jt = document.querySelector('[data-joint]'), ts = [...document.querySelectorAll('[data-pt]')].filter(x => x.checked).map(x => x.dataset.pt).concat(jt && !jt.checked ? ['split'] : []), qf = document.querySelector('[data-qf]'), qt = document.querySelector('[data-qt]'), f = qf ? +qf.value : -1; await pushSub(ts, f >= 0 && qt ? { f, t: +qt.value } : null); pushMsg = v === 'on' ? '✓ Notifications are on. Send yourself a test to check.' : '✓ Saved.'; }
     else if (v === 'test') { const r = await api('testpush'); pushMsg = r.sent ? '✓ Sent. It should pop up in a few seconds.' : 'Nothing was sent. Turn notifications off and on again.'; }
     else if (v === 'off') { await pushOff(); pushMsg = '✓ Turned off on this phone.'; } }, m => { pushMsg = m; }); return true; }
   if (d.mainsq) { const n = +d.mainsq, mp = { ...mainPicks(), [SET.srv]: n }; try { localStorage.setItem('bhq.main', JSON.stringify(mp)); } catch { /* full */ }

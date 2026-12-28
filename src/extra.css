@@ -80,6 +80,7 @@ details.card>summary::after{content:'▾';float:right;color:var(--soft)}details.
 .jobs{margin:0 0 6px}.jobs li{font-size:14.5px}
 .ck{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .ck:last-child{border-bottom:0}
+a.cb{display:inline-block;box-sizing:border-box}
 .cb{flex:none;width:28px;height:28px;border-radius:8px;border:1.5px solid var(--soft);background:#fff;color:#fff;font-weight:700;font-size:15px;padding:0}
 .ck.done .cb{background:var(--ok);border-color:var(--ok)}
 .ck.done .ckt{color:var(--soft);text-decoration:line-through}
@@ -423,3 +424,4 @@ details.gcat>summary::before{content:none}
 .plpt{flex:1;min-width:0;word-break:break-word;font-size:.85rem;line-height:1.35}
 .plpt .small{display:block;font-size:.72rem}
 .ckdd{color:var(--ok)}
+.qhr{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;align-items:center}.qhr select{min-width:6.5em}
