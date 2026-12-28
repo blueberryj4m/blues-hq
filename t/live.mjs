@@ -514,7 +514,9 @@ for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main'));
 // Blue, 22 Dec: everything under her Discord forum tags (6+ guides), the other alliance's guides under "Other alliance guides", Leaders' guides for leaders only
 // (25 Dec: + What to buy first, Alliance tech and Curios under Development, Royal City Scramble and Alliance Duel days 1 to 6 under Events, Raven Epigraphs under Squad Development)
 // (28 Dec: Blue asked for more categories, so the tab has smaller sections; + her Coachman guide)
-ok((await p.$$('.gcard')).length === 57 && (await p.$$('#gcat-duel .gcard')).length === 7 && (await p.$$('#gcat-team .gcard')).length === 14 && (await p.$$('#gcat-events .gcard')).length === 10 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-spend .gcard')).length === 5 && (await p.$$('#gcat-squad .gcard')).length === 2 && !!(await p.$('#gcat-tips [data-guide="blues-hq"]')) && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+// (28 Dec batch 3: + Joy Multiplied, Rally guide, Finding good plunders, Claim Covert Ops fast, Low spender plan, and 5 leaders' setup guides)
+const GC_ALL = 62;
+ok((await p.$$('.gcard')).length === GC_ALL && (await p.$$('#gcat-duel .gcard')).length === 7 && (await p.$$('#gcat-team .gcard')).length === 14 && (await p.$$('#gcat-events .gcard')).length === 12 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-spend .gcard')).length === 6 && (await p.$$('#gcat-squad .gcard')).length === 3 && !!(await p.$('#gcat-tips [data-guide="ops-claim"]')) && !(await p.$('[data-guide$="-setup"]')) && !!(await p.$('#gcat-events [data-guide="rally-guide"]')) && !!(await p.$('#gcat-tips [data-guide="blues-hq"]')) && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 // Blue's duel day guides open from the Duel & SB card on their own day (25 Dec: day 1 only so far)
 { const src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
@@ -567,6 +569,7 @@ await p.click('[data-gclose]'); await p.waitForTimeout(150);
 await p.click('#qsb'); await p.fill('#qsi', 'shops'); await p.waitForTimeout(150);
 await p.click('#qso [data-qsgo]:has-text("Check the shops")'); await p.waitForTimeout(500);
 ok(await p.isVisible('#nav [data-tab="today"].on') && !!(await p.$('.ck:has([data-ck="shops"]) [data-guide="shops"]')), 'a checklist result goes to that row, and Check the shops has the shop guide button');
+ok(!!(await p.$('.ck:has([data-ck="wblight"]) [data-guide="rally-guide"]')), 'Fight at least one Wandering Blight has the rally guide button');
 await p.click('#qsb'); await p.fill('#qsi', 'qqzzxx'); await p.waitForTimeout(150);
 ok(/Nothing found/.test(await p.textContent('#qso .qsres')), 'no match says so'); await p.click('[data-qsclose]'); await p.waitForTimeout(150);
 ok(!(await p.isVisible('#qso')), 'Close shuts search');

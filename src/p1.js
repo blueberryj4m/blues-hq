@@ -146,7 +146,7 @@ const CK_NEW = [
   ['ev', 'thiefshop', 'Spend your Lion Coins in the Thief Hunt shop', c => c.ev.wt === 'thief' && c.d === 5, () => 'It ends at Saturday reset. Awakening Shards and Recruit Tickets first, resources last']
 ];
 const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
-const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
+const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop', wblight: 'rally-guide' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
 const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Alliance tech donations help everyone’s research.',
   // Blue, 23 Dec: "make sure you put as the tip, in order for a squad to garrison after you’ve ticked it - you must keep that squad at your sanctuary. don’t send it out to gather if you need reinforcements"
   gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
