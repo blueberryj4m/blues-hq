@@ -3,7 +3,7 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true, find?: 'words', into?: { '402': thread } }. dry = check access, permissions and tags, post nothing. find = list this forum's threads whose name has those words (open and archived), post nothing. into = post the pictures in a thread
+// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true, find?: 'words', peek?: { '376': thread }, into?: { '402': thread } }. dry = check access, permissions and tags, post nothing. find = list this forum's threads whose name has those words (open and archived), post nothing. into = post the pictures in a thread
 // that's already there (someone else's post of the same guide) instead of starting a new one; that thread is never removed.
 // Blue, 25 Dec: "if i change or update a guide, gonna need you to replace them for me where you posted them on discord also". replace: true
 // (same id, new img) swaps the picture in the message already posted, so the thread, its link and its place in the forum stay the same.
@@ -87,14 +87,14 @@ async function run(b: J, cfg: J, tok: string) {
   const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), prev = (cfg.done || {})[id];
   const only: string[] | null = prev && Array.isArray(prev.only) ? prev.only : null;
   const to = ((only || b.to || Object.keys(MAP)) as string[]).filter((s: string) => MAP[s] && (!only || only.includes(s)));
-  if (!b.dry && !b.find && !/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
-  if (!b.dry && !b.remove && !b.find) {
+  if (!b.dry && !b.find && !b.peek && !/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
+  if (!b.dry && !b.remove && !b.find && !b.peek) {
     if (!title || [...title].length > 100) throw new Fail(400, 'title');
     if (text.length > 2000) throw new Fail(400, 'text');
     if (!IMG_OK.test(String(b.img))) throw new Fail(400, 'img');
     if (b.img2 !== undefined && (!IMG_OK.test(String(b.img2)) || b.img2 === b.img)) throw new Fail(400, 'img2');
   }
-  if (Array.isArray(b.to) && !only && !b.dry && !b.find && !b.remove && !b.adopt) { // remember the servers before anything is posted
+  if (Array.isArray(b.to) && !only && !b.dry && !b.find && !b.peek && !b.remove && !b.adopt) { // remember the servers before anything is posted
     const ok = (b.to as string[]).filter(s => FORUM[s]); if (!ok.length) throw new Fail(400, 'to');
     ((cfg.done ||= {})[id] ||= {}).only = ok; await saveDone(id, cfg);
   }
@@ -109,6 +109,13 @@ async function run(b: J, cfg: J, tok: string) {
         const SC = 'ᴀaʙbᴄcᴅdᴇeꜰfɢgʜhɪiᴊjᴋkʟlᴍmɴnᴏoᴘpǫqʀrꜱsᴛtᴜuᴠvᴡwʏyᴢz', fold = (t: string) => [...t.normalize('NFKC').toLowerCase()].map(c => { const k = [...SC].indexOf(c); return k >= 0 && k % 2 === 0 ? [...SC][k + 1] : c; }).join('');
         const want = fold(String(b.find)), act = (await dc(`/guilds/${f.guild}/threads/active`, { headers: H })).threads as J[], arc = (await dc(`/channels/${f.ch}/threads/archived/public?limit=100`, { headers: H })).threads as J[];
         out[srv] = { ok: true, hits: [...act.filter(t => t.parent_id === f.ch), ...arc].filter(t => fold(String(t.name || '')).includes(want)).map(t => ({ th: t.id, name: t.name, owner: t.owner_id })) }; continue;
+      }
+      if (b.peek) { // 28 Dec: read-only look inside one thread of this forum (who wrote each message, and each picture's size), to check a guide isn't there already
+        const th = String((b.peek as J)[srv] || ''); if (!th) { out[srv] = { ok: true, skip: true }; continue; }
+        if (!/^\d{17,20}$/.test(th)) throw new Fail(400, 'peek');
+        const c = await dc('/channels/' + th, { headers: H }); if (c.parent_id !== f.ch) throw new Fail(400, 'peek: that thread is not in this forum');
+        const ms = ((await dc(`/channels/${th}/messages?limit=50`, { headers: H })) as J[]).reverse();
+        out[srv] = { ok: true, name: c.name, msgs: ms.map(m => ({ id: m.id, by: m.author?.id, at: m.timestamp, text: String(m.content || '').slice(0, 80), pics: ((m.attachments || []) as J[]).map(a => ({ name: a.filename, w: a.width, h: a.height, size: a.size, url: a.url })) })) }; continue;
       }
       if (b.dry) {
         const me = (await dc('/users/@me', { headers: H })).id, roles = await dc(`/guilds/${f.guild}/roles`, { headers: H }), mine = (await dc(`/guilds/${f.guild}/members/${me}`, { headers: H })).roles;
