@@ -3,7 +3,7 @@
 // message, post the text with it." (so the forum list shows only the title and ↓)
 // Later that morning: "maybe just get rid of the messages", so text is optional and normally left out: title + ↓, then the picture.
 // Called from the database only (header x-guidepost = app_kv 'guidepost'.secret). Deploy with verify_jwt = false.
-// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true }. dry = check access, permissions and tags, post nothing.
+// Body: { id, title, img, img2?, text?, tag?, to?: ['376','402'], lead?: true, replace?: true, dry?: true, adopt?: { '376': thread, '402': thread }, remove?: true, find?: 'words' }. dry = check access, permissions and tags, post nothing. find = list this forum's threads whose name has those words (open and archived), post nothing.
 // Blue, 25 Dec: "if i change or update a guide, gonna need you to replace them for me where you posted them on discord also". replace: true
 // (same id, new img) swaps the picture in the message already posted, so the thread, its link and its place in the forum stay the same.
 // img2 = page 2 of a two-page guide ("PAGE 2 OF 2"): its own message right under page 1, so both show full size, page 1 first.
@@ -82,8 +82,8 @@ async function run(b: J, cfg: J, tok: string) {
     return await dc(path, { method, headers: H, body: fd });
   };
   const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(MAP)).filter((s: string) => MAP[s]);
-  if (!b.dry && !/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
-  if (!b.dry && !b.remove) {
+  if (!b.dry && !b.find && !/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
+  if (!b.dry && !b.remove && !b.find) {
     if (!title || [...title].length > 100) throw new Fail(400, 'title');
     if (text.length > 2000) throw new Fail(400, 'text');
     if (!IMG_OK.test(String(b.img))) throw new Fail(400, 'img');
@@ -96,6 +96,11 @@ async function run(b: J, cfg: J, tok: string) {
       const ch = await dc('/channels/' + f.ch, { headers: H });
       const forum = ch.type === 15 || ch.type === 16, tags = (ch.available_tags || []) as Tag[], needTag = forum && !!((ch.flags || 0) & 16);
       const tag = pickTag(tags, b.tag);
+      if (b.find) { // 28 Dec: before posting a guide she may have posted herself, look for it by name (small caps folded to plain letters)
+        const SC = 'ᴀaʙbᴄcᴅdᴇeꜰfɢgʜhɪiᴊjᴋkʟlᴍmɴnᴏoᴘpǫqʀrꜱsᴛtᴜuᴠvᴡwʏyᴢz', fold = (t: string) => [...t.normalize('NFKC').toLowerCase()].map(c => { const k = [...SC].indexOf(c); return k >= 0 && k % 2 === 0 ? [...SC][k + 1] : c; }).join('');
+        const want = fold(String(b.find)), act = (await dc(`/guilds/${f.guild}/threads/active`, { headers: H })).threads as J[], arc = (await dc(`/channels/${f.ch}/threads/archived/public?limit=100`, { headers: H })).threads as J[];
+        out[srv] = { ok: true, hits: [...act.filter(t => t.parent_id === f.ch), ...arc].filter(t => fold(String(t.name || '')).includes(want)).map(t => ({ th: t.id, name: t.name, owner: t.owner_id })) }; continue;
+      }
       if (b.dry) {
         const me = (await dc('/users/@me', { headers: H })).id, roles = await dc(`/guilds/${f.guild}/roles`, { headers: H }), mine = (await dc(`/guilds/${f.guild}/members/${me}`, { headers: H })).roles;
         const cant = missing(f.guild, roles, mine, me, ch.permission_overwrites || []);
