@@ -116,6 +116,16 @@ function sbRows(c) {
     dd ? 'This round scores in the Alliance Duel too' : '', hold.length ? `Hold your ${planListL(hold)} for tomorrow’s duel` : ''].filter(Boolean).join('. ');
   return [{ g: 'sbr', id: `sbr${j}-${r.toLowerCase()}`, base: r === 'Train' ? 'promote' : '', name: SB_CK[r], tip, o: 0 }];
 }
+// Blue, 28 Dec: "under alliance duel - in tasks. make it so it’s clear what time we gotta do certain things to get double points": each duel row
+// says which Survival Battle round makes it count twice (the same rule as the mail's double dip: rounds whose type is in today's AD match list)
+const AD_DD = [['Build', /construction|hammers?\b|builds?\b/i], ['Tech', /research speedups?/i], ['Train', /\btrain/i], ['Heroes', /hero shards|recruit tickets|skill badges|antitoxin/i], ['Raven', /Raven Essence|Raven Fruit|stamina/i]];
+function adDD(c, t) {
+  const m = AD[c.d].match || [];
+  let ty = /^Use speedups/i.test(t) ? ['Build', 'Train', 'Tech'].filter(r => m.includes(r)) : AD_DD.filter(([r, re]) => m.includes(r) && re.test(t)).map(([r]) => r);
+  if (c.d === 1) ty = ty.filter(r => r !== 'Heroes' || /antitoxin/i.test(t)); // Monday: in Enhance Heroes only antitoxin counts for the duel
+  const w = ty.flatMap(r => SB[c.d].map((x, i) => x === r ? [r, i * 4] : null).filter(Boolean)).sort((a, b) => a[1] - b[1]);
+  return w.length ? w.map(([r, h]) => `${tx(c.k, h)}–${tx(c.k, h + 4)}${ty.length > 1 ? ` (${SBN[r][1]})` : ''}`).join(', ') : '';
+}
 const planListL = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function ckGroupX(c, g) { // what follows a group's name: today's duel theme, the SB round on now and its window
   if (g === 'ad') return ` <span class="lbx">· <span>${esc(c.d ? AD[c.d].theme : 'Prep day')}</span></span>`;
@@ -135,14 +145,18 @@ const CK_TIPS = { arena1: 'Do half near the start of the day and half near the e
   gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
 function checkItems(c) {
   const lead = isLead(), kvk = !noKvk(c), at = new Map(CK_PLACE.map((p, i) => [p[0], i]));
-  const cyRows = CYC.filter(cy => CYC_CK[cy[0]]).map(cy => ['timed', cy[0], CYC_CK[cy[0]]]); // the repeating timers (Stamina, Tavern…)
+  // Blue, 28 Dec: "when i tick claim falcon quests can u do the timed thing for every 6 hrs": on Falcon days the duel's Claim row is the 6-hour timer
+  const adF = (AD[c.d].doNow || []).some(t => /Falcon Quests/.test(t));
+  const cyRows = CYC.filter(cy => CYC_CK[cy[0]] && !(adF && cy[0] === 'falc')).map(cy => ['timed', cy[0], CYC_CK[cy[0]]]); // the repeating timers (Stamina, Tavern…)
   return [...TASKS, ...CK_NEW, ...cyRows].filter(([, id, , cond]) => !CK_GONE.has(id) && (!cond || cond(c))).map(([g0, id, txt, , det]) => {
     const pl = CK_PLACE[at.get(id)], g = pl ? (pl[1] === 'kvk' && !kvk ? 'gen' : pl[1]) : g0 === 'timed' ? 'timed' : CK_OLDG[g0] || 'gen'; // no KvK this week: those go under General
     const name = (pl && pl[2]) || txt;
     const d = id === 'arena1' ? (triOn(c.srv, c.k) ? 'Triangular Arena is on, so it’s 30 challenges today' : '10 battles a day') : det ? det(c) : '';
     const cy = cyOf(id), tip = [d, CK_TIPS[id] || ''].filter(Boolean).join('. ');
     return { g, id, name, tip: tip || (cy ? ' ' : ''), cy, o: at.has(id) ? at.get(id) : 999 };
-  }).concat((AD[c.d].doNow || []).map((t, i) => ({ g: 'ad', id: 'ad' + (i + 1), name: t, tip: '', o: (at.get('minister') || 0) + (i + 1) / 100 })), sbRows(c))
+  }).concat((AD[c.d].doNow || []).map((t, i) => /Falcon Quests/.test(t)
+    ? { g: 'ad', id: 'falc', name: t, cy: cyOf('falc'), tip: 'They come back every 6 hours, so claim again when this unticks. Claim them all again 30 minutes before reset', o: (at.get('minister') || 0) + (i + 1) / 100 }
+    : { g: 'ad', id: 'ad' + (i + 1), name: t, tip: '', dd: adDD(c, t), o: (at.get('minister') || 0) + (i + 1) / 100 }), sbRows(c))
     .filter(x => x.g !== 'lead' || lead).sort((a, b) => a.o - b.o);
 }
 function checklistCard(c) {
@@ -150,7 +164,7 @@ function checklistCard(c) {
   const jobs = dayJobs(c, { den: c.srv === '376' }).filter(j => !CANYON_JOB.test(j)); // Canyon's Edit Troop line is under 'Before you log off'
   const grp = CK_GROUPS.map(([g, label]) => { const xs = items.filter(x => x.g === g); if (!xs.length) return '';
     return `<div class="lbl"><span class="lbn">${label}</span>${ckGroupX(c, g)}</div>${xs.map(x => { const on = isOn(x), show = all || openTip === x.id, nx = x.cy && on ? cyNext(x.cy) : 0;
-      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb">${CK_OPEN[x.id] ? `<button class="lk ckt" data-ckopen="${x.id}|${CK_OPEN[x.id]}">${esc(x.name)} →</button>` : `<span class="ckt">${esc(x.name)}</span>`}${nx ? `<div class="small muted ckp ckcy">⏱️ Ready again <span>${esc(tWhen(nx))}</span> · <span>${inTxt(nx - now())}</span> ${alarmBtn(nx, tmName(x.cy[1] + ' ready', SET.srv))}</div>` : ''}${CK_GUIDE[x.base || x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.base || x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip.trim())}${x.cy ? `${x.tip.trim() ? ' ' : ''}<span>Every ${x.cy[2]} hours. Tick it when you’ve done it: it unticks itself when it’s ready again and pings your phone.</span>${x.cy[3] && !/^every/.test(x.cy[3]) ? ` (<span>${esc(x.cy[3])}</span>)` : ''}` : ''}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
+      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb">${CK_OPEN[x.id] ? `<button class="lk ckt" data-ckopen="${x.id}|${CK_OPEN[x.id]}">${esc(x.name)} →</button>` : `<span class="ckt">${esc(x.name)}</span>`}${x.dd ? `<div class="small ckp ckdd">✨ <span>Double points</span> <span>${esc(x.dd)}</span></div>` : ''}${nx ? `<div class="small muted ckp ckcy">⏱️ Ready again <span>${esc(tWhen(nx))}</span> · <span>${inTxt(nx - now())}</span> ${alarmBtn(nx, tmName(x.cy[1] + ' ready', SET.srv))}</div>` : ''}${CK_GUIDE[x.base || x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.base || x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip.trim())}${x.cy ? `${x.tip.trim() ? ' ' : ''}<span>Every ${x.cy[2]} hours. Tick it when you’ve done it: it unticks itself when it’s ready again and pings your phone.</span>${x.cy[3] && !/^every/.test(x.cy[3]) ? ` (<span>${esc(x.cy[3])}</span>)` : ''}` : ''}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
   return `<section class="card"><h2>✅ Today’s checklist <small>${done} of ${items.length} done</small></h2>
 ${jobs.length ? `<ul class="plain jobs">${jobs.map(j => `<li>${esc(j)}</li>`).join('')}</ul>` : ''}${grp}
 <label class="kp" style="margin-top:10px"><input type="checkbox" data-tipson ${all ? 'checked' : ''}> Always show tips</label>

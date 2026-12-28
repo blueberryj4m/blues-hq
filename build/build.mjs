@@ -234,7 +234,7 @@ function pushPlan(userOf) {
     add({ key: `duel-${k}`, at: H.at(k, 0).getTime() + 10 * min, topic: 'duel', srvs: Object.keys(SRVS),
       title: d === 0 ? '🗓️ No Alliance Duel today' : `⚔️ ${ad.n}: ${ad.theme}`,
       body: `${ad.sub}${(d + 1) % 7 ? ` Tomorrow is ${nx.theme}${keep.length ? `, so hold your ${keep.join(', ')}` : ''}.` : ''}`.slice(0, 200) });
-    add({ key: `reset-${k}`, at: H.at(k, 24).getTime() - 30 * min, topic: 'reset', srvs: Object.keys(SRVS), title: '⏰ Reset in 30 minutes', body: 'Finish your arena, donate to alliance tech and send gatherers out before the day ends.' });
+    add({ key: `reset-${k}`, at: H.at(k, 24).getTime() - 30 * min, topic: 'reset', srvs: Object.keys(SRVS), title: '⏰ Reset in 30 minutes', body: ((ad.points || []).some(p => p[2] === 'falcon') ? 'Claim all your Falcon Quests for the duel, finish your arena' : 'Finish your arena') + ', donate to alliance tech and send gatherers out before the day ends.' }); // Blue, 28 Dec: claim all Falcon Quests 30 min before reset on Falcon days
     for (const s of Object.keys(SRVS)) {
       const cfg = H.SRV[s], ev = H.events(cfg, k), al = SRVS[s].al;
       for (const r of ev.rows) {

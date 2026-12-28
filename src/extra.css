@@ -422,3 +422,4 @@ details.gcat>summary::before{content:none}
 .plpr{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-top:1px solid var(--line)}
 .plpt{flex:1;min-width:0;word-break:break-word;font-size:.85rem;line-height:1.35}
 .plpt .small{display:block;font-size:.72rem}
+.ckdd{color:var(--ok)}

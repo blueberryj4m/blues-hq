@@ -248,7 +248,7 @@ const SAVE = [['Falcon Quests (stay under your Falcon Tower limit so none go to 
 // Blue, 14 Dec: the Elixir and Cheese Thief polls are multiple choice, public (not anonymous), open for 48 hours
 const POLL_SET = 'Poll settings in game: Multiple choice, Public (not anonymous), open for 48 hours';
 // Canyon Conquest weeks run Monday registration (Blue's 21 Dec schedule), Tuesday matchmaking, rounds Wednesday to Sunday. Weeks it's NOT on, by their Tuesday (Blue, 16 Dec: "neither server has canyon conquest this week")
-const CANYON_OFF = window.__CANYON_OFF || { '376': ['2026-12-15'], '402': ['2026-12-15'] }; // tests can swap the list
+const CANYON_OFF = window.__CANYON_OFF || { '376': ['2026-12-15', '2026-12-29'], '402': ['2026-12-15', '2026-12-29'] }; // 29 Dec week: Blue, 28 Dec "u can’t sign up for canyon today" // tests can swap the list
 const canyonOn = (sv, k) => { const d = dow(k), t = d === 0 ? add(k, -5) : d >= 1 ? add(k, 2 - d) : ''; return !!t && !(CANYON_OFF[sv] || []).includes(t); };
 const HUNT_ON = { '402': ['2026-12-15'], '376': ['2026-12-22'] }; // Blue, 22 Dec: DEN's Hunt Battle, Tue 17:00 server ("we do it on tuesday at 17:00")
 const huntOn = c => (HUNT_ON[c.srv] || []).includes(c.k) && dow(c.k) === 2;
