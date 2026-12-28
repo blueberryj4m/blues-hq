@@ -4,6 +4,7 @@
 // (a) picked that language and (b) already hold a role that can see the original channel.
 // Later that day: "i dont want people to see english if they dont speak it. just english til they choose their language".
 // So op 'hide' takes the English original away, per person, wherever they have the copy. Normal roles are never touched.
+import { MAIN, MORE } from './more.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 export const GID = '1553468157606367344';
@@ -88,11 +89,19 @@ export const CATS: { key: string; names: Record<string, string>; ch: string[] }[
     ch: ['1553521902721703946', '1553475274539012196', '1553475314284363776', '1553475330776244305', '1566597866963734528', '1566601825166036992', '1575256210876276746', '1578804044775039057'] },
   { key: 'old', names: { ru: 'Архив', de: 'Archiv', fr: 'Archives', es: 'Archivo', ja: 'アーカイブ', uk: 'Архів', pt: 'Arquivo' }, ch: ['1582405634530349148'] },
 ];
+const CHOOSE: Record<string, string> = { ru: 'Выбери свой язык', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', es: 'Elige tu idioma', ja: '言語を選んでください', uk: 'Обери свою мову', pt: 'Escolhe o teu idioma' };
 const THREADS: Record<string, string> = { ru: '💬 Каждый пост из форума {c} появляется здесь отдельной веткой. Нажми на значок веток вверху канала, чтобы их увидеть', de: '💬 Jeder Beitrag aus dem Forum {c} erscheint hier als Thread. Tippe oben im Kanal auf das Thread-Symbol, um sie zu sehen',
   fr: '💬 Chaque post du forum {c} apparaît ici sous forme de fil. Touche l’icône des fils en haut du salon pour les voir', es: '💬 Cada publicación del foro {c} aparece aquí como un hilo. Toca el icono de hilos arriba en el canal para verlos',
   ja: '💬 フォーラム {c} の投稿は、ここではスレッドとして表示されます。チャンネル上部のスレッドアイコンをタップすると見られます', uk: '💬 Кожен допис із форуму {c} з’являється тут окремою гілкою. Натисни на значок гілок угорі каналу, щоб їх побачити',
   pt: '💬 Cada publicação do fórum {c} aparece aqui como uma thread. Toca no ícone das threads no topo do canal para as veres' };
-export const listOf = (s: State) => s.forums ? [...CHANS, ...FORUMS] : CHANS;
+// the later languages (more.ts) only have the main chats
+for (const l in MORE) {
+  const m = MORE[l]; LANGS[l] = { flag: m.flag, name: m.name, ok: m.ok, off: m.off }; CHOOSE[l] = m.choose;
+  for (const [n, id] of MAIN.entries()) CHANS.find(c => c[0] === id)![1][l] = m.ch[n];
+  for (const c of CATS) if (m.cats[c.key]) c.names[l] = m.cats[c.key];
+}
+// the originals that are copied; with a language: the ones that language has a copy of
+export const listOf = (s: State, l?: string) => (s.forums ? [...CHANS, ...FORUMS] : CHANS).filter(c => !l || !MORE[l] || MAIN.includes(c[0]));
 // guides and notes: the copies only get new posts, so with hide = 'chats' these stay visible in English
 export const KEEP = ['1553474129212997667', '1567685564491235401', '1577707686957551736', '1578950502131957851', '1579553658952097953', '1582858937684983951'];
 
@@ -213,7 +222,7 @@ async function apply(tok: string, db: J, s: State, p: Pick, have: string[], chan
   return { ...r, fail: h.fail, hidden: h.add, shown: back.del, err: h.err };
 }
 const pickerMsg = (s: State) => ({
-  content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => ({ ru: 'Выбери свой язык', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', es: 'Elige tu idioma', ja: '言語を選んでください', uk: 'Обери свою мову', pt: 'Escolhe o teu idioma' } as Record<string, string>)[l]).filter(Boolean),
+  content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => CHOOSE[l]).filter(Boolean),
     '', s.hide ? '-# Your chats switch to the language you pick. Pick English any time to switch back' : '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
   components: [{ type: 1, components: [{ type: 3, custom_id: 'lang_pick', placeholder: '🌐 Language · Язык · Sprache · Langue · Idioma', min_values: 1, max_values: 1,
     options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }],
@@ -305,7 +314,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         s.cats[l] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: `${L.flag} ${L.name}`, type: 4, permission_overwrites: ow }, 'Language channels'), 'category').id;
         await saveState(db, s); made.push('category ' + l);
       }
-      for (const [k, [id, names]] of listOf(s).entries()) {
+      for (const [k, [id, names]] of listOf(s, l).entries()) {
         if (cm[id] && w.chans.some(c => c.id === cm[id])) continue;
         if (left() < 8000) return { done: false, made };
         const c = w.orig(id); if (!c) throw new Error('original gone: ' + id);
@@ -347,7 +356,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'verify') { // compares every copy as it really is with its original
     const w = await live(), out: string[] = []; let n = 0;
-    for (const l of s.langs || []) for (const [id] of listOf(s)) {
+    for (const l of s.langs || []) for (const [id] of listOf(s, l)) {
       const o = w.orig(id), c = w.chans.find(x => x.id === ((s.chans || {})[l] || {})[id]); n++;
       if (!o || !c) { out.push(`${l} ${id} missing`); continue; }
       for (const x of checkCopy(o.permission_overwrites, c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
@@ -355,7 +364,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     let cats = 0;
     for (const l of s.langs || []) for (const c of CATS) { const t = ((s.tree || {})[l] || {})[c.key], x = w.chans.find(y => y.id === t); if (!t) continue; cats++; if (!x) { out.push(`${l} ${c.key} category missing`); continue; }
       if (effective(Object.values(GROUPS).map(g => g.id), x.permission_overwrites, w.perms) & P.VIEW) out.push(`${l} ${c.key} category shows without the language`);
-      for (const id of c.ch) { const k = w.chans.find(y => y.id === ((s.chans || {})[l] || {})[id]); if (!k || k.parent_id !== t) out.push(`${l} ${id} in the wrong category`); } }
+      for (const id of c.ch.filter(i => listOf(s, l).some(x => x[0] === i))) { const k = w.chans.find(y => y.id === ((s.chans || {})[l] || {})[id]); if (!k || k.parent_id !== t) out.push(`${l} ${id} in the wrong category`); } }
     return { checked: n, cats, problems: out };
   }
   if (a === 'mktest') { // a throwaway channel only admins and the two bots can open; 'rmtest' deletes every one made here and nothing else
@@ -391,7 +400,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         // where the bot isn’t allowed Manage Permissions, Discord refuses: that chat stays visible in English
         if ((b.skip || []).includes(id) || !(effective((m.j.roles || []).map(String), c.permission_overwrites, w.perms) & MPERMS)) { opens[id] = ''; continue; }
         opens[id] = Object.keys(GROUPS).filter(g => effective([GROUPS[g].id], c.permission_overwrites, w.perms) & P.VIEW).join('');
-        for (const l of s.langs || []) if (!w.chans.some(x => x.id === ((s.chans || {})[l] || {})[id])) bad.push(`${c.name} has no ${l} copy`);
+        for (const l of s.langs || []) if (listOf(s, l).some(x => x[0] === id) && !w.chans.some(x => x.id === ((s.chans || {})[l] || {})[id])) bad.push(`${c.name} has no ${l} copy`);
       }
       if (bad.length) return { hide: s.hide || '', bad };
       s.opens = opens; s.admins = w.roles.filter(r => big(r.permissions) & ADMIN).map(r => r.id);
@@ -413,7 +422,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         if (admin) continue;
         if (should && !en && !own) problems.push(`${name}: lost ${o.name}`);
         if (own && !should) problems.push(`${name}: gained ${o.name}`);
-        if (should && !own && p.lang !== 'en') problems.push(`${name}: no ${p.lang} copy of ${o.name}`);
+        if (should && !own && p.lang !== 'en' && listOf(s, p.lang).some(x => x[0] === id)) problems.push(`${name}: no ${p.lang} copy of ${o.name}`);
         if (s.hide && en && own && !(rule && !ours && !isInvite(rule)) && (s.opens || {})[id] && !(s.hide === 'chats' && KEEP.includes(id))) problems.push(`${name}: still sees English ${o.name}`);
       }
       if (!admin && n.other) problems.push(`${name}: sees ${n.other} channels in other languages`);
