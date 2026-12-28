@@ -19,7 +19,8 @@ function gcRow(r, d, done) {
 function codesCard() {
   if (!ONLINE) return '';
   const d = gcData(), todo = d.rows.filter(r => !d.mine[r.c]), done = d.rows.filter(r => d.mine[r.c]);
-  return `<section class="card" id="codes"><h2>🎁 Gift codes</h2><p class="small muted" style="margin:0 0 6px">Redeem in game: your profile picture (top left) → Settings → Gift Code. Codes are case-sensitive. Mark how it went so everyone knows which ones still work.</p>
+  return `<section class="card" id="codes"><h2>🎁 Gift codes</h2><p class="small muted" style="margin:0 0 6px">Redeem in game: your profile picture (top left) → Settings → Gift Code, or on the redeem site. Codes are case-sensitive. Mark how it went so everyone knows which ones still work.</p>
+<p style="margin:0 0 8px"><a class="btn sm" href="https://gevents.globallap.com/gamecode/index.html?gameId=440" target="_blank" rel="noopener">🌐 Open the redeem site</a></p>
 ${todo.length ? todo.map(r => gcRow(r, d, false)).join('') : `<p class="small muted">${d.rows.length ? 'You’ve tried every code on the list 🎉' : 'No codes right now. New ones get added at each refresh.'}</p>`}
 ${done.length ? `<details class="gcdone"><summary>Tried (${done.length})</summary>${done.map(r => gcRow(r, d, true)).join('')}</details>` : ''}
 ${isLead() ? `<details class="gcadd"><summary>＋ Add a code <small class="muted">· leaders</small></summary><form id="gcf" class="lform"><label>Code<input name="c" maxlength="40" autocapitalize="characters" autocomplete="off" required pattern="[A-Za-z0-9]{3,40}"></label><label>Rewards <small>(optional)</small><input name="r" maxlength="300" placeholder="e.g. 100 Diamonds, 5m Speedup ×12"></label><button class="btn sm">Add code</button></form>${d.rows.length ? `<p class="small muted" style="margin:6px 0 0">To take a dead code off the list:</p><div class="chips">${d.rows.map(r => `<button class="chip" data-gcgone="${esc(r.c)}">✕ ${esc(r.c)}</button>`).join('')}</div>` : ''}</details>` : ''}

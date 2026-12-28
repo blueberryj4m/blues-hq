@@ -132,7 +132,7 @@ async function sendTo(subs: Sub[], msg: Msg) {
 }
 const TIMER_KINDS = ['claim', 'help', 'plunder', 'minister', 'other'];
 // 'split' isn't a topic: it keeps DEN's and PRSM's notifications apart for someone in both (see sendItems)
-const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset', 'split'];
+const TOPICS = ['urgent', 'news', 'leader', 'caravan', 'duel', 'events', 'cheese', 'elixir', 'inbox', 'reset', 'split', 'blight'];
 
 // ---------- feed ----------
 // ---- 🎁 Gift codes (Blue, 21 Dec: "a spot for all active gift codes - plus somewhere u can tick the ones you've used ... upload a sc of the rewards")
@@ -227,8 +227,8 @@ async function feed(me: Me, srv: string) {
     // Blue too sees one alliance at a time (she switches alliance for the other). Reports about leaders only reach Blue.
     const ofSrv = (r: J) => r.srv ? r.srv === srv : (us[r.username] || []).includes(srv);
     const rows = all.filter(r => ofSrv(r) && (me.role === 'king' || !r.about_leader));
-    // Leaders see help requests in full; for everything else only the type, status and date. Reports about leaders only reach Blue.
-    out.inbox = rows.map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank'
+    // Leaders see help, rank and guide requests and tips in full; for everything else only the type, status and date. Reports about leaders only reach Blue.
+    out.inbox = rows.map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank' || r.kind === 'greq' || r.kind === 'tip'
       ? { id: r.id, kind: r.kind, who: un[r.username] || r.username, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.created_at, aboutLeader: r.about_leader, full: true }
       : { id: r.id, kind: r.kind, status: r.status, at: r.created_at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false });
   }
@@ -438,6 +438,23 @@ async function schedFix(list: Item[]) {
   return out.concat(adds.filter(i => !have.has(i.key)));
 }
 // caravan turns and Elixir games due now, straight from the leaders' records (same keys as the build used, so nothing goes twice)
+// Blue, 28 Dec: "can u find out how often the shadow blight sunday event blights spawn and organise to send pings if ppl want ... and then
+// before the end of the day, remind people to go collect". Asylum Academy's Shadow Blight page (asylumacademy.se/events/shadow-blight):
+// three blights a day, at 00:00, 06:00 and 12:00 server time (Blue confirmed the times, 28 Dec), 3 attacks on each, and any still up at 24:00 leaves. Only on Sundays where the
+// leaders picked Shadow Blight in 🗓️ This week (sblight on the week that Sunday starts), and only for people who ticked it in Me → Notifications.
+const SBL_PING: [number, string][] = [[0, 'the first blight is up'], [6, 'the second blight is up'], [12, 'the third blight is up']];
+async function blightPushes(now: number, from: number) {
+  const k = sDay(now), out: Item[] = [];
+  if (new Date(k + 'T00:00:00Z').getUTCDay() !== 0) return out;
+  const { data } = await db.from('docs').select('srv, v').eq('k', 'week');
+  for (const d of data || []) {
+    if (!SRVS.includes(d.srv) || (((d.v || {}).w || {})[addD(monOf(k), 7)] || {}).sblight !== 'shadow') continue;
+    const al = ALN[d.srv] || d.srv;
+    for (const [h, t] of SBL_PING) out.push({ key: `sbl-${d.srv}-${k}-${h}`, at: atS(k, h) + 2 * 60e3, topic: 'blight', srvs: [d.srv], title: `👹 Shadow Blight: ${t}`, body: `${al}: hit it 3 times before it’s defeated.`, url: SITE + '#today' });
+    out.push({ key: `sbl-${d.srv}-${k}-collect`, at: atS(k, 22), topic: 'blight', srvs: [d.srv], title: '👹 Shadow Blight ends in 2 hours', body: `${al}: go collect your Shadow Blight rewards before reset.`, url: SITE + '#today' });
+  }
+  return out.filter(i => i.at <= now && i.at > from);
+}
 async function leadPushes(now: number, from: number) {
   const items: Item[] = [];
   const { data: docs } = await db.from('docs').select('srv, v').eq('k', 'lead');
@@ -607,7 +624,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       await db.from('posts').update({ deleted: true }).eq('id', Number(b.id)); return { ok: true };
     }
     case 'send': {
-      const kind = ['idea', 'help', 'safehouse', 'guide', 'lang', 'rank'].includes(String(b.kind)) ? String(b.kind) : 'idea';
+      const kind = ['idea', 'help', 'safehouse', 'guide', 'lang', 'rank', 'greq', 'tip'].includes(String(b.kind)) ? String(b.kind) : 'idea';
       const body = clean(b.body, 4000), subject = clean(b.subject, 140);
       if (!body) throw new Fail(400, 'Write something first.');
       const since = new Date(Date.now() - 864e5).toISOString();
@@ -615,7 +632,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
       if ((count || 0) >= 15) throw new Fail(429, 'That’s a lot for one day. Try again tomorrow, or message Blue in game.');
       const aboutLeader = kind === 'safehouse' && !!b.aboutLeader;
       const { data } = await db.from('sendbox').insert({ username: me.username, srv, kind, about_leader: aboutLeader, subject: subject || null, body }).select('id').single();
-      const label = { idea: '💡 New idea', help: '🙋 Help request', safehouse: '🏠 Safe House', guide: '📘 Guide sent in', lang: '🌐 Language request', rank: '🎖️ Rank or leadership request' }[kind]!;
+      const label = { idea: '💡 New idea', help: '🙋 Help request', safehouse: '🏠 Safe House', guide: '📘 Guide sent in', lang: '🌐 Language request', rank: '🎖️ Rank or leadership request', greq: '🙋 Guide request', tip: '💡 New tip' }[kind]!;
       const { data: kings } = await db.from('members').select('username').eq('role', 'king');
       await push({ topic: 'inbox', users: (kings || []).map(k => k.username) }, { title: label, body: kind === 'safehouse' ? 'Someone sent a private report. Open Blue’s HQ to read it.' : `${me.name}: ${subject || body.slice(0, 120)}`, tag: 'send-' + data!.id });
       if (kind === 'help') await push({ topic: 'leader', srvs: [srv] }, { title: '🙋 ' + me.name + ' needs help', body: subject || body.slice(0, 120), tag: 'send-' + data!.id });
@@ -1175,7 +1192,7 @@ async function dcCtx(srv: string): Promise<DcCtx> {
 }
 const playerUser = (C: DcCtx, id: string) => { const p = ((C.lead.players || []) as J[]).find(x => x.id === id); return p && p.uid && !p.gone ? C.uidUser.get(String(p.uid)) : undefined; };
 // Sunday's blight event (Blue, 27 Dec), picked in 🗓️ This week and kept as sblight on the week that Sunday starts. Same texts as SBL in src/p10.js.
-const SBL: Record<string, [string, string]> = { wander: ['Wandering Phantom', 'Wandering Blights are all over the map, so join every rally you can. Joining is free and you get rewards for up to 20 rallies'], shadow: ['Shadow Blight', 'If 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'], '': ['Blight event (Shadow Blight or Wandering Phantom)', 'If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'] };
+const SBL: Record<string, [string, string]> = { wander: ['Wandering Phantom', 'Wandering Blights are all over the map, so join every rally you can. Joining is free and you get rewards for up to 20 rallies'], shadow: ['Shadow Blight', '3 blights show up, at 00:00, 06:00 and 12:00 server time. Hit each one 3 times before it’s defeated to push us up the leaderboard'], '': ['Blight event (Shadow Blight or Wandering Phantom)', 'If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'] };
 function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) {
   const W = (C.week.w || {})[monOf(k)] || {}, day = ((C.lead.car || {}).days || {})[k] || {}, pl = (C.lead.players || []) as J[];
   const coach = day.c ? (pl.find(p => p.id === day.c) || {}).name || '' : '', cu = day.c ? playerUser(C, day.c) : undefined, cid = cu ? C.dcid.get(cu) : undefined;
@@ -1271,6 +1288,7 @@ async function dcSend(items: Item[]) {
     const W = (C.week.w || {})[monOf(dc.k)] || {};
     if ((dc.need || []).includes('kw') && W.nokvk) continue;
     if ((dc.need || []).includes('ooc') && !W.nokvk) continue;
+    if ((dc.need || []).includes('shadow') && (((C.week.w || {})[addD(monOf(dc.k), 7)] || {}).sblight !== 'shadow')) continue; // Sunday's Shadow Blight only
     if ((dc.need || []).some(n => n.startsWith('g:') && !/^https:\/\//.test(String(C.glinks[n.slice(2)] || '')))) continue; // e.g. the raid day post: only where the alliance has that guide
     if ((dc.need || []).includes('coach')) { const day = ((C.lead.car || {}).days || {})[dc.k]; if (!day || !day.c) continue; }
     const want = dc.ch === 'lead' ? ['lead'] : dc.ch === 'chat' ? ['chat', 'ann'] : ['ann'];
@@ -1316,6 +1334,7 @@ async function tick(b: Record<string, unknown>) {
     }
   } catch (e) { console.error('dcSend', e); }
   try { items.push(...await leadPushes(now, from)); } catch (e) { console.error('leadPushes', e); }
+  try { items.push(...await blightPushes(now, from)); } catch (e) { console.error('blightPushes', e); }
   const { data: rs } = await db.from('reminders').select('*').lte('at', new Date(now).toISOString()).gt('at', new Date(from).toISOString());
   for (const r of rs || []) items.push({ key: 'rem-' + r.id, at: Date.parse(r.at), topic: r.topic, srvs: [r.srv], title: r.title, body: r.body || '' });
   const sent = await sendItems(items);

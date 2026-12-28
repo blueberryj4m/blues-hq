@@ -8,7 +8,8 @@
 // Sunday's blight event (Blue, 27 Dec: "this week, wandering blight is 376 and shadow blight is 402"). Leaders pick it in 🗓️ This week on
 // Saturday or Sunday; it's kept as sblight on the week that Sunday starts (wander / shadow). Not picked = the line that names both.
 // The Wandering Phantom tip is from Blue's guide; the 3-blight tip is her old Sunday line. The server (dcFill) has the same texts.
-const SBL = { wander: ['Wandering Phantom', 'Wandering Blights are all over the map, so join every rally you can. Joining is free and you get rewards for up to 20 rallies'], shadow: ['Shadow Blight', 'If 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'], '': ['Blight event (Shadow Blight or Wandering Phantom)', 'If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'] };
+// Blue confirmed the Shadow Blight times on a card (28 Dec): 00:00, 06:00 and 12:00 server time
+const SBL = { wander: ['Wandering Phantom', 'Wandering Blights are all over the map, so join every rally you can. Joining is free and you get rewards for up to 20 rallies'], shadow: ['Shadow Blight', '3 blights show up, at 00:00, 06:00 and 12:00 server time. Hit each one 3 times before it’s defeated to push us up the leaderboard'], '': ['Blight event (Shadow Blight or Wandering Phantom)', 'If it’s the one where 3 blights show up, hit each one 3 times before it’s defeated to push us up the leaderboard'] };
 // One-off events with a last-day line in that alliance's daily mail (server dates)
 const PLAN_ONCE = [
   { srv: '402', last: '2026-12-27', t: 'STRANGE BAZAAR', lines: ['Last day today', 'Unused Strange Coins carry over to the next Bazaar'] },
@@ -426,6 +427,8 @@ function planDay(srv, k, X) {
     R.mailE.push('', 'This week’s KvK opponent: server {{nkvs}}');
     notice('kvknext', 'godofwar', 'This week’s KvK opponent', { t: '🏰 This week’s KvK opponent', lead: `This week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in this week’s KvK opponent in This week first'}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
   }
+  // Blue, 28 Dec: "before the end of the day, remind people to go collect" (Shadow Blight Sundays only; the server checks the week's pick)
+  if (d === 0) post('sblcollect', 22, 'ann', '👹 Shadow Blight ends in 2 hours', ['Go collect your Shadow Blight rewards before reset 🩵'], { need: ['shadow'] });
   if (d === 0) { R.dcE.push('📅 Get ready for Monday’s duel (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'Tomorrow is Monday’s duel (gathering), so get ready for it and don’t forget to claim your blight rewards'); }
 
   // ---- Discord posts with times ----

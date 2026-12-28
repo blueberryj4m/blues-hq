@@ -88,7 +88,7 @@ function feed(me, srv) {
     auto: !DB.dclive ? {} : Object.fromEntries(DB.hooks.filter(h => h.k === 'ann' && me.srvs.includes(h.srv) && h.topics.length).map(h => [h.srv, h.topics])) };
   if (lead(me)) {
     out.picks = DB.picks.filter(p => p.srv === srv).map(p => ({ event: p.event, who: mem[p.u].n, choice: p.choice }));
-    out.inbox = DB.box.filter(r => me.role === 'king' || (!r.lead && r.srv === srv)).map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank' ? { id: r.id, kind: r.kind, who: mem[r.u].n, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.at, aboutLeader: r.lead, full: true } : { id: r.id, kind: r.kind, status: r.status, at: r.at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false }).reverse();
+    out.inbox = DB.box.filter(r => me.role === 'king' || (!r.lead && r.srv === srv)).map(r => me.role === 'king' || r.kind === 'help' || r.kind === 'rank' || r.kind === 'greq' || r.kind === 'tip' ? { id: r.id, kind: r.kind, who: mem[r.u].n, srv: r.srv, subject: r.subject, body: r.body, status: r.status, reply: r.reply, at: r.at, aboutLeader: r.lead, full: true } : { id: r.id, kind: r.kind, status: r.status, at: r.at, subject: r.kind === 'safehouse' ? r.subject : undefined, full: false }).reverse();
   }
   return out;
 }
@@ -486,25 +486,69 @@ await tabTo(p, 'guides');
 for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main')); i++) await p.waitForTimeout(150);
 // Blue, 22 Dec: everything under her Discord forum tags (6+ guides), the other alliance's guides under "Other alliance guides", Leaders' guides for leaders only
 // (25 Dec: + What to buy first, Alliance tech and Curios under Development, Royal City Scramble and Alliance Duel days 1 to 6 under Events, Raven Epigraphs under Squad Development)
-ok((await p.$$('.gcard')).length === 55 && (await p.$$('#gcat-events .gcard')).length === 31 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-dev .gcard')).length === 19 && (await p.$$('#gcat-squad .gcard')).length === 2 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+// (28 Dec: Blue asked for more categories, so the tab has smaller sections; + her Coachman guide)
+ok((await p.$$('.gcard')).length === 56 && (await p.$$('#gcat-duel .gcard')).length === 7 && (await p.$$('#gcat-team .gcard')).length === 14 && (await p.$$('#gcat-events .gcard')).length === 10 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-spend .gcard')).length === 5 && (await p.$$('#gcat-squad .gcard')).length === 2 && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 // Blue's duel day guides open from the Duel & SB card on their own day (25 Dec: day 1 only so far)
 { const src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   ok(src.includes("c.d >= 1 && typeof allG === 'function' ? allG().find(g => String(g.id).startsWith('duel-day-' + c.d + '-'))") && src.includes('data-guide="${esc(bgd.id)}">📘 Today’s duel guide</button>') && /id: 'duel-day-1-mon'/.test(src) && /id: 'duel-day-2-tue'/.test(src) && (await p.$$('[data-guide="duel-day-1-mon"]')).length === 1 && (await p.$$('[data-guide="duel-day-2-tue"]')).length === 1 && (await p.$$('[data-guide="duel-day-3-wed"]')).length === 1 && (await p.$$('[data-guide="duel-day-4-thu"]')).length === 1 && (await p.$$('[data-guide="duel-day-5-fri"]')).length === 1 && (await p.$$('[data-guide="duel-day-6-sat"]')).length === 1, 'Blue’s Alliance Duel day guides (all 6) are in Guides and open from the Duel & SB card on their own day'); }
 ok(!/Leaders only guide|Leaders’ guides/.test(await p.textContent('#main')) && !(await p.$('#gcat-lead')) && !(await p.$('[data-gadd]')), 'members don’t see Leaders’ guides or Add a guide');
-ok(await p.evaluate(() => [...document.querySelectorAll('.gcat h2')].map(h => h.textContent.replace(/\s*\d+$/, '')).join('|')) === '🏆 Events|⚡ Processes|🎖️ KvK|✅ Development|🥊 Squad Development', 'category order follows Blue’s Discord tags');
+ok(await p.evaluate(() => [...document.querySelectorAll('.gcat h2')].map(h => h.textContent.replace(/\s*\d+$/, '')).join('|')) === '⚔️ Alliance Duel and Survival Battle|🛡️ Alliance events|🎁 Other events|🎖️ KvK|🏗️ Building and research|🪖 Troops and battles|🛠️ Gear and curios|💎 Resources and spending|🧭 Handy tips|🥊 Squads|⚡ Processes', 'the smaller sections, in order');
 // Blue, 23 Dec: her new guide pictures, each with its description; Canyon lanes is for leaders only
 ok(!(await p.$('[data-guide="canyon-lanes"]')) && !(await p.$('[data-guide="alliance-research"]')) && !!(await p.$('#gcat-events [data-guide="celia"]')) && !!(await p.$('#gcat-kvk [data-guide="kvk-battle-day"]')), 'Blue’s new guides are in their categories, Canyon lanes and Alliance tech aren’t shown to members');
 await p.click('#gcat-events [data-guide="celia"]'); await p.waitForTimeout(300);
 ok(/rally Blights together/.test(await p.textContent('#gov .gbody')) && /guides\/celia\.jpg/.test(await p.getAttribute('#gov img.gfull', 'src')), 'a new guide opens with its description above the picture');
 await p.click('[data-gclose]'); await p.waitForTimeout(150);
 ok(await noSide(p), 'Guides fits 320 px');
+// Blue, 28 Dec: a search bar at the top, sections that fold up, and asking for a guide / sharing a tip
+await p.fill('#gq', 'cheese'); await p.waitForTimeout(150);
+{ const r = await p.evaluate(() => ({ vis: [...document.querySelectorAll('.gcard')].filter(x => !x.hidden && x.offsetParent).map(x => x.dataset.guide), secs: [...document.querySelectorAll('details.gcat')].filter(x => !x.hidden).map(x => x.dataset.sec), none: !document.getElementById('gnone').hidden }));
+  ok(r.vis.includes('cheese-trap') && r.vis.length < 10 && !r.none && r.secs.includes('team') && !r.secs.includes('kvk'), 'searching "cheese" leaves only the matching guides and sections: ' + JSON.stringify(r)); }
+await p.fill('#gq', 'qqzzxx'); await p.waitForTimeout(150);
+ok(await p.isVisible('#gnone') && !(await p.$$eval('.gcard', xs => xs.some(x => !x.hidden))), 'a search with no match says so');
+await p.fill('#gq', ''); await p.waitForTimeout(150);
+ok(await p.$$eval('.gcard', xs => xs.every(x => !x.hidden)) && !(await p.isVisible('#gnone')), 'clearing the search shows every guide again');
+await p.click('#gcat-duel > summary'); await p.waitForTimeout(150);
+ok(!(await p.evaluate(() => document.getElementById('gcat-duel').open)) && await p.evaluate(() => JSON.parse(localStorage.getItem('bhq.gopen') || '{}').duel === 0), 'a section folds up with a tap and remembers it');
+await tabTo(p, 'notices'); await tabTo(p, 'guides');
+ok(!(await p.evaluate(() => document.getElementById('gcat-duel').open)) && await p.evaluate(() => document.getElementById('gcat-team').open), 'it stays folded after coming back, the rest stay open');
+await p.click('[data-gfold="1"]'); await p.waitForTimeout(150);
+ok(await p.$$eval('details.gcat', xs => xs.every(x => !x.open)) && /Open all sections/.test(await p.textContent('[data-gfold]')), 'Fold all sections folds them all');
+await p.fill('#gq', 'coachman'); await p.waitForTimeout(150);
+ok(await p.evaluate(() => document.getElementById('gcat-spend').open && !document.querySelector('[data-guide="coachman"]').hidden), 'a search opens the folded section with the match');
+await p.fill('#gq', ''); await p.click('[data-gfold="0"]'); await p.waitForTimeout(150);
+ok(await p.$$eval('details.gcat', xs => xs.every(x => x.open)), 'Open all sections opens them again');
+ok(await noSide(p), 'Guides with search and fold buttons fits 320 px'); await p.screenshot({ path: shots + '/m-guides-search.png' });
+await p.click('[data-gask="greq"]'); await p.waitForTimeout(400);
+ok(await p.isVisible('#nav [data-tab="me"].on') && await p.isVisible('#mailbox [data-mbk="greq"].on') && /which guide you’d like/.test(await p.textContent('#mailbox')), 'Ask for a guide opens Me → Mailbox with it picked');
+await p.fill('#mbs', 'Canyon lanes for members'); await p.fill('#mbb', 'Could we get one for members too?'); await p.click('#mbf button[type="submit"]'); await p.waitForTimeout(500);
+ok(DB.box.length && DB.box[DB.box.length - 1].kind === 'greq', 'the guide request is sent as its own kind');
+await tabTo(p, 'guides'); await p.click('[data-gask="tip"]'); await p.waitForTimeout(400);
+ok(await p.isVisible('#mailbox [data-mbk="tip"].on'), 'Share a tip opens the Mailbox with Tips and advice picked');
+// Blue, 28 Dec: "have a lil search tab at the top of the blues hq app so ppl can search stuff up if they can’t find it"
+await tabTo(p, 'notices'); await p.click('#qsb'); await p.waitForTimeout(250);
+ok(await p.isVisible('#qso') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'qsi'), '🔍 in the header opens search, ready to type');
+await p.fill('#qsi', 'gift'); await p.waitForTimeout(150);
+ok(/Gift codes/.test(await p.textContent('#qso .qsres')) && /In the app/i.test(await p.textContent('#qso .qsres')), 'searching "gift" finds Gift codes');
+ok(await noSide(p), 'search fits 320 px'); await p.screenshot({ path: shots + '/m-search.png' });
+await p.click('#qso .qsr:has-text("Gift codes")'); await p.waitForTimeout(500);
+ok(!(await p.isVisible('#qso')) && await p.isVisible('#nav [data-tab="alliance"].on') && !!(await p.$('#codes')) && await p.isVisible('a[href*="gevents.globallap.com/gamecode"]'), 'tapping it goes to Alliance → Codes, which has the redeem site button');
+await p.click('#qsb'); await p.fill('#qsi', 'coachman'); await p.waitForTimeout(150);
+await p.click('#qso [data-qsgo]:has-text("Coachman guide")'); await p.waitForTimeout(500);
+ok(await p.isVisible('#gov') && /guides\/coachman\.jpg/.test(await p.getAttribute('#gov img.gfull', 'src')), 'a guide in the results opens straight away');
+await p.click('[data-gclose]'); await p.waitForTimeout(150);
+await p.click('#qsb'); await p.fill('#qsi', 'shops'); await p.waitForTimeout(150);
+await p.click('#qso [data-qsgo]:has-text("Check the shops")'); await p.waitForTimeout(500);
+ok(await p.isVisible('#nav [data-tab="today"].on') && !!(await p.$('.ck:has([data-ck="shops"]) [data-guide="shops"]')), 'a checklist result goes to that row, and Check the shops has the shop guide button');
+await p.click('#qsb'); await p.fill('#qsi', 'qqzzxx'); await p.waitForTimeout(150);
+ok(/Nothing found/.test(await p.textContent('#qso .qsres')), 'no match says so'); await p.click('[data-qsclose]'); await p.waitForTimeout(150);
+ok(!(await p.isVisible('#qso')), 'Close shuts search');
 for (const t of ['notices', 'today', 'events', 'guides', 'alliance', 'me']) { await tabTo(p, t); ok(await p.locator('details.tipc').count() === 1 && !(await p.evaluate(() => document.querySelector('details.tipc').open)), `tip card folded at the bottom of ${t}`); }
 await tabTo(p, 'guides');
 await p.click('.gcard'); for (let i = 0; i < 20 && !(await p.evaluate(() => { const g = document.querySelector('#gov img.gfull'); return !!(g && g.complete && g.naturalWidth); })); i++) await p.waitForTimeout(200);
 await p.waitForTimeout(400);
 ok(await p.isVisible('#gov') && await p.evaluate(() => { const g = document.querySelector('#gov img.gfull'); return !!(g && g.naturalWidth > 500 && /\.jpg$/.test(g.src) && g.closest('.gfig.ok') && getComputedStyle(g).opacity === '1'); }), 'a guide opens full size (JPEG, shown once loaded): ' + await p.evaluate(() => { const g = document.querySelector('#gov img.gfull'); return g ? [g.naturalWidth, g.src.slice(-20), !!g.closest('.gfig.ok'), getComputedStyle(g).opacity].join(' ') : 'no img'; }));
-await p.route('**/guides/crystal.jpg', r => r.abort()); await p.click('[data-gclose]'); await p.click('#gcat-events [data-guide="crystal"]');
+await p.route('**/guides/crystal.jpg', r => r.abort()); await p.click('[data-gclose]'); await p.click('#gcat-team [data-guide="crystal"]');
 for (let i = 0; i < 20 && !(await p.$('#gov .gfig.bad')); i++) await p.waitForTimeout(150);
 ok(await p.isVisible('#gov .gfig.bad [data-gretry]') && await p.isVisible('#gov .gfig.bad a[href$="crystal.jpg"]') && await p.isVisible('#gov .gph'), 'a picture that can’t load shows its preview, Try again and Open it on its own');
 await p.unroute('**/guides/crystal.jpg'); await p.click('#gov [data-gretry]');
@@ -553,17 +597,22 @@ ok(await p.evaluate(() => { const on = document.querySelector('.rd.on'); return 
 ok(await noSide(p), 'Duel & SB fits 320 px'); await p.screenshot({ path: shots + '/m-duelsb.png', fullPage: true });
 await subTo(p, 'today', 'day');
 // Blue, 23 Dec: the checklist's categories, lines taken out and moved, the garrison tip, and lines that open their tab
-{ const lbls = await p.$$eval('#main .card .lbl', xs => xs.map(x => x.textContent.trim()));
+{ const lbls = await p.$$eval('#main .card .lbl', xs => xs.map(x => (x.querySelector('.lbn') || x).textContent.trim()));
   const txt = await p.evaluate(() => [...document.querySelectorAll('#main .ck .ckt')].map(x => x.textContent.trim()).join('|'));
-  const order = ['Leaders', 'General', 'Every few hours', 'Start of the day', 'Alliance', 'Alliance Duel / Survival Battle', 'Events', 'KvK', 'When you can', 'Before you log off'];
+  const order = ['Leaders', 'General', 'Every few hours', 'Start of the day', 'Alliance', 'Alliance Duel', 'Survival Battle', 'Events', 'KvK', 'When you can', 'Before you log off'];
   const inOrder = lbls.every((l, i) => i === 0 || order.indexOf(l) > order.indexOf(lbls[i - 1])) && lbls.every(l => order.includes(l));
-  const grpOf = async name => p.evaluate(n => { const c = [...document.querySelectorAll('#main .ck')].find(x => x.querySelector('.ckt').textContent.trim().startsWith(n)); if (!c) return ''; let e = c; while (e && !e.classList.contains('lbl')) e = e.previousElementSibling; return e ? e.textContent.trim() : ''; }, name);
+  const grpOf = async name => p.evaluate(n => { const c = [...document.querySelectorAll('#main .ck')].find(x => x.querySelector('.ckt').textContent.trim().startsWith(n)); if (!c) return ''; let e = c; while (e && !e.classList.contains('lbl')) e = e.previousElementSibling; return e ? (e.querySelector('.lbn') || e).textContent.trim() : ''; }, name);
   ok(inOrder && lbls.includes('General') && lbls.includes('Start of the day') && lbls.includes('Alliance') && lbls.includes('When you can') && lbls.includes('Before you log off') && !lbls.includes('At set times') && !lbls.includes('Any time today'), 'checklist categories in Blue’s order: ' + lbls.join(' / '));
   ok(!/Set Cheese Thief|chests and diamonds|Check Survival Battle|Check today’s events|^Check mail$/m.test(txt.split('|').join('\n')), 'set cheese, chests and diamonds and Check Survival Battle are gone');
   ok(await grpOf('Read notices and mail') === 'Start of the day' && await grpOf('Send out covert ops') === 'Start of the day' && await grpOf('Jump on the alliance caravan') === 'Alliance' && await grpOf('Donate to alliance tech') === 'Alliance' && await grpOf('Claim alliance gift points') === 'Alliance'
     && await grpOf('Like the top players in the arena') === 'General' && await grpOf('Complete arena challenges') === 'General' && await grpOf('Dismantle gear') === 'When you can' && await grpOf('Attempt explorer camp levels') === 'When you can' && await grpOf('Check the shops') === 'When you can'
-    && (!/Keep the construction queue/.test(txt) || await grpOf('Keep the construction queue') === 'Alliance Duel / Survival Battle') && await grpOf('Send squads out gathering') === 'Before you log off' && (await p.isVisible('#nav [data-tab="lead"]') ? lbls[0] === 'Leaders' && await grpOf('Check the Leadership tab') === 'Leaders' && txt.startsWith('Check the Leadership tab') : !lbls.includes('Leaders') && !/Check the Leadership tab/.test(txt)),
+    && (!/Keep the construction queue/.test(txt) || await grpOf('Keep the construction queue') === 'Alliance Duel') && await grpOf('Organise minister titles') === 'Alliance Duel' && await grpOf('Send squads out gathering') === 'Before you log off' && (await p.isVisible('#nav [data-tab="lead"]') ? lbls[0] === 'Leaders' && await grpOf('Check the Leadership tab') === 'Leaders' && txt.startsWith('Check the Leadership tab') : !lbls.includes('Leaders') && !/Check the Leadership tab/.test(txt)),
     'each line sits in its category, and leaders start with Check the Leadership tab');
+  // Blue, 28 Dec: "have an alliance duel list where it’s everything that helps get points for the whole day. and then a survival battle list that updates every 4 hrs"
+  { const sp = await p.evaluate(() => { const L = [...document.querySelectorAll('#main .card .lbl')], at = n => L.find(x => (x.querySelector('.lbn') || x).textContent.trim() === n);
+      const rows = l => { const out = []; let e = l && l.nextElementSibling; while (e && !e.classList.contains('lbl')) { if (e.matches('.ck')) out.push(e.querySelector('[data-ck]').dataset.ck); e = e.nextElementSibling; } return out; };
+      const ad = at('Alliance Duel'), sb = at('Survival Battle'); return { ad: rows(ad), sb: rows(sb), adx: ad ? ad.textContent : '', sbx: sb ? sb.textContent : '' }; });
+    ok(sp.ad.includes('minister') && sp.ad.some(x => /^ad\d$/.test(x)) && sp.sb.length === 1 && /^sbr[0-5]-[a-z]+$/.test(sp.sb[0]) && /·/.test(sp.adx) && /\d\d:\d\d–\d\d:\d\d/.test(sp.sbx), 'Alliance Duel list (minister + today’s duel steps) and a Survival Battle list with only the round on now: ' + JSON.stringify(sp)); }
   const tipOf = async id => p.evaluate(i => { const b = document.querySelector(`.ck [data-tip="${i}"]`); if (b) b.click(); return 1; }, id);
   await tipOf('gather'); await p.waitForTimeout(200);
   ok(/you must keep that squad at your sanctuary\. Don’t send it out to gather if you need reinforcements/.test(await p.textContent('#main')), 'Send squads out gathering has Blue’s garrison tip');
@@ -1083,6 +1132,7 @@ ok(await noSide(p), 'team builder fits 320 px');
   await p.waitForTimeout(1200);
   ok(await p.evaluate(r => { const st = window.__LT['376']; return st.rev === r && !st.dirty && st.ROOT.opt.cfg.clashMark === 'theirs'; }, DB.docs['376'].lead.rev), '…and loads the newer copy'); }
 await p.click('[data-srv="402"]'); await p.waitForTimeout(600); await tabTo(p, 'lead');
+ok(await p.evaluate(() => { const r = document.querySelector('.top .row'), hb = document.querySelector('.hbtns'); return r.scrollWidth <= r.clientWidth + 1 && hb.getBoundingClientRect().right <= innerWidth + 1 && !!document.getElementById('qsb'); }), 'header with 🔍, both alliances, the chest and ? fits 320 px');
 await p.click('[data-lsub="elixir"]'); await p.waitForTimeout(200); await p.click('[data-ltesub="opt"]');
 await p.locator('#ltool.s402 #opt .osub').first().waitFor({ timeout: 20000 });
 ok(/PRSM leaders/.test(await txt(p)) && await p.evaluate(() => !!window.__LT['402'].m), 'switching to PRSM opens PRSM’s team builder');

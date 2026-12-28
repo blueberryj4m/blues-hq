@@ -166,7 +166,9 @@ function cheeseCard(c) {
 }
 
 // ---------- Mailbox (send box) ----------
-const MB_K = { idea: ['💡', 'Idea or feedback', 'Tell Blue what you’d like added or changed in the app or the alliance.'], help: ['🙋', 'Ask for help', 'Your alliance’s leaders see this and can reply here.'], safehouse: ['🏠', 'Safe House', 'For a problem with another player. Leaders only see the topic, never your message. If it’s about a leader, tick the box and only Blue sees it.'], guide: ['📘', 'Send in a guide', 'Paste your guide or a link to it. Blue reviews it before it goes in.'], rank: ['🎖️', 'Rank or leadership', 'Ask for a rank change, or say you’d like to help lead. Blue and your alliance’s Recruiter see this and can reply here.'] };
+const MB_K = { idea: ['💡', 'Idea or feedback', 'Tell Blue what you’d like added or changed in the app or the alliance.'], help: ['🙋', 'Ask for help', 'Your alliance’s leaders see this and can reply here.'], safehouse: ['🏠', 'Safe House', 'For a problem with another player. Leaders only see the topic, never your message. If it’s about a leader, tick the box and only Blue sees it.'], guide: ['📘', 'Send in a guide', 'Paste your guide or a link to it. Blue reviews it before it goes in.'],
+  // Blue, 28 Dec: "have an option where people can ask for guides and another where people can submit tips and advice"
+  greq: ['🙋', 'Ask for a guide', 'Tell Blue which guide you’d like and what you’re stuck on. Your alliance’s leaders can see it too.'], tip: ['💡', 'Tips and advice', 'Share a tip or some advice for everyone. Blue reads them all and the best ones go into the guides.'], rank: ['🎖️', 'Rank or leadership', 'Ask for a rank change, or say you’d like to help lead. Blue and your alliance’s Recruiter see this and can reply here.'] };
 const ST = { new: 'Sent', seen: 'Read', working: 'Being sorted', done: 'Sorted ✓' };
 function mailboxCard() {
   const f = F(), k = MB_K[mb.kind];
@@ -185,7 +187,7 @@ ${sent ? `<h3 class="sh">What you’ve sent</h3>${sent}` : ''}</section>`;
 // ---------- notifications ----------
 // Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers. maybe ppl who have two servers
 // have a joint notifications option": anyone in two alliances gets 🔗 One notification for both alliances (on unless 'split' is saved).
-const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset']];
+const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset'], ['blight', '👹 Shadow Blight Sundays: each blight as it shows up, and a reminder to collect']];
 const PUSH_DEF = ['urgent', 'news', 'duel', 'caravan', 'cheese', 'elixir'];
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushTopics = () => (DEV.push && DEV.push.topics) || PUSH_DEF.concat(isLead() ? ['leader'] : [], S && S.role === 'king' ? ['inbox'] : []);
@@ -208,7 +210,7 @@ function notifCard() {
   else body = `<p class="small" style="margin:0 0 8px">${on ? 'On for this phone. Pick what you get:' : 'Get a ping for the things you pick:'}</p><div class="tg">${PUSH_T.concat(extra).map(([k, l]) => `<label class="kp"><input type="checkbox" data-pt="${k}"${ts.includes(k) ? ' checked' : ''}> ${l}</label>`).join('')}</div>
 ${S.srvs.length > 1 ? `<label class="kp jt" style="margin-top:8px"><input type="checkbox" data-joint${ts.includes('split') ? '' : ' checked'}> 🔗 One notification for both alliances</label><p class="note" style="margin:2px 0 0">When both your alliances send the same thing at the same time, you get it once.</p>` : ''}
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${on ? '<button class="btn sm" data-push="save">Save</button><button class="btn alt sm" data-push="test">Send a test</button><button class="btn alt sm" data-push="off">Turn off</button>' : '<button class="btn sm" data-push="on">Turn on notifications</button>'}</div>`;
-  return `<section class="card"><h2>🔔 Notifications</h2>${body}${ON_WEB ? '<p class="small muted" style="margin:8px 0 0">Want a ping at an exact time? Tap ⏱️ next to any event in 📅 Events, or use ⏱️ My timers on 🏠 Today.</p>' : ''}${pushMsg ? `<p class="${/^✓/.test(pushMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(pushMsg)}</p>` : ''}</section>`;
+  return `<section class="card" id="notif"><h2>🔔 Notifications</h2>${body}${ON_WEB ? '<p class="small muted" style="margin:8px 0 0">Want a ping at an exact time? Tap ⏱️ next to any event in 📅 Events, or use ⏱️ My timers on 🏠 Today.</p>' : ''}${pushMsg ? `<p class="${/^✓/.test(pushMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(pushMsg)}</p>` : ''}</section>`;
 }
 
 // ---------- account: avatar, username, PIN ----------
@@ -216,7 +218,7 @@ const AVS = [['blue', 'Blue'], ['cheer', 'Blue cheering'], ['rat', 'Sir Cheddar'
 const avatarOf = () => S && S.prefs && SPK[S.prefs.avatar] ? SPK[S.prefs.avatar][0] : '';
 function accountCard() {
   const av = (S.prefs && S.prefs.avatar) || '';
-  return `<section class="card"><h2>🙂 Your account</h2>${langPicker()}${langAsk()}<div class="lbl">Your picture</div><div class="avs">${AVS.map(([k, l]) => `<button class="av${av === k ? ' on' : ''}" data-av="${k}" aria-pressed="${av === k}" aria-label="${l}"><img src="${SPK[k][0]}" alt="" width="52" height="52"></button>`).join('')}<button class="av none${av ? '' : ' on'}" data-av="" aria-pressed="${!av}">None</button></div>
+  return `<section class="card" id="acct"><h2>🙂 Your account</h2>${langPicker()}${langAsk()}<div class="lbl">Your picture</div><div class="avs">${AVS.map(([k, l]) => `<button class="av${av === k ? ' on' : ''}" data-av="${k}" aria-pressed="${av === k}" aria-label="${l}"><img src="${SPK[k][0]}" alt="" width="52" height="52"></button>`).join('')}<button class="av none${av ? '' : ' on'}" data-av="" aria-pressed="${!av}">None</button></div>
 <details style="margin-top:10px"><summary>Change your username</summary><form id="unf" class="lform" style="margin-top:8px"><label>New username<input id="un1" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required></label><button class="btn sm" type="submit">Save username</button></form></details>
 <details style="margin-top:6px"><summary>Change your PIN</summary><form id="pnf" class="lform" style="margin-top:8px"><label>Current PIN<input id="pn0" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" required></label><label>New PIN (6 to 12 numbers)<input id="pn1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label><button class="btn sm" type="submit">Save PIN</button></form></details>
 ${acMsg ? `<p class="${/^✓/.test(acMsg) ? 'okm' : 'err'}" style="margin-top:8px">${esc(acMsg)}</p>` : ''}
