@@ -7,14 +7,14 @@
   "guide",
   "info"
  ],
- "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ᴇᴠᴇʀʏ ᴅᴀʏ**\n- ⭐ {{l-tab|The Leaders tab}}\n- 🗓️ {{l-week|This week: fill it in on Monday}}\n- ✅ {{l-jobs|Today: the job list}}\n- 📋 {{l-job|Today: do a job}}\n- 👀 {{l-preview|Today: see what’s next}}\n- 📣 {{l-posts|Posts}}\n- 📮 {{l-mail|Mailbox}}\n- 🗞️ {{l-recaps|Recaps}}\n**ᴄᴀʀᴀᴠᴀɴ ᴀɴᴅ ᴇʟɪxɪʀ**\n- 🐪 {{l-coachman|Caravan: today’s coachman}}\n- 🎲 {{l-caravan|Caravan: plan the week}}\n- 🖼️ {{l-carpic|Caravan: the picture to post}}\n- 🧪 {{l-signups|Elixir: sign-ups and votes}}\n- ✨ {{l-plan|Elixir: pick the times}}\n- 🧩 {{l-teams|Elixir: teams and the team sheet}}\n- 🏅 {{l-games|Elixir: results and no-shows}}\n**ᴇᴠᴇɴᴛꜱ**\n- 🙋 {{l-coming|Who’s coming}}\n- 🏆 {{l-levels|Set the event levels}}\n- ✏️ {{l-schedule|Change the event schedule}}\n**ᴍᴇᴍʙᴇʀꜱ**\n- 🤝 {{l-help|Needs help}}\n- 📈 {{l-activity|Activity}}\n- 📋 {{l-roster|Roster and stats}}\n- 🏖️ {{l-away|Time off}}\n- 🧭 {{l-roles|Roles}}\n- 🔑 {{l-logins|Logins}}\n**ᴇᴠᴇʀʏᴛʜɪɴɢ ᴇʟꜱᴇ**\n- 📝 {{l-notice|Post to Notices}}\n- 🏛️ {{l-tech|Alliance tech}}\n- 💾 {{l-save|Saving and undo}}",
+ "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ᴇᴠᴇʀʏ ᴅᴀʏ**\n- ⭐ {{l-tab|The Leaders tab}}\n- 🗓️ {{l-week|This week: fill it in on Monday}}\n- ✅ {{l-jobs|Today: the job list}}\n- 📋 {{l-job|Today: do a job}}\n- 👀 {{l-preview|Today: see what’s next}}\n- 📣 {{l-posts|Posts}}\n- 📮 {{l-mail|Mailbox}}\n- 🗞️ {{l-recaps|Recaps}}\n**ᴄᴀʀᴀᴠᴀɴ ᴀɴᴅ ᴇʟɪxɪʀ**\n- 🐪 {{l-coachman|Caravan: today’s coachman}}\n- 🎲 {{l-caravan|Caravan: plan the week}}\n- 🖼️ {{l-carpic|Caravan: the picture to post}}\n- 🧪 {{l-signups|Elixir: sign-ups and votes}}\n- ✨ {{l-plan|Elixir: pick the times}}\n- 🧩 {{l-teams|Elixir: teams and the team sheet}}\n- 🏅 {{l-games|Elixir: results and no-shows}}\n**ᴇᴠᴇɴᴛꜱ**\n- 🙋 {{l-coming|Who’s coming}}\n- 🏆 {{l-levels|Set the event levels}}\n- ✏️ {{l-schedule|Change the event schedule}}\n**ᴍᴇᴍʙᴇʀꜱ**\n- 🤝 {{l-help|Needs help}}\n- 📈 {{l-activity|Activity}}\n- 🏰 {{l-kvk|KvK attendance}}\n- 📋 {{l-roster|Roster and stats}}\n- 🏖️ {{l-away|Time off}}\n- 🧭 {{l-roles|Roles}}\n- 🔑 {{l-logins|Logins}}\n**ᴇᴠᴇʀʏᴛʜɪɴɢ ᴇʟꜱᴇ**\n- 📝 {{l-notice|Post to Notices}}\n- 🏛️ {{l-tech|Alliance tech}}\n- 💾 {{l-save|Saving and undo}}",
  "msgs": [
   {
    "id": "l-tab",
    "text": "## ⭐ ᴛʜᴇ ʟᴇᴀᴅᴇʀꜱ ᴛᴀʙ\n-# ⭐ Leaders\n1️⃣ **This week** is always at the top. The posts and mails are filled in from it\n2️⃣ Each tile opens a tool, and the dark one is the one you’re in\n3️⃣ A number on a tile means something’s waiting, like new mail\n4️⃣ **Tour** shows you around again\n5️⃣ Only leaders see this tab\n- Everything here is shared live, so what you change is what the other leaders see\n- Your role and what it covers are at the bottom of every page\n- If you lead in both alliances, switch at the top. Each one has its own jobs, roster and Elixir",
    "pic": "site/howto/lead/402/l-tab.webp",
    "alt": "Blue’s HQ: The Leaders tab",
-   "sum": "ad0bb16ad742"
+   "sum": "374d0e1b2c7c"
   },
   {
    "id": "l-week",
@@ -148,6 +148,13 @@
    "pic": "site/howto/lead/402/l-activity.webp",
    "alt": "Blue’s HQ: Activity",
    "sum": "a6b0e0727bfd"
+  },
+  {
+   "id": "l-kvk",
+   "text": "## 🏰 ᴋᴠᴋ ᴀᴛᴛᴇɴᴅᴀɴᴄᴇ\n-# ⭐ Leaders → 🏰 KvK\n1️⃣ Pick the battle. It keeps the last 8\n2️⃣ Who attacked, who won and when\n3️⃣ How many of us were seen around the Royal City, and how many stayed the whole time\n4️⃣ Show everyone, only the ones who were seen, or only the ones who weren’t\n5️⃣ How many times they were seen. The tracker looks every 5 minutes, so 13/13 is the whole battle\n6️⃣ Where they stood, from when to when, and how many battles they’ve come to\n- Use it as a guide only. It shows who stood around the Royal City, never who fought\n- Someone shielded or gathering there counts as seen, and someone who helped anywhere else on the map shows as not seen\n- **🏖️ Time off** shows up when someone was away that day, so check it before you message them\n- It fills in at the first refresh after a KvK Saturday",
+   "pic": "site/howto/lead/402/l-kvk.webp",
+   "alt": "Blue’s HQ: KvK attendance",
+   "sum": "c12af1698d96"
   },
   {
    "id": "l-roster",

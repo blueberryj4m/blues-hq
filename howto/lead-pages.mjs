@@ -10,13 +10,20 @@ export const LEAD_TITLE = 'ʜᴏᴡ ᴛᴏ ᴜꜱᴇ ʙʟᴜᴇ’ꜱ ʜǫ: ʟ�
 export const LEAD_GROUPS = { day: 'Every day', plan: 'Caravan and Elixir', events: 'Events', people: 'Members', rest: 'Everything else' };
 
 const makePlan = async p => { await p.click('[data-ltesub=opt]'); await p.waitForTimeout(300); await p.click('[data-oa=view][data-v=plan]'); await p.waitForTimeout(200); await p.click('[data-oa=gen]'); await p.waitForTimeout(500); };
+// two made-up KvK battles with the made-up members (runs in the page)
+const demoKvk = () => {
+  const R = window.__kvSet().slice(0, 96), day = (d, foe, side, won, k) => { const t0 = Date.UTC(2026, 11, d, 14) / 1000, at = i => t0 + i * 300, rows = [], miss = [];
+    R.forEach((r, i) => { const x = (i * 7 + k * 5) % 24; if (x > 5) { miss.push(r); return; } const a = [0, 0, 2, 0, 4, 7][x], b = [12, 12, 12, 9, 12, 10][x]; rows.push([...r, b - a + 1, x % 2 ? [2] : [1, 2], at(a), at(b), 1]); });
+    return { k: `2026-12-${d}`, foe, side, won, start: t0, end: at(12) + 120, hold: [0, 0], n: 13, of: R.length, gone: 0, rows, early: [], miss }; };
+  window.__kvSet([day(26, 456, 'att', true, 0), day(19, 789, 'def', true, 1)]);
+};
 // PRSM's Undead Siege is on a Tuesday, so that one picture is from the day before
 export const leadPages = al => [
   // ---------- every day ----------
   { id: 'l-tab', group: 'day', e: '⭐', h: 'The Leaders tab', where: '⭐ Leaders', tab: 'lead',
     pts: ['**This week** is always at the top. The posts and mails are filled in from it', 'Each tile opens a tool, and the dark one is the one you’re in', 'A number on a tile means something’s waiting, like new mail', '**Tour** shows you around again', 'Only leaders see this tab'],
     more: ['Everything here is shared live, so what you change is what the other leaders see', 'Your role and what it covers are at the bottom of every page', 'If you lead in both alliances, switch at the top. Each one has its own jobs, roster and Elixir'],
-    pic: [{ go: L('duty'), from: ['#wkb', 'top', -8], to: ['.lgrid', 'bottom', 14], marks: [[1, '#wkb', 'l'], [2, '.ltile[data-lsub=duty]', 'l'], [3, '.ltile[data-lsub=inbox] .ltn', 'r'], [4, '[data-ltut]', 'l']] }], navmarks: [[5, '#nav [data-tab=lead]', 'r', 'over']] },
+    pic: [{ go: L('duty'), from: ['#wkb', 'top', -8], to: ['.lgrid', 'bottom', 14], marks: [[1, '#wkb', 'l'], [2, '.ltile[data-lsub=duty]', 'l'], [3, '.ltile[data-lsub=inbox] .ltn', 'r'], [4, '[data-ltut]', 'r']] }], navmarks: [[5, '#nav [data-tab=lead]', 'r', 'over']] },
   { id: 'l-week', group: 'day', e: '🗓️', h: 'This week: fill it in on Monday', where: '⭐ Leaders → 🗓️ This week → Edit', tab: 'lead',
     pts: ['Our duel and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse', 'Attacking or defending on Saturday, and who takes the Royal City, once you know', 'The two Elixir times. They fill in by themselves if you lock them in the Team builder', 'Add a poll and the mails and Discord posts mention it until it closes', 'Tap **Save**'],
     more: ['Every notice, mail and Discord post uses this card, so they’re wrong until it’s filled in', 'The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder', 'If something’s missing, the card turns into a reminder and lists what it needs'],
@@ -103,6 +110,10 @@ export const leadPages = al => [
     pts: ['The whole alliance this week', 'Show only the quiet ones, who’s not in the app, or who’s on time off', 'The number is their activity this week', '**🎮** is the last day it went up, and **📱** is when they last opened Blue’s HQ'],
     more: ['Quiet means nothing this week, or no change for 2 days or more', '**🏖️** next to a name means they told us they’re away, so check that before you message them'],
     pic: [{ go: L('activity'), from: [BODY, 'top', -6], to: ['.acr >> nth=4', 'bottom', 4], marks: [[1, `${BODY} .kgrid`, 'l'], [2, '[data-acf=quiet]', 'r'], [3, '.acr >> nth=0 >> .acn', 'r'], [4, '.acr >> nth=1 >> .acs', 'l']] }] },
+  { id: 'l-kvk', group: 'people', e: '🏰', h: 'KvK attendance', where: '⭐ Leaders → 🏰 KvK', tab: 'lead',
+    pts: ['Pick the battle. It keeps the last 8', 'Who attacked, who won and when', 'How many of us were seen around the Royal City, and how many stayed the whole time', 'Show everyone, only the ones who were seen, or only the ones who weren’t', 'How many times they were seen. The tracker looks every 5 minutes, so 13/13 is the whole battle', 'Where they stood, from when to when, and how many battles they’ve come to'],
+    more: ['Use it as a guide only. It shows who stood around the Royal City, never who fought', 'Someone shielded or gathering there counts as seen, and someone who helped anywhere else on the map shows as not seen', '**🏖️ Time off** shows up when someone was away that day, so check it before you message them', 'It fills in at the first refresh after a KvK Saturday'],
+    pic: [{ go: L('kvk'), prep: async p => { await p.evaluate(demoKvk); await p.waitForTimeout(250); }, from: [BODY, 'top', -6], to: ['.kvr >> nth=4', 'bottom', 4], marks: [[1, `${BODY} [data-kvd] >> nth=1`, 'r'], [2, `${BODY} > p.small >> nth=0`, 'l'], [3, `${BODY} .kgrid`, 'r'], [4, `${BODY} .chips:has([data-kvf])`, 'l'], [5, '.kvr >> nth=0 >> .acn', 'r'], [6, '.kvr >> nth=2 >> .acs', 'l']] }], after: p => p.evaluate(() => window.__kvSet([])) },
   { id: 'l-roster', group: 'people', e: '📋', h: 'Roster and stats', where: '⭐ Leaders → 📋 Roster or 📊 Stats', tab: 'lead',
     pts: ['Search for a name', 'Tap a heading to sort by it, and again to turn it around. Slide the table sideways for more', 'Tap someone to see their main squad, heroes and tips', '**📊 Stats** has the totals, biggest growth, top donors and who’s had no activity'],
     more: ['It all comes from the tracker, once a day', 'The tracker can’t see duel, KvK or event points'],

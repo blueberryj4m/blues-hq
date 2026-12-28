@@ -5,7 +5,7 @@
 // (howto/lead-pages.mjs, lead.json), the same ones as in the R4 guides on Discord.
 let HOWTO = null;
 const HT_SUB = { 'today|day': 'my-day', 'today|timers': 'timers', 'today|duel': 'duel', 'events|today': 'are-you-in', 'events|week': 'event-list', 'events|levels': 'levels', 'alliance|caravan': 'caravan', 'alliance|elixir': 'elixir', 'alliance|tech': 'tech', 'alliance|codes': 'codes', notices: 'notices', guides: 'guides', me: 'me', logins: 'l-logins',
-  'lead|duty': 'l-jobs', 'lead|posts': 'l-posts', 'lead|inbox': 'l-mail', 'lead|recaps': 'l-recaps', 'lead|caravan': 'l-coachman', 'lead|elixir': 'l-signups', 'lead|help': 'l-help', 'lead|activity': 'l-activity', 'lead|roster': 'l-roster', 'lead|stats': 'l-roster', 'lead|roles': 'l-roles', 'lead|tech': 'l-tech' };
+  'lead|duty': 'l-jobs', 'lead|posts': 'l-posts', 'lead|inbox': 'l-mail', 'lead|recaps': 'l-recaps', 'lead|caravan': 'l-coachman', 'lead|elixir': 'l-signups', 'lead|help': 'l-help', 'lead|activity': 'l-activity', 'lead|kvk': 'l-kvk', 'lead|roster': 'l-roster', 'lead|stats': 'l-roster', 'lead|roles': 'l-roles', 'lead|tech': 'l-tech' };
 const htHere = () => HT_SUB[tab] || HT_SUB[tab + '|' + (tab === 'lead' ? lsub : SUBS[tab] ? subOf(tab) : '')] || '';
 const htText = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
 const htOf = d => (d && d.pages[SRV[SET.srv].al]) || [], htLead = () => isLead() && HOWTO ? htOf(HOWTO.lead) : [];
