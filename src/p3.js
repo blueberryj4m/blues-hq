@@ -117,7 +117,9 @@ const GUIDES = [
   { id: 'kingdom-roles', t: 'Kingdom roles', e: '👑', ev: [], cat: 'dev', d: 'bb8d25ab199b9e1e' },
   { id: 'elixir-buildings', t: 'Elixir Scramble: how to play', e: '🧪', ev: ['Elixir Scramble'], cat: 'events', d: '339aaa2b2223432e', d2: '33baaa898d91562e' },
   { id: 'treasure-hunter', t: 'Treasure Hunter', e: '🗺️', ev: [], cat: 'dev', d: '1eab2ba913216b33' },
-  { id: 'caravans', t: 'Caravans', e: '🎃', ev: [], cat: 'dev', d: '0eaaaa01abab033f' },
+  { id: 'caravans', t: 'Caravans', e: '🎃', ev: [], cat: 'dev', d: '0eaaaa01abab133f' }, // 28 Dec: picture fixed to one alliance caravan a day (Blue)
+  // Blue, 28 Dec: "i also have this guide for caravan in general. helpful for the alliance to know as well as the leaders so they can guide"
+  { id: 'coachman', t: 'Coachman guide', e: '🐪', ev: [], cat: 'dev', d: '5d0b161ff93b68e1' },
   { id: 'bookmarks', t: 'Bookmark any spot', e: '⭐', ev: [], cat: 'dev', d: '1aabaaaa2b6c1317' },
   { id: 'blues-hq', t: 'Blue’s HQ: how to use the app', e: '🩵', ev: [], cat: 'process', d: '9e1715571709130b' },
   { id: 'blues-hq-leaders', t: 'Blue’s HQ for leaders', e: '⭐', ev: [], cat: 'lead', d: '9649172b2b890113' },
@@ -136,6 +138,38 @@ let gView = '';
 // Guide's ones show in the other alliance too, under "Other alliance guides"; "avoid repeat pics".
 const GCAT = [['events', '🏆', 'Events'], ['process', '⚡', 'Processes'], ['kvk', '🎖️', 'KvK'], ['dev', '✅', 'Development'], ['lead', '👑', 'Leaders’ guides'], ['squad', '🥊', 'Squad Development']];
 const gCatOf = g => GCAT.some(c => c[0] === g.cat) ? g.cat : (g.ev || []).length ? 'events' : 'process';
+// Blue, 28 Dec: "for the guides page, make them be able to minimise so i can scroll through categories easier. also have a search bar at the
+// top. also make more categories to help ppl find things easier". The tab shows these smaller sections (GCAT stays for the Discord tags and
+// the add-a-guide form); a guide not listed here goes by its own category. Each section folds up with a tap (or all at once), and stays how
+// you left it on this phone.
+const GSEC = [['duel', '⚔️', 'Alliance Duel and Survival Battle'], ['team', '🛡️', 'Alliance events'], ['events', '🎁', 'Other events'], ['kvk', '🎖️', 'KvK'],
+  ['build', '🏗️', 'Building and research'], ['troops', '🪖', 'Troops and battles'], ['gear', '🛠️', 'Gear and curios'], ['spend', '💎', 'Resources and spending'],
+  ['tips', '🧭', 'Handy tips'], ['squad', '🥊', 'Squads'], ['hero', '🦸', 'Heroes'], ['dev', '✅', 'More development'], ['process', '⚡', 'Processes'], ['lead', '👑', 'Leaders’ guides']];
+const GSEC_ID = Object.fromEntries(Object.entries({
+  duel: 'duel-day-1-mon duel-day-2-tue duel-day-3-wed duel-day-4-thu duel-day-5-fri duel-day-6-sat survival-battle',
+  team: 'alliance-league canyon canyon-conquest cheese-trap elixir-signup elixir-team elixir-buildings hunt undead-siege royal-city crystal origin-of-the-curse excavation dwarven-mine',
+  events: 'celia pandemic one-hero-rally thief-shop strange-bazaar surprise-encounter quiz-of-wisdom wandering-phantom expedition',
+  build: 'building-priority sanctuary-levels research', troops: 'ladder elite-troops healing battle-reports might might-march', gear: 'gear gear-workshop curios',
+  spend: 'resources shops smart-spending caravans coachman plundering', tips: 'blues-hq bookmarks kingdom-roles secret-ops treasure-hunter', squad: 'hero-skills epigraphs'
+}).flatMap(([k, v]) => v.split(' ').map(id => [id, k])));
+const gSecOf = g => { const c = gCatOf(g); return c === 'lead' ? 'lead' : GSEC_ID[g.id] || (/^hero-/.test(g.id) ? 'hero' : /^squad-/.test(g.id) ? 'squad' : c); };
+let gQ = '', gOpen = {}; try { gOpen = JSON.parse(localStorage.getItem('bhq.gopen') || '{}') || {}; } catch { gOpen = {}; }
+const gNormQ = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+const gSecName = k => (GSEC.find(x => x[0] === k) || [])[2] || '';
+const gHay = x => gNormQ([x.g.t, x.g.e, x.g.body || gDescText(x.g), gSecName(gSecOf(x.g)), (x.g.ev || []).join(' '), x.g.by || ''].join(' '));
+const gHit = (hay, q) => { const ws = gNormQ(q).split(' ').filter(Boolean); return ws.every(w => hay.includes(w)); };
+// filter the cards in place while typing (a full redraw would close the keyboard)
+function gFilter() {
+  const m = document.getElementById('main'); if (!m || !m.querySelector('#gq')) return;
+  const q = gNormQ(gQ); let any = 0;
+  m.querySelectorAll('.gcard[data-gs]').forEach(el => { el.hidden = !!q && !gHit(el.dataset.gs, q); if (!el.hidden) any++; });
+  m.querySelectorAll('.gg').forEach(gg => { const vis = [...gg.querySelectorAll('.gcard')].some(x => !x.hidden), h = gg.previousElementSibling; gg.hidden = !vis; if (h && h.matches('h3.gother')) h.hidden = !vis; });
+  m.querySelectorAll('details.gcat').forEach(sec => { const vis = [...sec.querySelectorAll('.gcard')].some(x => !x.hidden); sec.hidden = !vis; sec.open = q ? vis : gOpen[sec.dataset.sec] !== 0; });
+  const n = m.querySelector('#gnone'); if (n) n.hidden = !q || any > 0;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'gq') { gQ = e.target.value; gFilter(); } });
+document.addEventListener('click', e => { const sm = e.target.closest && e.target.closest('details.gcat > summary'); if (!sm) return;
+  const sec = sm.parentElement; setTimeout(() => { if (gNormQ(gQ)) return; gOpen[sec.dataset.sec] = sec.open ? 1 : 0; try { localStorage.setItem('bhq.gopen', JSON.stringify(gOpen)); } catch {} }, 0); });
 const gHam = (a, b) => { let n = 0; for (let i = 0; i < 16; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { n += x & 1; x >>= 1; } } return n; };
 // a picture already in a guide: [title] or null
 const gDupOf = d => { if (!d) return null; for (const x of gAll()) for (const p of x.kind === 'bc' ? gPics(x.g) : x.pics || []) if (p.d && gHam(p.d, d) <= 10) return x.g.t; return null; };
@@ -163,20 +197,27 @@ function guidesView() {
   const card = ({ g, kind, pics }) => {
     const p = kind === 'bc' ? { th: `guides/${g.id}-t.webp` } : (pics || [])[0] || {}, n = kind === 'bc' ? gPics(g).length : (pics || []).length;
     const by = kind === 'bc' ? '' : `<small class="gby"><span>Added by</span> <b translate="no">${esc(g.by)}</b>${kind === 'other' ? ` · <span translate="no">${g.srv === '376' ? 'DEN' : 'PRSM'}</span>` : ''}</small>`;
-    return `<button class="gcard" data-guide="${esc(g.id)}">${p.th ? `<img src="${esc(p.th)}" alt="" loading="lazy" width="150" height="225">` : `<span class="gtx" translate="no"><i>${esc(g.e)}</i>${esc((g.body || '').slice(0, 140))}</span>`}${n > 1 ? `<b class="gcount">📷 ${n}</b>` : ''}<span>${esc(g.e)} ${esc(g.t)}</span>${by}</button>`;
+    const hay = gHay({ g }), hid = gNormQ(gQ) && !gHit(hay, gQ);
+    return `<button class="gcard" data-guide="${esc(g.id)}" data-gs="${esc(hay)}"${hid ? ' hidden' : ''}>${p.th ? `<img src="${esc(p.th)}" alt="" loading="lazy" width="150" height="225">` : `<span class="gtx" translate="no"><i>${esc(g.e)}</i>${esc((g.body || '').slice(0, 140))}</span>`}${n > 1 ? `<b class="gcount">📷 ${n}</b>` : ''}<span>${esc(g.e)} ${esc(g.t)}</span>${by}</button>`;
   };
   const grid = L => {
     const a = L.filter(x => x.kind !== 'other'), b = L.filter(x => x.kind === 'other');
     return (a.length ? `<div class="gg">${a.map(card).join('')}</div>` : '') + (b.length ? `<h3 class="gh gother">Other alliance guides</h3><div class="gg">${b.map(card).join('')}</div>` : '');
   };
-  const now_ = all.filter(on);
+  const now_ = all.filter(on), q = gNormQ(gQ);
+  if (q) setTimeout(gFilter, 0);
   const top = `<section class="card" id="gtop"><h2>📘 Guides <small>${all.length}</small></h2><p class="small muted" style="margin:0 0 10px">Blue’s Clues guides by Blue, and guides from the alliances’ Guides. Tap one to open it, then pinch to zoom.</p>`
+    + `<div class="gqw"><input type="search" id="gq" class="gq" placeholder="🔍 Search guides" aria-label="Search guides" autocomplete="off" enterkeyhint="search" value="${esc(gQ)}"></div>`
+    + `<p class="small muted" id="gnone"${q && !all.some(x => gHit(gHay(x), q)) ? '' : ' hidden'}>No guides match that. Try another word, or ask for one.</p>`
+    + (all.length >= 6 ? `<p class="gfoldw"><button class="lk" data-gfold="${GSEC.some(([k]) => gOpen[k] !== 0) ? 1 : 0}">${GSEC.some(([k]) => gOpen[k] !== 0) ? '▸ Fold all sections' : '▾ Open all sections'}</button></p>` : '')
+    + (ONLINE ? `<p class="gask"><button class="btn alt sm" data-gask="greq">🙋 Ask for a guide</button><button class="btn alt sm" data-gask="tip">💡 Share a tip</button></p>` : '')
     + (now_.length ? `<p class="gtoday"><b>On today:</b> ${now_.map(x => `<button class="chip gbtn" data-guide="${esc(x.g.id)}">📘 ${esc(x.g.t)}</button>`).join(' ')}</p>` : '')
     + (gNote && can ? `<p class="small" style="margin:0 0 10px;color:var(--ok,#2e6b3a);font-weight:600">${esc(gNote)}</p>` : '')
     + (can ? (gf ? gForm() : `<p style="margin:0"><button class="btn sm" data-gadd>➕ Add a guide</button></p>`) : '')
     + (all.length < 6 ? `<div style="margin-top:10px">${grid(all)}</div>` : '') + '</section>';
   if (all.length < 6) return top + gPopView();
-  return top + gPopView() + GCAT.map(([k, e, n]) => { const L = all.filter(x => gCatOf(x.g) === k); return L.length ? `<section class="card gcat" id="gcat-${k}"><h2>${e} ${n} <small>${L.length}</small></h2>${grid(L)}</section>` : ''; }).join('');
+  return top + gPopView() + GSEC.map(([k, e, n]) => { const L = all.filter(x => gSecOf(x.g) === k); if (!L.length) return ''; const vis = !q || L.some(x => gHit(gHay(x), q));
+    return `<details class="card gcat" id="gcat-${k}" data-sec="${k}"${(q ? vis : gOpen[k] !== 0) ? ' open' : ''}${vis ? '' : ' hidden'}><summary><h2>${e} ${n} <small>${L.length}</small></h2></summary>${grid(L)}</details>`; }).join('');
 }
 function guideOpen(id) {
   const g = allG().find(x => x.id === id); if (!g) return;
@@ -274,6 +315,10 @@ function gScroll() { requestAnimationFrame(() => { const f = document.getElement
 function gClose() { const ov = document.getElementById('gov'); if (ov) ov.hidden = true; document.documentElement.classList.remove('leadopen'); }
 function onClickG(b) {
   const d = b.dataset;
+  // Blue, 28 Dec: "have an option where people can ask for guides and another where people can submit tips and advice": both go to Blue's
+  // mailbox (Me → Mailbox opens with that one picked)
+  if (d.gfold) { gOpen = d.gfold === '1' ? Object.fromEntries(GSEC.map(([k]) => [k, 0])) : {}; try { localStorage.setItem('bhq.gopen', JSON.stringify(gOpen)); } catch {} render(); return true; }
+  if (d.gask) { tab = 'me'; mb = { kind: d.gask === 'tip' ? 'tip' : 'greq', subject: '', body: '', lead: false }; mbMsg = ''; render(); setTimeout(() => { const n = $('#mailbox'); if (n) n.scrollIntoView({ behavior: 'smooth' }); const t = $('#mbs'); if (t) t.focus(); }, 50); return true; }
   if ('gadd' in d) { gNote = ''; gf = { t: '', e: '', ev: '', cat: '', body: '', pre: '', pics: [], for: XGcan.includes('all') ? 'all' : XGcan[0] }; gfMsg = ''; render(); gScroll(); return true; }
   if ('gcancel' in d) { gf = null; gfMsg = ''; render(); return true; }
   if (d.gpx && gf) { gf.pics.splice(+d.gpx, 1); render(); return true; }
@@ -340,3 +385,78 @@ function onSubmitG(e) {
     .catch(err => { gfMsg = err.message; if (f.id) XG = XG.filter(x => x.id !== f.id); }).finally(() => { gfBusy = false; gfProg = ''; render(); if (!gf) xgLoad(true); });
   return true;
 }
+
+// ---------- 🔍 Search the whole app (Blue, 28 Dec: "have a lil search tab at the top of the blues hq app so ppl can search stuff up if they
+// can’t find it"). The 🔍 in the header opens it: places in the app, today's checklist, guides and this week's events. Tapping a result
+// goes there (and opens a guide straight away).
+let qsQ = '';
+function qsPlaces() {
+  const L = isLead(), lead = (k, e, t, kw) => ({ e, t, w: 'Leaders', kw, go: { tab: 'lead', lsub: k } });
+  return [
+    { e: '📣', t: 'Notices', w: 'Notices', kw: 'announcements news king urgent', go: { tab: 'notices' } },
+    { e: '✅', t: 'Today’s checklist', w: 'Today → My day', kw: 'tasks daily to do tick dailies', go: { tab: 'today', sub: 'day' } },
+    { e: '⏱️', t: 'My timers', w: 'Today → Timers', kw: 'timer alarm ping reminder covert ops shield bubble', go: { tab: 'today', sub: 'timers', id: 'timers' } },
+    { e: '⚔️', t: 'Alliance Duel plan', w: 'Today → Duel & SB', kw: 'duel ad points theme what scores', go: { tab: 'today', sub: 'duel' } },
+    { e: '⏳', t: 'Survival Battle rounds', w: 'Today → Duel & SB', kw: 'sb speedup rounds double dip survival battle', go: { tab: 'today', sub: 'duel', sel: '.rds' } },
+    { e: '📍', t: 'Today’s events', w: 'Events → Today', kw: 'events today sign up join', go: { tab: 'events', sub: 'today' } },
+    { e: '🗓️', t: 'This week’s events', w: 'Events → Week', kw: 'calendar schedule week next week', go: { tab: 'events', sub: 'week' } },
+    { e: '🏆', t: 'Event levels and ratings', w: 'Events → Levels', kw: 'levels rating rate undead siege might needed', go: { tab: 'events', sub: 'levels' } },
+    { e: '📘', t: 'Guides', w: 'Guides', kw: 'guide how to help learn', go: { tab: 'guides' } },
+    { e: '🐪', t: 'Caravan', w: 'Alliance → Caravan', kw: 'caravan coachman roster turn driver', go: { tab: 'alliance', sub: 'caravan' } },
+    { e: '🧪', t: 'Elixir Scramble teams', w: 'Alliance → Elixir', kw: 'elixir team plan scramble game', go: { tab: 'alliance', sub: 'elixir' } },
+    { e: '🏛️', t: 'Alliance tech', w: 'Alliance → Tech', kw: 'tech research donate donation', go: { tab: 'alliance', sub: 'tech' } },
+    ...(ONLINE ? [{ e: '🎁', t: 'Gift codes', w: 'Alliance → Codes', kw: 'gift code codes redeem rewards free', go: { tab: 'alliance', sub: 'codes', id: 'codes' } }] : []),
+    { e: '🏖️', t: 'Time off', w: L ? 'Alliance → Time off' : 'Me', kw: 'away holiday vacation time off break', go: L ? { tab: 'alliance', sub: 'away' } : { tab: 'me', id: 'away' } },
+    { e: '⚔️', t: 'Battle Builder', w: 'Me', kw: 'battle builder squad heroes formation team lineup', go: { tab: 'me' } },
+    ...(ONLINE ? [{ e: '📮', t: 'Mailbox', w: 'Me → Mailbox', kw: 'mail message idea feedback help safe house report send guide request tip advice rank', go: { tab: 'me', id: 'mailbox' } },
+      { e: '🔔', t: 'Notifications', w: 'Me → Notifications', kw: 'notifications push pings alerts phone', go: { tab: 'me', id: 'notif' } },
+      { e: '🙂', t: 'Your account', w: 'Me → Your account', kw: 'pin username password picture avatar language translate change', go: { tab: 'me', id: 'acct' } },
+      { e: '⏰', t: 'Alarms on silent', w: 'Me', kw: 'alarm silent iphone shortcut', go: { tab: 'me', id: 'alarms' } }] : []),
+    ...(L ? [ONLINE && lead('duty', '✅', 'Today’s jobs', 'jobs duties tasks leaders posts'), ONLINE && lead('inbox', '📮', 'Leaders’ mailbox', 'inbox help requests mail'),
+      ONLINE && lead('recaps', '🗞️', 'Server recaps', 'recap news server'), ONLINE && lead('roles', '🧭', 'Roles', 'roles who does what'),
+      ONLINE && lead('posts', '📣', 'Posts', 'posts discord mail notices schedule'), lead('help', '🤝', 'Needs help', 'weak squad needs help'),
+      lead('roster', '📋', 'Roster', 'roster members list might'), lead('activity', '📈', 'Activity', 'activity quiet inactive tracker'),
+      lead('stats', '📊', 'Stats', 'stats growth strongest'), lead('tech', '🏛️', 'Alliance tech (leaders)', 'tech donors')].filter(Boolean) : []),
+    ...(typeof canLogins === 'function' && canLogins() ? [{ e: '🔑', t: 'Logins', w: 'Logins', kw: 'logins pins accounts', go: { tab: 'logins' } }] : [])
+  ];
+}
+function qsIndex() {
+  const out = qsPlaces().map(x => ({ ...x, g: 'In the app' }));
+  try { const c = ctx(today()); for (const x of checkItems(c)) out.push({ e: x.cy ? '⏱️' : '☑️', t: x.name, w: 'Today’s checklist', kw: x.tip || '', g: 'Checklist', go: { tab: 'today', sub: 'day', sel: `[data-ck="${x.id}"]` } }); } catch {}
+  try { for (const x of gAll()) out.push({ e: x.g.e || '📘', t: x.g.t, w: gSecName(gSecOf(x.g)), kw: x.g.body || gDescText(x.g) || '', g: 'Guides', go: { guide: x.g.id } }); } catch {}
+  try { const cfg = SRV[SET.srv], t = today(), seen = new Set();
+    for (let i = 0; i < 7; i++) { const k = add(t, i), e = events(cfg, k);
+      for (const r of e.rows.concat(e.tags)) { const n = r.n.replace(/ \d$/, ''); if (seen.has(n)) continue; seen.add(n);
+        out.push({ e: r.e || '📅', t: r.n, w: `${i ? DN[dow(k)] : 'Today'}${typeof r.h === 'number' ? ' ' + tx(k, r.h) : ''}`, kw: n, g: 'Events', go: { tab: 'events', sub: i ? 'week' : 'today', id: i ? 'evd-' + k : '' } }); } } } catch {}
+  return out;
+}
+let QS = [];
+function qsResults() {
+  const q = gNormQ(qsQ);
+  if (!q) return `<p class="small muted qsh">Type a few letters: a guide, an event, a timer, a part of the app…</p>`;
+  const hits = QS.map((x, i) => ({ x, i, hay: gNormQ([x.t, x.w, x.kw].join(' ')), tt: gNormQ(x.t) })).filter(y => gHit(y.hay, q))
+    .sort((a, b) => (b.tt.startsWith(q) - a.tt.startsWith(q)) || (gHit(b.tt, q) - gHit(a.tt, q)));
+  if (!hits.length) return `<p class="small muted qsh">Nothing found. Try another word, or ask in 👤 Me → Mailbox.</p>`;
+  return ['In the app', 'Checklist', 'Guides', 'Events'].map(gname => { const hs = hits.filter(y => y.x.g === gname).slice(0, 8); return hs.length ? `<h3 class="qsg">${gname}</h3><ul class="qsl">${hs.map(({ x, i }) => `<li><button class="qsr" data-qsgo="${i}"><span class="qse" aria-hidden="true">${x.e}</span><span class="qst"><b>${esc(x.t)}</b><small>${esc(x.w)}</small></span></button></li>`).join('')}</ul>` : ''; }).join('');
+}
+function qsOpen() {
+  QS = qsIndex();
+  let ov = document.getElementById('qso');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'qso'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Search Blue’s HQ'); document.body.append(ov);
+    ov.addEventListener('input', e => { if (e.target.id === 'qsi') { qsQ = e.target.value; ov.querySelector('.qsres').innerHTML = qsResults(); try { i18nApply(ov.querySelector('.qsres')); } catch {} } });
+    ov.addEventListener('keydown', e => { if (e.key === 'Escape') qsClose(); });
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-qsgo],[data-qsclose]'); if (!b) return; if ('qsclose' in b.dataset) { qsClose(); return; } const x = QS[+b.dataset.qsgo]; if (x) qsGo(x.go); }); }
+  ov.innerHTML = `<div class="lobar qsbar"><input type="search" id="qsi" placeholder="🔍 Search Blue’s HQ" aria-label="Search Blue’s HQ" autocomplete="off" enterkeyhint="search" value="${esc(qsQ)}"><button class="btn alt sm" data-qsclose>Close</button></div><div class="qsres">${qsResults()}</div>`;
+  ov.hidden = false; document.documentElement.classList.add('leadopen');
+  try { i18nApply(ov); } catch {}
+  const i = ov.querySelector('#qsi'); if (i) { i.focus(); i.select(); }
+}
+function qsClose() { const ov = document.getElementById('qso'); if (ov) ov.hidden = true; if (!document.querySelector('#gov:not([hidden]), #leadov:not([hidden])')) document.documentElement.classList.remove('leadopen'); }
+function qsGo(o) {
+  qsClose();
+  if (o.guide) { guideOpen(o.guide); return; }
+  tab = o.tab; if (o.sub) subSel[o.tab] = o.sub; if (o.lsub) lsub = o.lsub; msg = ''; render(); pageTo(0);
+  setTimeout(() => { const n = o.sel ? document.querySelector('#main ' + o.sel) : o.id ? document.getElementById(o.id) : null; const box = n && (n.closest('.ck') || n);
+    if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.classList.add('qsflash'); setTimeout(() => box.classList.remove('qsflash'), 1800); } }, 80);
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qsb'); if (b) { e.preventDefault(); qsOpen(); } });
