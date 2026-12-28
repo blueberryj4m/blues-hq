@@ -32,10 +32,10 @@
   },
   {
    "id": "pings",
-   "text": "## 🔔 ꜱᴛᴇᴘ 3: ᴛᴜʀɴ ᴏɴ ɴᴏᴛɪꜰɪᴄᴀᴛɪᴏɴꜱ\n-# 👤 Me → 🔔 Notifications\n1️⃣ Tick what you want pings for\n2️⃣ Tap **Turn on notifications**, then **Allow** when your phone asks\n3️⃣ Tap **Send a test** to check it works\n4️⃣ If you change your ticks later, tap **Save**\n- **Every event, 10 min before** is off at first, tick it if you want all of them\n- **Shadow Blight Sundays** pings you when each blight shows up and reminds you to collect before reset\n- Your caravan day, Cheese Thief and Elixir pings only come for your own turns\n- In both alliances: **One notification for both alliances** stops you getting the same ping twice",
+   "text": "## 🔔 ꜱᴛᴇᴘ 3: ᴛᴜʀɴ ᴏɴ ɴᴏᴛɪꜰɪᴄᴀᴛɪᴏɴꜱ\n-# 👤 Me → 🔔 Notifications\n1️⃣ Tick what you want pings for\n2️⃣ If you ticked **✨ Double dip rounds**, pick **Quiet hours** so they don’t wake you\n3️⃣ Tap **Turn on notifications**, then **Allow** when your phone asks\n4️⃣ Tap **Send a test** to check it works\n5️⃣ If you change anything later, tap **Save**\n- **Every event, 10 min before** is off at first, tick it if you want all of them\n- **Shadow Blight Sundays** pings you when each blight shows up and reminds you to collect before reset\n- **✨ Double dip rounds** pings you as each one starts on duel days. **Quiet hours** only hold back those pings, and they’re in your own time\n- Your caravan day, Cheese Thief and Elixir pings only come for your own turns\n- In both alliances: **One notification for both alliances** stops you getting the same ping twice",
    "pic": "site/howto/402/pings.webp",
    "alt": "Blue’s HQ: Step 3: turn on notifications",
-   "sum": "ebc085970917"
+   "sum": "cb08331692ea"
   },
   {
    "id": "topbar",
@@ -53,10 +53,10 @@
   },
   {
    "id": "my-day",
-   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ **✨ Double points** shows when a duel job counts for Survival Battle too, so save it for then\n5️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n6️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- **Alliance Duel** is everything that scores for the duel today. **Survival Battle** only shows the round on now, so it changes every 4 hours\n- Event jobs show up on the days they’re on\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- Falcon Quests are under **Alliance Duel** on Monday, Wednesday and Friday, and under **Every few hours** on the other days\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
+   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ **✨ Double points** shows when a duel job counts for Survival Battle too, so save it for then\n5️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n6️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- **Alliance Duel** is everything that scores for the duel today. **Survival Battle** only shows the round on now, so it changes every 4 hours\n- Event jobs show up on the days they’re on\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- On iPhone with **⏰ Alarms on silent** set up, ticking one of these sets an alarm in your Clock app too, 2 minutes before it’s ready\n- In a KvK week the plunder job names the server to plunder, once the leaders add it\n- Falcon Quests are under **Alliance Duel** on Monday, Wednesday and Friday, and under **Every few hours** on the other days\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
    "pic": "site/howto/402/my-day.webp",
    "alt": "Blue’s HQ: Today: my day",
-   "sum": "3e43084789f5"
+   "sum": "bfc5a33fbaf8"
   },
   {
    "id": "timers",
@@ -67,10 +67,10 @@
   },
   {
    "id": "add-timer",
-   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n- It can read Covert Ops from the map or the list, a few at once\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
+   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n5️⃣ From a **Covert Ops** list, only the best op is ticked. Take a new screenshot when you go to claim it, because better ones may have shown up\n6️⃣ **Tick them all** if you want a timer for every one\n- It can read Covert Ops from the map or the list. A map screenshot ticks every timer it finds\n- **👍 only**, **UR**, **SSR** and **SR** pick which ops show\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
    "pic": "site/howto/402/add-timer.webp",
    "alt": "Blue’s HQ: Today: add your own timer",
-   "sum": "d1df6b0b46b1"
+   "sum": "b4f048fe9130"
   },
   {
    "id": "duel",
@@ -165,10 +165,10 @@
   },
   {
    "id": "alarms",
-   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
+   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n- Ticking an **Every few hours** job in **✅ My day** sets an alarm by itself, 2 minutes before it’s ready again\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
    "pic": "site/howto/402/alarms.webp",
    "alt": "Blue’s HQ: Me: alarms on silent (iPhone)",
-   "sum": "b5dac060b974"
+   "sum": "1d3ebb4ff0dd"
   },
   {
    "id": "account",
