@@ -10,6 +10,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, '..');
 export const USER = { '376': 'primrose', '402': 'marigold' };
+// who the leaders' pictures are taken as: the Goddess, and the Recruiter (the only one with 🔑 Logins)
+export const LEAD = { '376': ['tansy', 'pebble'], '402': ['fennel2', 'yarrow2'] };
 const NAMES = { '376': 'Primrose', '402': 'Marigold' };
 // invented names only: check them against the member lists before adding more
 const W1 = ['Clover', 'Bramble', 'Pebble', 'Saffron', 'Tansy', 'Quill', 'Thistle', 'Moss', 'Sorrel', 'Figwort', 'Nettle', 'Larkspur', 'Teasel', 'Yarrow', 'Borage', 'Fennel', 'Cricket', 'Dewdrop', 'Acorn', 'Tinder', 'Lantern', 'Velvet', 'Harbour', 'Cobble', 'Rusty', 'Marble', 'Pumpkin', 'Sparrow', 'Juno', 'Orchard', 'Waffle', 'Nutmeg'];
@@ -22,9 +24,9 @@ function roster(srv, t0) {
   const R = rnd(srv === '376' ? 41 : 87), names = NM(srv).slice(0, srv === '376' ? 96 : 84);
   const members = names.map((n, i) => {
     const me = i === 0, might = me ? 52e6 : Math.round(24e6 + R() * 70e6), sanc = me ? 28 : 24 + Math.floor(R() * 5), cap = sanc * 5;
-    const h = (ids, lo) => ids.map((id, j) => [id, me ? [cap, cap, 126, cap, 131][j] : cap - Math.floor(R() * lo), me ? [41, 36, 26, 38, 32][j] : 20 + Math.floor(R() * 25)]);
-    const p = might * 0.36, load = 12500;
-    const sq = [[1, Math.round(p), me ? 11820 : load, load, h([1, 5, 3, 4, 2], 12), [[10, me ? 11820 : load]]], [2, Math.round(p * 0.62), 9800, 9800, h([6, 9, 7, 8, 10], 25), [[9, 9800]]], [3, Math.round(p * 0.3), 7000, 7000]];
+    const h = (ids, lo) => ids.map((id, j) => [id, me ? [cap, cap, 126, cap, 131][j] : cap - (low ? 12 + j * 3 : 0) - Math.floor(R() * lo), me ? [41, 36, 26, 38, 32][j] : 20 + Math.floor(R() * 25)]);
+    const low = [52, 58, 71].includes(i), p = might * (low ? 0.2 : 0.36), load = 12500;
+    const sq = [[1, Math.round(p), me ? 11820 : low ? 9400 : load, load, h([1, 5, 3, 4, 2], 12), [[10, me ? 11820 : low ? 9400 : load]]], [2, Math.round(p * 0.62), 9800, 9800, h([6, 9, 7, 8, 10], 25), [[9, 9800]]], [3, Math.round(p * 0.3), 7000, 7000]];
     return [String(9000000 + (srv === '376' ? 0 : 5000) + i), n, i === 1 ? 'R5' : i < 9 && i > 1 ? 'R4' : i < 45 ? 'R3' : 'R2', might, sanc, me ? 1420 : 300 + Math.floor(R() * 1600), me ? 486200 : Math.round(R() * 9e5), 10, me ? 2400 : Math.round(R() * 5000), me ? 6000 : Math.round(R() * 7000), me ? 1.3e6 : Math.round(R() * 2.4e6 - 2e5), sq];
   });
   return { heroes: HERO, at: Math.round(t0 / 1000) - 15 * 3600, power: members.reduce((a, m) => a + m[3], 0), count: members.length, members };
@@ -38,7 +40,12 @@ function leadState(srv, today, r) {
   const game = (date, team, time, o, me, res) => { const su = T(o, 24); if (me) su[7] = 'p0';
     const at = i => su[i];
     return { id: 'g' + team + date, date, team, time, su: su.map((id, i) => ({ id, sub: i >= 20 })), pos: { obs: [at(0), at(1)], al1: [at(2), at(3)], al2: [at(4), at(5)], mig: [at(6)], ht1: [at(7), at(8)], ht2: [at(9), at(10)], hit: [at(11), at(12), at(13)], cas: [at(0), at(7), at(11)], alt: [at(2), at(4)], rel: [at(12), at(13)] }, pl: res ? su.slice(0, 20).map((id, i) => ({ id, pts: 5200000 - i * 211000 })) : [], res: !!res }; };
-  return { v: 1, listAt: today, players, car: { days, minAct: 100 }, eli: { games: [game(prev, 'A', '09:00', 1, true, true), game(prev, 'B', '18:00', 30, false, true), game(fri, 'A', '09:00', 1, true), game(fri, 'B', '18:00', 30, false)] }, opt: {} };
+  return { v: 1, listAt: today, players, car: { days, minAct: 100 }, eli: { games: [game(prev, 'A', '09:00', 1, true, true), game(prev, 'B', '18:00', 30, false, true), game(fri, 'A', '09:00', 1, true), game(fri, 'B', '18:00', 30, false)] }, opt: { v: 1, weeks: { [fri]: signups(players) } } };
+}
+// who signed up in game for which Elixir time, and what they voted in the Discord poll
+function signups(players) {
+  const R = rnd(29), reg = {}, poll = {}; for (const p of players.slice(0, 58)) { const t = ['09', '18', '23'].filter((_, i) => R() < [0.62, 0.7, 0.3][i]); if (!t.length) t.push('18'); reg[p.id] = t; if (R() < 0.7) poll[p.id] = t.map(x => R() < 0.2 ? x + 's' : x).sort(); }
+  return { reg, poll, pin: {}, adj: [] };
 }
 const POSTS = {
   '376': [['blue', 'blue', 'Undead Siege tonight', 'It starts at 16:30 server time\nPut your squads on your walls before you log off, and tick it in the app so the leaders know 🩵'], ['bramble', 'leader', 'Elixir teams are up', 'Check your spot in Alliance → Elixir. If you can’t make your time, message me before Friday'],
@@ -68,7 +75,9 @@ export async function startDemo({ out, t0 }) {
   process.env.BHQ_BUILD = path.join(REPO, 'build/build.mjs');
   const S = await import(pathToFileURL(mod).href + '?' + Date.now()); fs.rmSync(mod);
   seed(S, today, t0);
-  return { ...S, today, t0, site };
+  // as on the live server: the schedule's Discord posts are switched on (dcplan)
+  const handle = b => { const r = S.handle(b), on = o => { if (o && typeof o === 'object') { if (o.picks || o.inbox) o.dcplan = true; else for (const k of ['feed', '376', '402']) on(o[k]); } }; on(r); return r; };
+  return { ...S, handle, today, t0, site };
 }
 function seed({ DB, mem }, today, t0) {
   const ago = h => new Date(t0 - h * 36e5).toISOString(), wkOf = k => addD(k, -((new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7));
@@ -86,6 +95,20 @@ function seed({ DB, mem }, today, t0) {
     fb('siege-' + (new Date(C + 'T00:00:00Z').getUTCDay() > 1 ? C : addD(today, -4)), { lvl: 5, might: '7.7M', sanc: 24 }, [{ rate: 'ok', wave: 20, reinf: false }, { rate: 'hard', wave: 20, reinf: true }, { rate: 'hard', wave: 17 }, { rate: 'ok', wave: 20, reinf: false }]);
     const me = USER[s]; mem[me].prefs = { avatar: 'blue' };
     [['claim', `${s}: CLAIM 2 h op`, 41, 2], ['help', `${s}: HELP Pebble · UR`, 72, 2], ['other', `${s}: Shield · 8 h`, 395, 5]].forEach(([kind, label, m, p]) => DB.timers.push({ id: DB.id++, username: me, srv: s, kind, label, ends_at: new Date(t0 + m * 6e4).toISOString(), ping_at: new Date(t0 + (m - p) * 6e4).toISOString(), silent: false }));
-    DB.box.push({ id: DB.id++, u: me, srv: s, kind: 'help', lead: false, subject: 'Which hero next', body: 'x', status: 'done', reply: 'Zoya first, then finish Marlena’s stars', at: ago(30) });
+    DB.box.push({ id: DB.id++, u: me, srv: s, kind: 'help', lead: false, subject: 'Which hero next', body: 'I have enough shards for one more star. Who should get it?', status: 'done', reply: 'Zoya first, then finish Marlena’s stars', at: ago(30) });
+    seedLead(s);
+  }
+  // the leaders' side: who holds which role, mail from members, a recap, time off, who's coming and a few jobs already ticked
+  function seedLead(s) {
+    const mm = Object.values(mem).filter(m => m.role !== 'king' && m.srvs.includes(s)), L = mm.filter(m => m.role !== 'member').map(m => m.u), U = mm.filter(m => m.role === 'member' && m.u !== USER[s]).map(m => m.u);
+    const R = ['manager', 'godofwar', 'recruiter', 'shapeshifter', 'goddess', 'guide', 'progresstracker', 'diplomat'], council = U.slice(0, 2);
+    DB.docs[s].roles = { v: { who: Object.fromEntries(R.map((r, i) => [r, [L[i]]])), council, names: Object.fromEntries([...L, ...council].map(u => [u, mem[u].n])) }, rev: 1 };
+    [['safehouse', U[21], 'A problem with another player', 'x', 'new', 9], ['idea', U[17], 'An idea for the app', 'x', 'seen', 7], ['rank', U[14], 'Rank', 'Can I move up to R3? I’m on every day and I join all the rallies', 'working', 5], ['help', U[8], 'Undead Siege', 'My walls went down on wave 17. Which squad should I leave at home, and how many troops do I need?', 'new', 2]]
+      .forEach(([kind, u, subject, body, status, h]) => DB.box.push({ id: DB.id++, u, srv: s, kind, lead: false, subject, body, status, reply: null, at: ago(h) }));
+    DB.posts.unshift({ id: DB.id++, srv: s, author: 'blue', kind: 'recap', title: 'Server recap: Monday to Wednesday', body: 'What happened\n- The server’s leaders agreed the times for Saturday\n- Two alliances moved closer to the middle\n\nWhat’s next\n- Reply about the truce by Thursday 17:00\n- Remind everyone to shield before Saturday', urgent: false, at: ago(4) });
+    const row = (u, a, b, note, src) => ({ id: 'aw' + u, u, n: mem[u].n, from: addD(today, a), to: addD(today, b), note, by: u, ...(src ? { src } : {}), at: t0 });
+    DB.docs[s].away = { v: { rows: [row(U[11], -1, 2, 'Holiday, shield up'), row(U[19], 2, 5, 'Low activity'), row(U[26], 4, 9, 'Travelling', 'discord')] }, rev: 1 };
+    const pick = (event, list) => list.forEach(([choice, a, b]) => U.slice(a, b).forEach(u => DB.picks.push({ srv: s, u, event, choice })));
+    const ck = 'ch' + today.replace(/-/g, ''); pick(ck, [['c1', 0, 9], ['c2', 9, 14], ['off', 14, 18], ['no', 18, 20]]); pick('siege', [['in', 0, 24], ['no', 24, 27]]); pick('royal', [['in', 2, 21], ['no', 21, 23]]); pick('crystal', [['s1', 0, 8], ['s2', 8, 15], ['no', 15, 17]]);
   }
 }
