@@ -392,3 +392,6 @@ html.app main{padding-bottom:20px}
 #hto ul{margin:14px 0 0;padding:12px 14px 12px 30px;border-radius:14px;background:var(--card);font-size:14.5px;line-height:1.45;display:grid;gap:7px}#hto li{overflow-wrap:anywhere}#hto code{background:#eadfce;border-radius:5px;padding:0 5px}
 #hto .htr{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 14px;margin:0 0 7px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}#hto .htr b{flex:1;font-weight:500;min-width:0}#hto .htr i{font-style:normal;opacity:.5}
 #hto .htn{display:flex;justify-content:space-between;gap:10px;margin-top:18px}#hto .httour{margin-top:12px}
+
+/* 📈 Activity (28 Dec) */
+.acl{margin:8px 0 0}.acr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:7px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}.acr:first-child{border-top:0}.acr>div:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acn{font-weight:700;text-align:right}.acs{grid-column:1/-1}.acq .acs{color:var(--no,#a33)}.acld summary .rn{white-space:nowrap}

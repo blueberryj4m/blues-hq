@@ -163,18 +163,27 @@ function tmPeek() {
 // Kept per account (alliance) on this phone; with pings on, each one is also a server timer (label "<name> ready") so the phone
 // gets a ping and other devices pick it up. Hours are the ones from her old HQ.
 const CYC = [['stam', '⚡ Stamina', 4, 'twice a day, 4 h apart'], ['tav', '🍺 Tavern free recruit', 58, 'about every 58 h'], ['falc', '🦅 Falcon Quests', 6, 'cash in on Mon, Wed and Fri'],
-  ['sanc', '🏯 Sanctuary rewards', 7, 'idle rewards stop at 7 h'], ['expl', '⛺ Explorer Camp', 7, 'idle rewards stop at 7 h'], ['gens', '🏭 Generators', 7, 'collect resources every 7 h']];
+  ['sanc', '🏯 Sanctuary rewards', 7, 'idle rewards stop at 7 h'], ['expl', '⛺ Explorer Camp', 7, 'idle rewards stop at 7 h'], ['gens', '🏭 Generators', 7, 'collect resources every 7 h'],
+  // Blue, 28 Dec: "you gotta donate to alliance tech every 6 hours so make it unchecked every 6 hours and add it to the timed ones",
+  // then "same thing" for the allies' covert ops, Plunder 4 caravans and the enemy covert ops lines (6 hours like the donation)
+  ['donate', '🏛️ Alliance tech donation', 6, 'every 6 hours'], ['allyops', '🕵️ Allies’ covert ops check', 6, 'every 6 hours'],
+  ['plunder', '🐪 Caravan plunders', 6, 'every 6 hours'], ['enemyops', '🎯 Enemy covert ops check', 6, 'every 6 hours']];
+// and "add the timed ones to the list and make them look like the rest, just make it so when u tick it, it sends u notification when its
+// ready again and unchecks itself": they're rows of ✅ Today's checklist now (p1). A tick starts the countdown and the ping; when it's
+// ready again the row is unticked by itself. Tapping a ticked row takes the tick and its ping away.
+const CYC_CK = { stam: 'Collect stamina', tav: 'Free recruit in the Tavern', falc: 'Falcon Quests', sanc: 'Collect Sanctuary rewards', expl: 'Collect Explorer Camp rewards', gens: 'Collect from the generators' };
 const cycLab = n => n + ' ready', CYC_LAB = new Set(CYC.map(c => cycLab(c[1])));
 const cyKey = () => `bhq.cyc.${(S && S.u) || ''}.${SET.srv}`;
 let CYM = '';
 function cyGet() { try { return JSON.parse(localStorage.getItem(cyKey()) || '{}') || {}; } catch { return {}; } }
 function cyPut(o) { try { localStorage.setItem(cyKey(), JSON.stringify(o)); } catch {} }
 // when it was last collected: this phone's tap, or a server timer from another device (its end minus the hours)
+const cyOf = id => CYC.find(x => x[0] === id), cyNext = c => { const l = cyLast(c); return l ? l + c[2] * 36e5 : 0; }, cyOn = c => cyNext(c) > now();
 function cyLast(c) { let t = cyGet()[c[0]] || 0; for (const x of tmLocal()) if (isLab(x.label, cycLab(c[1])) && x.srv === SET.srv) t = Math.max(t, Date.parse(x.ends_at) - c[2] * 36e5); return t; }
 async function cyCollect(id) {
   const c = CYC.find(x => x[0] === id); if (!c) return;
   const o = cyGet(); o[id] = now(); cyPut(o); CYM = ''; render();
-  if (!tmOnline() || DEV.cycPing === false) return;
+  if (!tmOnline()) return;
   const lab = cycLab(c[1]), end = now() + c[2] * 36e5;
   try {
     for (const t of tmLocal().filter(x => isLab(x.label, lab) && x.srv === SET.srv && !x.loc)) { await api('untimer', { id: t.id }).catch(() => {}); TM.list = tmLocal().filter(x => x !== t); }
@@ -183,15 +192,12 @@ async function cyCollect(id) {
   } catch (e) { CYM = e.message || 'Couldn’t set the ping. The timer still counts down here.'; }
   render();
 }
-function cycCard() {
-  if (!S) return '';
-  const n = now(), ping = tmOnline() && DEV.cycPing !== false, noPush = ping && !(DEV.push && DEV.push.on);
-  return `<section class="card" id="cyc"><h2>🔁 Repeating timers <small>tap when you collect</small></h2>${CYM ? `<p class="small tmsg">${esc(CYM)}</p>` : ''}
-${CYC.map(c => { const last = cyLast(c), next = last + c[2] * 36e5, left = next - n;
-    return `<div class="tmr cy"><span class="tl"><b>${c[1]}</b><small>${!last ? `<span>${esc(c[3])}</span>` : left <= 0 ? '<span class="due">Ready now</span>' : `<span>${esc(tWhen(next))}</span>`}</small></span>${last && left > 0 ? `<span class="cd">${inTxt(left)}</span>` : '<span></span>'}<span>${last && left > 0 ? alarmBtn(next, tmName(c[1] + ' ready', SET.srv)) : ''}</span><button class="btn sm${last && left > 0 ? ' alt' : ''}" data-cyc="${c[0]}">Collected</button></div>`; }).join('')}
-${tmOnline() ? `<label class="small cyp"><input type="checkbox" data-cycping${ping ? ' checked' : ''}> 🔔 Ping my phone when each one is ready</label>` : ''}
-${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
-</section>`;
+async function cyUndo(id) {
+  const c = cyOf(id); if (!c) return;
+  const o = cyGet(); delete o[id]; cyPut(o); CYM = '';
+  const lab = cycLab(c[1]), mine = tmLocal().filter(x => isLab(x.label, lab) && x.srv === SET.srv);
+  TM.list = tmLocal().filter(x => !mine.includes(x)); tmSave(); render();
+  for (const t of mine.filter(x => !x.loc)) await api('untimer', { id: t.id }).catch(() => {});
 }
 // 👑 Minister turns (Blue, 24 Dec: "wanna be able to set minister timers via screenshot for a certain time. also read the minister name /
 // i want it to say (SERVER): Minister of xxxx 🔨(emoji that suits)"). A screenshot of the post (after closing and opening it again) shows its
@@ -467,7 +473,4 @@ document.addEventListener('input', e => {
   if (f === 'left' || f === 'q') { const id = e.target.id, pos = e.target.selectionStart; render(); const n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   else { const btn = document.querySelector('[data-tfadd]'); if (btn && TF.kind === 'other') btn.disabled = !(TF.note || '').trim() || !parseLeft(TF.left); }
 });
-document.addEventListener('change', e => { if (!e.target.dataset || !('cycping' in e.target.dataset)) return; DEV.cycPing = e.target.checked; saveDev();
-  if (!DEV.cycPing && tmOnline()) for (const t of tmLocal().filter(x => [...CYC_LAB].some(l => isLab(x.label, l)) && !x.loc && Date.parse(x.ends_at) > now())) tmDel(t.id); // pings off: take the waiting ones away too
-  render(); });
 document.addEventListener('change', e => { if (e.target.dataset && 'tshot' in e.target.dataset && e.target.files && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ocrRead(f); } });
