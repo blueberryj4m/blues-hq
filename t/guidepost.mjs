@@ -87,3 +87,11 @@ assert.deepEqual(Object.keys(kv.guidepost.done['alliance-research']).sort(),['40
 r=await go({id:'alliance-research',remove:true,to:['376']}); assert.equal(r[1]['376'].removed,false); assert.equal(calls.length,1,'nothing left to remove');
 kv.guidepost.done['wrong']={'376':{th:'1585889169127768235',pic:'1'}}; r=await go({id:'wrong',remove:true,to:['376']}); assert.ok(/not in this forum/.test(r[1]['376'].err)); assert.equal(calls.length,1);
 console.log('ok remove');
+// 28 Dec: a guide sent with "to" stays on those servers for good (a DEN-only guide; its Blue's Clues version is PRSM-only)
+calls.length=0; breakAt=null; const Z={id:'den-rally-guide',title:'DEN rally guide',img:`https://raw.githubusercontent.com/blueberryj4m/blues-hq/${'b'.repeat(40)}/guides/den-rally-guide.png`,tag:'Events',to:['376']};
+r=await go(Z); assert.ok(r[1]['376'].ok,JSON.stringify(r)); assert.equal(r[1]['402'],undefined); assert.deepEqual(kv.guidepost.done['den-rally-guide'].only,['376']);
+const posted=calls.length; assert.ok(posted>=2 && calls.every(c=>!c[0].includes('1567650249344819250')),'nothing went to PRSM');
+r=await go({...Z,to:undefined}); assert.equal(r[1]['402'],undefined,'run again without to: still DEN only'); assert.equal(calls.length,posted,'nothing posted twice');
+r=await go({...Z,to:['402'],replace:true,img:Z.img.replace('den-rally-guide.png','den-rally-guide-v2.png')}); assert.equal(r[1]['402'],undefined,'to cannot widen it later');
+assert.ok(r[1]['376'].ok); assert.equal(calls.length,posted+1); assert.equal(calls[calls.length-1][2],'PATCH','replace swaps DEN’s picture only');
+console.log('ok only');

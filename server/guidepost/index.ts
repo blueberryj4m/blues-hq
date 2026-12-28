@@ -82,13 +82,21 @@ async function run(b: J, cfg: J, tok: string) {
     fd.append('files[0]', new Blob([await pics[i].arrayBuffer()], { type: png ? 'image/png' : 'image/jpeg' }), fn);
     return await dc(path, { method, headers: H, body: fd });
   };
-  const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), to = (b.to || Object.keys(MAP)).filter((s: string) => MAP[s]);
+  // 28 Dec: Blue's rally guide is per server (another player's picture only in DEN, the Blue's Clues one only in PRSM and the app). A guide first sent
+  // with "to" keeps that list in its row ("only"), so running it again, or replacing its picture later, can never reach the other server.
+  const id = String(b.id || ''), title = smallCaps(String(b.title || '')), text = String(b.text || '').trim(), prev = (cfg.done || {})[id];
+  const only: string[] | null = prev && Array.isArray(prev.only) ? prev.only : null;
+  const to = ((only || b.to || Object.keys(MAP)) as string[]).filter((s: string) => MAP[s] && (!only || only.includes(s)));
   if (!b.dry && !b.find && !/^[a-z0-9-]{2,60}$/.test(id)) throw new Fail(400, 'id');
   if (!b.dry && !b.remove && !b.find) {
     if (!title || [...title].length > 100) throw new Fail(400, 'title');
     if (text.length > 2000) throw new Fail(400, 'text');
     if (!IMG_OK.test(String(b.img))) throw new Fail(400, 'img');
     if (b.img2 !== undefined && (!IMG_OK.test(String(b.img2)) || b.img2 === b.img)) throw new Fail(400, 'img2');
+  }
+  if (Array.isArray(b.to) && !only && !b.dry && !b.find && !b.remove && !b.adopt) { // remember the servers before anything is posted
+    const ok = (b.to as string[]).filter(s => FORUM[s]); if (!ok.length) throw new Fail(400, 'to');
+    ((cfg.done ||= {})[id] ||= {}).only = ok; await saveDone(id, cfg);
   }
   const out: J = {};
   for (const srv of to) {
