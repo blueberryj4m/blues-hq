@@ -207,6 +207,29 @@ function actOut(srv, list) {
   return { days, v: Object.fromEntries(list.map(m => [String(m.uid), days.map(d => ha[d][String(m.uid)] ?? null)])) };
 }
 
+// KvK attendance (Blue, 28 Dec: yes to a list in Blue's HQ, updated at each refresh). kvk.json (build/kvk.js, optional) holds the last Saturday
+// battle: who the tracker saw around the Royal City, every 5 minutes. hist.json keeps 8 battles, each with the member list from right after it,
+// so people who joined later never show as "not seen".
+function kvkOut(srv, list) {
+  const K = rd('kvk.json', true), x = K && K[srv], h = ((HIST.kvk ||= {})[srv] ||= {}), now = new Map(list.map(m => [String(m.uid), m]));
+  if (x && x.day && x.start && x.end && Array.isArray(x.rows)) {
+    const old = h[x.day] || {}, ls = HIST[srv] || {}, lk = Object.keys(ls).filter(k => k >= x.day).sort()[0];
+    h[x.day] = { foe: x.foe, side: x.side, start: x.start, end: x.end, won: x.won, hold: x.hold, times: x.times,
+      on: old.on || (lk && lk <= addD(x.day, 2) ? Object.keys(ls[lk]) : null), seen: { ...old.seen, ...Object.fromEntries(x.rows.map(r => [String(r[0]), [r[1], r[2]]])) } };
+  }
+  for (const k of Object.keys(h).sort().slice(0, -8)) delete h[k];
+  return Object.keys(h).sort().reverse().map(k => {
+    const b = h[k], T = b.times.filter(t => t >= b.start && t <= b.end), rows = [], early = [];
+    for (const [uid, [name, iv]] of Object.entries(b.seen)) {
+      const z = t => (iv.find(([, f, to]) => t >= f && t <= to) || [0])[0], hit = T.filter(z), nm = now.has(uid) ? now.get(uid).name : name;
+      // [uid, name, looks they were seen at, zones (1 = Cursed Land, 2 = near the Royal City), first look, last look, still in the alliance]
+      if (hit.length) rows.push([uid, nm, hit.length, [...new Set(hit.map(z))].sort(), hit[0], hit[hit.length - 1], now.has(uid) ? 1 : 0]); else early.push([uid, nm, Math.min(...iv.map(i => i[1])), now.has(uid) ? 1 : 0]);
+    }
+    const got = new Set(rows.concat(early).map(r => r[0])), on = b.on || [...now.keys()], miss = on.filter(u => !got.has(u));
+    return { k, foe: b.foe, side: b.side, start: b.start, end: b.end, won: b.won, hold: b.hold, n: T.length, of: miss.length + got.size, rows, early, miss: miss.filter(u => now.has(u)).map(u => [u, now.get(u).name]), gone: miss.filter(u => !now.has(u)).length };
+  });
+}
+
 // ---------- push plan: what to send when, for the next ~36 hours (the server's tick sends them) ----------
 function hqCalendar() {
   const hq = fs.existsSync(path.join(inDir, 'hq.html')) ? fs.readFileSync(path.join(inDir, 'hq.html'), 'utf8') : '';
@@ -286,7 +309,7 @@ for (const [srv, cfg] of Object.entries(SRVS)) {
     leaders: list.filter(m => isLeadRank(m.rank) || titleOf(srv, m.uid)).sort((a, b) => b.might - a.might).map(m => [m.name, (String(m.rank).match(/^R\d/) || [m.rank])[0], titleOf(srv, m.uid)]),
     notes: [...(NOTES.all || []), ...(NOTES[srv] || [])].filter(n => n && n.text && (!n.until || n.until >= today)) };
   LEAD[srv] = { roster: list.map(m => [m.uid, m.name, m.rank, m.might, m.sanc, m.act, m.kills, m.d7, m.mainPow, m.score, m.flags.map(x => x.t), dmText(m, srv), m.main ? (m.main[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5)]) : [], m.main ? m.main[5] : [], m.sq.map(q => [q[0], q[1]]), [m.honor ?? null, m.tech ?? null]]),
-    noShows: li.noShows, turns: li.turns, act: actOut(srv, list) };
+    noShows: li.noShows, turns: li.turns, act: actOut(srv, list), kvk: kvkOut(srv, list) };
   for (const m of list) {
     const pid = li.pidByUid.get(m.uid), cx = pid ? li.per[pid] : null;
     ME[srv + ':' + m.uid] = { srv, name: m.name, rank: m.rank, title: titleOf(srv, m.uid), don: [m.honor ?? null, m.tech ?? null], might: m.might, sanc: m.sanc, act: m.act, kills: m.kills, d7: m.d7, rankNo: m.rankNo, count: list.length,

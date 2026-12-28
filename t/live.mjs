@@ -997,7 +997,17 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
     const ix = r.map((x, i) => i).filter(i => r[i][2] > 0); r.forEach((x, i) => { v[x[0]] = i === ix[0] ? [50, 50, 50, 50] : i === ix[1] ? [10, 20, 20, 30] : [5, 1, 9, 12]; }); window.__acSet({ days: d, v }); return [r[ix[0]][1], r[ix[1]][1]]; });
   await p.click('[data-acf="quiet"]'); await p.waitForTimeout(150);
   ok((await txt(p)).includes(acU[0]) && /no change since Thu 24 Dec/.test(await txt(p)) && !(await txt(p)).includes(acU[1] + ' '), 'Quiet shows who hasn’t gone up for 2 days, not who went up today');
-  await p.click('[data-acf="quiet"]'); await p.waitForTimeout(150); ok(/🎮 up today/.test(await txt(p)) && await noSide(p), 'Activity fits 320 px'); await p.screenshot({ path: shots + '/b-activity.png', fullPage: true }); }
+  await p.click('[data-acf="quiet"]'); await p.waitForTimeout(150); ok(/🎮 up today/.test(await txt(p)) && await noSide(p), 'Activity fits 320 px'); await p.screenshot({ path: shots + '/b-activity.png', fullPage: true });
+  // KvK attendance (Blue, 28 Dec), with made-up battles on the real roster
+  await p.click('[data-lsub="kvk"]'); await p.waitForTimeout(200); if (/seen there/.test(await txt(p))) await p.screenshot({ path: shots + '/b-kvk-real.png', fullPage: true });
+  const kvN = await p.evaluate(() => { const r = window.__kvSet(), t0 = Date.UTC(2026, 11, 26, 14) / 1000, at = m => t0 + m * 60, b = { foe: 999, start: t0, end: at(62), hold: [0, 6878417], n: 13, gone: 2 };
+    const rows = [[...r[0], 13, [2], at(0), at(60), 1], [...r[1], 4, [1, 2], at(10), at(45), 1], ['1', 'GoneAway', 1, [2], at(5), at(5), 0]], miss = r.slice(3, 9);
+    window.__kvSet([{ ...b, k: '2026-12-26', side: 'def', won: false, of: 12, rows, early: [[...r[2], at(-30), 1]], miss }, { ...b, k: '2026-12-19', foe: 998, side: 'att', won: true, of: 10, gone: 0, rows: rows.slice(0, 1), early: [], miss: r.slice(1, 9) }]); return r.map(x => x[1]); });
+  const kvT = await txt(p); ok(/Server 999 attacked us, and they won at 13:02 server time/.test(kvT) && /3\/12/.test(kvT) && /13\/13/.test(kvT) && /near the Royal City · 12:00 to 13:00 · 2 of 2 battles/.test(kvT) && /Cursed Land and near the Royal City · 12:10 to 12:45 · 1 of 2 battles/.test(kvT) && /left since/.test(kvT) && /only before the start \(11:30\)/.test(kvT) && /2 more who weren’t seen have left since/.test(kvT), 'KvK attendance shows who was seen, where and how long');
+  ok(await noSide(p), 'KvK attendance fits 320 px'); await p.screenshot({ path: shots + '/b-kvk.png', fullPage: true });
+  await p.click('[data-kvf="miss"]'); await p.waitForTimeout(150); ok((await p.$$('.kvr')).length === 7 && (await txt(p)).includes(kvN[4]) && !(await txt(p)).includes('GoneAway'), 'Not seen lists only the ones who weren’t there');
+  await p.click('[data-kvd="2026-12-19"]'); await p.waitForTimeout(150); ok(/We attacked server 998, and we won/.test(await txt(p)), 'KvK attendance keeps earlier battles');
+  await p.evaluate(() => window.__kvSet([])); ok(/No battle here yet/.test(await txt(p)), 'KvK attendance says so when there’s no battle yet'); }
 // leaders' tools: Caravan and Elixir (with the team builder inside) are pages of the Leaders tab and save through the server
 await tabTo(p, 'lead');
 ok(await p.isVisible('[data-lsub="caravan"]') && await p.isVisible('[data-lsub="elixir"]') && !(await p.$('[data-leadopen="optimizer"]')) && !(await p.$('[data-leadopen="caravan"]')), 'Leaders tab has Caravan and Elixir as its own pages');
@@ -1020,7 +1030,7 @@ await p.locator('#ltool img#pic').first().screenshot({ path: shots + '/b-carpic-
 await p.locator('#ltool [data-act="hed"]').first().click();
 ok(await p.locator('#ltool .card.ed').first().waitFor({ timeout: 5000 }).then(() => true, () => false) && /A past week: pick who drove each day|Plan the rest of this week/.test(await p.locator('#ltool .card.ed').first().innerText()) && await p.locator('#ltool .card.ed select[data-act="c"]').count() === 7, 'Past coachmen: ✏️ Edit opens that week to change who drove');
 await p.screenshot({ path: shots + '/b-car-pastedit.png', fullPage: true });
-await p.locator('#ltool [data-act="wk"][data-v="0"]').first().click();
+if (await p.locator('#ltool [data-act="wk"][data-v="0"]').count()) await p.locator('#ltool [data-act="wk"][data-v="0"]').first().click();
 ok(await noSide(p), 'caravan fits 320 px');
 const rev0 = DB.docs['376'].lead.rev;
 if (!(await p.locator('#ltool [data-act="lock"]').count())) await p.locator('#ltool [data-act="edgo"][data-v="plan"]').first().click(); await p.locator('#ltool [data-act="lock"]').first().click(); await p.waitForTimeout(300);

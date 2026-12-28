@@ -415,7 +415,7 @@ function qsPlaces() {
     ...(L ? [ONLINE && lead('duty', '✅', 'Today’s jobs', 'jobs duties tasks leaders posts'), ONLINE && lead('inbox', '📮', 'Leaders’ mailbox', 'inbox help requests mail'),
       ONLINE && lead('recaps', '🗞️', 'Server recaps', 'recap news server'), ONLINE && lead('roles', '🧭', 'Roles', 'roles who does what'),
       ONLINE && lead('posts', '📣', 'Posts', 'posts discord mail notices schedule'), lead('help', '🤝', 'Needs help', 'weak squad needs help'),
-      lead('roster', '📋', 'Roster', 'roster members list might'), lead('activity', '📈', 'Activity', 'activity quiet inactive tracker'),
+      lead('roster', '📋', 'Roster', 'roster members list might'), lead('activity', '📈', 'Activity', 'activity quiet inactive tracker'), lead('kvk', '🏰', 'KvK attendance', 'kvk kingdom war attendance saturday battle royal city who came'),
       lead('stats', '📊', 'Stats', 'stats growth strongest'), lead('tech', '🏛️', 'Alliance tech (leaders)', 'tech donors')].filter(Boolean) : []),
     ...(typeof canLogins === 'function' && canLogins() ? [{ e: '🔑', t: 'Logins', w: 'Logins', kw: 'logins pins accounts', go: { tab: 'logins' } }] : [])
   ];

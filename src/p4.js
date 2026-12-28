@@ -89,7 +89,7 @@ ${hasDon ? `<section class="card"><h2>🏛️ Top donors <small>today, at the la
 let acD = {}, acBusy = '', acErr = '', acF = 'all', acLd = '';
 function acLoad(srv) {
   if (!ONLINE || acBusy) return; acBusy = srv; acErr = '';
-  api('activity', { srv }).then(r => { acD[srv] = r; }, e => { acErr = e.message || String(e); acD[srv] = { seen: [], fail: true }; }).finally(() => { acBusy = ''; if (lsub === 'activity') render(); });
+  api('activity', { srv }).then(r => { acD[srv] = r; }, e => { acErr = e.message || String(e); acD[srv] = { seen: [], fail: true }; }).finally(() => { acBusy = ''; if (lsub === 'activity' || lsub === 'kvk') render(); });
 }
 // the last list day this player's number went up (or was above 0 again after the weekly reset), and the first day we have
 function acGame(vals, days) {
@@ -154,6 +154,40 @@ window.__acSet = act => { const L = S && S.LD[SET.srv]; if (!L) return []; if (a
 function onClickAc(b) {
   const d = b.dataset;
   if (d.acf) { acF = acF === d.acf ? 'all' : d.acf; render(); return true; }
+  return false;
+}
+
+// ---------- 🏰 KvK attendance (Blue, 28 Dec: "yes pls" to a list from the tracker, updated at each refresh) ----------
+// L.kvk (build.mjs kvkOut): one entry per KvK Saturday, newest first. The tracker looks at the ground around the Royal City every
+// 5 minutes during the battle, so this says who stood there and for how long, never who fought.
+let kvD = '', kvF = 'all';
+const KV_Z = { 1: 'in the Cursed Land', 2: 'near the Royal City' };
+function kvkView() {
+  const srv = SET.srv, L = S.LD[srv]; if (!L) return '';
+  const B = L.kvk || [], b = B.find(x => x.k === kvD) || B[0], al = esc(SRV[srv].al);
+  if (!b) return `<section class="card"><h2>🏰 KvK attendance <small>${al}</small></h2><p class="small muted" style="margin:0">No battle here yet. It fills in at the first refresh after a KvK Saturday.</p></section>`;
+  if (ONLINE && !acD[srv] && !acBusy) setTimeout(() => acLoad(srv), 0);
+  const R = Object.fromEntries((L.roster || []).map(r => [String(r[0]), r])), un = {}; for (const x of (acD[srv] && acD[srv].seen) || []) un[x.uid] = x.u;
+  const off = uid => !!un[uid] && typeof awayOn === 'function' && awayOn(srv, un[uid], b.k), t = s => tms(s * 1000);
+  // with more than one battle: how many of the ones they were in the alliance for they came to
+  const past = uid => { let m = 0, c = 0; for (const x of B) { if (x.rows.some(r => r[0] === uid)) { m++; c++; } else if (x.miss.some(r => r[0] === uid) || x.early.some(r => r[0] === uid)) m++; } return m > 1 ? ` · ${c} of ${m} battles` : ''; };
+  const seen = b.rows.map(r => ({ uid: r[0], n: r[1], in: r[6], c: r[2], s: `📍 ${r[3].map(z => KV_Z[z] || '').filter(Boolean).join(' and ')} · ${r[4] === r[5] ? t(r[4]) : `${t(r[4])} to ${t(r[5])}`}` })).sort((x, y) => y.c - x.c || x.n.localeCompare(y.n));
+  const miss = b.early.map(r => ({ uid: r[0], n: r[1], in: r[3], c: 0, s: `🕒 only before the start (${t(r[2])})` })).concat(b.miss.map(r => ({ uid: r[0], n: r[1], in: 1, c: 0, s: 'not seen there' }))).sort((x, y) => ((R[y.uid] || [])[3] || 0) - ((R[x.uid] || [])[3] || 0));
+  const all = seen.concat(miss), away = all.filter(x => off(x.uid)), F2 = { all, seen, miss, away }[kvF] || all, whole = seen.filter(x => x.c === b.n).length;
+  const chip = (k, l, c) => `<button class="chip${kvF === k ? ' on' : ''}" data-kvf="${k}">${l} <b>${c}</b></button>`;
+  const one = x => `<li class="acr kvr"><div><b>${esc(x.n)}</b> <span class="muted">${x.in ? esc(String((R[x.uid] || [])[2] || '').slice(0, 2)) : 'left since'}</span>${off(x.uid) ? ' <span title="On time off">🏖️</span>' : ''}</div><div class="acn">${x.c ? `${x.c}/${b.n}` : '–'}</div><div class="small muted acs">${x.s}${past(x.uid)}</div></li>`;
+  const res = `${b.side === 'att' ? `We attacked server ${esc(b.foe)}` : `Server ${esc(b.foe)} attacked us`}${b.won == null ? '' : `, and ${b.won ? 'we' : 'they'} won at ${t(b.end)}`}`;
+  return `<section class="card"><h2>🏰 KvK attendance <small>${al} · ${fd(b.k)}</small></h2>${B.length > 1 ? `<div class="chips">${B.map(x => `<button class="chip${x === b ? ' on' : ''}" data-kvd="${x.k}">${fd(x.k)}</button>`).join('')}</div>` : ''}
+<p class="small" style="margin:6px 0 8px">${res}${SET.local ? '' : ' server time'}</p><div class="kgrid">${kt(`${seen.length}/${b.of}`, 'seen there')}${kt(String(whole), 'there the whole time')}</div>
+<div class="chips">${chip('all', 'Everyone', all.length)}${chip('seen', '📍 Seen', seen.length)}${chip('miss', 'Not seen', miss.length)}${away.length ? chip('away', '🏖️ Time off', away.length) : ''}</div>
+${F2.length ? `<ul class="plain acl">${F2.map(one).join('')}</ul>` : '<p class="small muted">Nobody here</p>'}
+<p class="note">Use this as a guide only. The tracker looks at the ground around the Royal City every 5 minutes, from the start until someone wins, and ${b.n}/${b.n} means they were there at every look. It can’t tell who fought: someone shielded or gathering there counts too, and someone who helped from anywhere else shows as not seen.${b.gone ? ` ${b.gone} more who weren’t seen have left since.` : ''} Anyone who joined after the battle isn’t listed.</p></section>`;
+}
+window.__kvSet = v => { const L = S && S.LD[SET.srv]; if (!L) return null; if (v) { L.kvk = v; kvD = ''; kvF = 'all'; render(); } return L.roster.map(r => [String(r[0]), r[1]]); }; // for the tests
+function onClickKv(b) {
+  const d = b.dataset;
+  if (d.kvd) { kvD = d.kvd; render(); return true; }
+  if (d.kvf) { kvF = kvF === d.kvf ? 'all' : d.kvf; render(); return true; }
   return false;
 }
 

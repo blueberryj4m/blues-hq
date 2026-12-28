@@ -293,7 +293,7 @@ function leadView() {
   const R = L.roster, flagged = R.filter(needsHelp);
   const nIb = ONLINE ? ((F() && F().inbox) || []).filter(x => x.full && x.status === 'new').length : 0, nSg = ONLINE ? ((F() && F().sugg) || []).length : 0;
   // [key, emoji, label, badge]: a neat grid of same-size tiles (Blue, 22 Dec: "i want the den leaders section to look nicer and neat")
-  const subs = (ONLINE ? [['duty', '✅', 'Today'], ['inbox', '📮', 'Mailbox', nIb ? `${nIb} new` : ''], ['recaps', '🗞️', 'Recaps'], ['roles', '🧭', 'Roles', nSg && S.role === 'king' ? String(nSg) : ''], ['caravan', '🐪', 'Caravan'], ['elixir', '🧪', 'Elixir'], ['posts', '📣', 'Posts']] : []).concat([['help', '🤝', 'Needs help', String(flagged.length)], ['roster', '📋', 'Roster', String(R.length)]], ONLINE ? [] : [['car', '🐪', 'Caravan']], [['activity', '📈', 'Activity'], ['stats', '📊', 'Stats'], ['tech', '🏛️', 'Tech']]);
+  const subs = (ONLINE ? [['duty', '✅', 'Today'], ['inbox', '📮', 'Mailbox', nIb ? `${nIb} new` : ''], ['recaps', '🗞️', 'Recaps'], ['roles', '🧭', 'Roles', nSg && S.role === 'king' ? String(nSg) : ''], ['caravan', '🐪', 'Caravan'], ['elixir', '🧪', 'Elixir'], ['posts', '📣', 'Posts']] : []).concat([['help', '🤝', 'Needs help', String(flagged.length)], ['roster', '📋', 'Roster', String(R.length)]], ONLINE ? [] : [['car', '🐪', 'Caravan']], [['activity', '📈', 'Activity'], ['kvk', '🏰', 'KvK'], ['stats', '📊', 'Stats'], ['tech', '🏛️', 'Tech']]);
   let body = '';
   if (ONLINE && lsub === 'duty') body = dutyView();
   else if (ONLINE && lsub === 'inbox') body = inboxView();
@@ -304,6 +304,7 @@ function leadView() {
   else if (ONLINE && (lsub === 'caravan' || lsub === 'elixir')) body = '<div id="ltslot"></div>'; // p7: the live tools are moved in here
   else if (lsub === 'stats') body = statsView();
   else if (lsub === 'activity') body = activityView();
+  else if (lsub === 'kvk') body = kvkView();
   else if (lsub === 'tech') body = techView();
   else if (lsub === 'roster') { const q = uname(lq), cols = [['name', 'Member', 1], ['rank', 'Rank', 2], ['might', 'Might', 3], ['sanc', 'Sanct.', 4], ['main', 'Main squad', 8], ['d7', '7 days', 7], ['act', 'Activity', 5]], ix = Object.fromEntries(cols.map(c => [c[0], c[2]]));
     const rows = R.filter(r => !q || uname(r[1]).includes(q)).sort((a, b) => { const i = ix[lsort[0]], va = a[i], vb = b[i]; return (typeof va === 'string' ? va.localeCompare(vb) : (va ?? -1e18) - (vb ?? -1e18)) * lsort[1]; });
@@ -391,7 +392,7 @@ document.addEventListener('click', e => {
   const sm = e.target.closest('summary[data-pcopen]'); if (sm) pc.open = !sm.parentElement.open;
   const b = e.target.closest('button');
   if (b && timerClick(b)) return;
-  if (b && ONLINE && (onClick2(b) || onClick3(b) || onClickG(b) || techClick(b) || onClickAc(b) || onClickS(b) || onClickA(b) || onClickR(b) || onClickGC(b))) return;
+  if (b && ONLINE && (onClick2(b) || onClick3(b) || onClickG(b) || techClick(b) || onClickAc(b) || onClickKv(b) || onClickS(b) || onClickA(b) || onClickR(b) || onClickGC(b))) return;
   if (!b) { const tr = e.target.closest('tr[data-mopen]'); if (tr) { lopen = lopen === tr.dataset.mopen ? '' : tr.dataset.mopen; render(); } return; }
   if (b.dataset.srv) { SET.srv = b.dataset.srv; saveDev(); lopen = ''; if (ONLINE) { rlEdit = null; LG = LG; } render(); if (ONLINE) refresh2(true); }
   else if (b.dataset.ckopen) { const [id, to] = b.dataset.ckopen.split('|'); if (to !== 'lead' || isLead()) { setTick(today(), id, true); if (to === 'events') subSel.events = 'today'; tab = to; msg = ''; render(); pageTo(0); if (ONLINE) refresh2(); } }
