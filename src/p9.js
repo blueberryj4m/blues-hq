@@ -110,10 +110,15 @@ function alarmCard() {
 <li><label><input type="checkbox" data-alarmon${on ? ' checked' : ''}> Show ⏰ alarm buttons</label></li>
 ${on ? '<li><button class="btn alt sm" data-alarmtest>Test it</button> <span class="muted">sets an alarm 2 minutes from now. Tap <b>Open</b> if your iPhone asks.</span></li>' : ''}
 </ol>
+${on ? `<p class="small" style="margin:0 0 4px"><b>Set an alarm by itself when I tick:</b></p><div class="chips ckal">${CYC.map(c => `<label class="small"><input type="checkbox" data-ckalrow="${c[0]}"${(DEV.ckal || []).includes(c[0]) ? ' checked' : ''}> ${esc(c[1])}</label>`).join('')}</div>
+<p class="small muted" style="margin:4px 0 8px">Off unless you pick it. Ticking any of them still pings you when it’s ready again, and Covert Ops timers you start in ⏱️ My timers set their alarm as you start them.</p>` : ''}
 <p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p>
 <p class="small" style="margin:8px 0 0"><a class="btn alt sm" href="clock-alarm://">🔔 Change the alarm sound</a> <span class="muted">opens your Clock app’s alarms. Tap Edit, tap an alarm, then Sound.</span></p></section>`;
 }
 document.addEventListener('change', e => { if (!e.target.dataset || !('alarmon' in e.target.dataset)) return; DEV.alarm = e.target.checked ? 1 : 0; saveDev(); render(); });
+// Blue, 28 Dec: "only have the *automatic* timer set for the ones I request. like the help and claim and all that, not for tasks unless specified":
+// a tick in My day runs the alarm shortcut only for the timed rows picked here (none to start with); the ping comes either way
+document.addEventListener('change', e => { const r = e.target.dataset && e.target.dataset.ckalrow; if (!r) return; const l = new Set(DEV.ckal || []); e.target.checked ? l.add(r) : l.delete(r); DEV.ckal = [...l]; saveDev(); render(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-alarmtest]'); if (!b) return; e.preventDefault(); location.href = alarmUrl(now() + 2 * 6e4, 'Blue’s HQ test'); });
 
 // ---------- 🌍 External guides: taken out (Blue, 23 Dec: "get rid of the external guides section") ----------

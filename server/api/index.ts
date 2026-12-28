@@ -280,9 +280,10 @@ async function openSealed(raw: Uint8Array<ArrayBuffer>, sealed: string) {
 const DOC_KING = /^(roles)$/, DOC_LEAD = /^(caravan|elixir|research|plan|lnotes|lead|week|glinks)$/, DOC_ALL = /^(caravan|elixir|research|sched|glinks|week)$/; // away: leaders see everyone's, members only their own (Blue, 22 Dec: "only leaders should be able to see time off"; 23 Dec: "don’t let everyone see players time off. just leaders") // glinks: members see their alliance's guide links on the duel card; week: no-KvK weeks show Origin of the Curse (22 Dec) // roles: leaders only (Blue, 21 Dec: only leaders see who holds which R4 role)
 async function docs(me: Me, srv: string) {
   const { data } = await db.from('docs').select('k, v, rev, updated_by, updated_at').eq('srv', srv).neq('k', 'lead'); // 'lead' (the whole leadership record) is big: fetched on its own with op 'doc'
-  return Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k) || d.k === 'away').map(d => [d.k, d.k === 'away' && !isLead(me)
+  const gth = await gThreads(srv).catch(() => ({})); // each guide's post in this alliance's Discord guides forum (thread links only)
+  return { ...Object.fromEntries((data || []).filter(d => isLead(me) || DOC_ALL.test(d.k) || d.k === 'away').map(d => [d.k, d.k === 'away' && !isLead(me)
     ? { v: { rows: awayMine(me, ((d.v || {}).rows || []) as J[]) }, rev: d.rev }
-    : { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }]));
+    : { v: d.v, rev: d.rev, by: d.updated_by, at: d.updated_at }])), gth: { v: gth } };
 }
 const awayMine = (me: Me, rows: J[]) => isLead(me) ? rows : rows.filter(r => r.u === me.username); // a member never gets anyone else's time off
 const canSched = (me: Me, srv: string) => me.role === 'king' || (isLead(me) && me.srvs.includes(srv) && (me.jobs[srv] || []).includes('goddess'));
@@ -1213,18 +1214,28 @@ async function hookOp(me: Me, b: J) {
 const ANSI = [34, 36, 32, 35, 33, 31]; // Discord ansi colours: blue, cyan, green, pink, yellow, red (no bold, no backgrounds)
 const colOf = (u: string) => { let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ANSI[h % ANSI.length]; };
 const monOf = (k: string) => addD(k, -((new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7));
-type DcCtx = { week: J; glinks: J; lead: J; roles: J; away: J[]; names: Record<string, string>; dcid: Map<string, string>; uidUser: Map<string, string>; ev: Map<string, J> };
+type DcCtx = { week: J; glinks: J; gth: Record<string, string>; lead: J; roles: J; away: J[]; names: Record<string, string>; dcid: Map<string, string>; uidUser: Map<string, string>; ev: Map<string, J> };
+// Blue, 28 Dec: "if it’s on the app it should be on the discord": each Blue's Clues guide's own post in the alliance's guides forum
+// (app_kv guidepost done, written by the guide poster), so posts link that instead of the picture on the site. Public posts only.
+const GUILD: Record<string, string> = { '376': '1555190923678187582', '402': '1558865238336737450' };
+async function gThreads(srv: string) {
+  const { data } = await db.from('app_kv').select('done:v->done').eq('k', 'guidepost').maybeSingle();
+  const out: Record<string, string> = {};
+  for (const [id, r] of Object.entries(((data as J | null)?.done || {}) as Record<string, J>)) { const th = r && !r.lead && r[srv] && r[srv].th; if (th && GUILD[srv]) out[id] = `https://discord.com/channels/${GUILD[srv]}/${th}`; }
+  return out;
+}
 async function dcCtx(srv: string): Promise<DcCtx> {
-  const [{ data: ds }, { data: links }, { data: ms }, { data: evr }] = await Promise.all([
+  const [{ data: ds }, { data: links }, { data: ms }, { data: evr }, gth] = await Promise.all([
     db.from('docs').select('k, v').eq('srv', srv).in('k', ['week', 'glinks', 'lead', 'roles', 'away']),
     db.from('dc_links').select('discord_id, username').eq('srv', srv).eq('status', 'ok'),
     db.from('members').select('username, name, uids').eq('active', true),
     db.from('ev_res').select('key, lvl, might, note, sanc').eq('srv', srv).gte('at', new Date(Date.now() - 9 * 864e5).toISOString()),
+    gThreads(srv).catch(() => ({} as Record<string, string>)),
   ]);
   const D: Record<string, J> = {}; for (const d of ds || []) D[d.k] = d.v || {};
   const names: Record<string, string> = {}, uidUser = new Map<string, string>();
   for (const m of ms || []) { names[m.username] = m.name; const u = (m.uids || {})[srv]; if (u) uidUser.set(String(u), m.username); }
-  return { week: D.week || {}, glinks: D.glinks || {}, lead: D.lead || {}, roles: D.roles || {}, away: ((D.away || {}).rows || []) as J[], names, dcid: new Map((links || []).map(l => [l.username, l.discord_id])), uidUser, ev: new Map((evr || []).map(r => [r.key, r])) };
+  return { week: D.week || {}, glinks: D.glinks || {}, gth, lead: D.lead || {}, roles: D.roles || {}, away: ((D.away || {}).rows || []) as J[], names, dcid: new Map((links || []).map(l => [l.username, l.discord_id])), uidUser, ev: new Map((evr || []).map(r => [r.key, r])) };
 }
 const playerUser = (C: DcCtx, id: string) => { const p = ((C.lead.players || []) as J[]).find(x => x.id === id); return p && p.uid && !p.gone ? C.uidUser.get(String(p.uid)) : undefined; };
 // Sunday's blight event (Blue, 27 Dec), picked in 🗓️ This week and kept as sblight on the week that Sunday starts. Same texts as SBL in src/p10.js.
@@ -1239,11 +1250,13 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
   const N = (C.week.w || {})[addD(monOf(k), 7)] || {}; // next week (Blue, 27 Dec: Sunday posts name next week's KvK opponent)
   const SB = SBL[String(N.sblight || '')] || SBL[''];
-  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', sbl: SB[0], sbltip: SB[1], royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `⤷ ゛${t} ˎˊ˗`).join(' and '), undead };
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', sbl: SB[0], sbltip: SB[1], royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `**${t}**`).join(' and '), undead }; // Blue, 28 Dec: "just bold the letters"
   const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const seen = new Set<string>(); // each guide's tag once a post (Blue's template, 23 Dec)
   return text.split('\n').map(l => {
+    // Blue, 28 Dec: "if i haven’t put the AD or kvk opponent in, don’t add it": {{?ado}}…{{:}}…{{/}} keeps the first part once it's filled in, else the second (or nothing)
+    l = l.replace(/\{\{\?(\w+)\}\}([\s\S]*?)(?:\{\{:\}\}([\s\S]*?))?\{\{\/\}\}/g, (_m, n: string, a: string, b?: string) => V[n] ? a : b || '');
     if (l.includes('{{kw}}')) { if (W.nokvk) return null; l = l.replace(/\{\{kw\}\}/g, ''); }
     if (l.includes('{{ooc}}')) { if (!W.nokvk) return null; l = l.replace(/\{\{ooc\}\}/g, ''); } // Origin of the Curse lines: only in weeks with no KvK
     if (l.includes('{{kside}}') && !V.kside) return null; // Blue, 22 Dec: Saturday's reset post says if we're attacking or defending, once a leader has picked it
@@ -1251,8 +1264,8 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
     if (l.includes('{{royal}} is taking') && !V.royal) l = l.replace(/\{\{royal\}\} is taking the Royal City\.?/, 'Leaders will confirm which alliance is taking the Royal City'); // not picked yet
     if (l === '{{polls}}') return polls.map(p => `🗳️ Poll: ${p.t}${p.until ? ` (vote by ${hmI(p.until)})` : ''}`).join('\n') || null;
     const g = /^\{\{G:(\w+):([^:}]*):([\w-]*)\}\}$/.exec(l);
-    if (g) { const u = C.glinks[g[1]] || (g[3] ? `${SITE}guides/${g[3]}.webp` : ''); if (!u || seen.has(g[1])) return null; seen.add(g[1]); return gLine(g[2], u); }
-    l = l.replace(/\{\{T:(\w+):([^:}]*):([\w-]*)\}\}/g, (_m, key: string, name: string, app: string) => { const u = C.glinks[key] || (app ? `${SITE}guides/${app}.webp` : ''); if (!u) return name; seen.add(key); return gLine(name, u); });
+    if (g) { const u = C.glinks[g[1]] || (g[3] ? C.gth[g[3]] || `${SITE}guides/${g[3]}.webp` : ''); if (!u || seen.has(g[1])) return null; seen.add(g[1]); return gLine(g[2], u); }
+    l = l.replace(/\{\{T:(\w+):([^:}]*):([\w-]*)\}\}/g, (_m, key: string, name: string, app: string) => { const u = C.glinks[key] || (app ? C.gth[app] || `${SITE}guides/${app}.webp` : ''); if (!u) return name; seen.add(key); return gLine(name, u); });
     return l.replace(/\{\{(\w+)\}\}/g, (_m, n) => V[n] || (n === 'undead' ? '' : '…'));
   }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
