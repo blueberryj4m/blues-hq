@@ -140,6 +140,9 @@ function handle(b) {
       DB.duty = DB.duty.filter(r => !(r.srv === srv && r.day === day && r.task === task && r.u === me.u));
       if (state) { const others = DB.duty.some(r => r.srv === srv && r.day === day && r.task === task); DB.duty.push({ srv, day, task, u: me.u, username: me.u, who: me.n, state, helping: others }); if (state === 'done') DB.duty.forEach(r => { if (r.srv === srv && r.day === day && r.task === task) r.state = 'done'; }); }
       return { duty: DB.duty.filter(r => r.srv === srv) }; }
+    case 'activity': { if (!lead(me)) throw new Fail(403, 'Leaders only.'); const on = new Set(Object.values(DB.ses));
+      const seen = Object.values(mem).filter(m => UIDS[m.u] && UIDS[m.u][srv]).map(m => ({ u: m.u, uid: String(UIDS[m.u][srv]), on: true, at: on.has(m.u) ? new Date().toISOString() : null }));
+      return me.role === 'king' ? { seen, duty: DB.duty.filter(r => r.srv === srv).map(r => ({ day: r.day, task: r.task, username: r.username || r.u, state: r.state, set_by: r.set_by || null })) } : { seen }; }
     case 'dutyhist': { if (me.role !== 'king') throw new Fail(403, 'Only Blue can see the history.'); return { rows: DB.duty.slice() }; }
     case 'hq': { const a = String(b.a), pa = String(b.path || '');
       if (a === 'list') { if (me.role !== 'king') throw new Fail(403, 'Only Blue can open this.'); return { items: Object.entries(HQD).filter(([k]) => k.startsWith(pa + '/')).map(([k, d]) => [k.slice(pa.length + 1), d.v]) }; }
@@ -311,7 +314,7 @@ await tabTo(p, 'today');
 // Blue, 24 Dec: "also add a timers tab in the today tab"
 ok(await p.isVisible('.subnav [data-sub="today|timers"]') && !(await p.$('#timers')) && await p.isVisible('.tpeek [data-sub="today|timers"]') && /My timers/.test(await p.textContent('.tpeek')), 'Today has a ⏱️ Timers section, and My day has a line to it');
 await p.click('.tpeek [data-sub="today|timers"]'); await p.waitForTimeout(250);
-ok(await p.isVisible('#timers') && await p.isVisible('#cyc') && !(await p.$('.ck')), '⏱️ Timers holds My timers and the repeating timers');
+ok(await p.isVisible('#timers') && !(await p.$('#cyc')) && !(await p.$('.ck')), '⏱️ Timers holds My timers (the repeating ones are rows of the checklist now)');
 await p.click('[data-tmk="claim"]'); await p.fill('#tfl', '2:14:05'); await p.waitForTimeout(150);
 ok(/Ends /.test(await p.textContent('.tform')), 'typing the time left shows when it ends');
 await p.click('[data-tfadd]'); await p.waitForTimeout(500);
@@ -437,20 +440,25 @@ await subTo(p, 'today', 'day'); // the clock is on ✅ My day
   ok(/^(12|24)h$/.test(b0) && b1 !== b0 && b2 === b0 && t2 === t0 && (b1 === '24h' ? is24(t1) && is12(t0) : is12(t1) && is24(t0)) && JSON.parse(await p.evaluate(() => localStorage.getItem('allianceapp.v1') || '{}')).clk === (b0 === '24h' ? '24' : '12'),
     `the 12h / 24h switch next to 🕒 changes your own time (${t0} → ${t1}) and is remembered`);
   ok(await noSide(p), 'header with the 12h / 24h switch fits 320 px'); await (await p.$('.who')).screenshot({ path: shots + '/clk.png' }); }
-// 🔁 Repeating timers: the timed buttons from Blue's old HQ
-await subTo(p, 'today', 'timers');
-ok(await p.isVisible('#cyc') && (await p.$$('#cyc [data-cyc]')).length === 6 && /Stamina/.test(await p.textContent('#cyc')) && /Tavern free recruit/.test(await p.textContent('#cyc')) && /Falcon Quests/.test(await p.textContent('#cyc')), 'Today has the 6 repeating timers (Stamina, Tavern, Falcon…)');
-await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
+// 🔁 Repeating timers are rows of ✅ Today's checklist (Blue, 28 Dec: "add the timed ones to the list and make them look like the rest, just make it so
+// when u tick it, it sends u notification when its ready again and unchecks itself"), with the alliance tech donation every 6 hours
+await subTo(p, 'today', 'day');
+const ckT = async () => p.textContent('#main');
+ok(/Every few hours/.test(await ckT()) && (await p.$$('[data-ck="stam"],[data-ck="tav"],[data-ck="falc"],[data-ck="sanc"],[data-ck="expl"],[data-ck="gens"]')).length === 6 && !!(await p.$('[data-ck="donate"]')) && /Collect stamina/.test(await ckT()), 'the checklist has an Every few hours part with the 6 repeating timers, plus the tech donation');
+await p.click('[data-ck="stam"]'); await p.waitForTimeout(500);
 let c1 = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): ⚡ Stamina ready$/.test(t.label));
-ok(c1 && c1.ping_at === c1.ends_at && Math.abs(Date.parse(c1.ends_at) - Date.now() - 4 * 36e5) < 15e3, 'Collected on Stamina sets a 4 h ping on the server');
-ok(/[34]h/.test(await p.textContent('#cyc')) && !/Stamina ready/.test(await p.textContent('#timers')), 'Stamina counts down in its own card, not in My timers');
-await p.click('#cyc [data-cyc="stam"]'); await p.waitForTimeout(500);
-ok(DB.timers.filter(t => t.username === 'farmiwwwa' && /^(376|402): ⚡ Stamina ready$/.test(t.label)).length === 1, 'collecting again replaces the ping (no doubles)');
-await p.uncheck('#cyc [data-cycping]'); await p.waitForTimeout(500);
-ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && /^(376|402): ⚡ Stamina ready$/.test(t.label))) && /[34]h/.test(await p.textContent('#cyc')), 'pings off removes the waiting ping, the countdown stays');
-await p.click('#cyc [data-cyc="tav"]'); await p.waitForTimeout(300);
-ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && /Tavern/.test(t.label))) && /5[78]h|2d/.test(await p.textContent('#cyc')), 'with pings off, Collected only counts down on the phone');
-await p.check('#cyc [data-cycping]'); await p.waitForTimeout(200);
+ok(c1 && c1.ping_at === c1.ends_at && Math.abs(Date.parse(c1.ends_at) - Date.now() - 4 * 36e5) < 15e3 && (await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) === 'true', 'ticking Stamina ticks it and sets a 4 h ping on the server');
+const stRow = async () => p.evaluate(() => document.querySelector('[data-ck="stam"]').closest('.ck').textContent);
+ok(/Ready again/.test(await stRow()) && /[34]h/.test(await stRow()), 'a ticked timed row shows when it’s ready again');
+await p.click('[data-ck="donate"]'); await p.waitForTimeout(500);
+const dn = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): 🏛️ Alliance tech donation ready$/.test(t.label));
+ok(dn && Math.abs(Date.parse(dn.ends_at) - Date.now() - 6 * 36e5) < 15e3, 'ticking the alliance tech donation sets a 6 h ping');
+await p.click('[data-ck="stam"]'); await p.waitForTimeout(500);
+ok(DB.timers.every(t => !(t.username === 'farmiwwwa' && /^(376|402): ⚡ Stamina ready$/.test(t.label))) && (await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) === 'false', 'tapping a ticked timed row unticks it and takes its ping away');
+await p.click('[data-ck="stam"]'); await p.waitForTimeout(500);
+ok(DB.timers.filter(t => t.username === 'farmiwwwa' && /Stamina ready/.test(t.label)).length === 1, 'ticking again sets one ping (no doubles)');
+ok(await noSide(p), 'checklist with timed rows fits 320 px'); await p.screenshot({ path: shots + '/m-timed.png', fullPage: true });
+await subTo(p, 'today', 'timers');
 await p.screenshot({ path: shots + '/m-timers.png', fullPage: true });
 ok(await noSide(p), 'Today with timers fits 320 px');
 await tabTo(p, 'me');
@@ -547,7 +555,7 @@ await subTo(p, 'today', 'day');
 // Blue, 23 Dec: the checklist's categories, lines taken out and moved, the garrison tip, and lines that open their tab
 { const lbls = await p.$$eval('#main .card .lbl', xs => xs.map(x => x.textContent.trim()));
   const txt = await p.evaluate(() => [...document.querySelectorAll('#main .ck .ckt')].map(x => x.textContent.trim()).join('|'));
-  const order = ['Leaders', 'General', 'Start of the day', 'Alliance', 'Alliance Duel / Survival Battle', 'Events', 'KvK', 'When you can', 'Before you log off'];
+  const order = ['Leaders', 'General', 'Every few hours', 'Start of the day', 'Alliance', 'Alliance Duel / Survival Battle', 'Events', 'KvK', 'When you can', 'Before you log off'];
   const inOrder = lbls.every((l, i) => i === 0 || order.indexOf(l) > order.indexOf(lbls[i - 1])) && lbls.every(l => order.includes(l));
   const grpOf = async name => p.evaluate(n => { const c = [...document.querySelectorAll('#main .ck')].find(x => x.querySelector('.ckt').textContent.trim().startsWith(n)); if (!c) return ''; let e = c; while (e && !e.classList.contains('lbl')) e = e.previousElementSibling; return e ? e.textContent.trim() : ''; }, name);
   ok(inOrder && lbls.includes('General') && lbls.includes('Start of the day') && lbls.includes('Alliance') && lbls.includes('When you can') && lbls.includes('Before you log off') && !lbls.includes('At set times') && !lbls.includes('Any time today'), 'checklist categories in Blue’s order: ' + lbls.join(' / '));
@@ -886,7 +894,15 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
   await subTo(p, 'alliance', 'caravan'); ok(/We’re researching 👍 Enhance Help/.test(await txt(p)), 'Alliance tab shows the tech being researched');
   await subTo(p, 'alliance', 'tech'); ok((await p.$$('.tt')).length === 30 && /Next: Enhance Help/.test(await txt(p)), 'Alliance → Tech shows the whole tree'); ok(await noSide(p), 'Alliance → Tech fits 320 px'); await p.screenshot({ path: shots + '/m-tech.png', fullPage: true });
   await tabTo(p, 'lead'); await p.click('[data-lsub="stats"]'); await p.waitForTimeout(300);
-  ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows'); ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true }); }
+  ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows'); ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true });
+  // Blue, 28 Dec: "i also want an activity tracker on the leaders page"
+  await p.click('[data-lsub="activity"]'); for (let i = 0; i < 40 && !/used the app this week/.test(await txt(p)); i++) await p.waitForTimeout(150);
+  ok(/📈 Activity/.test(await txt(p)) && (await p.$$('.acr')).length > 20 && /📱 today/.test(await txt(p)) && /📱 (never opened|no login)/.test(await txt(p)) && /Leaders’ jobs/.test(await txt(p)), 'Activity lists every member with app visits, and Blue sees the leaders’ jobs');
+  const acU = await p.evaluate(() => { const r = window.__acSet(), d = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'], v = {};
+    const ix = r.map((x, i) => i).filter(i => r[i][2] > 0); r.forEach((x, i) => { v[x[0]] = i === ix[0] ? [50, 50, 50, 50] : i === ix[1] ? [10, 20, 20, 30] : [5, 1, 9, 12]; }); window.__acSet({ days: d, v }); return [r[ix[0]][1], r[ix[1]][1]]; });
+  await p.click('[data-acf="quiet"]'); await p.waitForTimeout(150);
+  ok((await txt(p)).includes(acU[0]) && /no change since Thu 24 Dec/.test(await txt(p)) && !(await txt(p)).includes(acU[1] + ' '), 'Quiet shows who hasn’t gone up for 2 days, not who went up today');
+  await p.click('[data-acf="quiet"]'); await p.waitForTimeout(150); ok(/🎮 up today/.test(await txt(p)) && await noSide(p), 'Activity fits 320 px'); await p.screenshot({ path: shots + '/b-activity.png', fullPage: true }); }
 // leaders' tools: Caravan and Elixir (with the team builder inside) are pages of the Leaders tab and save through the server
 await tabTo(p, 'lead');
 ok(await p.isVisible('[data-lsub="caravan"]') && await p.isVisible('[data-lsub="elixir"]') && !(await p.$('[data-leadopen="optimizer"]')) && !(await p.$('[data-leadopen="caravan"]')), 'Leaders tab has Caravan and Elixir as its own pages');
@@ -1378,10 +1394,11 @@ ok(await p.isVisible('#alarms') && /Blues HQ Alarm/.test(await p.textContent('#a
 ok(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(await p.getAttribute('#alarms a[href*="icloud.com/shortcuts"]', 'href').catch(() => '') || ''), 'Get the shortcut links to Blue’s iCloud shortcut');
 await p.check('[data-alarmon]'); await p.waitForTimeout(250);
 ok(await p.isVisible('[data-alarmtest]') && await noSide(p), 'turning on ⏰ buttons shows Test it, fits 320 px');
-await subTo(p, 'today', 'timers'); await p.click('[data-cyc="stam"]'); await p.waitForTimeout(400);
-{ const h = await p.getAttribute('#cyc a.al', 'href').catch(() => '');
+await subTo(p, 'today', 'day'); if ((await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) !== 'true') { await p.click('[data-ck="stam"]'); await p.waitForTimeout(400); }
+{ const h = await p.evaluate(() => { const a = document.querySelector('[data-ck="stam"]').closest('.ck').querySelector('a.al'); return a ? a.getAttribute('href') : ''; });
   ok(/^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm&input=text&text=\d\d%3A\d\d%7C/.test(h || '') && /%7C(376|402)%3A%20.*Stamina%20ready/.test(h || ''), 'Stamina gets a ⏰ that runs the shortcut with time|label');
-  ok(await noSide(p), 'Today with ⏰ buttons fits 320 px'); await (await p.$('#cyc')).screenshot({ path: shots + '/alarm-cyc.png' }); }
+  ok(await noSide(p), 'Today with ⏰ buttons fits 320 px'); }
+await subTo(p, 'today', 'timers');
 { await p.evaluate(() => window.addEventListener('click', e => { const a = e.target.closest('a[data-tquick]'); if (a) { window.__qh = a.href; e.preventDefault(); } })); // after the app's own listener: note the link, stay on the page
   const t0 = Date.now(); await p.click('#timers a[data-tquick="4"]'); await p.waitForTimeout(400);
   const h = await p.evaluate(() => window.__qh || ''), q = DB.timers.find(t => t.username === 'farmiwwwa' && /^(376|402): CLAIM 4 h op$/.test(t.label));
@@ -1396,7 +1413,7 @@ await subTo(p, 'today', 'timers'); await p.click('[data-cyc="stam"]'); await p.w
   ok(!!q && Math.round((Date.parse(q.ends_at) - Date.parse(q.ping_at)) / 6e4) === 5 && (h || '').includes('text=' + hh) && /2%20min%20left$/.test(h || ''), 'shield: ping 5 min before, ⏰ alarm 2 min before it drops');
   ok(/the timer goes off again 2 minutes before the end/.test(await p.textContent('#timers')), 'My timers says the timer goes off again 2 minutes before the end'); }
 await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
-ok(!(await p.$('#cyc a.al')), 'turning it off hides the ⏰ buttons');
+await subTo(p, 'today', 'day'); ok(!(await p.$('.ckcy a.al')), 'turning it off hides the ⏰ buttons');
 await ctx.close();
 ({ ctx, p } = await phone('android'));
 await login(p, 'farmiwwwa', mem['farmiwwwa'].pin); await close(p); await tabTo(p, 'me');

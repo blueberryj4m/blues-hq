@@ -84,14 +84,14 @@ function prepCard(c) {
 // ---------- checklist (short lines, tips on tap) ----------
 // Blue, 23 Dec: General at the top, then Start of the day ("i like the start of the day category"), Alliance, Alliance Duel / SB, Events,
 // KvK, When you can and Before you log off. Leaders see their own list first, starting with "Check the Leadership tab".
-const CK_GROUPS = [['lead', 'Leaders'], ['gen', 'General'], ['reset', 'Start of the day'], ['ally', 'Alliance'], ['sb', 'Alliance Duel / Survival Battle'], ['ev', 'Events'], ['kvk', 'KvK'], ['when', 'When you can'], ['off', 'Before you log off']];
+const CK_GROUPS = [['lead', 'Leaders'], ['gen', 'General'], ['timed', 'Every few hours'], ['reset', 'Start of the day'], ['ally', 'Alliance'], ['sb', 'Alliance Duel / Survival Battle'], ['ev', 'Events'], ['kvk', 'KvK'], ['when', 'When you can'], ['off', 'Before you log off']];
 // where each task goes, in order: [id, group, new wording]. The shared task list (TASKS) stays as it is for Blue's own HQ;
 // a task that isn't listed here keeps a group from its old one (CK_OLDG).
 const CK_PLACE = [
   ['leadtab', 'lead'], ['chats', 'lead'], ['pull', 'lead'],
   ['quests', 'gen'], ['arena1', 'gen', 'Complete arena challenges'], ['arenalike', 'gen', 'Like the top players in the arena'], ['car1', 'gen'], ['car2', 'gen'], ['sancp', 'gen'],
   ['rewards', 'reset'], ['readnm', 'reset'], ['covert', 'reset', 'Send out covert ops'],
-  ['caravanj', 'ally'], ['donate', 'ally'], ['gifts', 'ally', 'Claim alliance gift points'], ['allyops', 'ally'],
+  ['caravanj', 'ally'], ['donate', 'ally', 'Donate to alliance tech'], ['gifts', 'ally', 'Claim alliance gift points'], ['allyops', 'ally'],
   ['build', 'sb'], ['minister', 'sb'], ['raven', 'sb'], ['techc', 'sb'], ['promote', 'sb'],
   ['evtab', 'ev'], ['undead', 'ev'], ['blight', 'ev'], ['sunblight', 'ev'], ['quiz', 'ev'],
   ['plunder', 'kvk'], ['enemyops', 'kvk'],
@@ -109,29 +109,30 @@ const CK_NEW = [
 ];
 const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
 const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder' }; // Blue, 21 Dec: "link to the ladder troop training guide"
-const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Daily alliance tech donations help everyone’s research.',
+const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Alliance tech donations help everyone’s research.',
   // Blue, 23 Dec: "make sure you put as the tip, in order for a squad to garrison after you’ve ticked it - you must keep that squad at your sanctuary. don’t send it out to gather if you need reinforcements"
   gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
 function checkItems(c) {
   const lead = isLead(), kvk = !noKvk(c), at = new Map(CK_PLACE.map((p, i) => [p[0], i]));
-  return [...TASKS, ...CK_NEW].filter(([, id, , cond]) => !CK_GONE.has(id) && (!cond || cond(c))).map(([g0, id, txt, , det]) => {
-    const pl = CK_PLACE[at.get(id)], g = pl ? (pl[1] === 'kvk' && !kvk ? 'gen' : pl[1]) : CK_OLDG[g0] || 'gen'; // no KvK this week: those go under General
+  const cyRows = CYC.filter(cy => CYC_CK[cy[0]]).map(cy => ['timed', cy[0], CYC_CK[cy[0]]]); // the repeating timers (Stamina, Tavern…)
+  return [...TASKS, ...CK_NEW, ...cyRows].filter(([, id, , cond]) => !CK_GONE.has(id) && (!cond || cond(c))).map(([g0, id, txt, , det]) => {
+    const pl = CK_PLACE[at.get(id)], g = pl ? (pl[1] === 'kvk' && !kvk ? 'gen' : pl[1]) : g0 === 'timed' ? 'timed' : CK_OLDG[g0] || 'gen'; // no KvK this week: those go under General
     const name = (pl && pl[2]) || txt;
     const d = id === 'arena1' ? (triOn(c.srv, c.k) ? 'Triangular Arena is on, so it’s 30 challenges today' : '10 battles a day') : det ? det(c) : '';
-    const tip = [d, CK_TIPS[id] || ''].filter(Boolean).join('. ');
-    return { g, id, name, tip, o: at.has(id) ? at.get(id) : 999 };
+    const cy = cyOf(id), tip = [d, CK_TIPS[id] || ''].filter(Boolean).join('. ');
+    return { g, id, name, tip: tip || (cy ? ' ' : ''), cy, o: at.has(id) ? at.get(id) : 999 };
   }).filter(x => x.g !== 'lead' || lead).sort((a, b) => a.o - b.o);
 }
 function checklistCard(c) {
-  const items = checkItems(c), done = items.filter(x => tick(c.k, x.id)).length, all = !!DEV.tipsOn;
+  const items = checkItems(c), isOn = x => x.cy ? cyOn(x.cy) : tick(c.k, x.id), done = items.filter(isOn).length, all = !!DEV.tipsOn;
   const jobs = dayJobs(c, { den: c.srv === '376' }).filter(j => !CANYON_JOB.test(j)); // Canyon's Edit Troop line is under 'Before you log off'
   const grp = CK_GROUPS.map(([g, label]) => { const xs = items.filter(x => x.g === g); if (!xs.length) return '';
-    return `<div class="lbl">${label}</div>${xs.map(x => { const on = tick(c.k, x.id), show = all || openTip === x.id;
-      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb">${CK_OPEN[x.id] ? `<button class="lk ckt" data-ckopen="${x.id}|${CK_OPEN[x.id]}">${esc(x.name)} →</button>` : `<span class="ckt">${esc(x.name)}</span>`}${CK_GUIDE[x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip)}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
+    return `<div class="lbl">${label}</div>${xs.map(x => { const on = isOn(x), show = all || openTip === x.id, nx = x.cy && on ? cyNext(x.cy) : 0;
+      return `<div class="ck${on ? ' done' : ''}"><button class="cb" data-ck="${x.id}" aria-pressed="${on}" aria-label="${on ? 'Done' : 'Not done'}: ${esc(x.name)}">${on ? '✓' : ''}</button><div class="ckb">${CK_OPEN[x.id] ? `<button class="lk ckt" data-ckopen="${x.id}|${CK_OPEN[x.id]}">${esc(x.name)} →</button>` : `<span class="ckt">${esc(x.name)}</span>`}${nx ? `<div class="small muted ckp ckcy">⏱️ Ready again <span>${esc(tWhen(nx))}</span> · <span>${inTxt(nx - now())}</span> ${alarmBtn(nx, tmName(x.cy[1] + ' ready', SET.srv))}</div>` : ''}${CK_GUIDE[x.id] ? ` <button class="chip gbtn gch" data-guide="${CK_GUIDE[x.id]}">📘 Guide</button>` : ''}${x.tip ? `${show ? `<div class="small muted ckp">${esc(x.tip.trim())}${x.cy ? `${x.tip.trim() ? ' ' : ''}<span>Every ${x.cy[2]} hours. Tick it when you’ve done it: it unticks itself when it’s ready again and pings your phone.</span>${x.cy[3] && !/^every/.test(x.cy[3]) ? ` (<span>${esc(x.cy[3])}</span>)` : ''}` : ''}${ONLINE ? ` <button class="lk" data-askhelp="${esc(x.name)}">Ask for help</button>` : ''}</div>` : ''}` : ''}</div>${x.tip && !all ? `<button class="ti" data-tip="${x.id}" aria-expanded="${show}" aria-label="Tip">${show ? '–' : 'i'}</button>` : ''}</div>`; }).join('')}`; }).join('');
   return `<section class="card"><h2>✅ Today’s checklist <small>${done} of ${items.length} done</small></h2>
 ${jobs.length ? `<ul class="plain jobs">${jobs.map(j => `<li>${esc(j)}</li>`).join('')}</ul>` : ''}${grp}
 <label class="kp" style="margin-top:10px"><input type="checkbox" data-tipson ${all ? 'checked' : ''}> Always show tips</label>
-<p class="note">Ticks are saved on this phone and clear at reset.</p></section>`;
+${CYM ? `<p class="small tmsg">${esc(CYM)}</p>` : ''}<p class="note">Ticks are saved on this phone and clear at reset.</p><p class="note">${!tmOnline() ? 'The ones with a ⏱️ countdown untick themselves when they’re ready again.' : DEV.push && DEV.push.on ? 'The ones with a ⏱️ countdown untick themselves when they’re ready again and ping your phone.' : 'The ones with a ⏱️ countdown untick themselves when they’re ready again. Turn on notifications in 👤 Me to get a ping.'}</p></section>`;
 }
 
 // ---------- calendar files (.ics) ----------

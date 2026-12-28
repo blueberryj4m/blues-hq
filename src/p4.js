@@ -83,6 +83,80 @@ ${hasDon ? `<section class="card"><h2>🏛️ Top donors <small>today, at the la
 <section class="card"><details><summary><b>😴 No activity this week (${quiet.length})</b></summary><p class="small" style="margin:8px 0 0">${quiet.length ? quiet.sort((a, b) => b[3] - a[3]).map(r => esc(r[1])).join(', ') : 'Everyone has done something this week 🎉'}</p></details><p class="note">The tracker can’t see duel, KvK or event points, so contribution here means might growth, activity and donations.</p></section>`;
 }
 
+// ---------- 📈 Activity (Blue, 28 Dec: "i also want an activity tracker on the leaders page") ----------
+// Members: this week's activity from the tracker, the last day it went up (the build keeps one tracker list a day for 14 days),
+// and when they last opened Blue's HQ (op 'activity'). Leaders: each one's jobs this week and last, for Blue only (like 📜 History).
+let acD = {}, acBusy = '', acErr = '', acF = 'all', acLd = '';
+function acLoad(srv) {
+  if (!ONLINE || acBusy) return; acBusy = srv; acErr = '';
+  api('activity', { srv }).then(r => { acD[srv] = r; }, e => { acErr = e.message || String(e); acD[srv] = { seen: [], fail: true }; }).finally(() => { acBusy = ''; if (lsub === 'activity') render(); });
+}
+// the last list day this player's number went up (or was above 0 again after the weekly reset), and the first day we have
+function acGame(vals, days) {
+  let prev = null, last = null, first = null;
+  vals.forEach((v, i) => { if (v == null) return; if (first == null) first = days[i]; if (prev != null && (v > prev || (v < prev && v > 0))) last = days[i]; prev = v; });
+  return { last, first };
+}
+const acAgo = (k, k0) => { const n = Math.round((kd(k0) - kd(k)) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
+function acSeen(iso) {
+  if (!iso) return null; const h = (now() - Date.parse(iso)) / 36e5;
+  return h < 24 ? 'today' : h < 48 ? 'yesterday' : `${Math.floor(h / 24)} days ago`;
+}
+function acMembers(L, srv) {
+  const R = L.roster || [], A = L.act || { days: [], v: {} }, days = A.days || [], k0 = days[days.length - 1] || today(), D = acD[srv];
+  const by = {}; for (const x of (D && D.seen) || []) by[x.uid] = x;
+  const rows = R.map(r => {
+    const uid = String(r[0]), g = acGame((A.v || {})[uid] || [], days), x = by[uid], app = x ? acSeen(x.at) : null, appDays = x && x.at ? (now() - Date.parse(x.at)) / 864e5 : 1e9;
+    const quietDays = g.last ? Math.round((kd(k0) - kd(g.last)) / 864e5) : g.first ? Math.round((kd(k0) - kd(g.first)) / 864e5) : 0;
+    const quiet = !(+r[5] > 0) || (!g.last && days.length >= 3 && quietDays >= 2) || (g.last && quietDays >= 2);
+    const away = x && typeof awayOn === 'function' && awayOn(srv, x.u, today());
+    return { r, g, x, app, appDays, quiet, quietDays, away, noApp: !!D && !D.fail && (!x || !x.at || appDays >= 7) };
+  });
+  return { rows, days, k0 };
+}
+function acLeaders(srv, duty) {
+  const R = rolesDoc(srv), nm = u => R.names[u] || u, k0 = today(), m0 = planMon(k0), P = {}, weeks = [[m0, k0], [add(m0, -7), add(m0, -1)]];
+  const got = (k, id) => duty.filter(r => r.day === k && r.task === id && r.state === 'done');
+  weeks.forEach(([a, b], w) => {
+    for (let k = a; k <= b; k = add(k, 1)) {
+      let ts = []; try { ts = planDay(srv, k, planX(srv, k)).tasks.filter(t => t.role !== 'any'); } catch { continue; }
+      for (const t of ts) {
+        const W = taskWho(t, srv, k), d = got(k, t.id), doers = d.map(r => r.username);
+        for (const u of W.users) { const p = (P[u] ||= { u, n: [0, 0], done: [0, 0], mine: [0, 0], help: [0, 0], open: [] }); p.n[w]++; if (d.length) p.done[w]++; else if (w === 0 && k < k0) p.open.push(`${fd(k).replace(/^\S+ /, '')}: ${t.e} ${t.t}`); if (doers.includes(u)) p.mine[w]++; }
+        for (const u of doers) if (!W.users.includes(u)) (P[u] ||= { u, n: [0, 0], done: [0, 0], mine: [0, 0], help: [0, 0], open: [] }).help[w]++;
+      }
+    }
+  });
+  const pc = (a, b) => b ? Math.round(a / b * 100) : null;
+  const list = Object.values(P).filter(p => p.n[0] + p.n[1] + p.help[0] + p.help[1] > 0).sort((a, b) => (pc(a.done[0], a.n[0]) ?? 101) - (pc(b.done[0], b.n[0]) ?? 101) || nm(a.u).localeCompare(nm(b.u)));
+  const roles = u => R.defs.filter(d => (R.who[d.id] || []).includes(u)).map(d => d.name).join(', ') || (u === 'blue' ? 'R5' : '');
+  const wkTxt = (p, w) => p.n[w] ? `${p.done[w]} of ${p.n[w]} done${p.mine[w] < p.done[w] ? ` (${p.mine[w]} by them)` : ''}` : 'no jobs';
+  const row = p => `<details class="role acld"${acLd === p.u ? ' open' : ''}><summary><b>${esc(nm(p.u))}</b><span class="rn">${p.n[0] ? pc(p.done[0], p.n[0]) + '% this week' : 'no jobs this week'}</span></summary><p class="small" style="margin:6px 0 0">${esc(roles(p.u))}</p><ul class="plain small"><li>This week: ${wkTxt(p, 0)}${p.help[0] ? `, helped with ${p.help[0]} more 🩵` : ''}</li><li>Last week: ${wkTxt(p, 1)}${p.help[1] ? `, helped with ${p.help[1]} more 🩵` : ''}</li>${p.open.length ? `<li>Not done this week: ${esc(p.open.slice(-8).join(' · '))}${p.open.length > 8 ? ` and ${p.open.length - 8} more` : ''}</li>` : ''}</ul></details>`;
+  return `<section class="card"><h2>👑 Leaders’ jobs <small>only you see this</small></h2>${list.length ? list.map(row).join('') : '<p class="small muted" style="margin:0">No jobs yet.</p>'}<p class="note">From ✅ Today’s ticks, Monday to today and the week before. A job counts as done when anyone ticked it. Jobs on leave pass to whoever covered them.</p></section>`;
+}
+function activityView() {
+  const srv = SET.srv, L = S.LD[srv]; if (!L) return '';
+  if (ONLINE && !acD[srv] && !acBusy) setTimeout(() => acLoad(srv), 0);
+  const D = acD[srv], { rows, days, k0 } = acMembers(L, srv), n = rows.length;
+  const act = rows.filter(x => +x.r[5] > 0).length, quiet = rows.filter(x => x.quiet), noApp = rows.filter(x => x.noApp), away = rows.filter(x => x.away);
+  const F2 = { all: rows, quiet, noapp: noApp, away }[acF] || rows;
+  const ord = F2.slice().sort((a, b) => (b.quiet - a.quiet) || (b.quietDays - a.quietDays) || ((+a.r[5] || 0) - (+b.r[5] || 0)));
+  const game = x => !(+x.r[5] > 0) ? '😴 nothing this week' : x.g.last ? `🎮 up ${acAgo(x.g.last, k0)}` : days.length > 1 ? `🎮 no change since ${fd(x.g.first || days[0])}` : '🎮 active this week';
+  const app = x => !D ? '' : D.fail ? '' : !x.x ? ' · 📱 no login' : x.app ? ` · 📱 ${x.app}` : ' · 📱 never opened';
+  const chip = (k, l, c) => `<button class="chip${acF === k ? ' on' : ''}" data-acf="${k}">${l} <b>${c}</b></button>`;
+  const one = x => `<li class="acr${x.quiet ? ' acq' : ''}"><div><b>${esc(x.r[1])}</b> <span class="muted">${esc(String(x.r[2]).slice(0, 2))}</span>${x.away ? ' <span title="On time off">🏖️</span>' : ''}</div><div class="acn">${nf(+x.r[5] || 0)}</div><div class="small muted acs">${game(x)}${app(x)}</div></li>`;
+  return `<section class="card"><h2>📈 Activity <small>${esc(SRV[srv].al)} · ${days.length ? 'tracker list ' + fd(k0) : 'today'}</small></h2><div class="kgrid">${kt(`${act}/${n}`, 'active this week')}${kt(String(quiet.length), 'gone quiet')}${D && !D.fail ? kt(String(n - noApp.length), 'used the app this week') : ''}${kt(String(away.length), 'on time off')}</div>
+<div class="chips">${chip('all', 'Everyone', n)}${chip('quiet', '😴 Quiet', quiet.length)}${D && !D.fail ? chip('noapp', '📵 Not in the app', noApp.length) : ''}${chip('away', '🏖️ Time off', away.length)}</div>
+${ord.length ? `<ul class="plain acl">${ord.map(one).join('')}</ul>` : '<p class="small muted">Nobody here 🎉</p>'}
+<p class="note">The number is this week’s activity from the tracker. 🎮 is the last day it went up, from one tracker list a day${days.length < 3 ? ` (tracking started ${fd(days[0] || k0)}, so this fills in over the next few days)` : ''}. Quiet means nothing this week, or no change for 2 days or more. 📱 is when they last opened Blue’s HQ, to within a few hours.${acBusy ? ' Loading app visits…' : ''}</p>${acErr ? `<p class="err">${esc(acErr)}</p>` : ''}</section>${S.role === 'king' && D && D.duty ? acLeaders(srv, D.duty) : ''}`;
+}
+window.__acSet = act => { const L = S && S.LD[SET.srv]; if (!L) return []; if (act) { L.act = act; render(); } return L.roster.map(r => [String(r[0]), r[1], +r[5] || 0]); }; // for the tests
+function onClickAc(b) {
+  const d = b.dataset;
+  if (d.acf) { acF = acF === d.acf ? 'all' : d.acf; render(); return true; }
+  return false;
+}
+
 // ---------- Battle Builder hand-off ----------
 // The Battle Builder (blueberryj4m.github.io/battle-builder) is on the same site, so it shares this device's storage. It reads
 // bhq.bb.v1 and fills a save's hero levels and stars from it (its v29). Only the logged-in member's own accounts go in.

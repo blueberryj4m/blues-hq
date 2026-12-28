@@ -382,3 +382,6 @@ html.app main{padding-bottom:20px}
 .tpt{display:flex;flex-direction:column;min-width:0;flex:1}
 .tpt small{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpa{font-size:22px;opacity:.6}
+
+/* 📈 Activity (28 Dec) */
+.acl{margin:8px 0 0}.acr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:7px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}.acr:first-child{border-top:0}.acr>div:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acn{font-weight:700;text-align:right}.acs{grid-column:1/-1}.acq .acs{color:var(--no,#a33)}.acld summary .rn{white-space:nowrap}

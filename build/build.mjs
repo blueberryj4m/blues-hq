@@ -189,12 +189,22 @@ function mergeList(srv, r) {
   const old = new Map(r.members.map(m => [String(m[0]), m])), hs = HIST[srv] = HIST[srv] || {}, dk = sDay(L.at * 1000);
   hs[dk] = Object.fromEntries(L.rows.map(x => [String(x[0]), x[3]]));
   for (const k of Object.keys(hs).sort().slice(0, -10)) delete hs[k];
+  // Blue, 28 Dec: "i also want an activity tracker on the leaders page". Each day's weekly activity per player (21 days kept),
+  // so the Leaders → 📈 Activity page can show who's gone quiet and since when. One tracker list a day, so one number a day.
+  const ha = ((HIST.act ||= {})[srv] ||= {}); ha[dk] = Object.fromEntries(L.rows.map(x => [String(x[0]), x[5]]));
+  for (const k of Object.keys(ha).sort().slice(0, -21)) delete ha[k];
   const back = Object.keys(hs).filter(k => k <= addD(dk, -7)).sort().pop(), base = back && back >= addD(dk, -9) ? hs[back] : null;
   const fresh = NOW / 1000 - r.at < 2.5 * 86400;
   const members = L.rows.map(([uid, name, rank, might, lv, act, kills, honor, tech]) => { const o = old.get(String(uid));
     const d7 = base && base[String(uid)] != null ? might - base[String(uid)] : (o && fresh ? o[10] : null);
     return [uid, name, rank, might, lv, act, kills, o ? o[7] : null, honor ?? null, tech ?? null, d7, o ? o[11] : []]; });
   return { heroes: r.heroes, at: L.at, power: L.power ?? r.power, count: members.length, squadsAt: r.at, members };
+}
+
+// the last 14 days of each current member's weekly activity for 📈 Activity (null = no list that day or not in it)
+function actOut(srv, list) {
+  const ha = (HIST.act || {})[srv] || {}, days = Object.keys(ha).sort().slice(-14);
+  return { days, v: Object.fromEntries(list.map(m => [String(m.uid), days.map(d => ha[d][String(m.uid)] ?? null)])) };
 }
 
 // ---------- push plan: what to send when, for the next ~36 hours (the server's tick sends them) ----------
@@ -276,7 +286,7 @@ for (const [srv, cfg] of Object.entries(SRVS)) {
     leaders: list.filter(m => isLeadRank(m.rank) || titleOf(srv, m.uid)).sort((a, b) => b.might - a.might).map(m => [m.name, (String(m.rank).match(/^R\d/) || [m.rank])[0], titleOf(srv, m.uid)]),
     notes: [...(NOTES.all || []), ...(NOTES[srv] || [])].filter(n => n && n.text && (!n.until || n.until >= today)) };
   LEAD[srv] = { roster: list.map(m => [m.uid, m.name, m.rank, m.might, m.sanc, m.act, m.kills, m.d7, m.mainPow, m.score, m.flags.map(x => x.t), dmText(m, srv), m.main ? (m.main[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5)]) : [], m.main ? m.main[5] : [], m.sq.map(q => [q[0], q[1]]), [m.honor ?? null, m.tech ?? null]]),
-    noShows: li.noShows, turns: li.turns };
+    noShows: li.noShows, turns: li.turns, act: actOut(srv, list) };
   for (const m of list) {
     const pid = li.pidByUid.get(m.uid), cx = pid ? li.per[pid] : null;
     ME[srv + ':' + m.uid] = { srv, name: m.name, rank: m.rank, title: titleOf(srv, m.uid), don: [m.honor ?? null, m.tech ?? null], might: m.might, sanc: m.sanc, act: m.act, kills: m.kills, d7: m.d7, rankNo: m.rankNo, count: list.length,

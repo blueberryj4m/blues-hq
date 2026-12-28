@@ -819,6 +819,25 @@ async function handle(b: Record<string, unknown>, ip: string) {
       const nm = await nameMap((data || []).flatMap(r => [r.username, r.set_by]));
       return { rows: (data || []).map(r => ({ ...r, who: nm[r.username] || r.username, byn: r.set_by ? nm[r.set_by] || r.set_by : null })) };
     }
+    // Blue, 28 Dec: "i also want an activity tracker on the leaders page". For each member with a login: when they last opened
+    // Blue's HQ (sessions.last_seen, kept to about 6 hours). The leaders' jobs (duty, last 15 days) go only to Blue, like the history.
+    case 'activity': {
+      if (!isLead(me)) throw new Fail(403, 'Leaders only.');
+      if (!me.srvs.includes(srv)) throw new Fail(403, 'Not your alliance.');
+      const { data: ms } = await db.from('members').select('username, uids, active').contains('srvs', [srv]);
+      const us = (ms || []).filter(m => m.uids && m.uids[srv]), seen: Record<string, string> = {};
+      for (let i = 0; i < us.length; i += 100) {
+        const { data: ss } = await db.from('sessions').select('username, last_seen').in('username', us.slice(i, i + 100).map(m => m.username));
+        for (const x of ss || []) if (!seen[x.username] || x.last_seen > seen[x.username]) seen[x.username] = x.last_seen;
+      }
+      const out: Record<string, unknown> = { seen: us.map(m => ({ u: m.username, uid: String(m.uids[srv]), on: !!m.active, at: seen[m.username] || null })) };
+      if (me.role === 'king') {
+        const since = new Date(Date.now() - 16 * 864e5).toISOString().slice(0, 10);
+        const { data } = await db.from('duty').select('day, task, username, state, set_by').eq('srv', srv).gte('day', since).limit(3000);
+        out.duty = data || [];
+      }
+      return out;
+    }
     case 'suggest': {
       if (!isLead(me)) throw new Fail(403, 'Leaders only.');
       const v = { role: clean(b.role, 30), name: clean(b.name, 40), duties: (Array.isArray(b.duties) ? b.duties : []).map(x => clean(x, 240)).filter(Boolean).slice(0, 20), del: !!b.del };
