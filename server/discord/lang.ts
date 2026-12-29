@@ -172,7 +172,8 @@ export async function call(tok: string, method: string, path: string, body?: unk
   for (let t = 0; ; t++) {
     const r = await fetch(DAPI + path, { method, headers: { authorization: 'Bot ' + tok, 'content-type': 'application/json', ...(reason ? { 'x-audit-log-reason': encodeURIComponent(reason) } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     const j = r.status === 204 ? null : await r.json().catch(() => null);
-    if (r.status === 429 && t < 6) { await sleep(Math.min(60e3, Math.ceil(((j && j.retry_after) || 1) * 1000) + 100)); continue; }
+    if (r.status === 429 && t < 6 && !(j && j.retry_after > 45)) { // a longer wait would outlive the run: say so, the next run goes on
+      await sleep(Math.min(60e3, Math.ceil(((j && j.retry_after) || 1) * 1000) + 100)); continue; }
     if (r.status >= 500 && t < 3) { await sleep(1000 * (t + 1)); continue; }
     return { ok: r.ok, status: r.status, j };
   }
