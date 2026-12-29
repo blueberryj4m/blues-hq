@@ -104,9 +104,9 @@ export async function due(tok: string, db: J, force = false): Promise<J> {
     const top = leadersOf(ps, al, c.who_tag), need = [...new Set(['en', c.lang, ...top.map(p => lang(p.discord_id))])], at = Object.fromEntries(need.map(l => [l, find(c, l)]));
     if (need.some(l => !at[l]) && age < 8 * 6e4) { waits++; continue; } // BabelBot is still at it
     c.told = new Date().toISOString(); await setC(db, c.id, { told: c.told }); // saved before anything is sent: nobody gets it twice
-    for (const l of langs(s)) { if (!(l in at)) at[l] = find(c, l); // BabelBot carries the picture and the replies over, but leaves the forwarded text in English
-      const mine = top.filter(p => lang(p.discord_id) === l), to = at[l] || (need.includes(l) ? chanIn(s, l, 'rep') : ''); if (!to) continue;
-      const m = await call(tok, 'POST', `/channels/${to}/messages`, { content: [...(l === 'en' ? [] : [lines(c, l)]), ...(mine.length ? [`${mine.map(p => `<@${p.discord_id}>`).join(' ')} ${rt(l, 16)}`] : top.length || l !== 'en' ? [] : [`-# Nobody from ${md(c.who_tag)} is on this server yet`]), `-# ${rt(l, 29)}`].join('\n'),
+    for (const l of langs(s)) { if (!need.includes(l)) { const t = find(c, l); if (t) c.thr[l] = { t, last: t }; continue; } // BabelBot's copy has the text and the picture; only watched for answers
+      const mine = top.filter(p => lang(p.discord_id) === l), to = at[l] || chanIn(s, l, 'rep'); if (!to) continue;
+      const m = await call(tok, 'POST', `/channels/${to}/messages`, { content: [...(at[l] ? [] : [lines(c, l)]), ...(mine.length ? [`${mine.map(p => `<@${p.discord_id}>`).join(' ')} ${rt(l, 16)}`] : top.length || l !== 'en' ? [] : [`-# Nobody from ${md(c.who_tag)} is on this server yet`]), `-# ${rt(l, 29)}`].join('\n'),
         components: [row(btn(`rep_ok:${c.id}`, rt(l, 19), 3, '✅'))], allowed_mentions: { parse: [], users: mine.map(p => p.discord_id) } });
       if (m.ok) c.thr[l] = { t: to, m: String(m.j.id), last: String(m.j.id) };
     }
@@ -279,6 +279,10 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'repstate') return { rep: r };
   if (b.a === 'repset') { const n = { ...r, ...b.set }; await saveRep(db, n); return { rep: n }; }
   if (b.a === 'repdue') return await due(tok, db, !!b.force);
+  if (b.a === 'reptest' && b.clear) { // takes the test report away again: only the threads that carry its number
+    const c = must<Case>(await db.from('rep_case').select('*').eq('id', 900001).single(), 'test'), out: J[] = [], th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), s = await loadState(db), homes = langs(s).map(l => chanIn(s, l, 'rep'));
+    for (const t of (th.j.threads as J[]).filter(q => homes.includes(q.parent_id) && q.name.startsWith('#900001 '))) out.push((await call(tok, 'DELETE', `/channels/${t.id}`)).status);
+    if (c.card) out.push((await call(tok, 'DELETE', `/channels/${r.ch!.log}/messages/${c.card}`)).status); must(await db.from('rep_case').update({ gid: 'test' }).eq('id', 900001), 'test'); return { out }; }
   if (b.a === 'reptest') return { said: await submit(tok, db, r, { kind: 'cara', uid: String(b.uid), name: '376 Helper', l: 'en', tag: 'TEST', hit: 'Test player', who: 'Test', whoTag: 'TEST', note: 'Only a test of the report bot, please ignore', files: [{ url: String(b.pic), size: 1, content_type: 'image/png', filename: 'test.png' }], id: 900001 }) };
   if (b.a === 'repblack') return await blackPage(tok, db);
   if (b.a === 'repnames') return await names(tok, db, b.rows || []);
