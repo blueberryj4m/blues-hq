@@ -276,6 +276,16 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     return { saved: rows.length, compared: rows.filter(r => w.chans.some(x => x.id === r.id)).length, differs };
   }
   if (a === 'state') return { state: s };
+  if (a === 'roster') { // reads only: who holds a leader role, and how often each person wrote in b.ch (channels or threads) over the last b.days days
+    const ro = await call(tok, 'GET', `/guilds/${GID}/roles`), m = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!ro.ok || !m.ok) throw new Error(`roster: ${ro.status}/${m.status}`);
+    const name = Object.fromEntries((ro.j as J[]).map(r => [r.id, r.name])), ours = allTwins(s), from = String((BigInt(Date.now() - Number(b.days || 14) * 864e5) - 1420070400000n) << 22n), said: Record<string, J> = {}, read: J = {};
+    for (const c of (b.ch || []).map(clean)) { let after = from, n = 0;
+      for (let i = 0; i < 40; i++) { const r = await call(tok, 'GET', `/channels/${c}/messages?after=${after}&limit=100`); if (!r.ok) { read[c] = 'error ' + r.status; break; } const l = r.j as J[]; if (!l.length) break;
+        for (const x of l) if (!x.webhook_id && !x.author.bot) { const p = said[x.author.id] ||= {}; p[c] = (p[c] || 0) + 1; n++; }
+        after = l.reduce((t, x) => big(x.id) > big(t) ? x.id : t, after); if (l.length < 100) break; }
+      read[c] ??= n; }
+    return { read, roles: (ro.j as J[]).filter(r => !ours.has(r.id)).map(r => [r.id, r.name, r.position]), people: (m.j as J[]).filter(x => !x.user.bot).map(x => [x.user.id, x.nick || x.user.global_name || x.user.username, x.joined_at.slice(0, 10), (x.roles as string[]).filter(r => !ours.has(r)).map(r => name[r]).join(','), said[x.user.id] || 0]) };
+  }
   if (a === 'look') { // reads only: the originals' settings as they are now, and what the bot itself may do there
     const w = await live(), me = await call(tok, 'GET', '/users/@me'), m = await call(tok, 'GET', `/guilds/${GID}/members/${me.j.id}`), mine = (m.j.roles || []).map(String);
     const bits = (x: bigint) => Array.from({ length: 53 }, (_, i) => i).filter(i => x >> BigInt(i) & 1n).join(','), name = (id: string) => id === GID ? '@everyone' : (w.roles.find(r => r.id === id) || { name: id }).name;
