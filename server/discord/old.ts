@@ -182,8 +182,11 @@ export async function langJob(b: J, db: J): Promise<J> {
   }
   if (b.op === 'put') {
     const rows = (b.rows as J[] || []).slice(0, 500).filter(r => /^\d{15,25}$/.test(r.mid) && langs.includes(r.lang) && typeof r.body === 'string' && r.body.length <= 8000).map(r => ({ mid: r.mid, lang: r.lang, body: r.body, by: 'auto' }));
-    const { error } = await db.from('lang_old_tr').upsert(rows, { onConflict: 'mid,lang', ignoreDuplicates: true }); if (error) throw new Error(error.message);
-    return { saved: rows.length };
+    // an existing text is never replaced; a row whose text was cleared earlier is filled again
+    const { data: old, error: e0 } = await db.from('lang_old_tr').select('mid, lang, body, sent').in('mid', [...new Set(rows.map(r => r.mid))]).in('lang', [...new Set(rows.map(r => r.lang))]).limit(1000); if (e0) throw new Error(e0.message);
+    const have = new Set((old || []).filter((t: J) => t.body || t.sent).map((t: J) => t.mid + t.lang)), fresh = rows.filter(r => !have.has(r.mid + r.lang));
+    if (fresh.length) { const { error } = await db.from('lang_old_tr').upsert(fresh, { onConflict: 'mid,lang' }); if (error) throw new Error(error.message); }
+    return { saved: fresh.length };
   }
   if (b.op === 'pics') { const { data: rows } = await db.from('lang_old').select('mid, who, pics').eq('ch', String(b.ch)).neq('pics', '{}').order('mid'); return { rows }; }
   return { err: 'op' };
