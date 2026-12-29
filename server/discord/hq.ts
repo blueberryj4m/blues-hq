@@ -85,7 +85,7 @@ export async function hqSync(tok: string, db: J, ids?: string[], dry = false): P
   const out: J[] = []; let writes = 0, more = false;
   for (const p of ps) {
     if (ids && !ids.includes(p.discord_id)) continue;
-    if (writes > 60) { more = true; break; } // the next run goes on from here
+    if (writes > 40) { more = true; break; } // the next run goes on from here; the language copies follow with the 10-minute sync
     const a = al[p.tag];
     if (!have[p.discord_id]) { // left the server: their place is free again
       if ((p.lead || (a && a.boss === p.discord_id)) && !dry) { await setP(db, p.discord_id, { lead: false }); if (a && a.boss === p.discord_id) await setA(db, a.tag, { boss: null }); await note(tok, h, `👋 ${md(p.name)} left the server, so ${md(p.tag)} has a free leader place`); }
@@ -96,7 +96,7 @@ export async function hqSync(tok: string, db: J, ids?: string[], dry = false): P
     let fail = 0; if (!dry) {
       for (const g of add) if (!(await call(tok, 'PUT', `/guilds/${GID}/members/${p.discord_id}/roles/${ro[g]}`, undefined, 'start-here')).ok) fail++;
       for (const g of del) if (!(await call(tok, 'DELETE', `/guilds/${GID}/members/${p.discord_id}/roles/${ro[g]}`, undefined, 'start-here')).ok) fail++;
-      writes += add.length + del.length; if (s.on) await langOp({ a: 'sync', uid: p.discord_id }, tok, db);
+      writes += add.length + del.length; if (s.on && ids) await langOp({ a: 'sync', uid: p.discord_id }, tok, db);
     }
     out.push({ id: p.discord_id, name: p.name, add: add.join(''), del: del.join(''), fail });
   }
