@@ -70,12 +70,12 @@ async function refresh(tok: string, r: Rep, c: Case) { // the card in the log an
 }
 
 // ---------- a new report ----------
-async function submit(tok: string, db: J, r: Rep, x: { kind: string; uid: string; name: string; l: string; tag: string; hit: string; who: string; whoTag: string; note: string; files: J[] }): Promise<string> {
+async function submit(tok: string, db: J, r: Rep, x: { kind: string; uid: string; name: string; l: string; tag: string; hit: string; who: string; whoTag: string; note: string; files: J[]; id?: number }): Promise<string> {
   const s = await loadState(db), since = new Date(Date.now() - 36e5).toISOString();
   const recent = must<J[]>(await db.from('rep_case').select('id').eq('gid', GID).eq('by_id', x.uid).gte('at', since).limit(50), 'reports'); if (recent.length >= HOUR) return rt(x.l, 15);
   const pics = await fetchPics(x.files); if (!pics || !pics.length) return rt(x.l, 14);
   const al = await allies(db), known = (t: string) => (al.find(a => tagKey(a.tag) === tagKey(t)) || { tag: oneLine(t, 8) }).tag, whoTag = known(x.whoTag), city = must<J[]>(await db.from('rep_city').select('uid').eq('gid', GID).eq('k', tagKey(x.who)).limit(2), 'players');
-  const c = must<Case>(await db.from('rep_case').insert({ gid: GID, kind: x.kind, by_id: x.uid, by_name: x.name, by_tag: known(x.tag), lang: x.l, hit: x.hit, who: x.who, who_tag: whoTag, who_uid: city.length === 1 ? city[0].uid : null, note: x.note, pics: pics.length }).select('*').single(), 'report');
+  const c = must<Case>(await db.from('rep_case').insert({ ...(x.id ? { id: x.id } : {}), gid: GID, kind: x.kind, by_id: x.uid, by_name: x.name, by_tag: known(x.tag), lang: x.l, hit: x.hit, who: x.who, who_tag: whoTag, who_uid: city.length === 1 ? city[0].uid : null, note: x.note, pics: pics.length }).select('*').single(), 'report');
   const month = must<Case[]>(await db.from('rep_case').select('*').eq('gid', GID).gte('at', new Date(Date.now() - 30 * 864e5).toISOString()).limit(2000), 'reports'), again = month.filter(y => sameWho(y, c)).length;
   const card = await send(tok, r.ch!.log, { content: cardText(c, again), allowed_mentions: none }, pics); if (!card.ok) throw new Error(`card: ${card.status} ${JSON.stringify(card.j).slice(0, 200)}`);
   await setC(db, c.id, { card: String(card.j.id) });
@@ -104,9 +104,9 @@ export async function due(tok: string, db: J, force = false): Promise<J> {
     const top = leadersOf(ps, al, c.who_tag), need = [...new Set(['en', c.lang, ...top.map(p => lang(p.discord_id))])], at = Object.fromEntries(need.map(l => [l, find(c, l)]));
     if (need.some(l => !at[l]) && age < 8 * 6e4) { waits++; continue; } // BabelBot is still at it
     c.told = new Date().toISOString(); await setC(db, c.id, { told: c.told }); // saved before anything is sent: nobody gets it twice
-    for (const l of need) {
-      const mine = top.filter(p => lang(p.discord_id) === l), to = at[l] || chanIn(s, l, 'rep'); if (!to) continue;
-      const m = await call(tok, 'POST', `/channels/${to}/messages`, { content: [...(at[l] && l !== 'en' ? [] : at[l] ? [] : [lines(c, l)]), ...(mine.length ? [`${mine.map(p => `<@${p.discord_id}>`).join(' ')} ${rt(l, 16)}`] : top.length ? [] : [`-# Nobody from ${md(c.who_tag)} is on this server yet`]), `-# ${rt(l, 29)}`].join('\n'),
+    for (const l of langs(s)) { if (!(l in at)) at[l] = find(c, l); // BabelBot carries the picture and the replies over, but leaves the forwarded text in English
+      const mine = top.filter(p => lang(p.discord_id) === l), to = at[l] || (need.includes(l) ? chanIn(s, l, 'rep') : ''); if (!to) continue;
+      const m = await call(tok, 'POST', `/channels/${to}/messages`, { content: [...(l === 'en' ? [] : [lines(c, l)]), ...(mine.length ? [`${mine.map(p => `<@${p.discord_id}>`).join(' ')} ${rt(l, 16)}`] : top.length || l !== 'en' ? [] : [`-# Nobody from ${md(c.who_tag)} is on this server yet`]), `-# ${rt(l, 29)}`].join('\n'),
         components: [row(btn(`rep_ok:${c.id}`, rt(l, 19), 3, '✅'))], allowed_mentions: { parse: [], users: mine.map(p => p.discord_id) } });
       if (m.ok) c.thr[l] = { t: to, m: String(m.j.id), last: String(m.j.id) };
     }
@@ -210,7 +210,12 @@ export async function repInteraction(i: J, tok: string, db: J, later: (p: Promis
   if (id === 'rep_m' && KIND[x]) {
     const fs = files('pic'), who = field('who', 40), hit = field('hit', 40), tag = field('me', 8), whoTag = y === '?' ? field('tag', 8) : y;
     if (!who || !hit || !tag || !whoTag) return reply(rt(l, 22)); if (!fs.length || fs.some(f => Number(f.size) > SIZE || !/^image\//.test(String(f.content_type)))) return reply(rt(l, 14));
-    return finish(() => submit(tok, db, r, { kind: x, uid, name: myName, l, tag, hit, who, whoTag, note: field('note', 500, true), files: fs }));
+    const rp = { kind: x, uid, name: myName, l, tag, hit, who, whoTag, note: field('note', 500, true), files: fs };
+    if (r.on) return finish(() => submit(tok, db, r, rp));
+    return finish(async () => { // not open yet: a mod is trying it out. Shows what would be posted, tells nobody
+      const pics = await fetchPics(fs); if (!pics || !pics.length) return rt(l, 14);
+      const m = await send(tok, r.ch!.log, { content: '🧪 **Test, nobody was told**\n' + cardText({ id: 0, by_id: uid, by_tag: tag, hit, who, who_tag: whoTag, note: rp.note, kind: x, dm: {} } as unknown as Case), allowed_mentions: none }, pics); if (!m.ok) throw new Error('test card: ' + m.status);
+      return { text: `✅ It works. This was only a test, so nobody was told. Your report is in <#${r.ch!.log}>\n\nReady to open the reports for everyone?`, rows: big(i.member.permissions) & 8n ? [row(btn('rep_open', 'Open it for everyone', 3, '🚀'))] : [] }; });
   }
   if (id === 'rep_ok') {
     const c = must<Case | null>(await db.from('rep_case').select('*').eq('gid', GID).eq('id', Number(x) || 0).maybeSingle(), 'report'), me = await person(db, uid); if (!c) return reply('That report is gone');
@@ -234,6 +239,9 @@ export async function repInteraction(i: J, tok: string, db: J, later: (p: Promis
   }
   if (id === 'rep_gok') { if (!mod) return reply('Only a mod can do this'); const g = must<J>(await db.from('rep_gen').select('*').eq('gid', GID).eq('id', Number(x) || 0).maybeSingle(), 'report'); if (!g) return reply('That report is gone');
     if (!g.sorted) { g.sorted = new Date().toISOString(); g.sorted_by = myName; must(await db.from('rep_gen').update({ sorted: g.sorted, sorted_by: myName }).eq('id', g.id), 'report'); } return swap(genText(g)); }
+  if (id === 'rep_open') { if (!(big(i.member.permissions) & 8n)) return reply('Only an admin can do this'); if (r.on) return swap('✅ It’s already open');
+    return finish(async () => { await repOp({ a: 'repmake', go: true, open: true }, tok, db); await repOp({ a: 'repset', set: { on: true } }, tok, db); const n = await repOp({ a: 'repnews', go: true }, tok, db); if (n.fail) console.error('news', n.fail);
+      await note(tok, await loadHq(db), `🚀 ${md(myName)} opened the plunder reports and general reports for everyone`); return '🚀 It’s open. Everyone can see the two report channels now, and announcements has a short intro in every language, without a ping'; }, true); }
   if (id === 'rep_w') { const d = must<J>(await db.from('app_kv').select('v').eq('k', 'rep376w:' + x.replace(/[^\d-]/g, '')).maybeSingle(), 'week'); return reply(d ? weekText(d.v, l) : 'That week is gone'); }
 
   // ----- blacklist, mods only -----
@@ -271,6 +279,7 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'repstate') return { rep: r };
   if (b.a === 'repset') { const n = { ...r, ...b.set }; await saveRep(db, n); return { rep: n }; }
   if (b.a === 'repdue') return await due(tok, db, !!b.force);
+  if (b.a === 'reptest') return { said: await submit(tok, db, r, { kind: 'cara', uid: String(b.uid), name: '376 Helper', l: 'en', tag: 'TEST', hit: 'Test player', who: 'Test', whoTag: 'TEST', note: 'Only a test of the report bot, please ignore', files: [{ url: String(b.pic), size: 1, content_type: 'image/png', filename: 'test.png' }], id: 900001 }) };
   if (b.a === 'repblack') return await blackPage(tok, db);
   if (b.a === 'repnames') return await names(tok, db, b.rows || []);
   if (b.a === 'repweek') { // b.dry = only the text
