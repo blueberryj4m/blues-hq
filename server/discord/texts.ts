@@ -55,3 +55,31 @@ export function announcement(l: string, ids: Record<string, string>, home: strin
 }
 export const HOME_INTRO = 'Welcome to Server 376. Pick your language, alliance and role, type your in-game name, and we’ll set up the rest';
 export const archiveNote = (to: string) => `📦 This chat is archived so you can still read it. The new place is ${to}`;
+// The guides forum took over 5 old channels: each gets a thread that lists its guides (Ellie, 29 Dec: "all forums should have threads for each channel they swallowed").
+// per language: the 5 names in the order of SWALLOWED, the line above the list, the line for the old channel
+export const SWALLOWED: { key: string; icon: string; tag: string; old?: string; from: string[]; also?: string[] }[] = [
+  { key: 'general', icon: '📚', tag: 'Getting started', old: '1553474129212997667', from: ['1553474129212997667'] },
+  { key: 'event', icon: '🎭', tag: 'Events', old: '1577707686957551736', from: ['1577707686957551736'] },
+  { key: 'demon', icon: '👹', tag: 'Demon King', old: '1579553658952097953', from: ['1579553658952097953'] },
+  { key: 'war', icon: '🪖', tag: 'KvK', from: ['1580194809249931427', '1580195378437816420'] }, // most people can't open the old war guide forum, so no link to it
+  { key: 'hero', icon: '🦸', tag: 'Heroes', from: [], also: ['1580154627968598067', '1579964256194007152'] }, // this forum was the hero guides itself
+];
+export const INDEX: Record<string, string[]> = {
+  en: ['General guides', 'Event guides', 'Demon King guides', 'War guides', 'Hero guides', 'The guides from the old channel, each in its own post', 'Old channel'],
+  ru: ['Общие гайды', 'Гайды по событиям', 'Гайды по Королю демонов', 'Военные гайды', 'Гайды по героям', 'Гайды из старого канала, каждый в отдельной ветке', 'Старый канал (на английском)'],
+  de: ['Allgemeine Guides', 'Event-Guides', 'Dämonenkönig-Guides', 'Kriegs-Guides', 'Helden-Guides', 'Die Guides aus dem alten Kanal, jeder in einem eigenen Thread', 'Alter Kanal (auf Englisch)'],
+  fr: ['Guides généraux', 'Guides des événements', 'Guides du Roi démon', 'Guides de guerre', 'Guides des héros', 'Les guides de l’ancien salon, chacun dans son fil', 'Ancien salon (en anglais)'],
+  es: ['Guías generales', 'Guías de eventos', 'Guías del Rey demonio', 'Guías de guerra', 'Guías de héroes', 'Las guías del canal antiguo, cada una en su propio hilo', 'Canal antiguo (en inglés)'],
+  ja: ['総合ガイド', 'イベントガイド', '魔王ガイド', '戦争ガイド', 'ヒーローガイド', '以前のチャンネルのガイドです。ガイドごとにスレッドがあります', '以前のチャンネル（英語）'],
+  uk: ['Загальні гайди', 'Гайди з подій', 'Гайди з Короля демонів', 'Військові гайди', 'Гайди з героїв', 'Гайди зі старого каналу, кожен в окремій гілці', 'Старий канал (англійською)'],
+  pt: ['Guias gerais', 'Guias de eventos', 'Guias do Rei demónio', 'Guias de guerra', 'Guias de heróis', 'Os guias do canal antigo, cada um no seu próprio tópico', 'Canal antigo (em inglês)'],
+  it: ['Guide generali', 'Guide agli eventi', 'Guide al Re demone', 'Guide alla guerra', 'Guide agli eroi', 'Le guide del vecchio canale, ognuna nel suo thread', 'Vecchio canale (in inglese)'],
+  pl: ['Poradniki ogólne', 'Poradniki o wydarzeniach', 'Poradniki o Królu demonów', 'Poradniki wojenne', 'Poradniki o bohaterach', 'Poradniki ze starego kanału, każdy w osobnym wątku', 'Stary kanał (po angielsku)'],
+  tr: ['Genel rehberler', 'Etkinlik rehberleri', 'İblis Kral rehberleri', 'Savaş rehberleri', 'Kahraman rehberleri', 'Eski kanaldaki rehberler, her biri kendi başlığında', 'Eski kanal (İngilizce)'],
+  nl: ['Algemene gidsen', 'Eventgidsen', 'Demon King-gidsen', 'Oorlogsgidsen', 'Heldengidsen', 'De gidsen uit het oude kanaal, elk in een eigen thread', 'Oud kanaal (Engels)'],
+  sv: ['Allmänna guider', 'Eventguider', 'Demon King-guider', 'Krigsguider', 'Hjälteguider', 'Guiderna från den gamla kanalen, var och en i en egen tråd', 'Gammal kanal (på engelska)'],
+  el: ['Γενικοί οδηγοί', 'Οδηγοί για events', 'Οδηγοί για τον Demon King', 'Οδηγοί πολέμου', 'Οδηγοί ηρώων', 'Οι οδηγοί από το παλιό κανάλι, ο καθένας στο δικό του νήμα', 'Παλιό κανάλι (στα αγγλικά)'],
+  vi: ['Hướng dẫn chung', 'Hướng dẫn sự kiện', 'Hướng dẫn Quỷ Vương', 'Hướng dẫn chiến tranh', 'Hướng dẫn tướng', 'Các hướng dẫn từ kênh cũ, mỗi bài một chủ đề riêng', 'Kênh cũ (tiếng Anh)'],
+  zh: ['综合攻略', '活动攻略', '魔王攻略', '战争攻略', '英雄攻略', '旧频道的攻略，每篇一个子区', '旧频道（英文）'],
+  ko: ['일반 가이드', '이벤트 가이드', '마왕 가이드', '전쟁 가이드', '영웅 가이드', '이전 채널의 가이드예요. 가이드마다 스레드가 따로 있어요', '이전 채널 (영어)'],
+};

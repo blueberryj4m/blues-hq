@@ -169,11 +169,11 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     return { posts, dupes: out, gone };
   }
   if (a === 'oldextra') { // BabelBot also copied the posts our bot forwarded in English, so b.lang shows them twice. Finds its threads and posts that hold nothing but copies of our own bot's posts.
-    // b.close = close those threads (they can be opened again), b.del = delete the repeated posts in the normal channels
+    // b.close = close those threads (they can be opened again), b.del = delete the repeated posts in the normal channels. b.skip = channels (English ids) to leave alone
     const l = String(b.lang), cm = (s.chans || {})[l], BB = '1345392991413735434'; if (!cm) throw new Error('lang?');
     const me = await call(tok, 'GET', '/users/@me'), act = await call(tok, 'GET', `/guilds/${GID}/threads/active`); if (!me.ok || !act.ok) throw new Error('me: ' + me.status);
     const bot = String(me.j.global_name || me.j.username), copy = (m: J) => !!m.webhook_id && / • .*\(English\)$/.test(m.author.username) && [bot, 'Language Picker', '376 Helper'].some(n => m.author.username.startsWith(n + ' • '));
-    const mine = Object.values(cm) as string[], out: J = { closed: 0, gone: 0, kept: [], posts: [], fail: '' }, th = (act.j.threads as J[]).filter(t => mine.includes(t.parent_id) && t.owner_id === BB); let ready = 0, more = false;
+    const mine = Object.values(cm) as string[], out: J = { closed: 0, gone: 0, kept: [], posts: [], fail: '' }, off = ((b.skip || []) as string[]).map(x => cm[x]), th = (act.j.threads as J[]).filter(t => mine.includes(t.parent_id) && t.owner_id === BB && !off.includes(t.parent_id)); let ready = 0, more = false;
     for (const t of th) { if (left() < 6000) { more = true; break; }
       const r = await call(tok, 'GET', `/channels/${t.id}/messages?limit=100`); if (!r.ok) { out.fail ||= `${t.id}: ${r.status}`; continue; }
       const other = (r.j as J[]).filter(m => !copy(m) && !(m.author.id === BB && m.type !== 0 && m.type !== 19));

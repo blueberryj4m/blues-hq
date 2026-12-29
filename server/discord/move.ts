@@ -3,7 +3,7 @@
 import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
 import { hqOp, loadHq } from './hq.ts';
 import { CATS2, EN_CATS, GROUPS2, LAYOUT, title } from './layout2.ts';
-import { announcement, archiveNote, HOME_INTRO, intro, INTROS, } from './texts.ts';
+import { announcement, archiveNote, HOME_INTRO, INDEX, intro, INTROS, SWALLOWED } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 type Ow = { id: string; type: number; allow: string; deny: string };
@@ -194,6 +194,22 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
         if (!r.ok) { fail ||= `${k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; break; } await note(k, String(r.j.id)); }
       out.push(x.k); }
     return { sent: n, fail, left: items.filter(x => x.src.some((_, i) => !posted[`gd:${x.k}:${i}`])).length };
+  }
+  if (a === 'mvindex') { // one thread per old channel in the guides forum and its copies, with links to that channel's guides. b.langs = only these
+    const gd = ((await db.from('app_kv').select('v').eq('k', 'gd376').maybeSingle()).data || {}).v || {}, id = ids(), w = await read(), posted = { ...(m.posted || {}) }, tt = gd.titles || {};
+    const act = must(await call(tok, 'GET', `/guilds/${GID}/threads/active`), 'threads').threads as J[], me = must(await call(tok, 'GET', '/users/@me'), 'me').id, out: J[] = []; let n = 0, more = 0, fail = '';
+    const tags = (w.ch.find(c => c.id === id.guide).available_tags || []) as J[], note = async (k: string, v: string) => { posted[k] = v; await put(db, 'mv376', { ...(await loadMv(db)), posted }); };
+    for (const l of (b.langs || Object.keys(INDEX)) as string[]) { const t = INDEX[l], ch = l === 'en' ? id.guide : ((s.chans || {})[l] || {})[id.guide]; if (!t || !ch) { fail ||= 'lang ' + l; continue; }
+      for (const [i, x] of SWALLOWED.entries()) { const k = `ix:${l}:${x.key}`; if (posted[k] && !b.again) continue;
+        const keys = [...((gd.items || []) as { k: string; ch: string; src: string[][] }[]).filter(y => y.ch === 'guide' && y.src.some(z => x.from.includes(z[0]))).map(y => y.k), ...(x.also || [])];
+        const links = keys.map(y => l === 'en' ? posted['gd:' + y] || (x.also ? y : '') : (act.find(z => z.parent_id === ch && z.owner_id === me && z.name === `${tt[y].icon} ${tt[y][l]}`.slice(0, 100)) || {}).id || '');
+        const name = `${x.icon} ${t[i]}`, text = [`**${name}**`, t[5], '', ...links.filter(Boolean).map(y => `• <#${y}>`), ...(x.old ? ['', `-# ${t[6]}: <#${x.old}>`] : [])].join('\n'), miss = keys.filter((_, y) => !links[y]);
+        if (!go) { out.push([k, name, links.length, miss, text.length]); continue; } if (miss.length) { fail ||= `${k}: ${miss.length} not found`; continue; } if (left() < 9e3) { more++; continue; }
+        const r = l === 'en' ? await call(tok, 'POST', `/channels/${ch}/threads`, { name, applied_tags: tags.filter(y => y.name === x.tag).map(y => y.id), message: { content: text, flags: 4096, allowed_mentions: { parse: [] } } }) : await call(tok, 'POST', `/channels/${ch}/threads`, { name, type: 11, auto_archive_duration: 10080 });
+        if (!r.ok) { fail ||= `${k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; if (r.status === 429) { more++; break; } continue; } await note(k, String(r.j.id)); n++;
+        if (l !== 'en') { const q = await call(tok, 'POST', `/channels/${r.j.id}/messages`, { content: text, flags: 4096, allowed_mentions: { parse: [] } }); if (!q.ok) fail ||= `${k} text: ${q.status}`; } }
+      if (go && more) break; }
+    return { n, more, fail, out };
   }
   if (a === 'mvsrc') { // reads English channels and forums (b.ch, last b.days if given) into mv_bak as 'en', to pick what is copied to its new place
     const from = b.days ? String((BigInt(Date.now() - Number(b.days) * 864e5) - 1420070400000n) << 22n) : '0', th = must(await call(tok, 'GET', `/guilds/${GID}/threads/active`), 'threads').threads as J[], out: J[] = [];
