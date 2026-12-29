@@ -316,6 +316,31 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     const p = (await people(db)).find(q => q.discord_id === String(b.id)), ro = '1553483948309614773'; if (!p || !p.ok || p.rank !== 'M') return { left: 'not down as a member' };
     const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`); if (!m.ok) return { err: m.status }; if (!(m.j.roles || []).map(String).includes(ro)) return { left: 'doesn’t have it' }; if (!b.go) return { would: p.name };
     const r = await call(tok, 'DELETE', `/guilds/${GID}/members/${p.discord_id}/roles/${ro}`, undefined, 'start-here'); if (r.ok) await langOp({ a: 'sync', uid: p.discord_id }, tok, db); return { ok: r.ok, status: r.status }; }
+  if (b.a === 'hqaudit') { // reads only: who changed the rights of a channel, from Discord's own audit log (13 = rule added, 14 = changed, 15 = taken away, 11 = the channel itself)
+    const out: J[] = []; let who: Record<string, string> = {};
+    for (const t of [13, 14, 15, 11]) { const r = await call(tok, 'GET', `/guilds/${GID}/audit-logs?limit=100&action_type=${t}`); if (!r.ok) throw new Error('audit log: ' + r.status);
+      who = { ...who, ...Object.fromEntries((r.j.users as J[]).map(u => [u.id, u.username])) };
+      for (const e of r.j.audit_log_entries as J[]) if (e.target_id === String(b.ch)) out.push([Number((big(e.id) >> 22n) + 1420070400000n), t, who[e.user_id] || e.user_id, e.options ? e.options.role_name || e.options.id : '', (e.changes || []).map((c: J) => `${c.key}: ${c.old_value ?? ''} → ${c.new_value ?? ''}`)]); }
+    return { audit: out.sort((x, y) => x[0] - y[0]).map(x => [new Date(x[0]).toISOString(), ...x.slice(1)]) }; }
+  if (b.a === 'hqclose') { // takes rules off one channel: b.ids = the roles or people whose own line there goes. What it was is in the answer. A dry run without go
+    const c = await call(tok, 'GET', `/channels/${b.ch}`); if (!c.ok || String(c.j.guild_id) !== GID) return { err: c.status }; const out: J[] = [];
+    for (const id of b.ids as string[]) { const o = (c.j.permission_overwrites as J[]).find(q => q.id === id); if (!o) { out.push([id, 'no rule there']); continue; } if (id === GID) { out.push([id, 'left alone']); continue; }
+      out.push([o, b.go ? (await call(tok, 'DELETE', `/channels/${b.ch}/permissions/${id}`, undefined, String(b.why || 'start-here'))).status : 'would go']); }
+    return { out }; }
+  if (b.a === 'hqpolls') { // reads only: who voted in the last polls of a channel, and which of them aren't their alliance's one voice (R5, or the R4 in charge)
+    const r = await call(tok, 'GET', `/channels/${b.ch}/messages?limit=${Number(b.n) || 20}`); if (!r.ok) return { err: r.status }; const ps = await people(db), al = await allies(db), out: J[] = [];
+    for (const m of (r.j as J[]).filter(q => q.poll)) { const votes: J[] = []; for (const an of m.poll.answers as J[]) { const v = await call(tok, 'GET', `/channels/${b.ch}/polls/${m.id}/answers/${an.answer_id}?limit=100`); if (!v.ok) { votes.push([an.answer_id, v.status]); continue; }
+        for (const u of v.j.users as J[]) { const p = ps.find(q => q.discord_id === u.id); votes.push([an.answer_id, u.username, p ? p.name : '', p ? p.tag : '', al.some(a => a.boss === u.id) ? 'voice' : 'extra']); } }
+      out.push({ id: m.id, by: m.author.username, at: m.timestamp, q: m.poll.question.text, answers: m.poll.answers.map((q: J) => [q.answer_id, q.poll_media.text]), ends: m.poll.expiry, done: !!(m.poll.results || {}).is_finalized, votes }); }
+    return { polls: out }; }
+  if (b.a === 'hqwait') { // reads only: everyone who isn't let in yet, and which player on the tracker they look like (Ellie, 29 Dec: "go through who still needs access and see if it matches up with any players and accept if all good"). hqput lets them in
+    const ps = await people(db), al = await allies(db), r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status); const out: J[] = [];
+    for (const m of r.j as J[]) { const p = ps.find(q => q.discord_id === m.user.id); if (m.user.bot || (p && p.ok && !p.ptag)) continue; const roles = (m.roles || []).map(String), nick = String(m.nick || m.user.global_name || m.user.username), read = parseNick(nick);
+      const said = p && p.ptag ? { tag: p.ptag, rank: p.prank, name: p.name } : null, tries = [...new Set([said ? said.name : '', read ? read.name : '', nick, m.user.global_name || '', m.user.username].map(tagKey).filter(k => k.length >= 3))];
+      const hits = tries.length ? must<J[]>(await db.from('rep_city').select('uid, name, tag, k, seen').eq('gid', GID).in('k', tries).limit(20), 'players') : [], first = tries.find(k => hits.some(h => h.k === k)), who = hits.filter(h => h.k === first), tag = said ? said.tag : read && read.tag;
+      const taken = first ? ps.filter(q => q.ok && q.discord_id !== m.user.id && tagKey(q.name) === first).map(q => `${q.name} [${q.tag}]`) : [], same = who.filter(h => tag && tagKey(h.tag) === tagKey(tag)), one = same.length === 1 ? same[0] : !tag && who.length === 1 ? who[0] : null, a = one && al.find(q => tagKey(q.tag) === tagKey(one.tag));
+      out.push({ id: m.user.id, nick, user: m.user.username, since: String(m.joined_at).slice(0, 10), player: roles.includes('1553485742695776256'), said, read, hits: who.map(h => [h.name, h.tag, String(h.seen).slice(0, 10)]), taken, match: !!(one && a && !a.blocked && !taken.length) }); }
+    return { waiting: out }; }
   if (b.a === 'hqlockon') return { lock: await setLock(db, k => { k.on = !b.off; k.since = b.off ? k.since : Date.now(); }) }; // from now on new people start with only start-here
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
