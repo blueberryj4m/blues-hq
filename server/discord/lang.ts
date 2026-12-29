@@ -7,6 +7,7 @@
 import { MAIN, MORE } from './more.ts';
 import { CATS2, GROUPS2, LAYOUT, NAMES2 } from './layout2.ts';
 import { nextLabel } from './hq.ts';
+import { intro } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 export const GID = '1553468157606367344';
@@ -485,7 +486,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     if (!ch.ok || !th.ok || st.error || pk.error) throw new Error(`pings: ${ch.status}/${th.status}`);
     const last: Record<string, string> = (st.data && st.data.v && st.data.v.last) || {}, first = !st.data, threads = th.j.threads as J[], picks = (pk.data || []) as Pick[];
     const src = listOf(s).map(c => c[0]).filter(id => !(s.hide === 'chats' && KEEP.includes(id)));
-    const todo: { m: J; id: string; thread: boolean }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
+    const polls: J[] = [], todo: { m: J; id: string; thread: boolean }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
     for (const c of [...(ch.j as J[]).filter(c => src.includes(c.id) && c.type !== 15).map(c => ({ c, id: c.id, thread: false })), ...threads.filter(t => src.includes(t.parent_id)).map(c => ({ c, id: c.parent_id, thread: true }))]) {
       const top = String(c.c.last_message_id || '0'); if (first) { next[c.c.id] = top; continue; }
       const from = last[c.c.id] || (c.thread ? String(big(c.c.id) - 1n) : top); // a new post in a forum counts from its first message
@@ -493,11 +494,15 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       const r = await call(tok, 'GET', `/channels/${c.c.id}/messages?after=${from}&limit=100`);
       if (!r.ok) { next[c.c.id] = from; continue; }
       next[c.c.id] = (r.j as J[]).reduce((x, m) => big(m.id) > big(x) ? m.id : x, top);
+      if (s.layout === 2 && c.c.id === (s.ids || {}).vote) polls.push(...(r.j as J[]).filter(m => m.poll));
       for (const m of r.j as J[]) if (!m.webhook_id && !(m.author && m.author.bot) && (m.mention_everyone || (m.mention_roles || []).length || (m.mentions || []).length)) todo.push({ m, id: c.id, thread: c.thread });
     }
     // saved before anything is sent: a ping may be missed after a crash, but never comes twice
     const { error } = await db.from('app_kv').upsert({ k: 'lang_ping', v: { last: next }, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
     let sent = 0, fail = 0;
+    const vote = s.layout === 2 ? (s.ids || {}).vote : ''; // BabelBot can't share a poll: every language gets a line with the link to the real one
+    for (const m of polls) for (const l of s.langs || []) { const to = ((s.chans || {})[l] || {})[vote!]; if (!to) continue;
+      const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: `🗳️ ${intro(l, 'poll', s.ids!)}\n> ${String((m.poll.question || {}).text || '').slice(0, 300)}\nhttps://discord.com/channels/${GID}/${vote}/${m.id}`, allowed_mentions: { parse: [] } }); if (r.ok) sent++; else fail++; }
     for (const { m, id, thread } of todo.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) for (const l of s.langs || []) {
       const people = picks.filter(p => p.lang === l && (p.hid || []).includes(id)); if (!people.length) continue;
       const to = (s.chans || {})[l][id], open = (s.opens || {})[id] || '';

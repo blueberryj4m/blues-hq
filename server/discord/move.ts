@@ -3,6 +3,7 @@
 import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
 import { hqOp, loadHq } from './hq.ts';
 import { CATS2, EN_CATS, GROUPS2, LAYOUT } from './layout2.ts';
+import { announcement, archiveNote, HOME_INTRO, intro, INTROS, } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 type Ow = { id: string; type: number; allow: string; deny: string };
@@ -18,7 +19,7 @@ export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide',
 // new English channels that aren't translated
 const EXTRA: Record<string, { name: string; cat: string; topic: string }> = {
   page: { name: '🛡️representatives', cat: 'server', topic: 'Who speaks for each alliance' }, req: { name: '🙋access-requests', cat: 'leaders', topic: 'New people waiting for a yes from their alliance' }, log: { name: 'mods-log', cat: 'mods', topic: 'What the bot changed, for mods only' } };
-type Mv = { groups?: Record<string, string>; made?: Record<string, string>; bak?: Record<string, number>; snap?: number };
+type Mv = { groups?: Record<string, string>; made?: Record<string, string>; bak?: Record<string, number>; snap?: number; posted?: Record<string, string> };
 const loadMv = async (db: J): Promise<Mv> => { const { data, error } = await db.from('app_kv').select('v').eq('k', 'mv376').maybeSingle(); if (error) throw new Error(error.message); return (data && data.v) || {}; };
 const put = async (db: J, k: string, v: J) => { const { error } = await db.from('app_kv').upsert({ k, v, updated_at: new Date().toISOString() }); if (error) throw new Error(k + ' not saved: ' + error.message); };
 const o = (id: string, a: bigint, d: bigint, type = 0): Ow => ({ id, type, allow: String(a), deny: String(d) });
@@ -110,6 +111,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       n.roles[l] = Object.fromEntries(Object.entries(ro).filter(([k]) => k in GROUPS2)); n.goneRoles.push(...Object.entries(ro).filter(([k]) => !(k in GROUPS2)).map(x => x[1])); }
     const w = await read(), perms = Object.fromEntries(w.roles.map(r => [r.id, big(r.permissions)])), g: Record<string, string> = { P: PL, R: R45, ...m.groups };
     n.opens = Object.fromEntries((Object.values(id) as string[]).map(x => [x, Object.keys(g).filter(k => effective([g[k]], w.ch.find(c => c.id === x).permission_overwrites, perms) & P.VIEW).join('')]));
+    n.opens![id.vote] = ''; // English stays visible there: that's where the real poll is
     if (go) await saveState(db, n);
     return { opens: Object.fromEntries(Object.entries(id).map(([k, x]) => [k, n.opens![x]])), kept: Object.values(n.chans).reduce((x: number, y: J) => x + Object.keys(y).length, 0), gone: Object.values(n.gone).reduce((x: number, y: J) => x + Object.keys(y).length, 0), goneCats: n.goneCats.length, goneRoles: n.goneRoles.length };
   }
@@ -145,6 +147,24 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       const live = allTwins(s); for (const x of [...(s.goneRoles || [])]) { if (live.has(x)) { fail++; continue; } const r = await call(tok, 'DELETE', `/guilds/${GID}/roles/${x}`, undefined, 'Tidy-up: language role no channel uses'); if (r.ok || r.status === 404) s.goneRoles = s.goneRoles!.filter(y => y !== x); else fail++; }
       await saveState(db, s); }
     return { deleted: n, fail, left: gone().length, cats: (s.goneCats || []).length, roles: (s.goneRoles || []).length };
+  }
+  if (a === 'mvintro' || a === 'mvnote' || a === 'mvsay') { // our own posts, each once: first posts in the new channels · last posts in the archive · the announcement
+    if (s.layout !== 2) throw new Error('mvswitch first');
+    const w = await read(), id = ids(), made = m.made || {}, posted = { ...(m.posted || {}) }, jobs: { k: string; ch: string; text: string; title?: string; ping?: J }[] = [], langs = ['en', ...(b.langs || s.langs || [])] as string[];
+    const own = (l: string): Record<string, string> => l === 'en' ? id : Object.fromEntries(Object.entries(id).map(([k, x]) => [k, ((s.chans || {})[l] || {})[x]]));
+    if (a === 'mvintro') { jobs.push({ k: 'en:home', ch: s.home!, text: HOME_INTRO }); for (const l of langs) for (const k of INTROS) jobs.push({ k: `${l}:${k}`, ch: own(l)[k], text: '👋 ' + intro(l, k, own(l)), title: '👋 Start here' }); }
+    if (a === 'mvnote') for (const [x, k] of Object.entries(ARCHIVE)) { const c = LAYOUT.find(y => y.key === k); jobs.push({ k: 'arch:' + x, ch: x, text: archiveNote(k === 'home' ? `<#${s.home}>` : c!.see && !c!.see.includes('P') ? `**${c!.en}**` : `<#${id[k]}>`), title: '📦 Archived' }); }
+    if (a === 'mvsay') for (const l of langs) { const tw = l === 'en' ? [] : ['P', 'R'].map(g => ((s.roles || {})[l] || {})[g]).filter(Boolean);
+      jobs.push({ k: 'say:' + l, ch: own(l).ann, text: (l === 'en' ? '@everyone\n' : tw.map(x => `<@&${x}>`).join(' ') + '\n') + announcement(l, own(l), s.home!, made.page), ping: l === 'en' ? { parse: ['everyone'] } : { parse: [], roles: tw } }); }
+    const todo = jobs.filter(j => !posted[j.k]), miss = todo.filter(j => !w.ch.some(c => c.id === j.ch)).map(j => j.k), long = todo.filter(j => j.text.length > 2000).map(j => j.k); let n = 0, fail = '';
+    if (miss.length || long.length || !go) return { todo: todo.length, miss, long, sample: todo.slice(0, 3) };
+    for (const j of todo) { if (left() < 8e3 || n >= 110) break; const forum = w.ch.find(c => c.id === j.ch).type === 15;
+      // noted before it's sent, so a run that is cut off can never post the announcement twice
+      if (a === 'mvsay') { posted[j.k] = '?'; await put(db, 'mv376', { ...(await loadMv(db)), posted }); }
+      const msg = { content: j.text, allowed_mentions: j.ping || { parse: [] } }, r = forum ? await call(tok, 'POST', `/channels/${j.ch}/threads`, { name: j.title, message: msg }) : await call(tok, 'POST', `/channels/${j.ch}/messages`, msg);
+      if (!r.ok) { fail ||= `${j.k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; if (a === 'mvsay') delete posted[j.k]; continue; } posted[j.k] = String(r.j.id); n++;
+      if (forum && a === 'mvintro') await call(tok, 'PATCH', `/channels/${r.j.id}`, { flags: 2 }); }
+    await put(db, 'mv376', { ...(await loadMv(db)), posted }); return { sent: n, fail, left: jobs.filter(j => !posted[j.k]).length };
   }
   if (a === 'mvstate') return { mv: { ...m, bak: Object.keys(m.bak || {}).length }, hq: await loadHq(db), ids: s.ids };
   throw new Error('unknown op');

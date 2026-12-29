@@ -109,7 +109,7 @@ export function pageText(ps: Person[], al: Ally[]): string[] {
     const top = !boss ? 'No R5 here yet' : boss.rank === 'R5' ? `R5 ${md(boss.name)}` : `R4 in charge: ${md(boss.name)} (no R5 here yet)`;
     return `**${a.rank < 900 ? '#' + a.rank + ' ' : ''}${md(a.tag)}**${a.kvk ? ' ⚔️' : ''} · ${top}${r4 ? ' · R4 ' + r4 : ''}`;
   });
-  const out = ['🛡️ **Who speaks for each alliance**\nOne R5 and up to 4 R4s each · ⚔️ = in for KvK\n'];
+  const out = ['🛡️ **Who speaks for each alliance**\nOne R5 and up to 4 R4s each · ⚔️ = in for KvK\nR5s can swap people with the button below\n'];
   for (const x of lines) if ((out[out.length - 1] + '\n' + x).length > 1900) out.push(x); else out[out.length - 1] += '\n' + x;
   return out;
 }
