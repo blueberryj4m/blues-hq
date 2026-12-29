@@ -166,6 +166,15 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       if (forum && a === 'mvintro') await call(tok, 'PATCH', `/channels/${r.j.id}`, { flags: 2 }); }
     await put(db, 'mv376', { ...(await loadMv(db)), posted }); return { sent: n, fail, left: jobs.filter(j => !posted[j.k]).length };
   }
+  if (a === 'mvsrc') { // reads English channels and forums (b.ch, last b.days if given) into mv_bak as 'en', to pick what is copied to its new place
+    const from = b.days ? String((BigInt(Date.now() - Number(b.days) * 864e5) - 1420070400000n) << 22n) : '0', th = must(await call(tok, 'GET', `/guilds/${GID}/threads/active`), 'threads').threads as J[], out: J[] = [];
+    const grab = async (orig: string, t: J | null) => { let k = 0; for (let x = from; ;) { const r = (must(await call(tok, 'GET', `/channels/${t ? t.id : orig}/messages?after=${x}&limit=100`), 'messages ' + orig) as J[]).sort((p, q) => big(p.id) < big(q.id) ? -1 : 1); if (!r.length) break;
+        const rows = r.map(m => { const all = [m, ...(m.message_snapshots || []).map((y: J) => y.message || {})]; return { gid: GID, mid: m.id, ch: orig, th: t ? t.id : null, lang: 'en', orig, by: m.author ? m.author.global_name || m.author.username : '', at: m.timestamp, body: all.map((y: J) => y.content || '').filter(Boolean).join('\n'), files: all.flatMap((y: J) => (y.attachments || []).map((f: J) => [f.filename, f.url])), more: { thname: t ? t.name : '', uid: m.author && m.author.id, bot: !!(m.webhook_id || (m.author && m.author.bot)), type: m.type, fwd: !!(m.message_snapshots || []).length, poll: !!m.poll, embeds: (m.embeds || []).slice(0, 4) } }; });
+        const { error } = await db.from('mv_bak').upsert(rows); if (error) throw new Error(error.message); k += r.length; if (r.length < 100) break; x = r[r.length - 1].id; } return k; };
+    for (const ch of (b.ch || []) as string[]) { const c = must(await call(tok, 'GET', `/channels/${ch}`), 'channel'), old = must(await call(tok, 'GET', `/channels/${ch}/threads/archived/public?limit=100`), 'old threads').threads as J[];
+      if (c.type !== 15) out.push([c.name, await grab(ch, null)]); for (const t of [...th.filter(t => t.parent_id === ch), ...old]) if (big(t.last_message_id) > big(from)) out.push([c.name, t.name, await grab(ch, t)]); }
+    return { out };
+  }
   if (a === 'mvstate') return { mv: { ...m, bak: Object.keys(m.bak || {}).length }, hq: await loadHq(db), ids: s.ids };
   throw new Error('unknown op');
 }
