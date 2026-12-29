@@ -116,7 +116,7 @@ ${on ? `<div class="alquiet small" id="alquiet"><p style="margin:8px 0 4px"><b>�
 <li><b>An alarm that only vibrates:</b> <span class="muted">tap the button, then tap Edit, tap the alarm, tap Sound, scroll down and pick None, then tap Back and Save. It keeps vibrating until you stop it.</span><br><a class="btn alt sm" href="clock-alarm://" style="margin-top:4px">🔔 Open my Clock alarms</a></li>
 </ul></div>` : ''}
 ${on ? `<p class="small" style="margin:0 0 4px"><b>Set an alarm by itself when I tick:</b></p><div class="chips ckal">${CYC.map(c => `<label class="small"><input type="checkbox" data-ckalrow="${c[0]}"${(DEV.ckal || []).includes(c[0]) ? ' checked' : ''}> ${esc(c[1])}</label>`).join('')}</div>
-<p class="small muted" style="margin:4px 0 8px">Off unless you pick it. Ticking any of them still pings you when it’s ready again, and Covert Ops timers you start in ⏱️ My timers set their alarm as you start them.</p>` : ''}
+<p class="small muted" style="margin:4px 0 8px">Off unless you pick it. Ticking any of them still pings you when it’s ready again. Every timer you add in ⏱️ My timers sets its alarm as you add it. With Ping only on, none of them set an alarm.</p>` : ''}
 <p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p></section>`;
 }
 document.addEventListener('change', e => { if (!e.target.dataset || !('alarmon' in e.target.dataset)) return; DEV.alarm = e.target.checked ? 1 : 0; saveDev(); render(); });
