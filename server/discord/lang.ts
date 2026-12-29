@@ -563,7 +563,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     }
     const menu = g.calls[g.calls.length - 1];
     for (const id of g.calls) if (names[id] && left[id].length && (left[id].length !== names[id].length || (g.menu !== menu && (!g.menu || id === menu)))) {
-      const r = await call(tok, 'PATCH', `/channels/${s.home}/messages/${id}`, tags(left[id], id === menu)); if (r.ok) { names[id] = left[id]; edits++; } else fail++;
+      const r = await call(tok, 'PATCH', `/channels/${s.home}/messages/${id}`, tags(left[id], id === menu)); if (r.ok) { names[id] = left[id]; edits++; } else if (r.status === 404) { g.calls = g.calls.filter(x => x !== id); delete names[id]; gone++; } else fail++; // 404: a mod took the list away, so leave it at that
     }
     if (g.menu !== menu && !fail) { g.menu = menu; edits++; }
     if (sent || gone || edits) await note();
