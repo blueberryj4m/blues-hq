@@ -279,11 +279,16 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   if (a === 'roster') { // reads only: who holds a leader role, and how often each person wrote in b.ch (channels or threads) over the last b.days days
     const ro = await call(tok, 'GET', `/guilds/${GID}/roles`), m = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!ro.ok || !m.ok) throw new Error(`roster: ${ro.status}/${m.status}`);
     const name = Object.fromEntries((ro.j as J[]).map(r => [r.id, r.name])), ours = allTwins(s), from = String((BigInt(Date.now() - Number(b.days || 14) * 864e5) - 1420070400000n) << 22n), said: Record<string, J> = {}, read: J = {};
-    for (const c of (b.ch || []).map(clean)) { let after = from, n = 0;
-      for (let i = 0; i < 40; i++) { const r = await call(tok, 'GET', `/channels/${c}/messages?after=${after}&limit=100`); if (!r.ok) { read[c] = 'error ' + r.status; break; } const l = r.j as J[]; if (!l.length) break;
+    // b.copies: also the threads people write in under the language copies of these originals, counted together
+    const list: [string, string][] = (b.ch || []).map((c: unknown) => [clean(c), clean(c)]);
+    if (b.copies) { const th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), of = new Map<string, string>(); if (!th.ok) throw new Error('roster threads: ' + th.status);
+      for (const l of s.langs || []) for (const o of b.copies) { const c = ((s.chans || {})[l] || {})[String(o)]; if (c) { of.set(c, o); list.push([c, 'copies ' + o]); } }
+      for (const t of th.j.threads as J[]) if (of.has(t.parent_id)) list.push([t.id, 'copies ' + of.get(t.parent_id)]); }
+    for (const [id, c] of list) { let after = from, n = 0;
+      for (let i = 0; i < 40; i++) { const r = await call(tok, 'GET', `/channels/${id}/messages?after=${after}&limit=100`); if (!r.ok) { read[c + ' ' + id] = 'error ' + r.status; break; } const l = r.j as J[]; if (!l.length) break;
         for (const x of l) if (!x.webhook_id && !x.author.bot) { const p = said[x.author.id] ||= {}; p[c] = (p[c] || 0) + 1; n++; }
         after = l.reduce((t, x) => big(x.id) > big(t) ? x.id : t, after); if (l.length < 100) break; }
-      read[c] ??= n; }
+      read[c] = (read[c] || 0) + n; }
     return { read, roles: (ro.j as J[]).filter(r => !ours.has(r.id)).map(r => [r.id, r.name, r.position]), people: (m.j as J[]).filter(x => !x.user.bot).map(x => [x.user.id, x.nick || x.user.global_name || x.user.username, x.joined_at.slice(0, 10), (x.roles as string[]).filter(r => !ours.has(r)).map(r => name[r]).join(','), said[x.user.id] || 0]) };
   }
   if (a === 'look') { // reads only: the originals' settings as they are now, and what the bot itself may do there
