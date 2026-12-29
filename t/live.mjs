@@ -1551,6 +1551,20 @@ await subTo(p, 'today', 'timers');
   const hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, t0 + 8 * 36e5 - 2 * 6e4);
   ok(!!q && Math.round((Date.parse(q.ends_at) - Date.parse(q.ping_at)) / 6e4) === 5 && (h || '').includes('text=' + hh) && /2%20min%20left$/.test(h || ''), 'shield: ping 5 min before, ⏰ alarm 2 min before it drops');
   ok(/the timer goes off again 2 minutes before the end/.test(await p.textContent('#timers')), 'My timers says the timer goes off again 2 minutes before the end'); }
+// Blue, 29 Dec: "my help screenshot stuff hasnt been setting timers automatically, its just giving me pings": Add timer from a screenshot sets the ⏰ alarm too
+{ await p.evaluate(() => window.addEventListener('click', e => { const a = e.target.closest('a[data-opsadd]'); if (a) { window.__oh = a.href; e.preventDefault(); } }));
+  await p.evaluate(() => { const t = (h, m) => ({ t: `0${h}:${String(m).padStart(2, '0')}:00`, ms: (h * 60 + m) * 6e4 });
+    window.bhqOpsTest('help', [{ ...t(0, 50), name: 'AlphaUr', rar: 'UR', up: true, y: 100, on: true }, { ...t(1, 10), name: 'BetaSsr', rar: 'SSR', up: false, y: 200, on: true }]); });
+  ok(!!(await p.$('#opsfound a[data-opsadd]')) && /It sets a phone alarm too/.test(await p.textContent('#opsfound')) && await noSide(p), 'iPhone with alarms on: Add timer under a screenshot is an alarm link, fits 320 px');
+  const n0 = DB.timers.length, t0 = Date.now(); await p.click('#opsfound a[data-opsadd]'); for (let i = 0; i < 30 && DB.timers.length < n0 + 1; i++) await p.waitForTimeout(150);
+  const h = await p.evaluate(() => window.__oh || ''), hh = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, t0 + 48 * 6e4);
+  const hh2 = await p.evaluate(ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + '%3A' + String(d.getMinutes()).padStart(2, '0'); }, t0 + 49 * 6e4);
+  ok(DB.timers.length === n0 + 1 && /^shortcuts:\/\/run-shortcut\?name=Blues%20HQ%20Alarm/.test(h) && (h.includes('text=' + hh) || h.includes('text=' + hh2)) && /AlphaUr/.test(decodeURIComponent(h)), 'the screenshot timer is saved and sets a ⏰ alarm 2 min before it ends: ' + decodeURIComponent(h).slice(0, 110));
+  await p.click('[data-tmk="help"]'); await p.waitForTimeout(150); await p.fill('#tfl', '1:00:00'); await p.waitForTimeout(150);
+  ok(!!(await p.$('#timers a[data-tfadd]')), 'a typed Covert Ops Help timer’s Add timer is an alarm link too');
+  await p.click('#timers [data-tfbuzz]'); await p.waitForTimeout(150);
+  ok(!!(await p.$('#timers button[data-tfadd]')) && !(await p.$('#timers a[data-tfadd]')) && /Ping only, no phone alarm/.test(await p.textContent('#timers')), '📳 Ping only: Add timer just saves it with its ping, no alarm');
+  await p.click('#timers [data-tfbuzz]'); await p.waitForTimeout(150); await p.click('[data-tfx]'); await p.waitForTimeout(150); }
 await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
 await subTo(p, 'today', 'day'); ok(!(await p.$('.ckcy a.al')), 'turning it off hides the ⏰ buttons');
 await ctx.close();

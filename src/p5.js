@@ -237,7 +237,7 @@ ${at ? `<p class="small tfound" id="minfound"><span>📷 Your expected appointme
 <label class="fl"><span>Or: people in the queue ahead of you</span> <input id="tfq" type="number" inputmode="numeric" min="0" max="99" value="${q}" data-tf="q"></label>
 <p class="small muted" style="margin:4px 0">Each minister holds the post for 5 minutes, so your turn is in about <b>${q * 5} min</b>. To get pinged before a speedup round instead, use 🔔 in 👑 Minister timing.</p>`}
 ${tmPing()}
-<div class="pbtns"><button class="btn sm" data-tfadd ${at || q ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
+<div class="pbtns">${addBtn('data-tfadd', 'Add timer', !!(at || q))}<button class="btn alt sm" data-tfx>Cancel</button></div>${alNote(at || q)}</div>`;
   }
   const ms = parseLeft(TF.left), base = OCR.base && TF.fromShot ? OCR.base : now();
   return `<div class="tform"><b>${ic} ${esc(nm)}</b>
@@ -247,7 +247,7 @@ ${tmOcrView()}
 ${TF.left && !ms ? `<p class="small bad" style="margin:2px 0">Type it like 2:14:05, 45:10, 1d 03:22:10 or 2h 5m.</p>` : ms ? `<p class="small muted" style="margin:2px 0">Ends <b>${esc(tWhen(base + ms))}</b>${base < now() - 6e4 ? ` (counted from when the screenshot was saved, ${inTxt(now() - base)} ago)` : ''}.</p>` : ''}
 <label class="fl">${k === 'other' ? 'What’s it for?' : 'Note (optional)'} <input id="tfn" type="text" maxlength="40" placeholder="${k === 'other' ? 'e.g. Shield ends' : 'e.g. UR op'}" value="${esc(TF.note || '')}" data-tf="note"></label>
 ${tmPing()}
-<div class="pbtns"><button class="btn sm" data-tfadd ${ms && (k !== 'other' || (TF.note || '').trim()) ? '' : 'disabled'}>Add timer</button><button class="btn alt sm" data-tfx>Cancel</button></div></div>`;
+<div class="pbtns">${addBtn('data-tfadd', 'Add timer', !!ms && (k !== 'other' || !!(TF.note || '').trim() || (DEV.alarm && IOS)))}<button class="btn alt sm" data-tfx>Cancel</button></div>${alNote(ms)}</div>`;
 }
 function tmPing() {
   if (!tmOnline()) return '';
@@ -261,12 +261,12 @@ function tmOcrView() {
     const f = OCR.f, L = opsShown(), sel = L.filter(o => o.on), RC = { UR: 'ur', SSR: 'ssr', SR: 'sr' };
     if (OCR.map) return `<div class="tfound small" id="opsfound"><b>Found ${OCR.ops.length} timers on the map.</b> <span>Pick which ones to time:</span>
 <ul class="opl">${OCR.ops.map((o, i) => `<li><label><input type="checkbox" data-opon="${i}"${o.on ? ' checked' : ''}> <b>${esc(o.t)}</b> <span class="muted">${esc(tWhen((OCR.base || now()) + o.ms))}</span></label></li>`).join('')}</ul>
-<div class="pbtns"><button class="btn sm" data-opsadd${OCR.ops.some(o => o.on) ? '' : ' disabled'}>Add ${OCR.ops.filter(o => o.on).length} timer${OCR.ops.filter(o => o.on).length === 1 ? '' : 's'}</button></div>
+<div class="pbtns">${addBtn('data-opsadd', `Add ${OCR.ops.filter(o => o.on).length} timer${OCR.ops.filter(o => o.on).length === 1 ? '' : 's'}`, OCR.ops.some(o => o.on))}</div>${alNote(OCR.ops.some(o => o.on), OCR.ops.filter(o => o.on).length)}
 <p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one pings you 2 minutes before it ends. ' : ''}A timer half hidden behind a pop-up can’t be read, so close pop-ups first. Check the times match your screen.</p></div>`;
     return `<div class="tfound small" id="opsfound"><b>Found ${OCR.ops.length} ops on your screenshot.</b> <span>Pick which ones to time:</span>
 <div class="pbtns" style="margin-top:6px"><button class="chip${f.up ? ' on' : ''}" data-opf="up">👍 only</button>${['UR', 'SSR', 'SR'].map(r => `<button class="chip${f.r.includes(r) ? ' on' : ''}" data-opf="${r}">${r}</button>`).join('')}</div>
 ${L.length ? `<ul class="opl">${L.map(o => `<li><label><input type="checkbox" data-opon="${o.i}"${o.on ? ' checked' : ''}> ${o.rar ? `<span class="rar ${RC[o.rar]}">${o.rar}</span>` : ''}<b translate="no">${esc(o.name || 'No name read')}</b>${o.up ? ' 👍' : ''} <span class="muted">${esc(o.t)}</span></label></li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0">None match. Tick another rarity or turn off 👍 only.</p>'}
-<div class="pbtns"><button class="btn sm" data-opsadd${sel.length ? '' : ' disabled'}>Add ${sel.length} timer${sel.length === 1 ? '' : 's'}</button>${L.length > 1 ? (sel.length === L.length ? `<button class="btn alt sm" data-opsone>⭐ <span>Just the best one</span></button>` : `<button class="btn alt sm" data-opsall>☑️ <span>Tick them all</span></button>`) : ''}</div>${L.length > 1 && !OCR.all ? `<p class="muted" style="margin:4px 0 0"><span>Only the best one is ticked, so take a new screenshot when you go to claim it. Better ones may have shown up by then</span></p>` : ''}
+<div class="pbtns">${addBtn('data-opsadd', `Add ${sel.length} timer${sel.length === 1 ? '' : 's'}`, !!sel.length)}${L.length > 1 ? (sel.length === L.length ? `<button class="btn alt sm" data-opsone>⭐ <span>Just the best one</span></button>` : `<button class="btn alt sm" data-opsall>☑️ <span>Tick them all</span></button>`) : ''}</div>${alNote(sel.length, sel.length)}${L.length > 1 && !OCR.all ? `<p class="muted" style="margin:4px 0 0"><span>Only the best one is ticked, so take a new screenshot when you go to claim it. Better ones may have shown up by then</span></p>` : ''}
 <p class="muted" style="margin:4px 0 0">${tmOnline() ? 'Each one is named after the player and pings you 2 minutes before the time on your screen, so you’ve got time to open the game. Names and rarity are read from the picture, so check them.' : 'Each one is named after the player. Names and rarity are read from the picture, so check them.'}</p></div>`;
   }
   if (!OCR.found.length) return '';
@@ -428,22 +428,14 @@ function timerClick(b) {
   if ('tfx' in d) { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
   if ('tfsil' in d) { DEV.tsilent = !DEV.tsilent; saveDev(); render(); return true; }
+  if ('tfbuzz' in d) { DEV.tbuzz = DEV.tbuzz ? 0 : 1; saveDev(); render(); return true; }
   if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); opsPick(); render(); return true; }
   if ('opsadd' in d) { opsAdd(); return true; }
   if ('opsall' in d) { OCR.all = 1; opsPick(); render(); return true; }
   if ('opsone' in d) { OCR.all = 0; opsPick(); render(); return true; }
   if ('tfmq' in d) { if (TF) { TF.at = 0; TF.fromShot = 0; } OCR = { state: '', found: [], msg: '', base: 0 }; render(); return true; }
   if (d.tfo) { const f = OCR.found[+d.tfo]; if (f && TF) { TF.left = f.t; TF.fromShot = 1; if (f.ctx && !TF.noteTyped) TF.note = f.ctx; } render(); return true; }
-  if ('tfadd' in d) {
-    if (!TF) return true;
-    const [k, , nm] = tkOf(TF.kind), p = TF.ping || pingDef(TF.kind);
-    let end, label;
-    if (k === 'minister') { const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))); if (TF.at && TF.at > now()) end = TF.at; else if (q) end = now() + q * 5 * 6e4; else return true; label = minLab(minPost()); }
-    else { const ms = parseLeft(TF.left); if (!ms) return true; end = (OCR.base && TF.fromShot ? OCR.base : now()) + ms; const note = (TF.note || '').trim(); label = k === 'other' ? note : nm + (note ? ' · ' + note : ''); if (!label) return true; }
-    if (end <= now() + 3e4) { TM.msg = 'That timer has already finished.'; render(); return true; }
-    tmAdd(k, label.slice(0, 60), end, tmOnline() ? pingOf(k, p, end) : null).then(ok => { if (ok) { if (OCR.found.length > 1) { TF = { kind: TF.kind, ping: TF.ping }; } else { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; } render(); } });
-    return true;
-  }
+  if ('tfadd' in d) { tfGo(); return true; }
   if (d.tquick) { quickOp(+d.tquick, null); return true; }
   if (d.tshield) { shieldOp(+d.tshield, null); return true; }
   if (d.tsb) { sbOp(+d.tsb, null); return true; }
@@ -458,6 +450,40 @@ function timerClick(b) {
   if (d.tmin) { const [ms, r, t] = d.tmin.split('|'), P = minPostOf(t), end = +ms; if (end > now() + 3e4) tmAdd('minister', P ? `${minLab(P)} · apply now` : `Minister: apply now (${r} round)`, end, tmOnline() ? end : null).then(() => { tab = 'today'; render(); }); return true; }
   return false;
 }
+// what Add timer would save, worked out without saving, so an iPhone alarm link can be set in the same tap
+function tfPlan() {
+  if (!TF) return null;
+  const [k, , nm] = tkOf(TF.kind), p = TF.ping || pingDef(TF.kind);
+  let end, label;
+  if (k === 'minister') { const q = Math.max(0, Math.min(99, +(TF.q != null ? TF.q : DEV.minQ || 0))); if (TF.at && TF.at > now()) end = TF.at; else if (q) end = now() + q * 5 * 6e4; else return null; label = minLab(minPost()); }
+  else { const ms = parseLeft(TF.left); if (!ms) return null; end = (OCR.base && TF.fromShot ? OCR.base : now()) + ms; const note = (TF.note || '').trim(); label = k === 'other' ? note : nm + (note ? ' · ' + note : ''); if (!label) return null; }
+  return { k, p, end, label: label.slice(0, 60) };
+}
+function tfGo() {
+  const P = tfPlan(); if (!P) return;
+  if (P.end <= now() + 3e4) { TM.msg = 'That timer has already finished.'; render(); return; }
+  tmAdd(P.k, P.label, P.end, tmOnline() ? pingOf(P.k, P.p, P.end) : null).then(ok => { if (ok) { if (OCR.found.length > 1) { TF = { kind: TF.kind, ping: TF.ping }; } else { TF = null; OCR = { state: '', found: [], msg: '', base: 0 }; } render(); } });
+}
+// Blue, 29 Dec: "my help screenshot stuff hasnt been setting timers automatically, its just giving me pings". On iPhone with ⏰ alarms on,
+// Add timer and Add N timers (typed or read from a screenshot) are links that also run the alarm shortcut, 2 min before the end
+// (the soonest one when several are added at once, since the shortcut sets one alarm a tap)
+// Blue, 29 Dec: "i want the option to have them be silent alarms if needed", "like just haptics". The alarm shortcut can't pick an alarm's sound
+// (Create Alarm only takes a time and a label), so 📳 Ping only (DEV.tbuzz) skips the alarm and keeps the ping, which only buzzes when the phone is on silent
+const addBtn = (attr, txt, on) => DEV.alarm && IOS && !DEV.tbuzz && on ? `<a class="btn sm" href="#" ${attr}>${txt}</a>` : `<button class="btn sm" ${attr}${on ? '' : ' disabled'}>${txt}</button>`;
+const alNote = (on, n) => !(DEV.alarm && IOS && on) ? '' : DEV.tbuzz
+  ? `<p class="small muted" style="margin:4px 0 0"><span>📳 Ping only, no phone alarm. On silent the ping just buzzes</span> <button class="chip" data-tfbuzz>⏰ <span>Set an alarm too</span></button></p>`
+  : `<p class="small muted" style="margin:4px 0 0"><span>${n > 1 ? '⏰ It sets a phone alarm for the soonest one too, 2 minutes before it ends' : '⏰ It sets a phone alarm too, 2 minutes before it ends'}</span> <button class="chip" data-tfbuzz>📳 <span>Ping only</span></button></p>`;
+const alAt = end => end - TM_LAST * 6e4 > now() ? end - TM_LAST * 6e4 : end;
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[data-tfadd], a[data-opsadd]'); if (!a) return;
+  if ('tfadd' in a.dataset) {
+    const P = tfPlan(); if (!P || P.end <= now() + 3e4) { e.preventDefault(); if (!P && TF && tkOf(TF.kind)[0] === 'other') { TM.msg = 'Type what it’s for first.'; render(); } else tfGo(); return; }
+    a.href = alarmUrl(alAt(P.end), tmName(`${P.label}, ${TM_LAST} min left`, SET.srv)); setTimeout(tfGo, 0); return;
+  }
+  const base = OCR.base || now(), L = (OCR.map ? (OCR.ops || []).filter(o => o.on) : opsShown().filter(o => o.on)).map(o => ({ o, end: base + o.ms })).filter(x => x.end > now() + 3e4).sort((x, y) => x.end - y.end);
+  if (!TF || !L.length) { e.preventDefault(); opsAdd(); return; }
+  a.href = alarmUrl(alAt(L[0].end), tmName([tkOf(TF.kind)[2], L[0].o.name || 'op', L[0].o.rar].filter(Boolean).join(' · ') + `, ${TM_LAST} min left`, SET.srv)); setTimeout(opsAdd, 0);
+});
 document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.opon; if (i == null || !OCR.ops || !OCR.ops[+i]) return; OCR.ops[+i].on = e.target.checked; render(); });
 // one timer per ticked op: "Covert Ops Help · <player> · UR", running to the time on the screenshot, ping CO_MIN minutes before it
 // test hook (t/live.mjs): show the picker for a made-up list, since the test can't carry a real screenshot with players' names
