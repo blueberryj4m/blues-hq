@@ -80,7 +80,7 @@ function statsView() {
 <section class="card"><h2>📈 Biggest growth <small>might, last 7 days</small></h2>${li(top(R, r => r[7]), r => r[7], x => '+' + fm(x))}</section>
 ${hasDon ? `<section class="card"><h2>🏛️ Top donors <small>today, at the last update</small></h2><div class="sg"><div><h3 class="sh">Alliance tech</h3>${li(top(R, don), don, nf)}</div><div><h3 class="sh">Honor</h3>${li(top(R, hon), hon, nf)}</div></div><p class="note">The tracker only gives today’s totals, so this resets each day.</p></section>` : ''}
 <section class="card"><h2>⚔️ Strongest <small>might</small></h2>${li(top(R, r => +r[3]), r => +r[3], fm)}</section>
-<section class="card"><details><summary><b>😴 No activity this week (${quiet.length})</b></summary><p class="small" style="margin:8px 0 0">${quiet.length ? quiet.sort((a, b) => b[3] - a[3]).map(r => esc(r[1])).join(', ') : 'Everyone has done something this week 🎉'}</p></details><p class="note">The tracker can’t see duel, KvK or event points, so contribution here means might growth, activity and donations.</p></section>`;
+<section class="card"><details><summary><b>😴 No activity this week (${quiet.length})</b></summary><p class="small" style="margin:8px 0 0">${quiet.length ? quiet.sort((a, b) => b[3] - a[3]).map(r => esc(r[1])).join(', ') : 'Everyone has done something this week 🎉'}</p></details><p class="note">The tracker can’t see AD, KvK or event points, so contribution here means might growth, activity and donations.</p></section>`;
 }
 
 // ---------- 📈 Activity (Blue, 28 Dec: "i also want an activity tracker on the leaders page") ----------

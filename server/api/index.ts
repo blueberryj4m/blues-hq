@@ -482,7 +482,7 @@ const ddRounds = (d: number) => (SB_DAY[d] || []).map((r, i) => [r, i * 4] as [s
 function ddPushes(now: number, from: number) {
   const k = sDay(now), d = new Date(k + 'T00:00:00Z').getUTCDay(), out: Item[] = [], hh = (h: number) => String(h % 24).padStart(2, '0') + ':00';
   for (const srv of SRVS) for (const [r, h] of ddRounds(d)) {
-    const only = d === 1 && r === 'Heroes' ? ' Today only antitoxin counts for the duel.' : '';
+    const only = d === 1 && r === 'Heroes' ? ' Today only antitoxin counts for AD.' : '';
     out.push({ key: `dd-${srv}-${k}-${h}`, at: atS(k, h) + 60e3, topic: 'dd', srvs: [srv], title: `✨ Double dip now: ${SB_NAME[r] || r}`, body: `${ALN[srv] || srv}: this Survival Battle round counts for the Alliance Duel too, until ${hh(h + 4)} server time.${only}`, url: SITE + '#today' });
   }
   return out.filter(i => i.at <= now && i.at > from);

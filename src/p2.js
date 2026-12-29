@@ -187,7 +187,7 @@ ${sent ? `<h3 class="sh">What you’ve sent</h3>${sent}` : ''}</section>`;
 // ---------- notifications ----------
 // Blue, 24 Dec: "for me personally, can u make it so i dont get the same notifications twice for my servers. maybe ppl who have two servers
 // have a joint notifications option": anyone in two alliances gets 🔗 One notification for both alliances (on unless 'split' is saved).
-const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset'], ['blight', '👹 Shadow Blight Sundays: each blight as it shows up, and a reminder to collect'], ['dd', '✨ Double dip rounds: a ping as each one starts, every duel day']];
+const PUSH_T = [['urgent', '❗ Urgent notices from Blue'], ['news', '📣 New announcements'], ['duel', '⚔️ Alliance Duel (League) plan after reset'], ['caravan', '🐪 Your caravan day'], ['cheese', '🧀 Your Cheese Thief'], ['elixir', '🧪 Your Elixir Scramble game'], ['events', '📅 Every event, 10 min before'], ['reset', '🌅 30 min before reset'], ['blight', '👹 Shadow Blight Sundays: each blight as it shows up, and a reminder to collect'], ['dd', '✨ Double dip rounds: a ping as each one starts, every AD day']];
 const PUSH_DEF = ['urgent', 'news', 'duel', 'caravan', 'cheese', 'elixir'];
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushTopics = () => (DEV.push && DEV.push.topics) || PUSH_DEF.concat(isLead() ? ['leader'] : [], S && S.role === 'king' ? ['inbox'] : []);

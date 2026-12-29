@@ -139,7 +139,7 @@ function youCard(c) {
   const g = myEli(m, wk(c.k));
   if (g && g.date >= c.k) out.push(`<li><span class="yi">🧪</span><span><b>Elixir Scramble ${g.date === c.k ? 'today' : fd(g.date)}</b>, Team ${esc(g.team)}${g.time ? ` at ${tx(g.date, +g.time.slice(0, 2) + (+g.time.slice(3) / 60))}` : ''}${g.sub ? ' (sub)' : ''}: ${spotTxt(g)}</span></li>`);
   if (m.tips && m.tips.length) out.push(...m.tips.slice(0, 2).map((t, i) => `<li><span class="yi">💡</span><span>${esc(t)}${i === 1 || m.tips.length === 1 ? ` <button class="btn alt sm" data-tab="me">${m.tips.length > 2 ? `All ${m.tips.length} tips` : 'Your squad'}</button>` : ''}</span></li>`));
-  return `<section class="card you"><h2>Hi ${esc(m.name)} <small>${esc(m.rank)} · ${esc(SRV[c.srv].al)}</small></h2>${out.length ? `<ul class="yl">${out.join('')}</ul>` : '<p class="muted small" style="margin:0">Nothing just for you today. The duel list below is the plan.</p>'}</section>`;
+  return `<section class="card you"><h2>Hi ${esc(m.name)} <small>${esc(m.rank)} · ${esc(SRV[c.srv].al)}</small></h2>${out.length ? `<ul class="yl">${out.join('')}</ul>` : '<p class="muted small" style="margin:0">Nothing just for you today. The AD list below is the plan.</p>'}</section>`;
 }
 function duelCard(c) {
   const a = c.ad, wt = c.ev.wt;
@@ -158,17 +158,17 @@ function duelCard(c) {
   const saveHtml = Object.keys(saveG).map(Number).sort((x, y) => ((x - c.d + 7) % 7) - ((y - c.d + 7) % 7)).map(d => `<p class="small" style="margin:6px 0 0"><b>${DF[d]} (${AD[d].theme})</b>: ${saveG[d].join(', ')}</p>`).join('');
   const o = oppOf(c.srv, c.k), opp = o ? o.s : '';
   const dn = a.doNow.concat(c.d === 1 && typeof EPI_SRV !== 'undefined' && EPI_SRV.includes(c.srv) ? [EPI_TXT] : []); // DEN has epigraphs (Blue, 22 Dec)
-  // the alliance's own guides for the duel (leaders set them in 📘 Guide links): Alliance Duel on duel days, raid day guide on Saturday (Blue, 22 Dec)
+  // the alliance's own guides for AD (leaders set them in 📘 Guide links): Alliance Duel on duel days, raid day guide on Saturday (Blue, 22 Dec)
   const dgl = (typeof gLinks === 'function' && gLinks(c.srv).v) || {}, dgk = [...(c.d >= 1 ? ['ad'] : []), ...(c.d === 6 ? ['raid'] : [])].filter(x => /^https:\/\//.test(dgl[x] || ''));
-  // Blue's own guide picture for this duel day (ids duel-day-<1..6>-<mon..sat> in the Guides tab, 25 Dec)
+  // Blue's own guide picture for this AD day (ids duel-day-<1..6>-<mon..sat> in the Guides tab, 25 Dec)
   const bgd = c.d >= 1 && typeof allG === 'function' ? allG().find(g => String(g.id).startsWith('duel-day-' + c.d + '-')) : null;
-  const dgHtml = dgk.length || bgd ? `<div class="chips" style="margin-top:8px">${bgd ? `<button class="chip gbtn gch" data-guide="${esc(bgd.id)}">📘 Today’s duel guide</button>` : ''}${dgk.map(x => `<a class="chip gbtn" href="${esc(dgl[x])}" target="_blank" rel="noopener">📘 ${x === 'raid' ? 'Raid day guide' : 'Alliance Duel guide'}</a>`).join('')}</div>` : '';
+  const dgHtml = dgk.length || bgd ? `<div class="chips" style="margin-top:8px">${bgd ? `<button class="chip gbtn gch" data-guide="${esc(bgd.id)}">📘 Today’s AD guide</button>` : ''}${dgk.map(x => `<a class="chip gbtn" href="${esc(dgl[x])}" target="_blank" rel="noopener">📘 ${x === 'raid' ? 'Raid day guide' : 'Alliance Duel guide'}</a>`).join('')}</div>` : '';
   return `<section class="card hero">
 <div class="eyebrow">${DF[c.d]} (server) · ${a.n} · ${WEEKN[wt]}</div>
 <div class="theme">${a.theme}</div><div class="muted">${a.sub}</div><div class="muted small">Alliance Duel is called Alliance League on some older servers. Same event.</div>
 <div class="chips"><span class="chip srvc">${SRV[c.srv].al} · server ${c.srv}</span>${opp ? `<span class="chip">⚔️ vs S${esc(opp)}</span>` : ''}<span class="chip">SB rotation day ${SBDAY[c.d]}</span>${dd}</div>${dgHtml}
 <h2 style="margin-top:12px">Speedups today</h2><div class="speed">${speed}</div>
-${dn.length ? `<h2 style="margin-top:12px">${c.d ? 'Duel list' : 'Prep list'}</h2><ul class="plain">${dn.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+${dn.length ? `<h2 style="margin-top:12px">${c.d ? 'AD list' : 'Prep list'}</h2><ul class="plain">${dn.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
 ${a.points.length ? `<details><summary>What scores today</summary><table><tr><th>Action</th><th style="text-align:right">Base points</th></tr>${a.points.map(p => `<tr><td>${p[0]}</td><td class="n">${p[1].toLocaleString('en-AU')}</td></tr>`).join('')}</table><p class="note">Base points, before your own AD research.</p></details>` : ''}
 <details><summary>Save for later (don’t use today)</summary>${saveHtml}</details>
 </section>`;
@@ -176,7 +176,7 @@ ${a.points.length ? `<details><summary>What scores today</summary><table><tr><th
 function sbCard(c) {
   const s = sNow(), cur = Math.floor((s.getUTCHours()) / 4);
   return `<section class="card"><h2>Survival Battle today <small>rotation day ${SBDAY[c.d]}</small></h2><div class="sb">${SB[c.d].map((r, i) => `<div class="${c.ad.match.includes(r) ? 'dd' : ''}${i === cur ? ' now' : ''}${i < cur ? ' past' : ''}"><b>${tx(c.k, i * 4)}</b>${SBN[r][0]}<br>${SBN[r][1]}${i === cur ? '<br><small>NOW</small>' : ''}</div>`).join('')}</div>
-<p class="note">${c.ad.match.length ? '✨ Gold = double dip: it scores in the duel and SB at the same time.' : 'No double dip today, so score SB with things you’re not saving.'}</p></section>`;
+<p class="note">${c.ad.match.length ? '✨ Gold = double dip: it scores in AD and SB at the same time.' : 'No double dip today, so score SB with things you’re not saving.'}</p></section>`;
 }
 function upCard(c) {
   const out = [];
@@ -223,7 +223,7 @@ function meView() {
 function eventsView() {
   const cfg = SRV[SET.srv], t = today(), w0 = add(wk(t), 7 * wsel), hx = h => SET.local ? myTime(at(t, h)) : hm(h);
   const head = `<section class="card"><h2>${esc(cfg.al)} events <small>server ${SET.srv} · ${SET.local ? esc(tzName) : 'server time'}</small></h2><div class="seg" role="group"><button class="${wsel ? '' : 'on'}" data-w="0">This week</button><button class="${wsel ? 'on' : ''}" data-w="1">Next week</button></div>
-<p class="muted small" style="margin:8px 0 0">${WEEKN[weekType(cfg, w0)]} · ${kd(w0).getUTCDate()} ${MN[kd(w0).getUTCMonth()]} – ${kd(add(w0, 6)).getUTCDate()} ${MN[kd(add(w0, 6)).getUTCMonth()]} · ✨ = duel double-dip round</p>
+<p class="muted small" style="margin:8px 0 0">${WEEKN[weekType(cfg, w0)]} · ${kd(w0).getUTCDate()} ${MN[kd(w0).getUTCMonth()]} – ${kd(add(w0, 6)).getUTCDate()} ${MN[kd(add(w0, 6)).getUTCMonth()]} · ✨ = AD double-dip round</p>
 <div class="chips"><span class="chip">🌅 Daily reset ${hx(0)}</span><span class="chip">👹 Demon Blight · 10 attacks, not Sundays</span><span class="chip">🐪 Coachman picked ${cfg.pickEnd ? `${hx(pickH(cfg))}–${hx(pickH(cfg) + 0.25)}` : hx(pickH(cfg))}</span></div></section>`;
   return head + `<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => evDay(cfg, add(w0, i), t)).join('')}</div>`;
 }
@@ -241,7 +241,7 @@ function evTodayCard(c) {
 const SUBS = {
   // Blue, 24 Dec: "add the duel and survival battle tab to “today” instead of events"
   // Blue, 24 Dec: "also add a timers tab in the today tab": ⏱️ Timers holds My timers and the repeating timers; My day keeps one line to it
-  today: () => [['day', '✅', 'My day'], ['timers', '⏱️', 'Timers'], ['duel', '⚔️', 'Duel & SB']],
+  today: () => [['day', '✅', 'My day'], ['timers', '⏱️', 'Timers'], ['duel', '⚔️', 'AD & SB']],
   events: () => [['today', '📍', 'Today'], ['week', '🗓️', 'Week'], ['levels', '🏆', 'Levels']],
   alliance: () => [['caravan', '🐪', 'Caravan'], ['elixir', '🧪', 'Elixir'], ['tech', '🏛️', 'Tech'], ...(ONLINE ? [['codes', '🎁', 'Codes']] : []), ...(isLead() ? [['away', '🏖️', 'Time off'], ['roles', '🧭', 'Roles']] : [])],
 };
@@ -251,7 +251,7 @@ function subNav(t) { const on = subOf(t), l = SUBS[t](), cols = l.length <= 4 ? 
 // Today keeps one line pointing at Events (Blue, 23 Dec: "put all the event stuff in “today” into events. in the relevant section")
 function evPeek(c) {
   const rows = c.ev.rows.filter(r => at(c.k, r.h + 1) > now()).sort((a, b) => a.h - b.h).slice(0, 3);
-  return `<button class="card gcn evp" data-sub="events|today"><b>📅 Today’s events</b><span class="small muted"> · ${c.d ? `⚔️ <span>${esc(c.ad.theme)}</span>` : '<span>No duel today</span>'}${rows.map(r => ` · ${r.e} <span>${esc(r.n)}</span> ${tx(c.k, r.h)}`).join('')}</span><span class="small muted"> · Events tab →</span></button>`;
+  return `<button class="card gcn evp" data-sub="events|today"><b>📅 Today’s events</b><span class="small muted"> · ${c.d ? `⚔️ <span>${esc(c.ad.theme)}</span>` : '<span>No AD today</span>'}${rows.map(r => ` · ${r.e} <span>${esc(r.n)}</span> ${tx(c.k, r.h)}`).join('')}</span><span class="small muted"> · Events tab →</span></button>`;
 }
 
 // ---------- Alliance ----------
@@ -270,7 +270,7 @@ function allianceView(part) {
 <div class="lbl">🏰 After 10 mins</div>${ELIB.filter(b => b[3] === 2).map(b => `<div class="spot"><span>${b[2]} ${b[1]}</span><span>${(g.pos[b[0]] || []).filter(Boolean).map(n => `<b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b>`).join(', ') || '<span class="muted">–</span>'}</span></div>`).join('')}
 ${g.su.some(x => x[1]) ? `<p class="small muted" style="margin:6px 0 0">Subs: ${g.su.filter(x => x[1]).map(x => esc(x[0])).join(', ')}</p>` : ''}
 ${g.res && g.pts.length ? `<p class="small" style="margin:6px 0 0">🏅 Top points: ${g.pts.slice(0, 3).map(x => `${esc(x[0])} ${fm(x[1])}`).join(' · ')}</p>` : ''}</div>`).join('') || '<p class="muted small" style="margin:0">No teams yet. Teams are set Wednesday 17:00.</p>'}<p class="note">Everyone not on a spot: stay on your buildings and secure as many as you can.</p></details>`; // Blue, 22 Dec: shut until tapped
-  const head = `<section class="card"><h2>${esc(a.name)} <small>${esc(cfg.al)} · server ${SET.srv}</small></h2><div class="kgrid">${kt(a.count, 'members')}${kt(fm(a.power), 'alliance might')}${kt(oppOf(SET.srv, t) && oppOf(SET.srv, t).s ? 'S' + esc(oppOf(SET.srv, t).s) : '–', 'duel opponent')}${kt(noKvk({ srv: SET.srv, k: t }) ? 'no' : '–', 'KvK this week')}</div><p class="note">Full caravan history and the Elixir record book: <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>.</p></section>`;
+  const head = `<section class="card"><h2>${esc(a.name)} <small>${esc(cfg.al)} · server ${SET.srv}</small></h2><div class="kgrid">${kt(a.count, 'members')}${kt(fm(a.power), 'alliance might')}${kt(oppOf(SET.srv, t) && oppOf(SET.srv, t).s ? 'S' + esc(oppOf(SET.srv, t).s) : '–', 'AD opponent')}${kt(noKvk({ srv: SET.srv, k: t }) ? 'no' : '–', 'KvK this week')}</div><p class="note">Full caravan history and the Elixir record book: <a href="${cfg.page}" target="_blank" rel="noopener">${esc(cfg.al)} Leadership page</a>.</p></section>`;
   return part === 'elixir' ? eli : head + techCard() + car; // Alliance → Caravan (with the 👍 tech line) / Elixir
 }
 
@@ -359,9 +359,9 @@ function render() {
     else {
       const c = ctx(today());
       if (tab === 'notices') html += noticesView(c);
-      else if (tab === 'today') html += subNav('today') + (subOf('today') === 'duel' ? duelCard(c) + roundsCard(c) + sbCard(c) + ministerCard(c) + prepCard(c) : subOf('today') === 'timers' ? timersCard() : statusCard(c) + checklistCard(c) + tmPeek() + codesNudge() + evPeek(c)); // Blue, 24 Dec: "add the duel and survival battle tab to “today” instead of events": ✅ My day (as before) and ⚔️ Duel & SB (the duel card, speedup rounds, SB, minister, prep). // events, duel and SB live on the Events tab (Blue, 23 Dec: "put all the event stuff in “today” into events"); before that: SB rounds near the top (21 Dec), checklist up (21 Dec), ⏱️ My timers up (23 Dec) // SB rounds right under the day header (Blue, 21 Dec: "put this near the top bc it's super important for timing things"), then the checklist (Blue: "the checklist is pretty far down"), then ⏱️ My timers (Blue, 23 Dec: "add timers a little higher up so i dont have to struggle to find them")
+      else if (tab === 'today') html += subNav('today') + (subOf('today') === 'duel' ? duelCard(c) + roundsCard(c) + sbCard(c) + ministerCard(c) + prepCard(c) : subOf('today') === 'timers' ? timersCard() : statusCard(c) + checklistCard(c) + tmPeek() + codesNudge() + evPeek(c)); // Blue, 24 Dec: "add the duel and survival battle tab to “today” instead of events": ✅ My day (as before) and ⚔️ AD & SB (the duel card, speedup rounds, SB, minister, prep). // events, duel and SB live on the Events tab (Blue, 23 Dec: "put all the event stuff in “today” into events"); before that: SB rounds near the top (21 Dec), checklist up (21 Dec), ⏱️ My timers up (23 Dec) // SB rounds right under the day header (Blue, 21 Dec: "put this near the top bc it's super important for timing things"), then the checklist (Blue: "the checklist is pretty far down"), then ⏱️ My timers (Blue, 23 Dec: "add timers a little higher up so i dont have to struggle to find them")
       else if (tab === 'me') html += bbCard() + meView() + (isLead() ? '' : awayCard()); // Blue, 22 Dec: "where is the battle builder???": its own card at the top of Me. Members add their own 🏖️ time off here (only leaders see everyone's, on Alliance)
-      else if (tab === 'events') { const sb = subOf('events'); html += subNav('events') + (sb === 'today' ? signupCard(c, false) + evCard('today') + evTodayCard(c) : sb === 'week' ? eventsView() + schedPicCard() : evCard('week')) + (sb !== 'levels' && typeof undeadPop === 'function' ? undeadPop() || panPop() : ''); } // Today: sign-ups, tonight's events, today's list; Duel & SB: the duel card, speedup rounds, SB, minister, prep; Week: calendar + schedule picture; Levels: event levels and ratings // 🙋 Are you in? lives on Events only (Blue, 23 Dec: "i think the events are you in? should be in events tab"; 21 Dec: not on several pages)
+      else if (tab === 'events') { const sb = subOf('events'); html += subNav('events') + (sb === 'today' ? signupCard(c, false) + evCard('today') + evTodayCard(c) : sb === 'week' ? eventsView() + schedPicCard() : evCard('week')) + (sb !== 'levels' && typeof undeadPop === 'function' ? undeadPop() || panPop() : ''); } // Today: sign-ups, tonight's events, today's list; AD & SB: the duel card, speedup rounds, SB, minister, prep; Week: calendar + schedule picture; Levels: event levels and ratings // 🙋 Are you in? lives on Events only (Blue, 23 Dec: "i think the events are you in? should be in events tab"; 21 Dec: not on several pages)
       else if (tab === 'guides') html += guidesView();
       else if (tab === 'alliance') { const sb = subOf('alliance'); html += subNav('alliance') + (sb === 'elixir' ? allianceView('elixir') : sb === 'tech' ? techView() : sb === 'codes' ? codesCard() : sb === 'away' ? awayCard() : sb === 'roles' ? (ONLINE ? rolesCard2() : rolesCard()) : allianceView('caravan') + (SET.srv === '376' ? `<section class="card"><h2>🏛️ Vanna’s Vault</h2><p class="small" style="margin:0 0 8px">Vanna’s guides and tools for DEN.</p><a class="btn alt sm" href="${VANNA}" target="_blank" rel="noopener">Open Vanna’s Vault</a></section>` : '')); }
       else if (tab === 'lead' && isLead()) html += (ONLINE ? weekBanner() : '') + leadView() + (ONLINE ? myRoleCard2() + kingCard() + discordCard() + botCard() : myRoleCard()); // Blue, 22 Dec: the king and Discord cards go at the bottom

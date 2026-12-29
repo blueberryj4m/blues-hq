@@ -132,8 +132,8 @@ try { localStorage.removeItem('bhq.xext'); } catch {}
 // Links never come back to the phone. feed.auto = { srv: [kinds that post by themselves] } drives the 🤖 notes.
 let DCH = null, DCLIVE = false, DCUPD = false, DCPLAN = false, dcBusy = false, dcMsg = '', dcOpen = false, dcDel = '';
 const alOf = s => s === '376' ? 'DEN' : s === '402' ? 'PRSM' : s;
-const DTL = [['events', '📅 Event reminders, 10 min before'], ['duel', '⚔️ Duel (League) plan after reset'], ['reset', '⏰ 30 min before reset'], ['rem', '🔔 Leaders’ scheduled reminders'], ['posts', '📣 Announcements posted in the app']];
-const AUL = { events: 'event reminders 10 min before', duel: 'the Duel plan after reset', reset: 'the 30-minute reset warning', rem: 'leaders’ scheduled reminders', posts: 'announcements posted in the app' };
+const DTL = [['events', '📅 Event reminders, 10 min before'], ['duel', '⚔️ AD (League) plan after reset'], ['reset', '⏰ 30 min before reset'], ['rem', '🔔 Leaders’ scheduled reminders'], ['posts', '📣 Announcements posted in the app']];
+const AUL = { events: 'event reminders 10 min before', duel: 'the AD plan after reset', reset: 'the 30-minute reset warning', rem: 'leaders’ scheduled reminders', posts: 'announcements posted in the app' };
 const autoOn = () => { const f = FS[SET.srv] || {}; return ((f.auto || {})[SET.srv]) || []; };
 function dcLoad() {
   if (dcBusy) return; dcBusy = true;
@@ -189,7 +189,7 @@ function autoJob(id) {
   const d = dcOn('events') ? ' and in #announcements on Discord' : '';
   return ({
     mail: dcOn('posts') ? 'announcements you post in the app also go to Discord by themselves. The in-game mail and notice are still by hand.' : '',
-    remind: `members get an app ping 10 minutes before each event${d}. The Duel plan after reset and the 30-minute reset warning go out by themselves too.`,
+    remind: `members get an app ping 10 minutes before each event${d}. The AD plan after reset and the 30-minute reset warning go out by themselves too.`,
     car: 'whoever has the caravan today gets an app ping 15 minutes before the coachman pick.',
     recruit: 'members can tap 🔑 Get my login in our Discord. You get a ping, OK them in 🔑 Logins, and the bot sends their login.',
     tech: 'the 30-minute reset warning reminds everyone to donate to alliance tech.',
@@ -198,12 +198,12 @@ function autoJob(id) {
   })[id] || '';
 }
 const AUTO_ROLE = {
-  manager: () => `App pings 10 minutes before every event, the Duel plan after reset and the 30-minute reset warning${dcOn('events') ? '. The same reminders post in #announcements on Discord' : ''}. Still by hand: in-game mail and notices${dcOn('events') ? '' : ', and Discord'}.`,
+  manager: () => `App pings 10 minutes before every event, the AD plan after reset and the 30-minute reset warning${dcOn('events') ? '. The same reminders post in #announcements on Discord' : ''}. Still by hand: in-game mail and notices${dcOn('events') ? '' : ', and Discord'}.`,
   goddess: () => 'Cheese Thief players get a ping 15 minutes before the trap they picked, the caravan driver gets a ping before the coachman pick, and event reminders go out by themselves.',
   godofwar: () => 'Once Elixir teams are saved, each player and sub gets a ping 30 minutes before their game.',
   recruiter: () => 'Members can get their login from the 🔑 button in Discord. You just OK each one in 🔑 Logins.',
   shapeshifter: () => 'The 30-minute reset warning reminds everyone to donate to alliance tech.',
-  progresstracker: () => 'The Duel plan for the day goes out by itself after reset.'
+  progresstracker: () => 'The AD plan for the day goes out by itself after reset.'
 };
 const autoHtml = id => AUTO_ROLE[id] ? `<p class="pw small au"><b>🤖 Already automatic:</b> ${esc(AUTO_ROLE[id]())}</p>` : '';
 { const DV0 = dutyView;

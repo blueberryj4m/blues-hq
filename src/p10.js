@@ -20,7 +20,7 @@ const OOC_HOW = ['Collect Cursed Potions in the cursed zone. The nearer the Roya
 const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
 // servers with Raven epigraphs (Blue, 22 Dec: "376 has epigraphs woo", "yes dens can have it"): their Monday duel posts mention UR epigraph shards
 const EPI_SRV = ['376'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
-const PLAN_GAPP = { elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', cheese: 'cheese-trap', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
+const PLAN_GAPP = { dwarf: 'dwarven-mine', elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', cheese: 'cheese-trap', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
 // the guide for a link key on day k (the Alliance Duel one changes with the day). Blue, 28 Dec: "if it’s on the app it should be on the discord":
 // posts link the guide's own post in the alliance's Discord guides forum (docs gth, from the guide poster), else its picture on the site
 const PLAN_ADG = ['', 'duel-day-1-mon', 'duel-day-2-tue', 'duel-day-3-wed', 'duel-day-4-thu', 'duel-day-5-fri', 'duel-day-6-sat'];
@@ -62,7 +62,7 @@ const PLAN_ELIPOLL = 'ELIXIR - Vote for every time you can make. You still need 
 // Blue, 22 Dec ("this is how i want the dc ad update to look", "it has a tip in there too"): her post is
 // "⚔ AD UPDATE 🩵" / blank / **We’re behind in AD today and need a push.** / "Every point helps! Hero antitoxin will boost us today if you
 // have no more raven items to contribute 🙂" / blank / *Tomorrow: Territory Development. Hold your …*. Monday's tip is hers word for word;
-// the other days use the duel day's own line from her HQ (AD[d].sub).
+// the other days use the AD day's own line from her HQ (AD[d].sub).
 // Blue, 22 Dec: "alliance duel update option: it’s a close one"
 const PLAN_AD = { win: 'We’re ahead in AD today, nice work', close: 'It’s a close one in AD today', push: 'We’re behind in AD today and need a push', gap: 'We’re behind in AD today and the gap is too big to close' };
 const PLAN_ADTIP = { 1: 'Hero antitoxin will boost us today if you have no more raven items to contribute 🙂' };
@@ -80,7 +80,7 @@ const PLAN_DIP_USE = {
   Heroes: 'Recruit heroes and use antitoxin inside the round'
 };
 // Monday (Blue, 22 Dec): "today only antitoxin counts towards SB ... leave antitoxin upgrades til the last SB ... otherwise it can be saved for thursday"
-const PLAN_DIP_HERO_MON = 'Only antitoxin counts for the duel today. Leave it for the last Heroes round, or save it for Thursday if Raven items have us ahead';
+const PLAN_DIP_HERO_MON = 'Only antitoxin counts for AD today. Leave it for the last Heroes round, or save it for Thursday if Raven items have us ahead';
 // Saturday (raid day): only speedups score in the duel, so the double dip is leftover speedups in their own round (DEN 7 Day Plan)
 const PLAN_DIP_SAT = {
   Build: 'Leftover construction speedups count twice',
@@ -232,6 +232,10 @@ function planDay(srv, k, X) {
   else if (oocDay && d <= 5) onD.push(`${OC}🌋 ${T('ooc', 'Origin of the Curse')} preview is open (rounds on ${dW('Saturday')})`);
   if (d === 5) onD.push(`🧪 ${T('elixirplan', 'Elixir Scramble')} at ${v('elit', 'two of **09:00**, **18:00** and **23:00**')}`);
   for (const r of ev.rows) if (r.added && !/Cheese|Undead|Crystal|Royal|Hunt|KvK/.test(r.n)) onD.push(`${r.e} ${r.n} at ${tW(r.h)}`);
+  // Blue, 29 Dec: "402 has dwarven mine rn" (DWARF_ON in hq.html)
+  const dwarf = tagN('Dwarven Mine');
+  if (dwarf) onD.push(`⛏️ ${T('dwarf', 'Dwarven Mine')}${dwarf.note === 'last day today' ? ` (${LAST})` : /^until /.test(dwarf.note || '') ? ` (until ${dW(dwarf.note.slice(6))})` : ''}`);
+  if (dwarf && dwarf.note === 'last day today') R.mail.push('', 'DWARVEN MINE', '- Last day today', '- Unused pickaxes stay in your bag for the next one');
   if (celia) onD.push(`🏹 ${T('celia', 'Celia’s Hunting Day')} (${d === 2 ? LAST : `until ${dW('Tuesday')}`})`);
   if (pan) onD.push(`🧬 ${T('pandemic', 'Pandemic Experience')} (${d === 5 ? LAST : `until ${dW('Saturday reset')}`})`);
   if (thief) onD.push(`💰 ${T('thief', 'Thief Hunt')} (${d === 5 ? `${LAST}) Trade in your coins for rewards before it ends` : `until ${dW('Saturday reset')})`}`);
@@ -247,7 +251,7 @@ function planDay(srv, k, X) {
   if (onD.length) R.dc.push('\n**On today**', ...onD.map(x => x.startsWith('{{') ? x.replace(/^(\{\{\w+\}\})/, '$1• ') : '• ' + x));
   R.dc.push(`\n🐪 ${T('caravan', 'Alliance caravan')}`, `Coachman: ${v('coachtag', '…')}`);
   const dc0 = R.dc.length; // from here on: one paragraph each, with a blank line before it
-  R.mail.push(d === 0 ? 'ALLIANCE DUEL' : `ALLIANCE DUEL ${A.n.replace(/^AD /, '').toUpperCase()}`, d === 0 ? '- No duel today, so it’s a calmer one' : `- ${A.theme}: ${A.sub}`); // short headings: with the » mark the long ones wrapped mid-name
+  R.mail.push(d === 0 ? 'ALLIANCE DUEL' : `ALLIANCE DUEL ${A.n.replace(/^AD /, '').toUpperCase()}`, d === 0 ? '- No AD today, so it’s a calmer one' : `- ${A.theme}: ${A.sub}`); // short headings: with the » mark the long ones wrapped mid-name
   if (epi) R.mail.push('- ' + EPI_TXT);
   if (dipM.length) R.mail.push('', 'DOUBLE DIP', ...dipM);
   if (onM.length) R.mail.push('', 'ON TODAY', ...onM.map(x => '- ' + x));
@@ -267,10 +271,10 @@ function planDay(srv, k, X) {
     const L = [`🏰 Kingdom War this week${opt('kvs', `: server ${v('kvs', '')}`)}.${opt('ado', ` Alliance Duel opponent: server ${v('ado', '')}.`)}`, `• Every day: ${blightL.replace(/^Hit/, 'hit')} and plunder caravans from ${kvSrv}`, G('kw'), G('blight')];
     R.dc.push(...L.map(x => KW + x));
     R.mail.push('', 'THIS WEEK', ...(has('kvs') ? [`- Kingdom War opponent: server ${v('kvs', '')}`] : []), ...(has('ado') ? [`- Alliance Duel opponent: server ${v('ado', '')}`] : []), '- See notices for how to earn Kingdom War points', `- Every day: ${blightL.toLowerCase()} and plunder caravans from ${kvSrv}`);
-    notice('kw', 'godofwar', 'Kingdom War and duel opponents', kwNote(X.kvs || X.ado ? '🏰 Kingdom War (KvK) and Alliance Duel opponents' : '🏰 Kingdom War (KvK) this week'), { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
+    notice('kw', 'godofwar', 'Kingdom War and AD opponents', kwNote(X.kvs || X.ado ? '🏰 Kingdom War (KvK) and Alliance Duel opponents' : '🏰 Kingdom War (KvK) this week'), { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
   }
   if (kwDay) {
-    R.mail.push('', 'KINGDOM WAR', `- ${blightL}`, `- ${plunL}`, '', 'DUEL STEPS', ...steps.map(x => '- ' + x));
+    R.mail.push('', 'KINGDOM WAR', `- ${blightL}`, `- ${plunL}`, '', 'AD STEPS', ...steps.map(x => '- ' + x));
     if (d === 3 || d === 5) notice('kw', 'godofwar', 'Kingdom War reminder', kwNote('🏰 Kingdom War (KvK) reminder', d === 5 ? [['Today', ['Last day for KvK points. They stop at reset']]] : []), { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
   }
   // ---- Origin of the Curse (weeks with no KvK): the same drill ----
@@ -278,11 +282,11 @@ function planDay(srv, k, X) {
   if (d === 1 && ooc) {
     R.dc.push(...[`🌋 Origin of the Curse this week, instead of Kingdom War.${opt('ado', ` Alliance Duel opponent: server ${v('ado', '')}.`)}`, `• Preview Tuesday to Friday, ${OOC_R}.`, G('ooc'), G('blight')].map(x => OC + x));
     R.mail.push('', 'THIS WEEK', '- Origin of the Curse instead of Kingdom War', ...(has('ado') ? [`- Alliance Duel opponent: server ${v('ado', '')}`] : []), `- Origin of the Curse ${OOC_R}`, '- See notices for how to earn points');
-    notice('ooc', 'godofwar', 'Origin of the Curse and duel opponent', { t: '🌋 Origin of the Curse and Alliance Duel opponent', lead: `There’s no KvK this week. We have Origin of the Curse instead 🩵${X.ado ? `\n\nThis week’s Alliance Duel opponent is:\n\n${planTele(X.ado)}` : ''}`, secs: [['When (server time)', ['Preview: Tuesday to Friday', 'Rounds: Saturday 00:10–00:40 and 12:30–13:00. Your best round counts']], ['How to earn points', OOC_HOW]], end: planEng('ooc', k) }, { pic: oocPic, need: ['ooc'] });
+    notice('ooc', 'godofwar', 'Origin of the Curse and AD opponent', { t: '🌋 Origin of the Curse and Alliance Duel opponent', lead: `There’s no KvK this week. We have Origin of the Curse instead 🩵${X.ado ? `\n\nThis week’s Alliance Duel opponent is:\n\n${planTele(X.ado)}` : ''}`, secs: [['When (server time)', ['Preview: Tuesday to Friday', 'Rounds: Saturday 00:10–00:40 and 12:30–13:00. Your best round counts']], ['How to earn points', OOC_HOW]], end: planEng('ooc', k) }, { pic: oocPic, need: ['ooc'] });
   }
   if (oocDay) {
     if (d <= 5) R.mail.push('', 'ORIGIN OF THE CURSE', '- Preview is open. Rounds on Saturday at 00:10 and 12:30 server time');
-    R.mail.push('', 'DUEL STEPS', ...steps.map(x => '- ' + x));
+    R.mail.push('', 'AD STEPS', ...steps.map(x => '- ' + x));
     if (d === 3 || d === 5) notice('ooc', 'godofwar', 'Origin of the Curse reminder', { t: '🌋 Origin of the Curse reminder', lead: 'Rounds are on Saturday at 00:10 and 12:30 server time. Your best round counts 🩵', secs: [['How to earn points', OOC_HOW]] }, { pic: oocPic, need: ['ooc'] });
   }
   if (d === 6) {
@@ -444,7 +448,7 @@ function planDay(srv, k, X) {
   }
   // Blue, 28 Dec: "before the end of the day, remind people to go collect" (Shadow Blight Sundays only; the server checks the week's pick)
   if (d === 0) post('sblcollect', 22, 'ann', '👹 Shadow Blight ends in 2 hours', ['Go collect your Shadow Blight rewards before reset 🩵'], { need: ['shadow'] });
-  if (d === 0) { R.dcE.push('📅 Get ready for Monday’s duel (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'Tomorrow is Monday’s duel (gathering), so get ready for it and don’t forget to claim your blight rewards'); }
+  if (d === 0) { R.dcE.push('📅 Get ready for Monday’s AD (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'Tomorrow is Monday’s AD (gathering), so get ready for it and don’t forget to claim your blight rewards'); }
 
   // ---- Discord posts with times ----
   for (let i = dc0; i < R.dc.length; i++) if (!/^(\{\{\w+\}\})?(\{\{G:|• )/.test(R.dc[i])) R.dc[i] = '\n' + R.dc[i]; // a bullet or a guide tag stays with the line above
@@ -460,8 +464,8 @@ function planDay(srv, k, X) {
     out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time, ${m === 60 ? 'see you there' : 'time to jump on'} 🩵`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ping: true, ev: { n: r.n, h: r.h, m } });
   // manual Alliance Duel status at 17:00 (the leader picks one)
   if (d >= 1 && d <= 6) {
-    post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No duel tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'manager', ad: 1 });
-    task('eod', 'adst', 'manager', '⚔️', 'Duel check: post how we’re doing', 'Check the Alliance Duel score, pick how we’re doing, then post it to Discord and send the mail.', { ad: 1, dc: 'adst' });
+    post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No AD tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'manager', ad: 1 });
+    task('eod', 'adst', 'manager', '⚔️', 'AD check: post how we’re doing', 'Check the Alliance Duel score, pick how we’re doing, then post it to Discord and send the mail.', { ad: 1, dc: 'adst' });
   }
 
   // ---- the mails ----
@@ -477,15 +481,15 @@ function planDay(srv, k, X) {
   // Blue, 21 Dec: "sundays is where goddess does the weekly caravan roster. posting it and the pic to discord announcements and notices."
   if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.', { post: 1, carpic: 1 });
   // Blue, 27 Dec: "add a post for sunday about alliance duel results": the duel week ends at Sunday's reset, so the Manager posts how
-  // it went (win or lose) on Discord and in a mail. {{ado}} is the duel opponent from This week (Sunday belongs to the week before)
+  // it went (win or lose) on Discord and in a mail. {{ado}} is the AD opponent from This week (Sunday belongs to the week before)
   if (d === 0) task('reset', 'adres', 'manager', '🏆', 'Post the Alliance Duel results', 'Check how this week’s Alliance Duel ended, then post the result and thank everyone on Discord and in a mail (separate from the daily mail).', { copy: [
     { k: 'dcwin', l: 'Discord if we won', text: '🏆 Alliance Duel results: we won this week{{?ado}} against server {{ado}}{{/}}!\nThank you all for every point you put in. Enjoy the rewards 🩵' },
-    { k: 'dclose', l: 'Discord if we lost', text: '⚔️ Alliance Duel results: {{?ado}}server {{ado}}{{:}}our opponent{{/}} took it this week.\nThank you all for every point you put in. A new duel starts tomorrow 🩵' },
+    { k: 'dclose', l: 'Discord if we lost', text: '⚔️ Alliance Duel results: {{?ado}}server {{ado}}{{:}}our opponent{{/}} took it this week.\nThank you all for every point you put in. A new AD starts tomorrow 🩵' },
     { k: 'mwin', l: 'Mail if we won', text: 'ALLIANCE DUEL RESULTS\n- We won this week{{?ado}} against server {{ado}}{{/}}!\n- Thank you all for every point you put in. Enjoy the rewards' },
-    { k: 'mlose', l: 'Mail if we lost', text: 'ALLIANCE DUEL RESULTS\n- {{?ado}}Server {{ado}}{{:}}Our opponent{{/}} took it this week\n- Thank you all for every point you put in. A new duel starts tomorrow' }] });
-  if (d === 2) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our duel opponent on raid day). Poll settings: Single choice, Public (not anonymous), open for 24 hours. We need 75% or more to agree before asking them.', { post: 1, copy: [
+    { k: 'mlose', l: 'Mail if we lost', text: 'ALLIANCE DUEL RESULTS\n- {{?ado}}Server {{ado}}{{:}}Our opponent{{/}} took it this week\n- Thank you all for every point you put in. A new AD starts tomorrow' }] });
+  if (d === 2) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our AD opponent on raid day). Poll settings: Single choice, Public (not anonymous), open for 24 hours. We need 75% or more to agree before asking them.', { post: 1, copy: [
     { k: 'poll', l: 'In-game poll', text: 'Raid day truce with our Alliance Duel opponent{{?ado}} (server {{ado}}){{/}}\n\n' + ['Yes, a truce all day', 'Yes, but only for the duration of KvK', 'No, we want to burn them'].map(o => '○ ' + o).join('\n') }] });
-  if (d === 3) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
+  if (d === 3) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the AD opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
   if (d === 3) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
   // Blue, 24 Dec: "we need a post on thursdays from gow explaining how important kvk is, and then a poll about participation" (KvK weeks only),
   // then her wording: "if u can’t play u must shield. kvk is the event that starts at 12", "we want as many den team members in the top 100 as possible ...",
@@ -667,7 +671,7 @@ function weekCard() {
   if (!plWk) return '';
   const sbK = planSbK(k), SB = sbK ? planWeek(srv, sbK).sblight || '' : '';
   return `<section class="card wkb" id="wkb"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
-<div class="evf plf"><label>Duel opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
+<div class="evf plf"><label>AD opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
 <label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 ${sbK ? `<label>${dow(k) === 0 ? 'Today’s' : 'Tomorrow’s'} blight event (Sunday)<select id="plw-sbl"><option value="">not known yet</option>${['wander', 'shadow'].map(x => `<option value="${x}"${SB === x ? ' selected' : ''}>${SBL[x][0]}</option>`).join('')}</select></label>` : ''}
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
@@ -676,11 +680,11 @@ ${sbK ? `<label>${dow(k) === 0 ? 'Today’s' : 'Tomorrow’s'} blight event (Sun
 ${plMsg ? `<p class="small err">${esc(plMsg)}</p>` : ''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-plwsave>Save</button><button class="btn alt sm" data-plwk>Close</button></div></section>`;
 }
 // 🗓️ This week sits at the top of the Leaders tab (Blue, 22 Dec: "it’s super important that we update that on mondays so our notices are correct").
-// It is loud while something the posts need is missing: the duel opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Fri–Sat).
+// It is loud while something the posts need is missing: the AD opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Fri–Sat).
 function weekNeeds(srv = SET.srv, k = today()) {
   const W = planWeek(srv, k), d = dow(k), miss = [];
   if (d === 0) { const N = planWeek(srv, add(k, 1)); if (!N.nokvk && !N.kvs) miss.push('KvK opponent (or tick No KvK)'); return miss; } // Blue, 27 Dec: known on Sunday
-  if (!W.ado) miss.push('Duel opponent');
+  if (!W.ado) miss.push('AD opponent');
   if (!W.nokvk && !W.kvs) miss.push('KvK opponent (or tick No KvK)');
   if (d >= 3 && d <= 5 && !(W.eli && W.eli.length)) miss.push('Elixir times');
   if (d >= 5 && !W.nokvk && !W.side) miss.push('KvK: attacking or defending');
@@ -691,7 +695,7 @@ function weekBanner() {
   if (plWk) return weekCard();
   const srv = SET.srv, k = today(), W = planWeek(srv, planWkM(k)), miss = weekNeeds(srv, k), wn = 'This week';
   const sbK = planSbK(k), sb = sbK ? planWeek(srv, sbK).sblight : '';
-  const have = [sb && SBL[sb] ? `👻 ${dow(k) === 0 ? 'Today' : 'Tomorrow'}: ${SBL[sb][0]}` : '', W.ado ? `⚔️ Duel vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
+  const have = [sb && SBL[sb] ? `👻 ${dow(k) === 0 ? 'Today' : 'Tomorrow'}: ${SBL[sb][0]}` : '', W.ado ? `⚔️ AD vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
   if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in ${wn}${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in ${wn}</button></section>`;
   return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ ${wn}</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
 }

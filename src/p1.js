@@ -35,7 +35,7 @@ const ROUND_TIP = {
   Heroes: 'Recruiting heroes and using antitoxin both give SB points in the round.'
 };
 // Monday's Heroes rounds (Blue, 22 Dec): "today only antitoxin counts towards [the duel] ... leave antitoxin upgrades til the last SB ... antitoxin is the push, otherwise it can be saved for thursday"
-const HERO_MON = 'Recruiting and antitoxin both give SB points, but today only antitoxin counts for the duel. Antitoxin is the push: leave it for the last Heroes round, and if Raven items already have us ahead, save it for Thursday.';
+const HERO_MON = 'Recruiting and antitoxin both give SB points, but today only antitoxin counts for AD. Antitoxin is the push: leave it for the last Heroes round, and if Raven items already have us ahead, save it for Thursday.';
 const roundTip = x => x.r === 'Heroes' && dow(x.k) === 1 ? HERO_MON : ROUND_TIP[x.r];
 const dayTag = (c, k) => SET.local || k === c.k ? '' : `${DN[dow(k)]} `;
 function nextRounds(c) {
@@ -53,7 +53,7 @@ function nextRounds(c) {
 function roundsCard(c) {
   const rows = nextRounds(c).map(x => {
     const when = x.on ? `<b>now</b> · ends ${tx(x.k, x.h + 4)}${x.nx ? `<small class="rnx"><span>Next round</span> ${dayTag(c, x.nx.k)}${tx(x.nx.k, x.nx.h)} · <b>in ${inTxt(x.nx.s - now())}</b></small>` : ''}` : `${dayTag(c, x.k)}${tx(x.k, x.h)} · <b>in ${inTxt(x.s - now())}</b>`;
-    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ duel</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${roundTip(x)}${RD_GUIDE[x.r] ? ` <button class="chip gbtn gch" data-guide="${RD_GUIDE[x.r]}">📘 Training guide</button>` : ''}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
+    return `<li class="rd${x.on ? ' on' : ''}"><span class="re">${SBN[x.r][0]}</span><div><div class="rh"><b>${ROUND_N[x.r]}</b>${x.dd ? ' <span class="chip dd">✨ AD</span>' : ''}<span class="rw">${when}</span></div>${x.on || openTip === 'r' + x.r ? `<div class="small muted">${roundTip(x)}${RD_GUIDE[x.r] ? ` <button class="chip gbtn gch" data-guide="${RD_GUIDE[x.r]}">📘 Training guide</button>` : ''}</div>` : ''}</div>${x.on ? '' : `<button class="ti" data-tip="r${x.r}" aria-expanded="${openTip === 'r' + x.r}" aria-label="How to plan for it">${openTip === 'r' + x.r ? '–' : 'i'}</button>`}</li>`;
   }).join('');
   return `<section class="card"><h2>⏳ Speedup rounds <small>Survival Battle, every 4 h</small></h2><ul class="rds">${rows}</ul>
 <p class="note">Plan ahead: start things so they finish inside the right round. Tap ⓘ for how. ✨ = it scores in the Alliance Duel too.</p></section>`;
@@ -78,7 +78,7 @@ ${lines ? `<ul class="plain">${lines}</ul>` : `<p class="small" style="margin:0"
 // ---------- prep for tomorrow ----------
 function prepCard(c) {
   const t = add(c.k, 1), d = dow(t), a = AD[d], p = prepOf(c), dd = (a.match || []).map(m => rounds(t, m).map(h => `${SBN[m][1]} ${tx(t, h)}`).join(', ')).filter(Boolean).join(' · ');
-  return `<section class="card"><h2>🌙 Prep for tomorrow <small>${DF[d]}: ${esc(a.theme)}</small></h2>${p ? `<p style="margin:0 0 6px">${esc(p)}.</p>` : ''}${dd ? `<p class="small muted" style="margin:0">Double-dip rounds tomorrow: ${dd}</p>` : ''}${d === 1 && dd ? '<p class="small muted" style="margin:4px 0 0">In the Enhance Heroes rounds, only antitoxin counts for the duel.</p>' : ''}</section>`;
+  return `<section class="card"><h2>🌙 Prep for tomorrow <small>${DF[d]}: ${esc(a.theme)}</small></h2>${p ? `<p style="margin:0 0 6px">${esc(p)}.</p>` : ''}${dd ? `<p class="small muted" style="margin:0">Double-dip rounds tomorrow: ${dd}</p>` : ''}${d === 1 && dd ? '<p class="small muted" style="margin:4px 0 0">In the Enhance Heroes rounds, only antitoxin counts for AD.</p>' : ''}</section>`;
 }
 
 // ---------- checklist (short lines, tips on tap) ----------
@@ -113,7 +113,7 @@ function sbRows(c) {
   const j = sbNow(c), r = SB[c.d][j], dd = AD[c.d].match.includes(r), tmr = (c.d + 1) % 7;
   const hold = SAVE.filter(([n, ds]) => SB_HOLD[r].test(n) && ds.includes(tmr) && !ds.includes(c.d)).map(([n]) => n.replace(/ \(.*\)$/, '').toLowerCase());
   const tip = [r === 'Heroes' && c.d === 1 ? HERO_MON.replace(/\.$/, '') : r === 'Tech' ? ROUND_TIP.Tech.replace(/\.$/, '') : '', r === 'Tech' && c.d === 2 ? 'Big research should finish tomorrow (tech day)' : r === 'Tech' && c.d === 3 ? 'Tech day: finish big research today' : '',
-    dd ? 'This round scores in the Alliance Duel too' : '', hold.length ? `Hold your ${planListL(hold)} for tomorrow’s duel` : ''].filter(Boolean).join('. ');
+    dd ? 'This round scores in the Alliance Duel too' : '', hold.length ? `Hold your ${planListL(hold)} for tomorrow’s AD` : ''].filter(Boolean).join('. ');
   return [{ g: 'sbr', id: `sbr${j}-${r.toLowerCase()}`, base: r === 'Train' ? 'promote' : '', name: SB_CK[r], tip, o: 0 }];
 }
 // Blue, 28 Dec: "under alliance duel - in tasks. make it so it’s clear what time we gotta do certain things to get double points": each duel row
@@ -122,14 +122,14 @@ const AD_DD = [['Build', /construction|hammers?\b|builds?\b/i], ['Tech', /resear
 function adDD(c, t) {
   const m = AD[c.d].match || [];
   let ty = /^Use speedups/i.test(t) ? ['Build', 'Train', 'Tech'].filter(r => m.includes(r)) : AD_DD.filter(([r, re]) => m.includes(r) && re.test(t)).map(([r]) => r);
-  if (c.d === 1) ty = ty.filter(r => r !== 'Heroes' || /antitoxin/i.test(t)); // Monday: in Enhance Heroes only antitoxin counts for the duel
+  if (c.d === 1) ty = ty.filter(r => r !== 'Heroes' || /antitoxin/i.test(t)); // Monday: in Enhance Heroes only antitoxin counts for AD
   const w = ty.flatMap(r => SB[c.d].map((x, i) => x === r ? [r, i * 4] : null).filter(Boolean)).sort((a, b) => a[1] - b[1]);
   return w.length ? w.map(([r, h]) => `${tx(c.k, h)}–${tx(c.k, h + 4)}${ty.length > 1 ? ` (${SBN[r][1]})` : ''}`).join(', ') : '';
 }
 const planListL = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 function ckGroupX(c, g) { // what follows a group's name: today's duel theme, the SB round on now and its window
   if (g === 'ad') return ` <span class="lbx">· <span>${esc(c.d ? AD[c.d].theme : 'Prep day')}</span></span>`;
-  if (g === 'sbr') { const j = sbNow(c), r = SB[c.d][j]; return ` <span class="lbx">· ${SBN[r][0]} <span>${esc(SBN[r][1])}</span> ${tx(c.k, j * 4)}–${tx(c.k, j * 4 + 4)}${AD[c.d].match.includes(r) ? ' <span class="chip dd">✨ duel</span>' : ''}</span>`; }
+  if (g === 'sbr') { const j = sbNow(c), r = SB[c.d][j]; return ` <span class="lbx">· ${SBN[r][0]} <span>${esc(SBN[r][1])}</span> ${tx(c.k, j * 4)}–${tx(c.k, j * 4 + 4)}${AD[c.d].match.includes(r) ? ' <span class="chip dd">✨ AD</span>' : ''}</span>`; }
   return '';
 }
 const CK_OLDG = { reset: 'reset', timed: 'sb', day: 'gen', off: 'off', lead: 'lead' };
@@ -145,12 +145,14 @@ const CK_NEW = [
   ['ev', 'thief', 'Hunt the Gold Thieves', c => c.ev.wt === 'thief' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, they leave at Saturday reset. If you can’t beat a boss you found, post its coordinates in AC or WC' : 'If you can’t beat a boss you found, post its coordinates in AC or WC'],
   // Blue, 29 Dec: "don’t add falcon quests to the daily checklist on days that it’s not counted for ad. maybe say check falcon quest capacity" and
   // "making sure you claim a couple so that it keeps generating": off days (not Mon, Wed, Fri) get this instead of the Falcon Quests timer
-  ['day', 'falcap', 'Check your Falcon Quest capacity', c => !adFalc(c), () => 'Falcon Quests don’t count for the duel today, so save them for Mon, Wed and Fri. If you’re at your Falcon Tower limit, claim a couple so new ones keep coming'],
+  ['day', 'falcap', 'Check your Falcon Quest capacity', c => !adFalc(c), () => 'Falcon Quests don’t count for AD today, so save them for Mon, Wed and Fri. If you’re at your Falcon Tower limit, claim a couple so new ones keep coming'],
+  // Blue, 29 Dec: "402 has dwarven mine rn" (tip from her Dwarven Mine guide)
+  ['ev', 'dwarf', 'Dig in the Dwarven Mine (or save your pickaxes)', c => typeof dwarfOn === 'function' && dwarfOn(c.srv, c.k), () => 'Pick your special prize first. Unused pickaxes stay in your bag, so save up for floor 100 or dig now for quick rewards'],
   ['ev', 'thiefshop', 'Spend your Lion Coins in the Thief Hunt shop', c => c.ev.wt === 'thief' && c.d === 5, () => 'It ends at Saturday reset. Awakening Shards and Recruit Tickets first, resources last']
 ];
 const adFalc = c => (AD[c.d].doNow || []).some(t => /Falcon Quests/.test(t)); // Falcon days: the duel counts Falcon Quests (Mon, Wed, Fri)
 const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
-const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop', wblight: 'rally-guide' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
+const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop', wblight: 'rally-guide', dwarf: 'dwarven-mine', falcap: 'falcon-quests', falc: 'falcon-quests' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
 const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Alliance tech donations help everyone’s research.',
   // Blue, 23 Dec: "make sure you put as the tip, in order for a squad to garrison after you’ve ticked it - you must keep that squad at your sanctuary. don’t send it out to gather if you need reinforcements"
   gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
@@ -267,16 +269,16 @@ const TUT = [
   ['rat', '🏠 Put it on your Home Screen', 'iPhone: open this page in Safari, tap Share (the square with the arrow), then Add to Home Screen. Android: tap ⋮ in Chrome, then Add to Home screen or Install app. Then open Blue’s HQ from its icon, like any app.'],
   ['blue', '🔔 Turn on notifications', 'Open the app from your Home Screen icon, go to 👤 Me → 🔔 Notifications, tap Turn on and press Allow. Then pick what you want: urgent notices, your caravan turn, Cheese Thief and more. On iPhone this only works from the Home Screen icon.'],
   ['rat', '📣 Notices first', 'Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.'],
-  ['blue', '☀️ Today', 'Tap the buttons at the top: ✅ My day for your checklist and the time until reset, ⏱️ Timers for your timers, ⚔️ Duel & SB for the duel plan and speedup rounds. Tap ⓘ on a checklist line for a tip.'],
+  ['blue', '☀️ Today', 'Tap the buttons at the top: ✅ My day for your checklist and the time until reset, ⏱️ Timers for your timers, ⚔️ AD & SB for the AD plan and speedup rounds. Tap ⓘ on a checklist line for a tip.'],
   ['rat', '📅 Events', 'Tap the buttons at the top: 📍 Today for sign-ups and today’s events, 🗓️ Week for the whole week, 🏆 Levels for event levels and ratings.'],
   ['blue', '🛡️ Alliance', 'The caravan, the Elixir teams, alliance tech and 🎁 gift codes, each under its own button at the top.'],
   ['rat', '👤 Me', 'Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.'],
   ['rat', '📮 Mailbox and alerts', 'In Me you can send Blue an idea, ask the leaders for help, or make a private Safe House report. You can also turn on notifications and pick what you get.'],
-  ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in the duel!']
+  ['cheer', '❓ Need help?', 'Tap ? at the top any time to see this again. Have fun, and see you in AD!']
 ];
 // the quick tour: the must-dos, then one card for where things are
 const TUTQ = [TUT[0], TUT[1], TUT[2],
-  ['rat', '🗺️ Where things are', '📣 Notices: urgent news and what’s on. ☀️ Today: your checklist, timers and the duel plan. 📅 Events: today’s events and the week ahead. 🛡️ Alliance: caravan, Elixir, tech and gift codes. 👤 Me: your account, mailbox and notifications.'],
+  ['rat', '🗺️ Where things are', '📣 Notices: urgent news and what’s on. ☀️ Today: your checklist, timers and the AD plan. 📅 Events: today’s events and the week ahead. 🛡️ Alliance: caravan, Elixir, tech and gift codes. 👤 Me: your account, mailbox and notifications.'],
   TUT[TUT.length - 1]];
 // the leaders' tour (Blue, 21 Dec: "can u also add a leader tutorial"): on a leader's first visit to the Leaders tab, and from 🎓 Tour there
 const TUTL = [
