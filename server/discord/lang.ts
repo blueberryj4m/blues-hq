@@ -325,6 +325,10 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       out.push([c!.name, o.id, m.ok ? m.j.nick || m.j.user.global_name || m.j.user.username : 'left', `+${big(o.allow)} -${big(o.deny)}`, e & P.VIEW ? 'role too' : 'NAME ONLY', groupsOf(have).join('')].join(' | ')); } }
     return { out };
   }
+  if (a === 'myrole') { // the bot's own role carries the account's name: b.name renames it here (Ellie, 29 Dec: "i don’t want blue’s HQ in the 376 server")
+    const ro = await call(tok, 'GET', `/guilds/${GID}/roles`), me = await call(tok, 'GET', '/users/@me'), r = (ro.j as J[]).find(x => x.tags && x.tags.bot_id === me.j.id); if (!r) throw new Error('no role');
+    if (!b.name) return { id: r.id, name: r.name, hoist: r.hoist }; const q = await call(tok, 'PATCH', `/guilds/${GID}/roles/${r.id}`, { name: String(b.name).slice(0, 100) }, 'New name'); return { ok: q.ok, status: q.status, name: q.j && q.j.name, err: q.ok ? '' : JSON.stringify(q.j).slice(0, 200) };
+  }
   if (a === 'nick') { const r = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { nick: String(b.nick || '').slice(0, 32) }, 'Language picker'); return { ok: r.ok, status: r.status, nick: r.j && r.j.nick, err: r.ok ? undefined : r.j }; }
   if (a === 'plan') { // dry run: reads only
     const w = await live(), lr: Record<string, string> = Object.fromEntries(Object.keys(GROUPS).map(g => [g, 'x' + g])), out: J[] = [];
