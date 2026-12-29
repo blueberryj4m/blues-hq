@@ -168,6 +168,22 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     }
     return { posts, dupes: out, gone };
   }
+  if (a === 'oldextra') { // BabelBot also copied the posts our bot forwarded in English, so b.lang shows them twice. Finds its threads and posts that hold nothing but copies of our own bot's posts.
+    // b.close = close those threads (they can be opened again), b.del = delete the repeated posts in the normal channels
+    const l = String(b.lang), cm = (s.chans || {})[l], BB = '1345392991413735434'; if (!cm) throw new Error('lang?');
+    const me = await call(tok, 'GET', '/users/@me'), act = await call(tok, 'GET', `/guilds/${GID}/threads/active`); if (!me.ok || !act.ok) throw new Error('me: ' + me.status);
+    const bot = String(me.j.global_name || me.j.username), copy = (m: J) => !!m.webhook_id && / • .*\(English\)$/.test(m.author.username) && [bot, 'Language Picker'].some(n => m.author.username.startsWith(n + ' • '));
+    const mine = Object.values(cm) as string[], out: J = { closed: 0, gone: 0, kept: [], posts: [], fail: '' }, th = (act.j.threads as J[]).filter(t => mine.includes(t.parent_id) && t.owner_id === BB); let ready = 0, more = false;
+    for (const t of th) { if (left() < 6000) { more = true; break; }
+      const r = await call(tok, 'GET', `/channels/${t.id}/messages?limit=100`); if (!r.ok) { out.fail ||= `${t.id}: ${r.status}`; continue; }
+      const other = (r.j as J[]).filter(m => !copy(m) && !(m.author.id === BB && m.type !== 0 && m.type !== 19));
+      if (other.length || r.j.length >= 100) { out.kept.push([t.id, t.name, r.j.length, other.slice(0, 2).map(m => [m.author.username, m.type, String(m.content).slice(0, 40)])]); continue; }
+      ready++; if (b.close) { const c = await call(tok, 'PATCH', `/channels/${t.id}`, { archived: true }, 'Double of a translated guide'); if (c.ok) out.closed++; else out.fail ||= `${t.id}: ${c.status} ${JSON.stringify(c.j).slice(0, 150)}`; } }
+    for (const [o, id] of Object.entries(cm) as [string, string][]) { if (left() < 6000) { more = true; break; }
+      const r = await call(tok, 'GET', `/channels/${id}/messages?limit=100`); if (!r.ok) { out.fail ||= `${id}: ${r.status}`; continue; }
+      for (const m of r.j as J[]) if (copy(m)) { out.posts.push([o, m.id, String(m.content || '').slice(0, 50)]); if (b.del) { const d = await call(tok, 'DELETE', `/channels/${id}/messages/${m.id}`, undefined, 'Double of a translated post'); if (d.ok) out.gone++; else out.fail ||= `${m.id}: ${d.status}`; } } }
+    return { threads: th.length, ready, ...out, more };
+  }
   if (a === 'oldclear') { // once everything is posted: the saved text goes, only the ids stay
     const { error: e1 } = await db.from('lang_old').update({ body: '', pics: [] }).neq('mid', ''); const { error: e2 } = await db.from('lang_old_tr').update({ body: '' }).eq('by', 'auto'); const { error: e3 } = await db.from('app_kv').update({ v: {} }).eq('k', 'lang_job');
     return { ok: !e1 && !e2 && !e3 };
