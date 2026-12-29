@@ -100,12 +100,19 @@ export async function gfOp(b: J, tok: string, db: J): Promise<J> {
     if (st.step !== 'ready' && !b.force) throw new Error('not copied yet'); const out: string[] = [], ch = await get(`/guilds/${GID}/channels`) as J[], ro = await get(`/guilds/${GID}/roles`) as J[], id = await me(), self = ro.find(r => r.tags && r.tags.bot_id === id).id, babel = ro.find(r => r.tags && r.tags.bot_id === BABEL).id, perms = Object.fromEntries(ro.map(r => [r.id, big(r.permissions)])), en = ch.find(c => c.id === G);
     const shut = [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) }, { id: self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }];
     if (!st.cat || !ch.some(c => c.id === st.cat)) { out.push('category'); if (b.go) { st.cat = String(ok(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: small('BABELBOT'), type: 4, permission_overwrites: shut }, 'Guides forum'), 'category').id); await save(); } }
-    for (const l of langs) { if (b.go && left() < 8e3) return { more: true, out }; const lr = (s.roles || {})[l], f = ch.find(c => c.id === st.forum[l]), o = ch.find(c => c.id === st.feed[l]); if (!f || !o || !lr) { out.push('? ' + l); continue; }
+    for (const l of (b.langs || langs) as string[]) { if (b.go && left() < 8e3) return { more: true, out }; const lr = (s.roles || {})[l], f = ch.find(c => c.id === st.forum[l]), o = ch.find(c => c.id === st.feed[l]); if (!f || !o || !lr) { out.push('? ' + l); continue; }
       const ow = copyOverwrites(en.permission_overwrites, perms, lr, self, babel), bad = checkCopy(en.permission_overwrites, ow, perms, lr); if (bad.length) throw new Error(`${l}: ${bad.join('; ')}`);
       if (flat(f.permission_overwrites) !== flat(ow)) { out.push('open ' + l); if (b.go) ok(await call(tok, 'PATCH', `/channels/${f.id}`, { permission_overwrites: ow, position: o.position }, 'Guides forum'), 'open ' + l); }
       if ((s.chans || {})[l][G] !== f.id) { out.push('state ' + l); if (b.go) { const n = await loadState(db); n.chans![l][G] = f.id; await saveState(db, n); } }
       if (o.parent_id !== st.cat || flat(o.permission_overwrites) !== flat(shut)) { out.push('feed ' + l); if (b.go) ok(await call(tok, 'PATCH', `/channels/${o.id}`, { name: `🤖${small('guides')}・${l}`, topic: 'BabelBot puts its translations here and 376 Helper copies them into the forum. Leave this one alone', parent_id: st.cat, permission_overwrites: shut }, 'Guides forum'), 'feed ' + l); } }
     return { out };
+  }
+  if (a === 'gfclose') { // a server holds 1,000 open threads: the bot's own guide threads in the old channels close (nothing is deleted) once everyone in that language is on the forum
+    const id = await me(), act = (await get(`/guilds/${GID}/threads/active`)).threads as J[], out: J = { open: act.length }; let bad = '';
+    for (const l of (b.langs || langs) as string[]) { if ((s.chans || {})[l][G] !== st.forum[l] || Object.keys(st.en).some(k => !((st.post[l] || {})[k] || {}).done)) { out[l] = 'not moved yet'; continue; }
+      const q = act.filter(t => t.parent_id === st.feed[l] && String(t.owner_id) === id); out[l] = q.length; if (!b.go) continue; let n = 0;
+      await Promise.all(Array.from({ length: 5 }, async () => { for (let t; left() > 6e3 && (t = q.shift());) { const r = await call(tok, 'PATCH', `/channels/${t.id}`, { archived: true }, 'Guides forum'); if (r.ok) n++; else bad ||= `${l}: ${r.status}`; } })); out[l] = n; if (left() < 8e3) return { more: l, out, bad }; }
+    return { out, bad };
   }
   if (a === 'gflinks') { // the bot's own posts that still point at the old channel
     const out: string[] = []; for (const l of (b.langs || langs) as string[]) for (const c of Object.values((s.chans || {})[l]) as string[]) { if (left() < 6e3) return { more: l, out }; if (c === st.forum[l]) continue; const r = await call(tok, 'GET', `/channels/${c}/messages?limit=100`); if (!r.ok) continue;
