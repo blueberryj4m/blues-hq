@@ -449,11 +449,15 @@ await subTo(p, 'today', 'day'); // the clock is on ✅ My day
 // when u tick it, it sends u notification when its ready again and unchecks itself"), with the alliance tech donation every 6 hours
 await subTo(p, 'today', 'day');
 const ckT = async () => p.textContent('#main');
-ok(/Every few hours/.test(await ckT()) && (await p.$$('[data-ck="stam"],[data-ck="tav"],[data-ck="falc"],[data-ck="sanc"],[data-ck="expl"],[data-ck="gens"]')).length === 6 && !!(await p.$('[data-ck="donate"]')) && /Collect stamina/.test(await ckT()), 'the checklist has an Every few hours part with the 6 repeating timers, plus the tech donation');
+ok(/Every few hours/.test(await ckT()) && (await p.$$('[data-ck="stam"],[data-ck="tav"],[data-ck="sanc"],[data-ck="expl"],[data-ck="gens"]')).length === 5 && !!(await p.$('[data-ck="donate"]')) && /Collect stamina/.test(await ckT()), 'the checklist has an Every few hours part with the 5 repeating timers, plus the tech donation');
 // Blue, 28 Dec: the Falcon claim row is the 6-hour timer on Falcon days; duel rows say when they count double
 { const sd = new Date(Date.now() - 72e5).getUTCDay();
   const inG = await p.evaluate(() => { const b = document.querySelector('[data-ck="falc"]'); let n = b && b.closest('.ck'); while (n && !n.classList.contains('lbl')) n = n.previousElementSibling; return n ? n.querySelector('.lbn').textContent : ''; });
-  ok([1, 3, 5].includes(sd) ? inG === 'Alliance Duel' : inG === 'Every few hours', 'Falcon Quests: the 6-hour timed row sits under Alliance Duel on Falcon days (' + inG + ')');
+  // Blue, 29 Dec: "don’t add falcon quests to the daily checklist on days that it’s not counted for ad. maybe say check falcon quest capacity"
+  const cap = await p.evaluate(() => { const b = document.querySelector('[data-ck="falcap"]'); return b ? b.closest('.ck').textContent : ''; });
+  if (cap) { await p.evaluate(() => { const b = document.querySelector('.ck [data-tip="falcap"]'); if (b) b.click(); }); await p.waitForTimeout(250); }
+  const capTip = cap ? /claim a couple so new ones keep coming/.test(await ckT()) : false;
+  ok([1, 3, 5].includes(sd) ? inG === 'Alliance Duel' && !cap : !inG && /Check your Falcon Quest capacity/.test(cap) && capTip, 'Falcon Quests: the 6-hour timed row sits under Alliance Duel on Falcon days, other days only have Check your Falcon Quest capacity (' + (inG || cap.slice(0, 40)) + ')');
   const dd = await p.$$eval('.ckdd', l => l.map(x => x.textContent));
   ok(sd === 0 ? !dd.length : dd.length > 0 && dd.every(x => /^✨ Double points \S/.test(x)), 'Alliance Duel rows say when they count double (' + (dd[0] || 'none') + ')');
   // Blue, 28 Dec: "on mondays after a certain day, we can open epigraph chests. on 376 we can" (this member is on 376)

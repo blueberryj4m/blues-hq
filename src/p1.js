@@ -143,8 +143,12 @@ const CK_NEW = [
   ['ev', 'celia', 'Join the Celia’s Hunting Day rallies', c => c.ev.wt === 'pandemic' && (c.d === 1 || c.d === 2), c => c.d === 2 ? 'Last day. Joining is free and uses no stamina. Tap Claim on your Celia shards (3 and 5 rallies) before reset' : 'Joining is free and uses no stamina. There are Celia shards at 3 rallies and again at 5, so tap Claim'],
   ['ev', 'pandemic', 'Do the Pandemic Experience', c => c.ev.wt === 'pandemic' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, it ends at Saturday reset. Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry' : 'Pick the highest level you can. If it’s too strong for you, rally it or ask for a carry'],
   ['ev', 'thief', 'Hunt the Gold Thieves', c => c.ev.wt === 'thief' && c.d >= 3 && c.d <= 5, c => c.d === 5 ? 'Last day, they leave at Saturday reset. If you can’t beat a boss you found, post its coordinates in AC or WC' : 'If you can’t beat a boss you found, post its coordinates in AC or WC'],
+  // Blue, 29 Dec: "don’t add falcon quests to the daily checklist on days that it’s not counted for ad. maybe say check falcon quest capacity" and
+  // "making sure you claim a couple so that it keeps generating": off days (not Mon, Wed, Fri) get this instead of the Falcon Quests timer
+  ['day', 'falcap', 'Check your Falcon Quest capacity', c => !adFalc(c), () => 'Falcon Quests don’t count for the duel today, so save them for Mon, Wed and Fri. If you’re at your Falcon Tower limit, claim a couple so new ones keep coming'],
   ['ev', 'thiefshop', 'Spend your Lion Coins in the Thief Hunt shop', c => c.ev.wt === 'thief' && c.d === 5, () => 'It ends at Saturday reset. Awakening Shards and Recruit Tickets first, resources last']
 ];
+const adFalc = c => (AD[c.d].doNow || []).some(t => /Falcon Quests/.test(t)); // Falcon days: the duel counts Falcon Quests (Mon, Wed, Fri)
 const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
 const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop', wblight: 'rally-guide' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
 const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Alliance tech donations help everyone’s research.',
@@ -153,8 +157,8 @@ const CK_TIPS = { arena1: 'Do half near the start of the day and half near the e
 function checkItems(c) {
   const lead = isLead(), kvk = !noKvk(c), at = new Map(CK_PLACE.map((p, i) => [p[0], i]));
   // Blue, 28 Dec: "when i tick claim falcon quests can u do the timed thing for every 6 hrs": on Falcon days the duel's Claim row is the 6-hour timer
-  const adF = (AD[c.d].doNow || []).some(t => /Falcon Quests/.test(t));
-  const cyRows = CYC.filter(cy => CYC_CK[cy[0]] && !(adF && cy[0] === 'falc')).map(cy => ['timed', cy[0], CYC_CK[cy[0]]]); // the repeating timers (Stamina, Tavern…)
+  // Blue, 29 Dec: no Falcon Quests timer on the other days either (they get 'Check your Falcon Quest capacity')
+  const cyRows = CYC.filter(cy => CYC_CK[cy[0]] && cy[0] !== 'falc').map(cy => ['timed', cy[0], CYC_CK[cy[0]]]); // the repeating timers (Stamina, Tavern…)
   return [...TASKS, ...CK_NEW, ...cyRows].filter(([, id, , cond]) => !CK_GONE.has(id) && (!cond || cond(c))).map(([g0, id, txt, , det]) => {
     const pl = CK_PLACE[at.get(id)], g = pl ? (pl[1] === 'kvk' && !kvk ? 'gen' : pl[1]) : g0 === 'timed' ? 'timed' : CK_OLDG[g0] || 'gen'; // no KvK this week: those go under General
     let name = (pl && pl[2]) || txt;
