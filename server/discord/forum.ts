@@ -107,6 +107,15 @@ export async function gfOp(b: J, tok: string, db: J): Promise<J> {
       if (o.parent_id !== st.cat || flat(o.permission_overwrites) !== flat(shut)) { out.push('feed ' + l); if (b.go) ok(await call(tok, 'PATCH', `/channels/${o.id}`, { name: `🤖${small('guides')}・${l}`, topic: 'BabelBot puts its translations here and 376 Helper copies them into the forum. Leave this one alone', parent_id: st.cat, permission_overwrites: shut }, 'Guides forum'), 'feed ' + l); } }
     return { out };
   }
+  if (a === 'gftest') { // a made-up English guide from the bot, to see it arrive in every language. With b.drop (its id, while the step isn't sync) it's taken away again everywhere
+    const name = small('TEST GUIDE'), id = await me(), k = String(b.drop || '');
+    if (!k) { const desk = (((await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle()).data || {}).v || {}).ch.desk, t = await newThread(G, name, [st.tags.en.event].filter(Boolean)); if (!t.ok) return { err: t.status };
+      const d = await call(tok, 'POST', `/channels/${desk}/messages`, { content: 'Only a test, this guide goes away in a few minutes', flags: SILENT, allowed_mentions: none }), f = await call(tok, 'POST', `/channels/${t.j.id}/messages`, { message_reference: { type: 1, guild_id: GID, channel_id: desk, message_id: String(d.j.id) } }); await call(tok, 'DELETE', `/channels/${desk}/messages/${d.j.id}`); return { id: String(t.j.id), forward: f.status }; }
+    if (st.step === 'sync') return { err: 'pause first' }; const out: J[] = [], gone = [k, ...langs.flatMap(l => [(st.feeds[l] || {})[k], ((st.post[l] || {})[k] || {}).id])].filter(Boolean) as string[];
+    for (const c of gone) { const t = await call(tok, 'GET', `/channels/${c}`); if (!t.ok || t.j.name !== name || ![id, BABEL].includes(String(t.j.owner_id))) { out.push([c, t.status, t.ok ? t.j.name : '']); continue; } out.push([c, b.go ? (await call(tok, 'DELETE', `/channels/${c}`)).status : 'would go']); }
+    if (b.go) { delete st.en[k]; delete st.tagged[k]; for (const n in st.names) if (st.names[n] === k) delete st.names[n]; for (const l of langs) { delete (st.feeds[l] || {})[k]; delete (st.post[l] || {})[k]; } for (const c of gone) delete st.seen[c]; await save(); }
+    return { out };
+  }
   if (a === 'gfclose') { // a server holds 1,000 open threads: the bot's own guide threads in the old channels close (nothing is deleted) once everyone in that language is on the forum
     const id = await me(), act = (await get(`/guilds/${GID}/threads/active`)).threads as J[], out: J = { open: act.length }; let bad = '';
     for (const l of (b.langs || langs) as string[]) { if ((s.chans || {})[l][G] !== st.forum[l] || Object.keys(st.en).some(k => !((st.post[l] || {})[k] || {}).done)) { out[l] = 'not moved yet'; continue; }
