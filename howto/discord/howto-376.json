@@ -60,17 +60,17 @@
   },
   {
    "id": "timers",
-   "text": "## ⏱️ ᴛᴏᴅᴀʏ: ǫᴜɪᴄᴋ ᴛɪᴍᴇʀꜱ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Your running timers. **🔔** makes a ping silent, **📅** puts it in your phone’s calendar and **✕** removes it\n2️⃣ **Covert Ops:** tap 2 h or 4 h when you send one, and you get a ping 2 minutes before it ends\n3️⃣ **Survival Battle:** a ping 10 or 5 minutes before the round ends\n4️⃣ **Shield:** tap 8 h or 24 h, and you get a ping 5 minutes before it drops\n- Pings that come 5 or 10 minutes early also go off again about 2 minutes before the end\n- Stamina, Tavern, Sanctuary rewards, Explorer Camp and Generators are in **✅ My day**, and so are Falcon Quests on Monday, Wednesday and Friday. Tick one and it counts down for you",
+   "text": "## ⏱️ ᴛᴏᴅᴀʏ: ǫᴜɪᴄᴋ ᴛɪᴍᴇʀꜱ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Your running timers. **🔔** makes a ping silent, **📅** puts it in your phone’s calendar and **✕** removes it\n2️⃣ **Covert Ops:** tap 2 h or 4 h when you send one, and you get a ping 2 minutes before it ends\n3️⃣ **Turn on phone alarms** (iPhone) takes you to the switch. Once it’s on, all these buttons set an alarm that rings even on silent\n4️⃣ **Survival Battle:** a ping 10 or 5 minutes before the round ends\n5️⃣ **Shield:** tap 8 h or 24 h, and you get a ping 5 minutes before it drops\n- Pings that come 5 or 10 minutes early also go off again about 2 minutes before the end\n- Stamina, Tavern, Sanctuary rewards, Explorer Camp and Generators are in **✅ My day**, and so are Falcon Quests on Monday, Wednesday and Friday. Tick one and it counts down for you",
    "pic": "site/howto/376/timers.webp",
    "alt": "Blue’s HQ: Today: quick timers",
-   "sum": "250c127aaea5"
+   "sum": "21c3563957e4"
   },
   {
    "id": "add-timer",
-   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n5️⃣ From a **Covert Ops** list, only the best op is ticked. Take a new screenshot when you go to claim it, because better ones may have shown up\n6️⃣ **Tick them all** if you want a timer for every one\n- It can read Covert Ops from the map or the list. A map screenshot ticks every timer it finds\n- **👍 only**, **UR**, **SSR** and **SR** pick which ops show\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- On iPhone with **⏰ Alarms on silent** set up, **Add timer** sets a phone alarm too. **📳 Ping only** next to it turns that off\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
+   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n5️⃣ From a **Covert Ops** list, only the best op is ticked. Take a new screenshot when you go to claim it, because better ones may have shown up\n6️⃣ **Tick them all** if you want a timer for every one\n- It can read Covert Ops from the map or the list. A map screenshot ticks every timer it finds\n- **👍 only**, **UR**, **SSR** and **SR** pick which ops show\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- On iPhone, tap **⏰ Turn on phone alarms** and **Add timer** sets an alarm that rings on silent too. **📳 Ping only** turns that off\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
    "pic": "site/howto/376/add-timer.webp",
    "alt": "Blue’s HQ: Today: add your own timer",
-   "sum": "2da178139ef0"
+   "sum": "f48ff4e00d2f"
   },
   {
    "id": "duel",
@@ -165,10 +165,10 @@
   },
   {
    "id": "alarms",
-   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Pick the **✅ My day** jobs that set an alarm by themselves when you tick them. They’re all off until you pick\n4️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n5️⃣ **Add timer** sets an alarm by itself too. Tap **📳 Ping only** if you don’t want one, so on silent the ping just buzzes\n- Alarms from a tick go off 2 minutes before the job’s ready again. Jobs you didn’t pick still ping you\n- Alarms for **⏱️ My timers** go off 2 minutes before the end. If you add a few from one screenshot, the alarm is for the soonest one\n- **📳 Ping only** stays on until you tap **⏰ Set an alarm too**. It’s only for **Add timer**, so the quick buttons, like 2 h, 4 h and shield, still set theirs\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
+   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Turn on phone alarms**. Now every timer you add in **⏱️ My timers** puts an alarm in your Clock app too, 2 minutes before it ends\n3️⃣ **Ping only, no alarms** turns that off for your timers. You still get the ping, and on silent it just buzzes once\n4️⃣ **Open my Clock alarms** is for an alarm that only vibrates. Tap **Edit**, then the alarm, then **Sound**. Scroll down and pick **None**, then tap **Back** and **Save**\n5️⃣ Pick the **✅ My day** jobs that set an alarm by themselves when you tick them. They’re all off until you pick\n6️⃣ **⏰** next to a timer or event sets an alarm for just that one\n- **⏰ Turn on phone alarms** next to your timers brings you straight here\n- Once they’re on, **📳 Ping only** and **🔔 Alarm that only vibrates** are under **Add timer** too\n- An alarm that only vibrates keeps going until you stop it\n- If you add a few timers from one screenshot, the alarm is for the soonest one\n- Alarms from a **✅ My day** tick go off 2 minutes before the job’s ready again, even with **Ping only** on. Jobs you didn’t pick still ping you\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
    "pic": "site/howto/376/alarms.webp",
    "alt": "Blue’s HQ: Me: alarms on silent (iPhone)",
-   "sum": "85b289fcab66"
+   "sum": "332b7ab8c71d"
   },
   {
    "id": "account",
