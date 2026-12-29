@@ -1,10 +1,40 @@
 // The Server 376 tidy-up of 29 Dec 2026 (Ellie: "i dont want any info gone. put all the chats ... under an archived english category").
 // Every step says what it would do; it only does it with go: true, and every step is safe to run again.
-import { big, call, GID } from './lang.ts';
+import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
+import { hqOp, loadHq } from './hq.ts';
+import { CATS2, EN_CATS, GROUPS2, LAYOUT } from './layout2.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
+type Ow = { id: string; type: number; allow: string; deny: string };
+const PL = '1553485742695776256', R45 = '1553483948309614773', MUTED = '1553493093872042107';
+const TALK = P.SEND | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
+// the English categories that are kept, under their new names
+export const HOMES: Record<string, string> = { server: '1553468158667661322', guides: '1553473987844251748', leaders: '1553468158667661326', chat: '1553475233485299862', mods: '1570843642019709060', archive: '1564390484279955526' };
+// what goes to the archive, and the channel (key in layout2, or home / page) that takes over
+export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide', '1577707686957551736': 'guide', '1579553658952097953': 'guide', '1580194513396301884': 'guide', '1553474240978747412': 'ask', '1575256210876276746': 'gen',
+  '1582858712656257045': 'lead', '1583197595466211379': 'lead', '1583197716421414952': 'vote', '1579950321453633576': 'lead', '1565794525820100668': 'ann', '1553506760042741861': 'home', '1564514042779795546': 'rep', '1565415253938929785': 'rep', '1570834728163090593': 'rep',
+  '1580487410549129306': 'black', '1553473012555055155': 'gen', '1553521902721703946': 'gen', '1553475330776244305': 'fun', '1566597866963734528': 'fun', '1566601825166036992': 'fun', '1578804044775039057': 'fun', '1582405634530349148': 'lead',
+  '1570848402714009683': 'rep', '1570849271870390412': 'rep', '1570866481980514335': 'rep' };
+// new English channels that aren't translated
+const EXTRA: Record<string, { name: string; cat: string; topic: string }> = {
+  page: { name: '🛡️representatives', cat: 'server', topic: 'Who speaks for each alliance' }, req: { name: '🙋access-requests', cat: 'leaders', topic: 'New people waiting for a yes from their alliance' }, log: { name: 'mods-log', cat: 'mods', topic: 'What the bot changed, for mods only' } };
+type Mv = { groups?: Record<string, string>; made?: Record<string, string>; bak?: Record<string, number>; snap?: number };
+const loadMv = async (db: J): Promise<Mv> => { const { data, error } = await db.from('app_kv').select('v').eq('k', 'mv376').maybeSingle(); if (error) throw new Error(error.message); return (data && data.v) || {}; };
+const put = async (db: J, k: string, v: J) => { const { error } = await db.from('app_kv').upsert({ k, v, updated_at: new Date().toISOString() }); if (error) throw new Error(k + ' not saved: ' + error.message); };
+const o = (id: string, a: bigint, d: bigint, type = 0): Ow => ({ id, type, allow: String(a), deny: String(d) });
+// the rights of a channel that only some groups may open. Bots and mod roles keep the rules they have there
+export function rightsFor(see: string, talk: string, ids: Record<string, string>, old: Ow[], self: string, babel: string): Ow[] {
+  const mine = new Set([GID, MUTED, self, babel, ...Object.values(ids), '1582413512066736279', '1582858169519181885']), all = [...new Set([...see, ...talk])];
+  return [o(GID, 0n, P.VIEW | TALK), o(MUTED, 0n, P.REACT | P.SEND | P.SENDTHR), ...all.map(g => o(ids[g], P.VIEW | P.HIST | (talk.includes(g) ? TALK : 0n), 0n)),
+    o(self, SELF_ALLOW | 1n << 28n, 0n), o(babel, BABEL_ALLOW, 0n), ...old.filter(x => x.type === 0 && !mine.has(x.id))];
+}
+// read only for everyone who could write, open to exactly the same people. Our own per-person rules go: 'named' = people whose invite we had swapped, they get it back
+export function archived(ow: Ow[], bots: string[], named: string[]): Ow[] {
+  const out = ow.filter(x => !(x.type === 1 && isOurs(x) && !named.includes(x.id))).map(x => x.type === 1 && isOurs(x) ? o(x.id, P.VIEW, 0n, 1) : bots.includes(x.id) ? x : { ...x, allow: String(big(x.allow) & ~TALK), deny: String(x.id === GID ? big(x.deny) | TALK : big(x.deny)) });
+  return out.some(x => x.id === GID) ? out : [o(GID, 0n, TALK), ...out];
+}
 
-export async function mvOp(b: J, tok: string, _db: J): Promise<J> {
+export async function mvOp(b: J, tok: string, db: J): Promise<J> {
   const a = String(b.a);
   if (a === 'mvlook') { // reads only: every channel that isn't a language copy
     const ch = await call(tok, 'GET', `/guilds/${GID}/channels`), ro = await call(tok, 'GET', `/guilds/${GID}/roles`), th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), g = await call(tok, 'GET', `/guilds/${GID}`);
@@ -16,5 +46,106 @@ export async function mvOp(b: J, tok: string, _db: J): Promise<J> {
       list: list.map(c => ({ id: c.id, n: c.name, t: c.type, p: c.parent_id || '', pos: c.position, topic: c.topic || '', people: c.permission_overwrites.filter((o: J) => o.type === 1).length, th: (th.j.threads as J[]).filter(t => t.parent_id === c.id).map(t => [t.id, t.name, t.message_count]),
         ow: c.permission_overwrites.filter((o: J) => o.type === 0).map((o: J) => `${o.id === GID ? '@everyone' : name[o.id]}(${o.id.slice(-4)}) +${bits(o.allow)} -${bits(o.deny)}`), tags: (c.available_tags || []).map((x: J) => x.name) })) };
   }
+  const t0 = Date.now(), left = () => 90e3 - (Date.now() - t0), go = !!b.go, m = await loadMv(db), s = await loadState(db);
+  const read = async () => { const ch = await call(tok, 'GET', `/guilds/${GID}/channels`), ro = await call(tok, 'GET', `/guilds/${GID}/roles`), me = await call(tok, 'GET', '/users/@me'); if (!ch.ok || !ro.ok || !me.ok) throw new Error(`can’t read the server (${ch.status}/${ro.status}/${me.status})`);
+    const roles = ro.j as J[], self = roles.find(r => r.tags && r.tags.bot_id === String(me.j.id)), babel = roles.find(r => r.tags && r.tags.bot_id === '1345392991413735434'); if (!self || !babel) throw new Error('bot role missing');
+    return { ch: ch.j as J[], roles, self: self.id as string, babel: babel.id as string, bots: roles.filter(r => r.tags && r.tags.bot_id).map(r => String(r.id)) }; };
+  const must = (r: { ok: boolean; status: number; j: J }, what: string) => { if (!r.ok) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); return r.j; };
+  const rows = (x: Ow[]) => x.map(y => `${y.type}:${y.id}:${big(y.allow)}:${big(y.deny)}`).sort().join(' ');
+  if (a === 'mvsnap') { // the whole server as it was, once, so anything can be put back
+    if (m.snap) return { already: m.snap };
+    const w = await read(), picks = (await db.from('lang_pick').select('discord_id, lang, hid, named').eq('gid', GID).limit(5000)).data;
+    await put(db, 'mv376_snap', { at: Date.now(), state: s, picks, roles: w.roles, channels: w.ch.map(c => ({ id: c.id, name: c.name, type: c.type, parent_id: c.parent_id, position: c.position, topic: c.topic, permission_overwrites: c.permission_overwrites })) });
+    await put(db, 'mv376', { ...m, snap: Date.now() }); return { channels: w.ch.length, roles: w.roles.length };
+  }
+  const keep = new Set(LAYOUT.map(c => c.from).filter(Boolean) as string[]);
+  const gone = () => Object.entries(s.layout === 2 ? s.gone || {} : s.chans || {}).flatMap(([l, cm]) => Object.entries(cm).filter(([id]) => !keep.has(id)).map(([id, c]) => ({ l, id, c })));
+  if (a === 'mvbak') { // saves every message of the copies that will go. One channel is noted as done only when all of it is in
+    const list = gone(), bak = { ...(m.bak || {}) }, th = must(await call(tok, 'GET', `/guilds/${GID}/threads/active`), 'threads').threads as J[]; let n = 0;
+    const grab = async (ch: string, l: string, id: string, t: string) => { let before = '', k = 0;
+      for (;;) { const r = must(await call(tok, 'GET', `/channels/${t || ch}/messages?limit=100${before ? '&before=' + before : ''}`), 'messages ' + ch) as J[]; if (!r.length) return k;
+        const { error } = await db.from('mv_bak').upsert(r.map(x => ({ gid: GID, mid: x.id, ch, th: t || null, lang: l, orig: id, by: x.author ? x.author.global_name || x.author.username : '', at: x.timestamp, body: x.content || '', files: (x.attachments || []).map((f: J) => [f.filename, f.url]), more: x.embeds && x.embeds.length || x.poll ? { embeds: x.embeds, poll: x.poll } : null }))); if (error) throw new Error('backup: ' + error.message);
+        k += r.length; before = r.reduce((q, x) => big(x.id) < big(q) ? x.id : q, r[0].id); if (r.length < 100) return k; } };
+    for (const { l, id, c } of list) { if (c in bak && !b.again) continue; if (left() < 15e3) break;
+      let k = await grab(c, l, id, ''); const old: J[] = [];
+      for (let before = ''; ;) { const r = must(await call(tok, 'GET', `/channels/${c}/threads/archived/public?limit=100${before ? '&before=' + encodeURIComponent(before) : ''}`), 'old threads'); old.push(...r.threads); if (!r.has_more || !r.threads.length) break; before = r.threads[r.threads.length - 1].thread_metadata.archive_timestamp; }
+      for (const t of [...th.filter(t => t.parent_id === c), ...old]) k += await grab(c, l, id, t.id);
+      bak[c] = k; n++; if (n % 5 === 0) await put(db, 'mv376', { ...(await loadMv(db)), bak }); }
+    await put(db, 'mv376', { ...(await loadMv(db)), bak }); const todo = list.filter(x => !(x.c in bak)).length;
+    return { copies: list.length, now: n, todo, messages: Object.values(bak).reduce((x, y) => x + y, 0) };
+  }
+  if (a === 'mvroles') { // R5, Leader, KvK, KvK leader: they carry no rights of their own, they only open channels
+    const w = await read(), g = { ...(m.groups || {}) }, made: string[] = [];
+    for (const k of ['F', 'L', 'K', 'M']) if (!g[k] || !w.roles.some(r => r.id === g[k])) { made.push(GROUPS2[k]); if (!go) continue; g[k] = String(must(await call(tok, 'POST', `/guilds/${GID}/roles`, { name: GROUPS2[k], permissions: '0', color: 0, hoist: false, mentionable: false }, 'Tidy-up'), 'role').id); await put(db, 'mv376', { ...(await loadMv(db)), groups: g }); }
+    if (go) await hqOp({ a: 'hqset', set: { roles: g } }, tok, db);
+    return { made, groups: g };
+  }
+  const ids = (): Record<string, string> => { const made = m.made || {}; return Object.fromEntries(LAYOUT.map(c => [c.key, c.from || made[c.key] || '']).filter(x => x[1])); };
+  if (a === 'mveng') { // the English side: new channels, new names, new rights, new places
+    const w = await read(), g: Record<string, string> = { P: PL, R: R45, ...(m.groups || {}) }, made = { ...(m.made || {}) }, out: string[] = [], odd: string[] = []; if (['F', 'L', 'K', 'M'].some(k => !g[k])) throw new Error('roles first');
+    const open = (talk: bigint): Ow[] => [o(GID, P.VIEW | P.HIST, TALK | P.REACT & ~talk), o(w.self, SELF_ALLOW | 1n << 28n, 0n)];
+    const extra = (k: string): Ow[] => k === 'page' ? open(0n) : [o(GID, 0n, P.VIEW | TALK), ...(k === 'req' ? [o(g.L, P.VIEW | P.HIST, 0n), o(g.F, P.VIEW | P.HIST, 0n)] : []), o(w.self, SELF_ALLOW, 0n)];
+    const create = async (k: string, body: J) => { if (made[k] && w.ch.some(c => c.id === made[k])) return; out.push('new ' + body.name); if (!go) return;
+      const r = must(await call(tok, 'POST', `/guilds/${GID}/channels`, body, 'Tidy-up'), body.name); made[k] = String(r.id); await put(db, 'mv376', { ...(await loadMv(db)), made }); };
+    for (const c of LAYOUT) if (!c.from) await create(c.key, { name: c.icon + c.en, type: c.forum ? 15 : 0, parent_id: HOMES[c.cat], permission_overwrites: rightsFor(c.see!, c.talk!, g, [], w.self, w.babel) });
+    for (const k in EXTRA) await create(k, { name: EXTRA[k].name, type: 0, topic: EXTRA[k].topic, parent_id: HOMES[EXTRA[k].cat], permission_overwrites: extra(k) });
+    const fix = async (id: string, body: J) => { const c = w.ch.find(x => x.id === id); if (!c) { if (!Object.values(made).includes(id)) odd.push('missing ' + id); return; }
+      const diff = Object.keys(body).filter(k => k === 'permission_overwrites' ? rows(c[k]) !== rows(body[k]) : c[k] !== body[k]); if (!diff.length) return; out.push(`${c.name}: ${diff.map(k => k === 'name' ? '→ ' + body.name : k === 'parent_id' ? 'moves' : 'rights').join(', ')}`);
+      if (go) must(await call(tok, 'PATCH', `/channels/${id}`, Object.fromEntries(diff.map(k => [k, body[k]])), 'Tidy-up'), c.name); };
+    for (const k in EN_CATS) await fix(HOMES[k], { name: EN_CATS[k] });
+    if (s.home) await fix(s.home, { name: '👋start-here', parent_id: HOMES.server });
+    for (const c of LAYOUT) if (c.from) { const x = w.ch.find(y => y.id === c.from), named = x ? (x.permission_overwrites as Ow[]).filter(y => y.type === 1 && !isOurs(y)) : [];
+      if (c.see !== undefined && named.length) odd.push(`${c.en}: ${named.length} people added by name`);
+      await fix(c.from, { name: c.icon + c.en, parent_id: HOMES[c.cat], ...(c.see !== undefined && x ? { permission_overwrites: rightsFor(c.see, c.talk!, g, x.permission_overwrites, w.self, w.babel) } : {}) }); }
+    if (go) await hqOp({ a: 'hqset', set: { page: made.page, req: made.req, log: made.log } }, tok, db);
+    return { out, odd, made };
+  }
+  if (a === 'mvswitch') { // from here on the language side follows the new list
+    if (s.layout === 2) return { already: true, ids: s.ids };
+    const id = ids(); if (Object.keys(id).length !== LAYOUT.length || !m.groups) throw new Error('mveng first');
+    const n = { ...s, layout: 2, ids: id, groups: m.groups, forums: true, gone: {} as J, chans: {} as J, tree: {} as J, goneCats: [] as string[], goneRoles: [] as string[], roles: {} as J };
+    for (const l in s.chans || {}) { const cm = s.chans![l], tr = (s.tree || {})[l] || {}, ro = (s.roles || {})[l] || {};
+      n.gone[l] = Object.fromEntries(Object.entries(cm).filter(([x]) => !keep.has(x))); n.chans[l] = Object.fromEntries(Object.entries(cm).filter(([x]) => keep.has(x)));
+      n.tree[l] = { server: tr.news, guides: tr.game, leaders: tr.r45, chat: tr.talk }; n.goneCats.push(...[tr.peace, tr.rules, tr.old].filter(Boolean));
+      n.roles[l] = Object.fromEntries(Object.entries(ro).filter(([k]) => k in GROUPS2)); n.goneRoles.push(...Object.entries(ro).filter(([k]) => !(k in GROUPS2)).map(x => x[1])); }
+    const w = await read(), perms = Object.fromEntries(w.roles.map(r => [r.id, big(r.permissions)])), g: Record<string, string> = { P: PL, R: R45, ...m.groups };
+    n.opens = Object.fromEntries((Object.values(id) as string[]).map(x => [x, Object.keys(g).filter(k => effective([g[k]], w.ch.find(c => c.id === x).permission_overwrites, perms) & P.VIEW).join('')]));
+    if (go) await saveState(db, n);
+    return { opens: Object.fromEntries(Object.entries(id).map(([k, x]) => [k, n.opens![x]])), kept: Object.values(n.chans).reduce((x: number, y: J) => x + Object.keys(y).length, 0), gone: Object.values(n.gone).reduce((x: number, y: J) => x + Object.keys(y).length, 0), goneCats: n.goneCats.length, goneRoles: n.goneRoles.length };
+  }
+  if (a === 'mvarch') { // the old English chats: same people, read only, all in ARCHIVE. Also clears our per-person rules on channels whose rights changed
+    if (s.layout !== 2) throw new Error('mvswitch first');
+    const w = await read(), out: string[] = [], { data, error } = await db.from('lang_pick').select('discord_id, hid, named').eq('gid', GID).limit(5000); if (error) throw new Error(error.message);
+    const picks = data as J[], done: string[] = [], id = ids(); let todo = 0;
+    for (const x of Object.keys(ARCHIVE)) { const c = w.ch.find(y => y.id === x); if (!c) { out.push('missing ' + x); continue; }
+      const ow = archived(c.permission_overwrites, w.bots, picks.filter(p => (p.named || []).includes(x)).map(p => p.discord_id)), body: J = {}; if (rows(ow) !== rows(c.permission_overwrites)) body.permission_overwrites = ow; if (c.parent_id !== HOMES.archive) body.parent_id = HOMES.archive;
+      if (Object.keys(body).length) { if (go && left() < 10e3) { todo++; continue; } out.push(`${c.name}: ${Object.keys(body).map(k => k === 'parent_id' ? 'moves' : `rights, ${c.permission_overwrites.filter((y: Ow) => y.type === 1).length} → ${ow.filter(y => y.type === 1).length} people by name`).join(', ')}`); if (go) must(await call(tok, 'PATCH', `/channels/${x}`, body, 'Tidy-up'), c.name); }
+      done.push(x); }
+    for (const c of LAYOUT) if (c.see !== undefined) done.push(id[c.key]); // their rights were set fresh in mveng: nobody has a rule of ours there unless it's really on the channel
+    let cleaned = 0; for (const p of picks) { const off = (x: string) => done.includes(x) && !((w.ch.find(c => c.id === x) || {}).permission_overwrites || []).some((y: Ow) => !(x in ARCHIVE) && y.type === 1 && y.id === p.discord_id && isOurs(y));
+      const hid = (p.hid || []).filter((x: string) => !off(x)), named = (p.named || []).filter((x: string) => !off(x)); if (hid.length === (p.hid || []).length && named.length === (p.named || []).length) continue; cleaned++; if (go) { const r = await db.from('lang_pick').update({ hid, named }).eq('gid', GID).eq('discord_id', p.discord_id); if (r.error) throw new Error(r.error.message); } }
+    return { out, todo, cleaned };
+  }
+  if (a === 'mvpos') { // the order of everything: the English categories first, the languages below, ARCHIVE last
+    const w = await read(), id = ids(), made = m.made || {}, order: J[] = [], at = (x: string | undefined, position: number) => { if (x && w.ch.some(c => c.id === x)) order.push({ id: x, position }); };
+    CATS2.forEach((k, n) => at(HOMES[k], n)); w.ch.filter(c => c.type === 4 && !Object.values(HOMES).includes(c.id) && !/^\p{RI}\p{RI}/u.test(c.name)).forEach((c, n) => at(c.id, 10 + n)); at(HOMES.mods, 30); at(HOMES.archive, 900);
+    [s.home, ...LAYOUT.filter(c => c.cat === 'server').map(c => id[c.key]), made.page].forEach((x, n) => at(x, n)); for (const k of ['guides', 'leaders', 'chat']) [...LAYOUT.filter(c => c.cat === k).map(c => id[c.key]), k === 'leaders' ? made.req : ''].forEach((x, n) => at(x, n));
+    for (const l of s.langs || []) LAYOUT.forEach((c, n) => at(((s.chans || {})[l] || {})[id[c.key]], n)); at(made.log, 5);
+    if (go) must(await call(tok, 'PATCH', `/guilds/${GID}/channels`, order, 'Tidy-up'), 'order'); return { order: order.length };
+  }
+  if (a === 'mvdel') { // only the copies, categories and roles we made ourselves and that the move left over, and only copies whose text is saved
+    if (s.layout !== 2) throw new Error('mvswitch first');
+    const w = await read(), list = gone(), bak = m.bak || {}, bad = list.filter(x => !(x.c in bak) || !/^= #/.test((w.ch.find(c => c.id === x.c) || { topic: '= #' }).topic || '')), del: string[] = []; let n = 0, fail = 0;
+    if (bad.length) return { stop: 'not saved, or not one of our copies', bad: bad.slice(0, 20) };
+    if (!go) return { copies: list.length, here: list.filter(x => w.ch.some(c => c.id === x.c)).length, cats: (s.goneCats || []).map(x => (w.ch.find(c => c.id === x) || {}).name), roles: (s.goneRoles || []).map(x => (w.roles.find(r => r.id === x) || {}).name) };
+    for (const { l, id, c } of list) { if (left() < 5e3 || n >= 120) break; const r = await call(tok, 'DELETE', `/channels/${c}`, undefined, 'Tidy-up: copy of an archived chat'); if (r.ok || r.status === 404) { delete s.gone![l][id]; del.push(c); n++; } else fail++; if (n % 10 === 0) await saveState(db, s); }
+    await saveState(db, s);
+    if (!gone().length) { const now = await read();
+      for (const x of [...(s.goneCats || [])]) { if (now.ch.some(c => c.parent_id === x)) { fail++; continue; } const r = await call(tok, 'DELETE', `/channels/${x}`, undefined, 'Tidy-up: empty language category'); if (r.ok || r.status === 404) s.goneCats = s.goneCats!.filter(y => y !== x); else fail++; }
+      const live = allTwins(s); for (const x of [...(s.goneRoles || [])]) { if (live.has(x)) { fail++; continue; } const r = await call(tok, 'DELETE', `/guilds/${GID}/roles/${x}`, undefined, 'Tidy-up: language role no channel uses'); if (r.ok || r.status === 404) s.goneRoles = s.goneRoles!.filter(y => y !== x); else fail++; }
+      await saveState(db, s); }
+    return { deleted: n, fail, left: gone().length, cats: (s.goneCats || []).length, roles: (s.goneRoles || []).length };
+  }
+  if (a === 'mvstate') return { mv: { ...m, bak: Object.keys(m.bak || {}).length }, hq: await loadHq(db), ids: s.ids };
   throw new Error('unknown op');
 }

@@ -5,6 +5,8 @@
 // Later that day: "i dont want people to see english if they dont speak it. just english til they choose their language".
 // So op 'hide' takes the English original away, per person, wherever they have the copy. Normal roles are never touched.
 import { MAIN, MORE } from './more.ts';
+import { CATS2, GROUPS2, LAYOUT, NAMES2 } from './layout2.ts';
+import { nextLabel } from './hq.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 export const GID = '1553468157606367344';
@@ -15,12 +17,12 @@ const ADMIN = B(3);
 // what a copy takes over from the original besides "can view"
 export const COPY = P.REACT | P.SEND | P.HIST | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
 // webhooks and thread clean-up come from BabelBot's own server role (checked in 'plan'); our bot doesn't hold those rights
-const BABEL_ALLOW = P.VIEW | P.SEND | P.EMBED | P.HIST | P.REACT | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
-const SELF_ALLOW = P.VIEW | P.SEND | P.MCHAN;
+export const BABEL_ALLOW = P.VIEW | P.SEND | P.EMBED | P.HIST | P.REACT | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
+export const SELF_ALLOW = P.VIEW | P.SEND | P.MCHAN;
 const MPERMS = B(28); // Manage Permissions
 
 // the roles that open channels today, and what their language twin is called
-export const GROUPS: Record<string, { id: string; name: string }> = {
+export let GROUPS: Record<string, { id: string; name: string }> = {
   P: { id: '1553485742695776256', name: 'Player' },
   R: { id: '1553483948309614773', name: 'R5/R4' },
   T: { id: '1582413512066736279', name: '10' },
@@ -37,7 +39,7 @@ export const LANGS: Record<string, { flag: string; name: string; ok: string; off
   pt: { flag: '🇵🇹', name: 'Português', ok: '✅ Pronto! Os teus canais em português estão no fundo da lista, nas categorias com 🇵🇹', off: '⏳ Idioma guardado! Os canais em português aparecem assim que tiveres acesso ao servidor' },
 };
 // original channel -> its name in each language (order here = order in the category)
-export const CHANS: [string, Record<string, string>][] = [
+export let CHANS: [string, Record<string, string>][] = [
   ['1553468158667661323', { ru: '👑королевство-376', de: '👑königreich-376', fr: '👑royaume-376', es: '👑reino-376', ja: '👑キングダム376', uk: '👑королівство-376', pt: '👑reino-376' }],
   ['1553473012555055155', { ru: '🎁подарочные-коды', de: '🎁geschenkcodes', fr: '🎁codes-cadeaux', es: '🎁códigos-de-regalo', ja: '🎁ギフトコード', uk: '🎁подарункові-коди', pt: '🎁códigos-de-presente' }],
   ['1565794525820100668', { ru: '🏰война-королевств', de: '🏰königreichskrieg', fr: '🏰guerre-des-royaumes', es: '🏰guerra-de-reinos', ja: '🏰キングダム戦争', uk: '🏰війна-королівств', pt: '🏰guerra-dos-reinos' }],
@@ -69,12 +71,12 @@ export const CHANS: [string, Record<string, string>][] = [
 ];
 // forums, copied only once Ellie says so (op 'build' with forums:true). Tested 25 Dec 2026: BabelBot can't copy a forum into a forum, but a forum
 // into a normal channel works both ways, each post becoming a thread. Leaders can write in the threads but not start posts, same as in the originals.
-export const FORUMS: [string, Record<string, string>][] = [
+export let FORUMS: [string, Record<string, string>][] = [
   ['1579950321453633576', { ru: 'форум-r4-r5', de: 'r4-r5-forum', fr: 'forum-r4-r5', es: 'foro-r4-r5', ja: 'r4-r5フォーラム', uk: 'форум-r4-r5', pt: 'fórum-r4-r5' }],
   ['1579859380034216048', { ru: 'стратегия-квк', de: 'kvk-strategie', fr: 'stratégie-kvk', es: 'estrategia-kvk', ja: 'kvk戦略', uk: 'стратегія-квк', pt: 'estratégia-kvk' }],
 ];
 // the same categories as the originals (Ellie, 25 Dec 2026: "make sure you replicate the categories too"), in the order they stand on the server
-export const CATS: { key: string; names: Record<string, string>; ch: string[] }[] = [
+export let CATS: { key: string; names: Record<string, string>; ch: string[] }[] = [
   { key: 'news', names: { ru: '1️⃣ Объявления сервера', de: '1️⃣ Server-Ankündigungen', fr: '1️⃣ Annonces du serveur', es: '1️⃣ Anuncios del servidor', ja: '1️⃣ サーバーのお知らせ', uk: '1️⃣ Оголошення сервера', pt: '1️⃣ Anúncios do servidor' },
     ch: ['1553468158667661323', '1553473012555055155', '1565794525820100668', '1575245630065090570', '1577160477845233846'] },
   { key: 'game', names: { ru: '📖| Игровые материалы', de: '📖| Spielhilfen', fr: '📖| Ressources du jeu', es: '📖| Recursos del juego', ja: '📖| ゲーム資料', uk: '📖| Ігрові матеріали', pt: '📖| Recursos do jogo' },
@@ -93,7 +95,12 @@ const CHOOSE: Record<string, string> = { ru: 'Выбери свой язык', d
 const THREADS: Record<string, string> = { ru: '💬 Каждый пост из форума {c} появляется здесь отдельной веткой. Нажми на значок веток вверху канала, чтобы их увидеть', de: '💬 Jeder Beitrag aus dem Forum {c} erscheint hier als Thread. Tippe oben im Kanal auf das Thread-Symbol, um sie zu sehen',
   fr: '💬 Chaque post du forum {c} apparaît ici sous forme de fil. Touche l’icône des fils en haut du salon pour les voir', es: '💬 Cada publicación del foro {c} aparece aquí como un hilo. Toca el icono de hilos arriba en el canal para verlos',
   ja: '💬 フォーラム {c} の投稿は、ここではスレッドとして表示されます。チャンネル上部のスレッドアイコンをタップすると見られます', uk: '💬 Кожен допис із форуму {c} з’являється тут окремою гілкою. Натисни на значок гілок угорі каналу, щоб їх побачити',
-  pt: '💬 Cada publicação do fórum {c} aparece aqui como uma thread. Toca no ícone das threads no topo do canal para as veres' };
+  pt: '💬 Cada publicação do fórum {c} aparece aqui como uma thread. Toca no ícone das threads no topo do canal para as veres',
+  it: '💬 Ogni post del forum {c} appare qui come thread. Tocca l’icona dei thread in alto nel canale per vederli', pl: '💬 Każdy post z forum {c} pojawia się tutaj jako wątek. Dotknij ikony wątków na górze kanału, żeby je zobaczyć',
+  tr: '💬 {c} forumundaki her gönderi burada bir alt başlık olarak görünür. Görmek için kanalın üstündeki alt başlık simgesine dokun', nl: '💬 Elk bericht uit het forum {c} verschijnt hier als thread. Tik bovenaan het kanaal op het threadicoon om ze te zien',
+  sv: '💬 Varje inlägg i forumet {c} visas här som en tråd. Tryck på trådikonen högst upp i kanalen för att se dem', el: '💬 Κάθε δημοσίευση του φόρουμ {c} εμφανίζεται εδώ ως νήμα. Πάτα το εικονίδιο νημάτων στο πάνω μέρος του καναλιού για να τα δεις',
+  vi: '💬 Mỗi bài trong diễn đàn {c} hiện ở đây dưới dạng một chủ đề. Nhấn vào biểu tượng chủ đề ở đầu kênh để xem', zh: '💬 论坛 {c} 的每个帖子在这里都会显示为一个子区。点击频道顶部的子区图标即可查看',
+  ko: '💬 {c} 포럼의 각 게시글은 여기에서 스레드로 표시돼요. 채널 위쪽의 스레드 아이콘을 눌러 확인하세요' };
 // the later languages (more.ts) only have the main chats
 for (const l in MORE) {
   const m = MORE[l]; LANGS[l] = { flag: m.flag, name: m.name, ok: m.ok, off: m.off }; CHOOSE[l] = m.choose;
@@ -101,7 +108,16 @@ for (const l in MORE) {
   for (const c of CATS) if (m.cats[c.key]) c.names[l] = m.cats[c.key];
 }
 // the originals that are copied; with a language: the ones that language has a copy of
-export const listOf = (s: State, l?: string) => (s.forums ? [...CHANS, ...FORUMS] : CHANS).filter(c => !l || !MORE[l] || MAIN.includes(c[0]));
+export const listOf = (s: State, l?: string) => (s.forums ? [...CHANS, ...FORUMS] : CHANS).filter(c => s.layout === 2 || !l || !MORE[l] || MAIN.includes(c[0]));
+// The tidy-up of 29 Dec 2026: the state says which channel list counts. 1 = everything above, 2 = layout2.ts (15 channels, the same in all languages).
+const V1 = { GROUPS, CHANS, FORUMS, CATS };
+export function useLayout(s: State) {
+  if (s.layout !== 2) { ({ GROUPS, CHANS, FORUMS, CATS } = V1); return; }
+  const id = (k: string) => (s.ids || {})[k], rows = (forum: boolean) => LAYOUT.filter(c => !!c.forum === forum && id(c.key)).map(c => [id(c.key), Object.fromEntries(Object.keys(NAMES2).map(l => [l, NAMES2[l].names[c.key]]))] as [string, Record<string, string>]);
+  GROUPS = Object.fromEntries(Object.keys(GROUPS2).map(g => [g, { id: V1.GROUPS[g] ? V1.GROUPS[g].id : (s.groups || {})[g] || '', name: GROUPS2[g] }]));
+  CHANS = rows(false); FORUMS = rows(true);
+  CATS = CATS2.map(k => ({ key: k, names: Object.fromEntries(Object.keys(NAMES2).map(l => [l, NAMES2[l].cats[k]])), ch: LAYOUT.filter(c => c.cat === k && id(c.key)).map(c => id(c.key)) }));
+}
 // guides and notes: the copies only get new posts, so with hide = 'chats' these stay visible in English
 export const KEEP = ['1553474129212997667', '1567685564491235401', '1577707686957551736', '1578950502131957851', '1579553658952097953', '1582858937684983951'];
 
@@ -161,10 +177,11 @@ export async function call(tok: string, method: string, path: string, body?: unk
   }
 }
 export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; tree?: Record<string, Record<string, string>>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean;
-  hide?: '' | 'chats' | 'all'; opens?: Record<string, string>; admins?: string[] };
-export const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); return (data && data.v) || {}; };
-const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
-const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
+  hide?: '' | 'chats' | 'all'; opens?: Record<string, string>; admins?: string[];
+  layout?: number; ids?: Record<string, string>; groups?: Record<string, string>; hq?: boolean; gone?: Record<string, Record<string, string>>; goneCats?: string[]; goneRoles?: string[] };
+export const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); const s: State = (data && data.v) || {}; useLayout(s); return s; };
+export const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
+export const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
 // add or take away only our own language roles; never touches any other role
 async function match(tok: string, s: State, uid: string, have: string[], lang: string): Promise<{ add: string[]; del: string[]; fail: number }> {
   const want = new Set(lang === 'en' ? [] : twinsFor(have, (s.roles || {})[lang] || {})), ours = allTwins(s);
@@ -182,8 +199,8 @@ export function hideList(s: State, have: string[], lang: string): string[] {
 }
 type Pick = { discord_id: string; lang: string; hid?: string[] | null; named?: string[] | null };
 const ruleFor = (c: J | undefined, uid: string): Ow | undefined => ((c || {}).permission_overwrites || []).find((o: Ow) => o.type === 1 && o.id === uid);
-const isOurs = (o?: Ow) => !!o && big(o.allow) === 0n && big(o.deny) === P.VIEW;
-const isInvite = (o?: Ow) => !!o && big(o.allow) === P.VIEW && big(o.deny) === 0n; // an admin added them to the channel by name, nothing more
+export const isOurs = (o?: Ow) => !!o && big(o.allow) === 0n && big(o.deny) === P.VIEW;
+export const isInvite = (o?: Ow) => !!o && big(o.allow) === P.VIEW && big(o.deny) === 0n; // an admin added them to the channel by name, nothing more
 // hides or brings back originals for one person. 'hid' = the ones we hid ourselves. 'named' = those of them where an admin had added the person by name:
 // that invite is swapped for the copy, and given back with the original. Any other rule an admin made for someone is never touched
 async function setHidden(tok: string, db: J, p: Pick, want: string[], chans: J[] | null): Promise<{ add: number; del: number; fail: number; err?: string }> {
@@ -221,11 +238,12 @@ async function apply(tok: string, db: J, s: State, p: Pick, have: string[], chan
   const h = await setHidden(tok, db, p, want, chans);
   return { ...r, fail: h.fail, hidden: h.add, shown: back.del, err: h.err };
 }
+const nextRow = (l: string) => ({ type: 1, components: [{ type: 2, style: 1, custom_id: 'hq_me', label: nextLabel(l), emoji: { name: '🛡️' } }] });
 const pickerMsg = (s: State) => ({
   content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => CHOOSE[l]).filter(Boolean),
-    '', s.hide ? '-# Your chats switch to the language you pick. Pick English any time to switch back' : '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
+    '', s.hide ? '-# Your chats switch to the language you pick. Pick English any time to switch back' + (s.hq ? '\n\n🛡️ Then tap **Name and alliance** to set your alliance, role and in-game name' : '') : '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
   components: [{ type: 1, components: [{ type: 3, custom_id: 'lang_pick', placeholder: '🌐 Language · Язык · Sprache · Langue · Idioma', min_values: 1, max_values: 1,
-    options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }],
+    options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }, ...(s.hq ? [nextRow('en')] : [])],
   allowed_mentions: { parse: [] },
 });
 
@@ -242,7 +260,7 @@ export async function langInteraction(i: J, tok: string, db: J, later: (p: Promi
     const { data: row } = await db.from('lang_pick').select('hid, named').eq('gid', GID).eq('discord_id', uid).maybeSingle();
     const r = error ? { fail: 1 } : await apply(tok, db, s, { discord_id: uid, lang: l, hid: row && row.hid, named: row && row.named }, have, null);
     const text = r.fail ? 'Something went wrong, please try again in a minute' : l === 'en' || twinsFor(have, (s.roles || {})[l]).length ? LANGS[l].ok : LANGS[l].off;
-    await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: text, allowed_mentions: { parse: [] } });
+    await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: text, components: s.hq && !r.fail ? [nextRow(l)] : [], allowed_mentions: { parse: [] } });
   })());
   return { type: 5, data: { flags: 64 } };
 }
@@ -307,10 +325,10 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'nick') { const r = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { nick: String(b.nick || '').slice(0, 32) }, 'Language picker'); return { ok: r.ok, status: r.status, nick: r.j && r.j.nick, err: r.ok ? undefined : r.j }; }
   if (a === 'plan') { // dry run: reads only
-    const w = await live(), lr = { P: 'x1', R: 'x2', T: 'x3', N: 'x4' }, out: J[] = [];
+    const w = await live(), lr: Record<string, string> = Object.fromEntries(Object.keys(GROUPS).map(g => [g, 'x' + g])), out: J[] = [];
     for (const [id] of [...CHANS, ...FORUMS]) { const c = w.orig(id); if (!c) { out.push({ id, missing: true }); continue; }
       const cp = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel);
-      out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g as keyof typeof lr])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
+      out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
     const has = (r: string) => Object.entries(P).filter(([, v]) => ((w.perms[r] | w.perms[GID]) & v) === v).map(([k]) => k).join(' ');
     return { total: w.chans.length, roles: w.roles.length, ours: has(w.self), babel: has(w.babel), out };
   }
@@ -369,6 +387,22 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     must(await call(tok, 'PATCH', `/guilds/${GID}/channels`, order, 'Language channels'), 'order');
     return { done: true, made, moved };
   }
+  if (a === 'fit') { // brings the copies and categories that already exist in line with their originals: name, category, rights. Only says what differs unless b.go
+    const w = await live(), out: string[] = []; let left = 0;
+    const rows = (o: Ow[]) => o.filter(x => x.type === 0).map(x => `${x.id}:${big(x.allow)}:${big(x.deny)}`).sort().join(' ');
+    const fix = async (c: J, body: J, what: string) => { const diff = Object.keys(body).filter(k => k === 'permission_overwrites' ? rows(c[k]) !== rows(body[k]) : k === 'name' ? c.name.toLowerCase() !== body.name.toLowerCase() : c[k] !== body[k]); if (!diff.length) return;
+      if (b.go && (Date.now() - t0 > budget - 8000 || out.length >= 110)) { left++; return; }
+      if (b.go) { const r = await call(tok, 'PATCH', `/channels/${c.id}`, Object.fromEntries(diff.map(k => [k, body[k]])), 'Language channels'); if (!r.ok) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); }
+      out.push(`${what}: ${diff.join(',')}`); };
+    for (const l of s.langs || []) { const lr = (s.roles || {})[l] || {}, cm = (s.chans || {})[l] || {}, tr = (s.tree || {})[l] || {};
+      for (const c of CATS) { const x = w.chans.find(y => y.id === tr[c.key]); if (!x) continue;
+        const sees = Object.keys(GROUPS).filter(g => lr[g] && c.ch.some(id => { const o = w.orig(id); return o && (effective([GROUPS[g].id], o.permission_overwrites, w.perms) & P.VIEW); })).map(g => lr[g]);
+        await fix(x, { name: `${LANGS[l].flag} ${c.names[l]}`, permission_overwrites: [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) }, ...sees.map(id => ({ id, type: 0, allow: String(P.VIEW), deny: '0' })), { id: w.self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: w.babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }] }, `${l} ${c.key}`); }
+      for (const [id, names] of listOf(s, l)) { const x = w.chans.find(y => y.id === cm[id]), o = w.orig(id); if (!x || !o) continue;
+        const ow = copyOverwrites(o.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(o.permission_overwrites, ow, w.perms, lr); if (bad.length) throw new Error(`${l} ${o.name}: ${bad.join('; ')}`);
+        const cat = tr[(CATS.find(c => c.ch.includes(id)) || CATS[0]).key]; await fix(x, { name: names[l], topic: `= #${o.name}`, permission_overwrites: ow, ...(cat ? { parent_id: cat } : {}) }, `${l} ${o.name}`); } }
+    return { done: !left, left, changed: out };
+  }
   if (a === 'verify') { // compares every copy as it really is with its original
     const w = await live(), out: string[] = []; let n = 0;
     for (const l of s.langs || []) for (const [id] of listOf(s, l)) {
@@ -399,8 +433,8 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     if (!r.ok) throw new Error(`home: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
     s.home = String(r.j.id); await saveState(db, s); return { home: s.home };
   }
-  if (a === 'post') { // puts the picker in b.ch, and brings every picker already posted up to date
-    const ch = clean(b.ch), done: J[] = []; s.posts ||= {};
+  if (a === 'post') { // puts the picker in b.ch, and brings every picker already posted up to date. b.hq = with the name and alliance button
+    const ch = clean(b.ch), done: J[] = []; s.posts ||= {}; if (typeof b.hq === 'boolean') { s.hq = b.hq; await saveState(db, s); }
     if (ch && !s.posts[ch]) { const r = await call(tok, 'POST', `/channels/${ch}/messages`, pickerMsg(s)); if (!r.ok) throw new Error(`post: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); s.posts[ch] = String(r.j.id); await saveState(db, s); done.push({ ch, new: true }); }
     for (const c in s.posts) if (c !== ch || !done.length) done.push({ ch: c, status: (await call(tok, 'PATCH', `/channels/${c}/messages/${s.posts[c]}`, pickerMsg(s))).status });
     return { posts: s.posts, done };

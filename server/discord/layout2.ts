@@ -6,10 +6,10 @@ export const LAYOUT: Chan[] = [
   { key: 'ann', cat: 'server', icon: '📢', en: 'announcements', from: '1553468158667661323' },
   { key: 'nap', cat: 'server', icon: '☮️', en: 'nap', from: '1575245630065090570' },
   { key: 'ask', cat: 'server', icon: '✋🏽', en: 'questions', from: '1577160477845233846' },
-  { key: 'rep', cat: 'server', icon: '🚨', en: 'reports', forum: true, see: 'P', talk: 'R' }, // 'from' = Blankie's forum, its id is noted when the move starts
-  { key: 'black', cat: 'server', icon: '⛔', en: 'blacklist' }, // enemy-list, the same
+  { key: 'rep', cat: 'server', icon: '🚨', en: 'reports', from: '1580576734594469941', forum: true, see: 'P', talk: 'R' }, // Blankie's sanctuary-and-resource-attacks forum
+  { key: 'black', cat: 'server', icon: '⛔', en: 'blacklist', from: '1553474956761895034', see: 'PR', talk: '' }, // enemy-list
   { key: 'plan', cat: 'server', icon: '🏰', en: 'kvk-plan', from: '1567685564491235401', see: 'K', talk: 'M' },
-  { key: 'guide', cat: 'guides', icon: '📚', en: 'guides', forum: true, see: 'P', talk: 'R' }, // hero-guides-new, the same
+  { key: 'guide', cat: 'guides', icon: '📚', en: 'guides', from: '1579964037247148244', forum: true, see: 'P', talk: 'R' }, // Blankie's hero-guides-new forum
   { key: 'past', cat: 'guides', icon: '📜', en: 'historic-strategies', from: '1578950502131957851' },
   { key: 'r5', cat: 'leaders', icon: '👑', en: 'r5-chat', see: 'F', talk: 'F' },
   { key: 'vote', cat: 'leaders', icon: '🗳️', en: 'votes-and-announcements', from: '1564384973673463959', see: 'F', talk: 'F' },
@@ -22,7 +22,11 @@ export const LAYOUT: Chan[] = [
 // the groups that open channels. P and R are the roles people have today, the other four are new
 export const GROUPS2: Record<string, string> = { P: 'Player', R: 'R5/R4', F: 'R5', L: 'Leader', K: 'KvK', M: 'KvK leader' };
 export const CATS2 = ['server', 'guides', 'leaders', 'chat'];
-const row = (names: string, cats: string) => ({ names: Object.fromEntries(names.split('|').map((n, i) => [LAYOUT[i].key, LAYOUT[i].icon + n])) as Record<string, string>, cats: Object.fromEntries(cats.split('|').map((n, i) => [CATS2[i], n])) as Record<string, string> });
+// categories in small caps (Ellie, 29 Dec: "categories in small caps ykwim. the usual discord stuff"). Accents stay; scripts without small caps keep their capitals
+const SC: Record<string, string> = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c, i) => [c, [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'][i]]));
+export const small = (s: string) => s.replace(/đ/gi, 'ᴆ').normalize('NFD').replace(/[A-Z]/gi, c => SC[c.toUpperCase()]).normalize('NFC');
+export const EN_CATS: Record<string, string> = { server: small('SERVER'), guides: small('GUIDES'), leaders: small('LEADERS'), chat: small('CHAT'), mods: small('MODS'), archive: small('ARCHIVE') };
+const row = (names: string, cats: string) => ({ names: Object.fromEntries(names.split('|').map((n, i) => [LAYOUT[i].key, LAYOUT[i].icon + n])) as Record<string, string>, cats: Object.fromEntries(cats.split('|').map((n, i) => [CATS2[i], small(n)])) as Record<string, string> });
 // channel names in the order of LAYOUT, then the 4 categories
 export const NAMES2: Record<string, { names: Record<string, string>; cats: Record<string, string> }> = {
   ru: row('объявления|перемирие|вопросы|жалобы|чёрный-список|план-квк|гайды|прошлые-стратегии|чат-r5|голоса-и-объявления|чат-лидеров|итоги-для-лидеров|обсуждение-квк|общий-чат|веселье', 'СЕРВЕР|ГАЙДЫ|ЛИДЕРЫ|ОБЩЕНИЕ'),
