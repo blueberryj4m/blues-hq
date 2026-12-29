@@ -139,26 +139,29 @@ async function lockOp(b: J, tok: string, db: J): Promise<J> {
     who.push([id, m.j.nick || m.j.user.global_name || m.j.user.username, had.length, bad, sees]); }
   return { role: k.role, shut, fail, who };
 }
-// the public list: one line per alliance that has someone here
-export function pageText(ps: Person[], al: Ally[]): string[] {
-  const lines = al.filter(a => !a.blocked && ps.some(p => p.ok && p.tag === a.tag)).map(a => {
-    const boss = ps.find(p => p.discord_id === a.boss), r4 = leadsOf(ps, a).map(p => md(p.name)).join(', ');
-    const top = !boss ? 'No R5 here yet' : boss.rank === 'R5' ? `R5 ${md(boss.name)}` : `R4 in charge: ${md(boss.name)} (no R5 here yet)`;
-    return `**${a.rank < 900 ? '#' + a.rank + ' ' : ''}${md(a.tag)}**${a.kvk ? ' ⚔️' : ''} · ${top}${r4 ? ' · R4 ' + r4 : ''}`;
-  });
-  const out = ['🛡️ **Who speaks for each alliance**\nOne R5 and up to 4 R4s each · ⚔️ = in for KvK\nR5s can swap people with the button below\n'];
-  for (const x of lines) if ((out[out.length - 1] + '\n' + x).length > 1900) out.push(x); else out[out.length - 1] += '\n' + x;
+// the public list: a card with a small box per alliance that has someone here, A to Z, then how an R5 picks their R4s (Ellie: "set out a little nicer so its easier to read", "where do ppl allocate their nominated r4s")
+export function pageCards(ps: Person[], al: Ally[], lead = ''): J[] {
+  const here = byTag(al.filter(a => !a.blocked && ps.some(p => p.ok && p.tag === a.tag))), bossOf = (a: Ally) => ps.find(p => p.discord_id === a.boss);
+  const box = (a: Ally) => { const b = bossOf(a), r4 = leadsOf(ps, a).map(p => md(p.name)); return { inline: true, name: `${a.tag}${a.rank < 900 ? ' · #' + a.rank : ''}${a.kvk ? ' ⚔️' : ''}`,
+    value: [...(b ? [`${b.rank === 'R5' ? '👑' : '⭐'} **${md(b.name)}**`] : []), r4.length ? '🛡️ ' + r4.join(', ') : b ? 'No R4s picked yet' : 'No R4s here yet'].join('\n').slice(0, 1024) }; };
+  const part = (title: string, description: string, color: number, xs: Ally[]) => { const out: J[] = []; for (let n = 0; n < xs.length; n += 24) { const fields: J[] = xs.slice(n, n + 24).map(box); while (fields.length % 3) fields.push({ inline: true, name: '\u200b', value: '\u200b' }); // full rows of three keep the columns straight
+    out.push({ ...(n ? {} : { title, description }), color, fields }); } return out; };
+  const cards = [...part('🛡️ Who speaks for each alliance', '👑 R5\n⭐ R4 in charge, because their R5 isn’t on here\n🛡️ Their R4s, up to 4\n⚔️ In for KvK\n\nA to Z, with the server rank next to the name', 0xC8A27A, here.filter(bossOf)),
+    ...part('❔ Nobody in charge yet', 'Ask a mod to put one of you in charge, then you can pick your R4s', 0xE0A030, here.filter(a => !bossOf(a)))];
+  const size = (e: J) => (e.title || '').length + (e.description || '').length + e.fields.reduce((n: number, f: J) => n + f.name.length + f.value.length, 0), out: J[] = [];
+  for (const e of cards) { const m = out[out.length - 1]; if (m && m.embeds.length < 10 && m.embeds.reduce((n: number, x: J) => n + size(x), 0) + size(e) < 5800) m.embeds.push(e); else out.push({ content: '', embeds: [e], components: [] }); }
+  out.push({ embeds: [], components: pageButtons, content: `## 👇 R5s, pick your R4s here\nTap **Pick my R4s** and choose up to 4 people from your alliance. They get ${lead ? `<#${lead}>` : 'leaders-chat'} straight away, and you can swap them any time\n\n- They need to pick your alliance in start-here first\n- No R5 on here? The R4 in charge picks\n- Going to KvK? Tap **We’re in for KvK** and the plan opens for your whole alliance` });
   return out;
 }
-const pageButtons = [{ type: 1, components: [{ type: 2, style: 1, custom_id: 'hq_mg', label: 'Manage my alliance', emoji: { name: '🛡️' } }, { type: 2, style: 2, custom_id: 'hq_kvk', label: 'We’re in for KvK', emoji: { name: '⚔️' } }] }];
+const pageButtons = [{ type: 1, components: [{ type: 2, style: 3, custom_id: 'hq_mg', label: 'Pick my R4s', emoji: { name: '🛡️' } }, { type: 2, style: 1, custom_id: 'hq_kvk', label: 'We’re in for KvK', emoji: { name: '⚔️' } }] }];
 export async function hqPage(tok: string, db: J): Promise<J> {
   const h = await loadHq(db); if (!h.page) return { off: true };
-  const text = pageText(await people(db), await allies(db)), msgs = [...(h.msgs || [])], res: J[] = [];
+  const text = pageCards(await people(db), await allies(db), ((await loadState(db)).ids || {}).lead), msgs = [...(h.msgs || [])], res: J[] = [];
   for (const [n, t] of text.entries()) {
-    const body = { content: t, components: n === text.length - 1 ? pageButtons : [], allowed_mentions: none };
+    const body = { ...t, allowed_mentions: none };
     let r = msgs[n] ? await call(tok, 'PATCH', `/channels/${h.page}/messages/${msgs[n]}`, body) : null;
     if (!r || r.status === 404) { r = await call(tok, 'POST', `/channels/${h.page}/messages`, body); if (r.ok) msgs[n] = String(r.j.id); }
-    res.push(r.status);
+    res.push(r.ok ? r.status : [r.status, JSON.stringify(r.j).slice(0, 300)]);
   }
   for (const id of msgs.splice(text.length)) await call(tok, 'DELETE', `/channels/${h.page}/messages/${id}`); // only the page's own extra posts
   const now = await loadHq(db); now.msgs = msgs; await saveHq(db, now); return { posts: msgs.length, res };
@@ -252,8 +255,8 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
   // ----- representatives page -----
   const boss = async (tag: string) => { const a = (await allies(db)).find(q => q.tag === tag); return a && (mod || a.boss === uid) ? a : null; };
   const view = (a: Ally, ps: Person[], head = '') => { const b = ps.find(p => p.discord_id === a.boss), r = leadsOf(ps, a), user = (custom_id: string, placeholder: string) => ({ type: 1, components: [{ type: 5, custom_id: `${custom_id}:${a.tag}`, placeholder, min_values: 1, max_values: 1 }] });
-    return { text: `${head ? head + '\n\n' : ''}🛡️ **${md(a.tag)}**${a.kvk ? ' ⚔️' : ''}\n${b ? (b.rank === 'R5' ? 'R5 ' : 'R4 in charge: ') + md(b.name) : 'No R5 here yet'}\nR4s (${r.length} of ${MAX}): ${r.map(p => md(p.name)).join(', ') || 'none yet'}`,
-      rows: [user('hq_add', r.length >= MAX ? 'Swap in an R4' : 'Add an R4'), ...(r.length ? [{ type: 1, components: [{ type: 3, custom_id: `hq_rm:${a.tag}`, placeholder: 'Take someone out', options: r.map(p => ({ label: p.name, value: p.discord_id })) }] }] : []), user('hq_give', 'Hand over your place as leader'),
+    return { text: `${head ? head + '\n\n' : ''}🛡️ **${md(a.tag)}**${a.kvk ? ' ⚔️' : ''}\n${b ? (b.rank === 'R5' ? '👑 R5 ' : '⭐ R4 in charge: ') + md(b.name) : 'No R5 here yet'}\n\n**R4s (${r.length} of ${MAX})**\n${r.map(p => '• ' + md(p.name)).join('\n') || 'None picked yet'}\n\n-# Pick someone below, you can type their name to find them`,
+      rows: [user('hq_add', r.length >= MAX ? '🔁 Swap in an R4' : '➕ Add an R4'), ...(r.length ? [{ type: 1, components: [{ type: 3, custom_id: `hq_rm:${a.tag}`, placeholder: '➖ Take someone out', options: r.map(p => ({ label: p.name, value: p.discord_id })) }] }] : []), user('hq_give', '👑 Hand over your place as leader'),
         { type: 1, components: [{ type: 2, style: a.kvk ? 4 : 1, custom_id: `hq_kt:${a.tag}`, label: a.kvk ? 'Leave KvK' : 'We’re in for KvK', emoji: { name: '⚔️' } }] }] }; };
   if (id === 'hq_mg' || id === 'hq_kvk') {
     const a = (await allies(db)).find(q => q.boss === uid && !q.blocked);
