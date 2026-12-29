@@ -342,10 +342,10 @@ const PLAN = [
   { id: 'elixlast', h: 0, on: c => c.d === 3, t: 'Elixir last day: repost the sign-up notice, Discord announcement', ch: ['Notice', 'Discord'], post: 'elixreg' },
   { id: 'elixfinal', h: 7, on: c => c.d === 3, t: 'Elixir teams are set (then delete the old sign-up posts)', ch: ['Notice', 'Discord'], post: 'elixfinal' },
   { id: 'elixteams', h: 0, on: c => c.d === 4, t: 'Elixir teams and times', ch: ['Notice', 'Discord'], post: 'elixteams' },
-  { id: 'truce', h: 0, on: c => c.d === 4, t: 'Truce poll for our AD opponent', ch: ['Poll', 'Discord'], post: 'truce' },
-  { id: 'truceask', h: 1, on: c => c.d === 4, t: 'Message the AD opponent’s leader and diplomat about a truce', ch: [] },
+  { id: 'truce', h: 0, on: c => c.d === 2, t: 'Truce poll for our AD opponent', ch: ['Poll', 'Discord'], post: 'truce' },
+  { id: 'truceask', h: 1, on: c => c.d === 2, t: 'Message the AD opponent’s leader and diplomat about a truce', ch: [] },
   { id: 'canyonhero', h: 12, on: c => c.d === 4 && canyonOn(c.srv, c.k), t: 'Hero day: repost the Canyon notice, Discord reminder to press Edit Troop before 19:00', ch: ['Notice', 'Discord'], post: 'canyon' },
-  { id: 'truceout', h: null, on: c => c.d === 4 || c.d === 5, t: 'Truce answer (when they reply)', ch: ['Notice', 'Discord', 'Mail'], post: 'truceout' },
+  { id: 'truceout', h: null, on: c => c.d >= 3 && c.d <= 5, t: 'Truce answer (when they reply)', ch: ['Notice', 'Discord', 'Mail'], post: 'truceout' },
   { id: 'kvkplan', h: null, on: c => c.d >= 2 && c.d <= 4 && !noKvk(c), t: 'KvK plan (when it’s ready): full plan on Discord, short version on notices, mail', ch: ['Discord', 'Notice', 'Mail'], post: 'kvkplan' },
   { id: 'mightpush', h: 0, on: c => c.d === 5, t: c => `Push your might before ${c.srv === '376' ? '20:00' : 'reset'} (rankings)`, ch: ['Mail', 'Discord', 'Notice'], post: 'mightpush' },
   { id: 'elixplan', h: 0, on: c => c.d === 5, t: 'Elixir Team A and B guides', ch: ['Notice', 'Discord'], post: 'elixplan' },
@@ -705,7 +705,7 @@ const dayJobs = (c, v) => { const d = c.d, j = [d ? 'Hit the Demon Blight all 10
   if (d === 1 || d === 2) j.push('Sign up for Elixir Scramble (Request to Battle) and vote in the poll');
   if (d === 3) j.push('Last day for Elixir sign-ups. Teams are set at 17:00, then message me or management');
   if (d === 3 && !noKvk(c)) j.push('Vote in the KvK poll');
-  if (d === 4) j.push('Vote in the AD truce poll');
+  if (d === 2) j.push('Vote in the AD truce poll'); // Blue, 29 Dec: the truce poll is on Tuesdays now
   if (d === 5) j.push(`Push your might before ${v.den ? '20:00' : 'reset'}, that’s when rankings are recorded`);
   if (d === 6) j.push('If you’re not fighting, keep your shield up until reset');
   return j; };
@@ -860,9 +860,9 @@ const POSTS = [
     return { t: `⚔️ KvK plan${en ? ` vs S${en}` : ''}`, lead: hi(v, 'This week’s KvK plan is out 🩵', 'Here’s our KvK plan for this week 🩵'), secs,
       notice: fitNotice({ t: `⚔️ KvK plan${en ? ` vs S${en}` : ''}`, lead: 'Here’s the short version. The full plan is on Discord in the kvk chat 🩵', secs: short, end: engLine(c, 'kvkplan', 'notice', 'if you’re taking part') }),
       mail: [`⚔️ KvK plan${en ? ` vs S${en}` : ''}`, 'Our KvK plans are out. Read the full plan on Discord in the kvk chat, or the short version in the notices 🩵', 'Comment on the notice or react on Discord if you’re taking part.'].join('\n\n'), eng: 'if you’re taking part' }; } },
-  { id: 'truce', ev: '🕊️ Truce poll (Raid day)', when: c => c.d === 4, kinds: ['poll', 'discord', 'mail', 'notice'], fields: [['opp', 'AD opponent (alliance)', '']], needs: 'Then message their leader and diplomat to ask', gen: (c, v, f) => { const opp = f.opp || 'our Alliance Duel opponent', opts = ['Yes, a truce all day', 'Yes, but only for the duration of KvK', 'No, we want to burn them'];
+  { id: 'truce', ev: '🕊️ Truce poll (Raid day)', when: c => c.d === 2, kinds: ['poll', 'discord', 'mail', 'notice'], fields: [['opp', 'AD opponent (alliance)', '']], needs: 'Then message their leader and diplomat to ask', gen: (c, v, f) => { const opp = f.opp || 'our Alliance Duel opponent', opts = ['Yes, a truce all day', 'Yes, but only for the duration of KvK', 'No, we want to burn them'];
     return { poll: `🕊️ Truce with ${opp}\nVote on asking our Alliance Duel opponent for a truce on Raid day so we can focus on KvK. We need 75% or more to agree.\n\n${opts.map(o => '○ ' + o).join('\n')}`, t: '🕊️ Truce poll', lead: `Vote in the in-game poll on asking ${opp} for a truce on Saturday so we can focus on KvK 🩵`, secs: [['Options', opts], ['How it works', ['We need 75% or more to agree before we accept a truce', 'I’ll ask their leaders and let you know what they say']]], eng: 1 }; } },
-  { id: 'truceout', ev: '🕊️ Truce answer', when: c => c.d === 4 || c.d === 5, kinds: K3, fields: [['o', 'What happened', TRUCE_O[0], TRUCE_O]], gen: (c, v, f) => { const line = truceLine(c);
+  { id: 'truceout', ev: '🕊️ Truce answer', when: c => c.d >= 3 && c.d <= 5, kinds: K3, fields: [['o', 'What happened', TRUCE_O[0], TRUCE_O]], gen: (c, v, f) => { const line = truceLine(c);
     return { t: '🕊️ Truce update', lead: line ? line + ' 🩵' : 'Still waiting to hear back about a truce. I’ll let you know 🩵', secs: [['Saturday', ['KvK starts at 12:00 server time', 'If you’re not fighting, shield up before reset']]], eng: 1 }; } },
   { id: 'mightpush', ev: '💪 Push your might (rankings)', when: c => c.d === 5, kinds: K3, gen: (c, v) => ({
     t: '💪 Push your might', lead: v.den ? 'Rankings are recorded at 20:00 server time today 🩵' : 'Rankings are recorded at reset tonight 🩵',

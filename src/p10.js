@@ -423,7 +423,8 @@ function planDay(srv, k, X) {
     task('reset', 'kvkpoll', 'godofwar', '🗳️', 'Make the KvK attendance poll in game', 'Poll settings: Single choice, Public (not anonymous), open for 48 hours (Tuesday and Wednesday), so you know who’s in before Friday’s KvK strategy.', { need: ['kw'], copy: [
       { k: 'poll', l: 'In-game poll', text: 'KvK attendance\n\n' + ['I’m in', 'I can’t play, I’ll be shielded'].map(o => '○ ' + o).join('\n') }] });
   }
-  if (d === 3) { R.dc.push('🗳️ An alliance duel truce poll goes up in game today, so please vote before reset tmrw ♡'); R.mail.push('', 'POLL', '- Alliance Duel truce poll goes up in game today. Vote within 24 hours'); } // Blue, 23 Dec: "specify that the truce poll is for AD"
+  // Blue, 29 Dec: "make the truce poll go up today. 24 hrs" (a Tuesday): the AD truce poll moved from Wednesday to Tuesday, follow-up and agreement to Wednesday
+  if (d === 2) { R.dc.push('🗳️ An alliance duel truce poll goes up in game today, so please vote before reset tmrw ♡'); R.mail.push('', 'POLL', '- Alliance Duel truce poll goes up in game today. Vote within 24 hours'); } // Blue, 23 Dec: "specify that the truce poll is for AD"
   R.dc.push('{{polls}}'); R.mail.push('{{pollsm}}');
 
   // ================= END OF DAY (17:00) =================
@@ -482,9 +483,10 @@ function planDay(srv, k, X) {
     { k: 'dclose', l: 'Discord if we lost', text: '⚔️ Alliance Duel results: {{?ado}}server {{ado}}{{:}}our opponent{{/}} took it this week.\nThank you all for every point you put in. A new duel starts tomorrow 🩵' },
     { k: 'mwin', l: 'Mail if we won', text: 'ALLIANCE DUEL RESULTS\n- We won this week{{?ado}} against server {{ado}}{{/}}!\n- Thank you all for every point you put in. Enjoy the rewards' },
     { k: 'mlose', l: 'Mail if we lost', text: 'ALLIANCE DUEL RESULTS\n- {{?ado}}Server {{ado}}{{:}}Our opponent{{/}} took it this week\n- Thank you all for every point you put in. A new duel starts tomorrow' }] });
-  if (d === 3) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our duel opponent on raid day), open for 24 hours.', { post: 1 });
-  if (d === 4) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
-  if (d === 4) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
+  if (d === 2) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our duel opponent on raid day). Poll settings: Single choice, Public (not anonymous), open for 24 hours. We need 75% or more to agree before asking them.', { post: 1, copy: [
+    { k: 'poll', l: 'In-game poll', text: 'Raid day truce with our Alliance Duel opponent{{?ado}} (server {{ado}}){{/}}\n\n' + ['Yes, a truce all day', 'Yes, but only for the duration of KvK', 'No, we want to burn them'].map(o => '○ ' + o).join('\n') }] });
+  if (d === 3) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the duel opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
+  if (d === 3) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
   // Blue, 24 Dec: "we need a post on thursdays from gow explaining how important kvk is, and then a poll about participation" (KvK weeks only),
   // then her wording: "if u can’t play u must shield. kvk is the event that starts at 12", "we want as many den team members in the top 100 as possible ...",
   // "should only be 2 options for the poll", "don’t say poll below, there is no poll below", and "fuck sorry kick is saturday at 12:00" (KvK is Saturday, not Friday)
