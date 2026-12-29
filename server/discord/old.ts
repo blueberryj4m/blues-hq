@@ -184,6 +184,19 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
       for (const m of r.j as J[]) if (copy(m)) { out.posts.push([o, m.id, String(m.content || '').slice(0, 50)]); if (b.del) { const d = await call(tok, 'DELETE', `/channels/${id}/messages/${m.id}`, undefined, 'Double of a translated post'); if (d.ok) out.gone++; else out.fail ||= `${m.id}: ${d.status}`; } } }
     return { threads: th.length, ready, ...out, more };
   }
+  if (a === 'olderr') { // BabelBot's "Translation failed" notes under our own bot's posts in the English channels (they say nothing about the guide itself). Dry run without b.go; repeat while "more"
+    const t0 = Date.now(), th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), me = await call(tok, 'GET', '/users/@me'); if (!th.ok || !me.ok) throw new Error('threads: ' + th.status);
+    const parents = (b.ch as string[]) || Object.values(s.ids || {}), forums = new Set([(s.ids || {}).guide, (s.ids || {}).rep, (s.ids || {}).kvk]), out: J[] = []; let found = 0, gone = 0, fail = '', more = false;
+    for (const x of [...(th.j.threads as J[]).filter(t => parents.includes(t.parent_id)).map(t => ({ id: String(t.id), n: t.name })), ...parents.filter(p => !forums.has(p)).map(p => ({ id: p, n: 'channel' }))]) {
+      if (Date.now() - t0 > 80e3) { more = true; break; }
+      const bad: string[] = [], other: string[] = []; for (let before = '', k = 0; k < 5; k++) { const r = await call(tok, 'GET', `/channels/${x.id}/messages?limit=100${before ? '&before=' + before : ''}`); if (!r.ok) { fail ||= `${x.n}: ${r.status}`; break; }
+        for (const m of r.j as J[]) if (String(m.author && m.author.id) === '1345392991413735434' && !m.content && (m.embeds || []).some((e: J) => /failed|error/i.test(String(e.title || '')))) (m.referenced_message && String(m.referenced_message.author.id) === String(me.j.id) ? bad : other).push(String(m.id));
+        if (r.j.length < 100) break; before = r.j[r.j.length - 1].id; }
+      found += bad.length; if (bad.length || other.length) out.push([x.n.slice(0, 40), bad.length, other.length]);
+      if (b.go) for (const id of bad) { if (Date.now() - t0 > 88e3) { more = true; break; } const r = await call(tok, 'DELETE', `/channels/${x.id}/messages/${id}`); if (r.ok || r.status === 404) gone++; else fail ||= `${x.n}: ${r.status}`; }
+    }
+    return { found, gone, more, fail, out };
+  }
   if (a === 'oldclear') { // once everything is posted: the saved text goes, only the ids stay
     const { error: e1 } = await db.from('lang_old').update({ body: '', pics: [] }).neq('mid', ''); const { error: e2 } = await db.from('lang_old_tr').update({ body: '' }).eq('by', 'auto'); const { error: e3 } = await db.from('app_kv').update({ v: {} }).eq('k', 'lang_job');
     return { ok: !e1 && !e2 && !e3 };
