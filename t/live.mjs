@@ -452,6 +452,7 @@ await subTo(p, 'today', 'day'); // the clock is on ✅ My day
 await subTo(p, 'today', 'day');
 const ckT = async () => p.textContent('#main');
 ok(/Every few hours/.test(await ckT()) && (await p.$$('[data-ck="stam"],[data-ck="tav"],[data-ck="sanc"],[data-ck="expl"],[data-ck="gens"]')).length === 5 && !!(await p.$('[data-ck="donate"]')) && /Collect stamina/.test(await ckT()), 'the checklist has an Every few hours part with the 5 repeating timers, plus the tech donation');
+ok(!!(await p.$('[data-ck="allyops"]')) && !(await p.$('.ck:has([data-ck="allyops"]) .ckcy')) && !(await p.$('.ck:has([data-ck="allyops"]) a.al')), 'Check allies’ covert ops is a plain tick, no 6 h timer (Blue, 29 Dec)');
 // Blue, 28 Dec: the Falcon claim row is the 6-hour timer on Falcon days; duel rows say when they count double
 { const sd = new Date(Date.now() - 72e5).getUTCDay();
   const inG = await p.evaluate(() => { const b = document.querySelector('[data-ck="falc"]'); let n = b && b.closest('.ck'); while (n && !n.classList.contains('lbl')) n = n.previousElementSibling; return n ? n.querySelector('.lbn').textContent : ''; });

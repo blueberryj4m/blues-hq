@@ -168,7 +168,8 @@ const CYC = [['stam', '⚡ Stamina', 4, 'twice a day, 4 h apart'], ['tav', '🍺
   ['sanc', '🏯 Sanctuary rewards', 7, 'idle rewards stop at 7 h'], ['expl', '⛺ Explorer Camp', 7, 'idle rewards stop at 7 h'], ['gens', '🏭 Generators', 7, 'collect resources every 7 h'],
   // Blue, 28 Dec: "you gotta donate to alliance tech every 6 hours so make it unchecked every 6 hours and add it to the timed ones",
   // then "same thing" for the allies' covert ops, Plunder 4 caravans and the enemy covert ops lines (6 hours like the donation)
-  ['donate', '🏛️ Alliance tech donation', 6, 'every 6 hours'], ['allyops', '🕵️ Allies’ covert ops check', 6, 'every 6 hours'],
+  // Blue, 29 Dec, about the allies' covert ops row: "this doesn’t need to be a timer", so it's a plain tick again
+  ['donate', '🏛️ Alliance tech donation', 6, 'every 6 hours'],
   ['plunder', '🐪 Caravan plunders', 6, 'every 6 hours'], ['enemyops', '🎯 Enemy covert ops check', 6, 'every 6 hours']];
 // and "add the timed ones to the list and make them look like the rest, just make it so when u tick it, it sends u notification when its
 // ready again and unchecks itself": they're rows of ✅ Today's checklist now (p1). A tick starts the countdown and the ping; when it's
