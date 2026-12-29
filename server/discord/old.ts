@@ -172,7 +172,7 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     // b.close = close those threads (they can be opened again), b.del = delete the repeated posts in the normal channels
     const l = String(b.lang), cm = (s.chans || {})[l], BB = '1345392991413735434'; if (!cm) throw new Error('lang?');
     const me = await call(tok, 'GET', '/users/@me'), act = await call(tok, 'GET', `/guilds/${GID}/threads/active`); if (!me.ok || !act.ok) throw new Error('me: ' + me.status);
-    const bot = String(me.j.global_name || me.j.username), copy = (m: J) => !!m.webhook_id && / • .*\(English\)$/.test(m.author.username) && [bot, 'Language Picker'].some(n => m.author.username.startsWith(n + ' • '));
+    const bot = String(me.j.global_name || me.j.username), copy = (m: J) => !!m.webhook_id && / • .*\(English\)$/.test(m.author.username) && [bot, 'Language Picker', '376 Helper'].some(n => m.author.username.startsWith(n + ' • '));
     const mine = Object.values(cm) as string[], out: J = { closed: 0, gone: 0, kept: [], posts: [], fail: '' }, th = (act.j.threads as J[]).filter(t => mine.includes(t.parent_id) && t.owner_id === BB); let ready = 0, more = false;
     for (const t of th) { if (left() < 6000) { more = true; break; }
       const r = await call(tok, 'GET', `/channels/${t.id}/messages?limit=100`); if (!r.ok) { out.fail ||= `${t.id}: ${r.status}`; continue; }
