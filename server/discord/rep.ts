@@ -12,7 +12,7 @@ import { REP_LANGS, rt } from './rep-text.ts';
 type J = any;
 type Rep = { on?: boolean; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; news?: Record<string, string> };
 export type Case = { id: number; kind: string; by_id: string; by_name: string; by_tag: string; lang: string; hit: string; who: string; who_tag: string; who_uid: string | null; note: string; pics: number; at: string; card: string | null; thread: string | null;
-  thr: Record<string, { t: string; m?: string; last?: string }>; dm: Record<string, string>; told: string | null; answered: string | null; answered_by: string | null; sorted: string | null; sorted_by: string | null };
+  thr: Record<string, { t: string; m?: string; last?: string }>; dm: Record<string, string>; told: string | null; answered: string | null; answered_by: string | null; sorted: string | null; sorted_by: string | null; late: string | null };
 const MOD = (1n << 3n) | (1n << 28n), PL = '1553485742695776256', R45 = '1553483948309614773', MUTED = '1553493093872042107', BABEL = '1345392991413735434';
 const KIND: Record<string, [string, number]> = { sanc: ['🔥', 2], cara: ['🐫', 3], cov: ['🕵️', 4] };
 const SIZE = 10 * 1024 * 1024, HOUR = 5; // a bot can't send bigger files; reports per person per hour
@@ -54,7 +54,7 @@ export function lines(c: Case, l: string): string { // who did it and who was hi
   return `${KIND[c.kind][0]} **${rt(l, KIND[c.kind][1])}** · #${c.id}\n${rt(l, 8)} ${tagged(c.who, c.who_tag)}\n${rt(l, 7)} ${tagged(c.hit, c.by_tag)}`;
 }
 export function cardText(c: Case, again = 0): string {
-  const st = c.sorted ? `✅ Sorted (${md(c.sorted_by || '')})` : c.answered ? `💬 ${md(c.who_tag)} answered (${md(c.answered_by || '')})` : c.told ? '🟡 Waiting for an answer' : '', dm = Object.values(c.dm || {}), no = Object.entries(c.dm || {}).filter(x => x[1] === 'no').map(x => `<@${x[0]}>`);
+  const st = c.sorted ? `✅ Sorted (${md(c.sorted_by || '')})` : c.answered ? `💬 ${md(c.who_tag)} answered (${md(c.answered_by || '')})` : c.late ? '⏰ No answer after 2 hours' : c.told ? '🟡 Waiting for an answer' : '', dm = Object.values(c.dm || {}), no = Object.entries(c.dm || {}).filter(x => x[1] === 'no').map(x => `<@${x[0]}>`);
   return [lines(c, 'en'), `Reported by <@${c.by_id}>`, ...(c.note ? ['> ' + md(c.note).replace(/\n+/g, '\n> ')] : []), ...(again > 1 ? [`-# Report number ${again} about this player in 30 days`] : []),
     ...(c.told ? [`-# ${!dm.length ? `Nobody from ${md(c.who_tag)} is on this server yet` : `${dm.length - no.length} of ${dm.length} leaders got a DM${no.length ? `, ${no.join(' ')} can’t get DMs and got a tag in the thread` : ''}`}`] : []), ...(st ? [st] : [])].join('\n').slice(0, 1990);
 }
@@ -125,7 +125,8 @@ export async function due(tok: string, db: J, force = false): Promise<J> {
       const m = await call(tok, 'GET', `/channels/${x.t}/messages?after=${x.last}&limit=100`); if (!m.ok) continue; x.last = String(t.last_message_id); moved = true;
       const hit = (m.j as J[]).find(y => !y.webhook_id && theirs.some(p => p.discord_id === String(y.author.id))); if (hit) by ||= theirs.find(p => p.discord_id === String(hit.author.id))!.name; }
     if (by) { c.answered = new Date().toISOString(); c.answered_by = by; answers++; await setC(db, c.id, { answered: c.answered, answered_by: by, thr: c.thr }); await refresh(tok, r, c); }
-    else if (moved) await setC(db, c.id, { thr: c.thr });
+    else { if (moved) await setC(db, c.id, { thr: c.thr });
+      if (!c.late && Date.now() - Date.parse(c.told!) > 72e5) { c.late = new Date().toISOString(); await setC(db, c.id, { late: c.late }); await refresh(tok, r, c); } } // 376's own rules give leaders two hours to answer
   }
   return { due: open.length, told, waits, answers };
 }
