@@ -67,10 +67,10 @@
   },
   {
    "id": "add-timer",
-   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n5️⃣ From a **Covert Ops** list, only the best op is ticked. Take a new screenshot when you go to claim it, because better ones may have shown up\n6️⃣ **Tick them all** if you want a timer for every one\n- It can read Covert Ops from the map or the list. A map screenshot ticks every timer it finds\n- **👍 only**, **UR**, **SSR** and **SR** pick which ops show\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
+   "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n5️⃣ From a **Covert Ops** list, only the best op is ticked. Take a new screenshot when you go to claim it, because better ones may have shown up\n6️⃣ **Tick them all** if you want a timer for every one\n- It can read Covert Ops from the map or the list. A map screenshot ticks every timer it finds\n- **👍 only**, **UR**, **SSR** and **SR** pick which ops show\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- On iPhone with **⏰ Alarms on silent** set up, **Add timer** sets a phone alarm too. **📳 Ping only** next to it turns that off\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
    "pic": "site/howto/402/add-timer.webp",
    "alt": "Blue’s HQ: Today: add your own timer",
-   "sum": "d1c98ea618c7"
+   "sum": "c163d2ac9c5c"
   },
   {
    "id": "duel",
@@ -165,10 +165,10 @@
   },
   {
    "id": "alarms",
-   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Pick the **✅ My day** jobs that set an alarm by themselves when you tick them. They’re all off until you pick\n4️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n- Alarms from a tick go off 2 minutes before the job’s ready again. Jobs you didn’t pick still ping you\n- Covert Ops timers you start in **⏱️ My timers** set their alarm as you start them\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
+   "text": "## ⏰ ᴍᴇ: ᴀʟᴀʀᴍꜱ ᴏɴ ꜱɪʟᴇɴᴛ (ɪᴘʜᴏɴᴇ)\n-# 👤 Me → ⏰ Alarms on silent\n1️⃣ Pings stay quiet when your phone’s on silent, alarms don’t. Tap **Get the shortcut**, then **Add Shortcut**\n2️⃣ Tick **Show ⏰ alarm buttons**\n3️⃣ Pick the **✅ My day** jobs that set an alarm by themselves when you tick them. They’re all off until you pick\n4️⃣ Now every timer and event has a **⏰**. One tap puts an alarm in your Clock app\n5️⃣ **Add timer** sets an alarm by itself too. Tap **📳 Ping only** if you don’t want one, so on silent the ping just buzzes\n- Alarms from a tick go off 2 minutes before the job’s ready again. Jobs you didn’t pick still ping you\n- Alarms for **⏱️ My timers** go off 2 minutes before the end. If you add a few from one screenshot, the alarm is for the soonest one\n- **📳 Ping only** stays on until you tap **⏰ Set an alarm too**. It’s only for **Add timer**, so the quick buttons, like 2 h, 4 h and shield, still set theirs\n- It works for anything in the next 24 hours\n- Clear old alarms out of the Clock app now and then",
    "pic": "site/howto/402/alarms.webp",
    "alt": "Blue’s HQ: Me: alarms on silent (iPhone)",
-   "sum": "f22694344695"
+   "sum": "894a9a85b406"
   },
   {
    "id": "account",
