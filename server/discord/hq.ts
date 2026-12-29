@@ -258,6 +258,8 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqset') { const n = { ...h, ...b.set }; await saveHq(db, n); return { hq: n }; }
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
+  if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
+    const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
   if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }, b.fix = { discord_id: [tag, rank, name] } for names that can't be read. Says what it would do unless b.save
     const list: Ally[] = (b.allies as J[]).map(([tag, rank, blocked]) => ({ gid: GID, tag, rank, boss: (b.boss || {})[tag] || null, kvk: false, blocked: !!blocked })), P = '1553485742695776256', R = '1553483948309614773';
     const r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status);
