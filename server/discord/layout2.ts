@@ -1,12 +1,12 @@
 // Server 376 after the tidy-up (Ellie's layout, 29 Dec 2026): 15 translated channels in 4 categories, the same set in all 16 languages.
 // from = the channel that is renamed, so its old messages stay. No 'from' = made new.
-// see / talk = the groups that may read / write (only for channels whose rights change; the others keep the rights they have).
-export type Chan = { key: string; cat: string; icon: string; en: string; from?: string; forum?: boolean; see?: string; talk?: string };
+// see / talk / reply = the groups that may read / write / only answer in threads (only for channels whose rights change; the others keep the rights they have).
+export type Chan = { key: string; cat: string; icon: string; en: string; from?: string; forum?: boolean; see?: string; talk?: string; reply?: string };
 export const LAYOUT: Chan[] = [
   { key: 'ann', cat: 'server', icon: '📢', en: 'announcements', from: '1553468158667661323' },
   { key: 'nap', cat: 'server', icon: '☮️', en: 'nap', from: '1575245630065090570' },
   { key: 'ask', cat: 'server', icon: '✋🏽', en: 'questions', from: '1577160477845233846' },
-  { key: 'rep', cat: 'server', icon: '🚨', en: 'reports', from: '1580576734594469941', forum: true, see: 'P', talk: 'R' }, // Blankie's sanctuary-and-resource-attacks forum
+  { key: 'rep', cat: 'server', icon: '🚨', en: 'reports', from: '1580576734594469941', forum: true, see: 'P', talk: '', reply: 'R' }, // Blankie's sanctuary-and-resource-attacks forum
   { key: 'black', cat: 'server', icon: '⛔', en: 'blacklist', from: '1553474956761895034', see: 'PR', talk: '' }, // enemy-list
   { key: 'plan', cat: 'server', icon: '🏰', en: 'kvk-plan', from: '1567685564491235401', see: 'K', talk: 'M' },
   { key: 'guide', cat: 'guides', icon: '📚', en: 'guides', from: '1579964037247148244', forum: true, see: 'P', talk: 'R' }, // Blankie's hero-guides-new forum

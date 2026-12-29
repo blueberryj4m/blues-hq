@@ -24,9 +24,9 @@ const loadMv = async (db: J): Promise<Mv> => { const { data, error } = await db.
 const put = async (db: J, k: string, v: J) => { const { error } = await db.from('app_kv').upsert({ k, v, updated_at: new Date().toISOString() }); if (error) throw new Error(k + ' not saved: ' + error.message); };
 const o = (id: string, a: bigint, d: bigint, type = 0): Ow => ({ id, type, allow: String(a), deny: String(d) });
 // the rights of a channel that only some groups may open. Bots and mod roles keep the rules they have there
-export function rightsFor(see: string, talk: string, ids: Record<string, string>, old: Ow[], self: string, babel: string): Ow[] {
+export function rightsFor(see: string, talk: string, ids: Record<string, string>, old: Ow[], self: string, babel: string, reply = ''): Ow[] {
   const mine = new Set([GID, MUTED, self, babel, ...Object.values(ids), '1582413512066736279', '1582858169519181885']), all = [...new Set([...see, ...talk])];
-  return [o(GID, 0n, P.VIEW | TALK), o(MUTED, 0n, P.REACT | P.SEND | P.SENDTHR), ...all.map(g => o(ids[g], P.VIEW | P.HIST | (talk.includes(g) ? TALK : 0n), 0n)),
+  return [o(GID, 0n, P.VIEW | TALK), o(MUTED, 0n, P.REACT | P.SEND | P.SENDTHR), ...all.map(g => o(ids[g], P.VIEW | P.HIST | (talk.includes(g) ? TALK : reply.includes(g) ? P.SENDTHR : 0n), 0n)),
     o(self, SELF_ALLOW | 1n << 28n, 0n), o(babel, BABEL_ALLOW, 0n), ...old.filter(x => x.type === 0 && !mine.has(x.id))];
 }
 // read only for everyone who could write, open to exactly the same people. Our own per-person rules go: 'named' = people whose invite we had swapped, they get it back
@@ -89,7 +89,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
     const extra = (k: string): Ow[] => k === 'page' ? open(0n) : [o(GID, 0n, P.VIEW | TALK), ...(k === 'req' ? [o(g.L, P.VIEW | P.HIST, 0n), o(g.F, P.VIEW | P.HIST, 0n)] : []), o(w.self, SELF_ALLOW, 0n)];
     const create = async (k: string, body: J) => { if (made[k] && w.ch.some(c => c.id === made[k])) return; out.push('new ' + body.name); if (!go) return;
       const r = must(await call(tok, 'POST', `/guilds/${GID}/channels`, body, 'Tidy-up'), body.name); made[k] = String(r.id); await put(db, 'mv376', { ...(await loadMv(db)), made }); };
-    for (const c of LAYOUT) if (!c.from) await create(c.key, { name: c.icon + title(c.en), type: c.forum ? 15 : 0, parent_id: HOMES[c.cat], permission_overwrites: rightsFor(c.see!, c.talk!, g, [], w.self, w.babel) });
+    for (const c of LAYOUT) if (!c.from) await create(c.key, { name: c.icon + title(c.en), type: c.forum ? 15 : 0, parent_id: HOMES[c.cat], permission_overwrites: rightsFor(c.see!, c.talk!, g, [], w.self, w.babel, c.reply) });
     for (const k in EXTRA) await create(k, { name: EXTRA[k].name, type: 0, topic: EXTRA[k].topic, parent_id: HOMES[EXTRA[k].cat], permission_overwrites: extra(k) });
     const fix = async (id: string, body: J) => { const c = w.ch.find(x => x.id === id); if (!c) { if (!Object.values(made).includes(id)) odd.push('missing ' + id); return; }
       const diff = Object.keys(body).filter(k => k === 'permission_overwrites' ? rows(c[k]) !== rows(body[k]) : c[k] !== body[k]); if (!diff.length) return; out.push(`${c.name}: ${diff.map(k => k === 'name' ? '→ ' + body.name : k === 'parent_id' ? 'moves' : 'rights').join(', ')}`);
@@ -98,7 +98,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
     if (s.home) await fix(s.home, { name: '👋' + title('start-here'), parent_id: HOMES.server });
     for (const c of LAYOUT) if (c.from) { const x = w.ch.find(y => y.id === c.from), named = x ? (x.permission_overwrites as Ow[]).filter(y => y.type === 1 && !isOurs(y)) : [];
       if (c.see !== undefined && named.length) odd.push(`${c.en}: ${named.length} people added by name`);
-      await fix(c.from, { name: c.icon + title(c.en), parent_id: HOMES[c.cat], ...(c.see !== undefined && x ? { permission_overwrites: rightsFor(c.see, c.talk!, g, x.permission_overwrites, w.self, w.babel) } : {}) }); }
+      await fix(c.from, { name: c.icon + title(c.en), parent_id: HOMES[c.cat], ...(c.see !== undefined && x ? { permission_overwrites: rightsFor(c.see, c.talk!, g, x.permission_overwrites, w.self, w.babel, c.reply) } : {}) }); }
     if (go) await hqOp({ a: 'hqset', set: { page: made.page, req: made.req, log: made.log } }, tok, db);
     return { out, odd, made };
   }

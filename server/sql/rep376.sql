@@ -5,7 +5,7 @@ create table if not exists public.rep_case (
   card text, thread text, thr jsonb not null default '{}', dm jsonb not null default '{}', told timestamptz, answered timestamptz, answered_by text, sorted timestamptz, sorted_by text, late timestamptz);
 create table if not exists public.rep_gen (
   id bigint generated always as identity primary key, gid text not null, by_id text not null, by_name text not null, who text not null, who_tag text not null default '', what text not null, when_txt text not null default '',
-  pics int not null default 0, at timestamptz not null default now(), card text, sorted timestamptz, sorted_by text);
+  pics int not null default 0, at timestamptz not null default now(), card text, thread text, sorted timestamptz, sorted_by text);
 create table if not exists public.rep_black (
   id bigint generated always as identity primary key, gid text not null, uid text, name text not null, tag text not null default '', why text not null default '', old text[] not null default '{}', draft boolean not null default true,
   by_name text not null default '', at timestamptz not null default now(), off_at timestamptz, off_by text);
