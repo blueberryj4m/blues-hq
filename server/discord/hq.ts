@@ -31,14 +31,14 @@ const T: Record<string, string[]> = {
   zh: ['名字和联盟', '选择你的联盟', '不在列表中', '你在{t}是什么职位？', '成员', '你的名字', '游戏内名字', '✅ 已保存！还需要{t}的领袖或管理员批准', '✅ 全部完成，{n}', '我无法修改你的名字，请自己改成 {n}', '联盟标签'],
   ko: ['이름과 연맹', '연맹을 선택하세요', '목록에 없어요', '{t}에서 직책이 뭐예요?', '멤버', '이름', '게임 속 이름', '✅ 저장했어요! {t} 리더나 관리자가 승인해야 해요', '✅ 준비 완료, {n}', '이름을 바꿀 수 없어요. {n}(으)로 바꿔 주세요', '연맹 태그'],
 };
-const say = (l: string, n: number, v: Record<string, string> = {}) => (T[l] || T.en)[n].replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
+export const say = (l: string, n: number, v: Record<string, string> = {}) => (T[l] || T.en)[n].replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
 export const nextLabel = (l: string) => say(l, 0);
 
 // ---------- names ----------
 // one spelling per alliance: people type tags with Cyrillic look-alikes, spaces and any capitals
 const LOOK: Record<string, string> = { А: 'A', В: 'B', С: 'C', Е: 'E', Н: 'H', К: 'K', М: 'M', О: 'O', Р: 'P', Т: 'T', Х: 'X' };
 export const tagKey = (s: unknown) => String(s ?? '').toUpperCase().replace(/[АВСЕНКМОРТХ]/g, c => LOOK[c]).replace(/[^\p{L}\p{N}]/gu, '');
-const oneLine = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+export const oneLine = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 export function parseNick(nick: string): { tag: string; rank: string; name: string } | null {
   const m = nick.match(/[[({]\s*([^\s\])}\-|]{2,8})\s*[-|]?\s*(R\s?[1-5])?[^\])}]*[\])}]/iu); if (!m) return null;
   const r = (m[2] || '').replace(/\s/g, '').toUpperCase();
@@ -49,7 +49,7 @@ export function nickFor(tag: string, rank: string, name: string): string {
   for (const c of name) { if ((out + c).length > 32) break; out += c; } // Discord's limit; never cuts an emoji in half
   return out.trim();
 }
-const md = (s: string) => s.replace(/([\\*_~`|>])/g, '\\$1').replace(/@/g, '@\u200b');
+export const md = (s: string) => s.replace(/([\\*_~`|>])/g, '\\$1').replace(/@/g, '@\u200b');
 
 // ---------- who gets which role (letters as in layout2.ts) ----------
 export function want(p: Person, a?: Ally): string {
@@ -64,16 +64,16 @@ const OWN = ['F', 'L', 'K', 'M']; // only ours are ever taken away; Player and R
 const must = <X>(r: { data: X; error: J }, what: string): X => { if (r.error) throw new Error(what + ': ' + r.error.message); return r.data; };
 export const loadHq = async (db: J): Promise<Hq> => { const d = must<J>(await db.from('app_kv').select('v').eq('k', 'hq376').maybeSingle(), 'hq'); return (d && d.v) || {}; };
 const saveHq = async (db: J, h: Hq) => must(await db.from('app_kv').upsert({ k: 'hq376', v: h, updated_at: new Date().toISOString() }), 'hq not saved');
-const person = async (db: J, id: string): Promise<Person | null> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).eq('discord_id', id).maybeSingle(), 'person');
-const people = async (db: J): Promise<Person[]> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).limit(5000), 'people') || [];
-const allies = async (db: J): Promise<Ally[]> => (must<J>(await db.from('hq_ally').select('*').eq('gid', GID).limit(500), 'alliances') || []).sort((x: Ally, y: Ally) => x.rank - y.rank || (x.tag < y.tag ? -1 : 1));
+export const person = async (db: J, id: string): Promise<Person | null> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).eq('discord_id', id).maybeSingle(), 'person');
+export const people = async (db: J): Promise<Person[]> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).limit(5000), 'people') || [];
+export const allies = async (db: J): Promise<Ally[]> => (must<J>(await db.from('hq_ally').select('*').eq('gid', GID).limit(500), 'alliances') || []).sort((x: Ally, y: Ally) => x.rank - y.rank || (x.tag < y.tag ? -1 : 1));
 const setP = async (db: J, id: string, x: Partial<Person>) => must(await db.from('hq_people').update({ ...x, at: new Date().toISOString() }).eq('gid', GID).eq('discord_id', id), 'person not saved');
 const setA = async (db: J, tag: string, x: Partial<Ally>) => must(await db.from('hq_ally').update(x).eq('gid', GID).eq('tag', tag), 'alliance not saved');
-const leadsOf = (ps: Person[], a: Ally) => ps.filter(p => p.ok && p.tag === a.tag && p.lead && p.discord_id !== a.boss);
+export const leadsOf = (ps: Person[], a: Ally) => ps.filter(p => p.ok && p.tag === a.tag && p.lead && p.discord_id !== a.boss);
 
 // ---------- Discord side ----------
 const none = { parse: [] };
-const note = async (tok: string, h: Hq, text: string) => { if (h.log) await call(tok, 'POST', `/channels/${h.log}/messages`, { content: text, allowed_mentions: none }); };
+export const note = async (tok: string, h: Hq, text: string) => { if (h.log) await call(tok, 'POST', `/channels/${h.log}/messages`, { content: text, allowed_mentions: none }); };
 const rename = async (tok: string, id: string, nick: string) => (await call(tok, 'PATCH', `/guilds/${GID}/members/${id}`, { nick }, 'start-here')).ok;
 // brings roles in line with the lists; ids = just these people. Then their language copies follow
 export async function hqSync(tok: string, db: J, ids?: string[], dry = false): Promise<J> {

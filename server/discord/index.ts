@@ -8,6 +8,7 @@ import { langInteraction, langOp } from './lang.ts';
 import { langJob, oldOp } from './old.ts';
 import { hqInteraction, hqOp } from './hq.ts';
 import { mvOp } from './move.ts';
+import { repInteraction, repOp, repUpload } from './rep.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -238,6 +239,7 @@ Deno.serve(async req => {
       // Server 376's language picker lives in lang.ts; everything else is Blue's HQ logins
       if (i.type === 3 && String(i.data && i.data.custom_id).startsWith('lang_')) return Response.json(await langInteraction(i, (await cfg()).tok || '', db, later));
       if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('hq_')) return Response.json(await hqInteraction(i, (await cfg()).tok || '', db, later));
+      if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('rep_')) return Response.json(await repInteraction(i, (await cfg()).tok || '', db, later));
       return Response.json(await interaction(i));
     }
     catch (e) { console.error(e); return Response.json(eph('Something went wrong on our side. Try again in a minute.')); }
@@ -246,16 +248,17 @@ Deno.serve(async req => {
     const { data } = await db.from('app_kv').select('v').eq('k', 'lang_secret').maybeSingle();
     const want = data && typeof data.v === 'string' ? data.v : '', got = req.headers.get('x-lang-secret') || '';
     if (want.length < 32 || u8ToHex(await sha(got)) !== u8ToHex(await sha(want))) return new Response('no', { status: 401 });
-    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (/^old/.test(b.a) ? oldOp : /^hq/.test(b.a) ? hqOp : /^mv/.test(b.a) ? mvOp : langOp)(b, tok, db)); }
+    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (/^old/.test(b.a) ? oldOp : /^hq/.test(b.a) ? hqOp : /^mv/.test(b.a) ? mvOp : /^rep/.test(b.a) ? repOp : langOp)(b, tok, db)); }
     catch (e) { console.error(e); return Response.json({ err: String((e as Error).message || e) }, { status: 500 }); }
   }
   const origin = req.headers.get('origin') || '';
   const cors: Record<string, string> = { 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, apikey, x-client-info, authorization', 'Vary': 'Origin' };
-  if (OK_ORIGIN.test(origin)) cors['Access-Control-Allow-Origin'] = origin;
+  if (OK_ORIGIN.test(origin) || origin === 'https://lastasylumtracker.com') cors['Access-Control-Allow-Origin'] = origin;
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return new Response('Blue’s HQ Discord', { status: 405, headers: cors });
   try {
     const b = await req.json().catch(() => ({}));
+    if (b.rp) return Response.json(await repUpload(b, (await cfg()).tok || '', db), { headers: cors }); // the refresh's player list, with its short-lived key
     if (b.lj) return Response.json(await langJob(b, db), { headers: cors }); // the translating page, with its short-lived key
     return Response.json(await appOp(b), { headers: cors });
   }

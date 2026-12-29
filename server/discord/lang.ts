@@ -11,7 +11,7 @@ import { intro } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 export const GID = '1553468157606367344';
-const DAPI = 'https://discord.com/api/v10';
+export const DAPI = 'https://discord.com/api/v10';
 const B = (n: number) => 1n << BigInt(n);
 export const P = { REACT: B(6), MCHAN: B(4), VIEW: B(10), SEND: B(11), MMSG: B(13), EMBED: B(14), ATTACH: B(15), HIST: B(16), MWEBHOOK: B(29), MTHREADS: B(34), PUBTHR: B(35), PRIVTHR: B(36), SENDTHR: B(38) };
 const ADMIN = B(3);
