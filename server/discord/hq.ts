@@ -296,6 +296,19 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
   if (b.a === 'hqlock') return await lockOp(b, tok, db); // {ids} closes everything but start-here for them · {dm} asks them to confirm · {undo, ids} · a dry run without go
+  if (b.a === 'hqput') { // puts people in by hand after Ellie's yes, the same way a mod's yes does. b.list = [[discord_id, tag, 'M' | 'R4' | 'R5', name]]. An R5 takes over their alliance. A dry run without go
+    const out: J[] = [], ids: string[] = [], names: [string, string][] = [];
+    for (const [id, tag, rank, name] of b.list as string[][]) { const al = await allies(db), a = al.find(q => q.tag === tag), m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`), ps = await people(db), was = ps.find(p => p.discord_id === id);
+      if (!a || a.blocked || !m.ok || !RANK[rank]) { out.push([id, name, 'left alone']); continue; }
+      const old = rank === 'R5' && a.boss !== id ? ps.find(p => p.discord_id === a.boss) : undefined, nick = nickFor(tag, rank, name); out.push([m.j.nick || m.j.user.global_name || m.j.user.username, nick, old ? `takes over from ${old.name}` : '']); if (!b.go) continue;
+      if (was && was.card && h.req) await call(tok, 'DELETE', `/channels/${h.req}/messages/${was.card}`);
+      if (old) { await setP(db, old.discord_id, { rank: 'R4', lead: leadsOf(ps, a).filter(p => p.discord_id !== id).length < MAX }); ids.push(old.discord_id); names.push([old.discord_id, nickFor(tag, 'R4', old.name)]); }
+      for (const q of al) if (q.boss === id && (q.tag !== tag || rank === 'M')) await setA(db, q.tag, { boss: null });
+      if (rank === 'R5') await setA(db, tag, { boss: id });
+      must(await db.from('hq_people').upsert({ gid: GID, discord_id: id, tag, rank, name, ok: true, lead: rank === 'R4' && !!was && was.ok && was.tag === tag && was.lead, ptag: null, prank: null, card: null, at: new Date().toISOString() }), 'person'); ids.push(id); names.push([id, nick]); }
+    if (!b.go) return { would: out };
+    const sync = await hqSync(tok, db, ids), bad: string[] = []; for (const [id, n] of new Map(names)) if (!(await rename(tok, id, n))) bad.push(n); await hqPage(tok, db); return { done: out, sync, notRenamed: bad };
+  }
   if (b.a === 'hqlockon') return { lock: await setLock(db, k => { k.on = !b.off; k.since = b.off ? k.since : Date.now(); }) }; // from now on new people start with only start-here
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
