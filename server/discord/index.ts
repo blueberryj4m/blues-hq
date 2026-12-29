@@ -9,6 +9,7 @@ import { langJob, oldOp } from './old.ts';
 import { hqInteraction, hqOp } from './hq.ts';
 import { mvOp } from './move.ts';
 import { repInteraction, repOp, repUpload } from './rep.ts';
+import { quick } from './quick.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -87,7 +88,8 @@ async function verifyWith(c: Cfg, sig: string, ts: string, raw: string) {
 async function verify(req: Request, raw: string) {
   const sig = req.headers.get('x-signature-ed25519') || '', ts = req.headers.get('x-signature-timestamp') || '';
   if (!/^[0-9a-f]{128}$/i.test(sig) || !/^\d{1,20}$/.test(ts)) return false;
-  try { return await verifyWith(await cfg(), sig, ts, raw) || await verifyWith(await cfg(true), sig, ts, raw); } catch { return false; }
+  // the app's public key (anyone may see it), so a tap doesn't wait for the database
+  try { return await verifyWith({ pub: '311311c0aafba2f0a883086cd478309dab9289f68c2cf012d0f4c8da4d7b2dd0' }, sig, ts, raw) || await verifyWith(await cfg(), sig, ts, raw) || await verifyWith(await cfg(true), sig, ts, raw); } catch { return false; }
 }
 const dfetch = (method: string, path: string, tok: string, body?: unknown) =>
   fetch(DAPI + path, { method, headers: { authorization: 'Bot ' + tok, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -235,11 +237,11 @@ Deno.serve(async req => {
     const raw = await req.text();
     if (!await verify(req, raw)) return new Response('bad signature', { status: 401 });
     try {
-      const i = JSON.parse(raw);
+      const i = JSON.parse(raw), tok = async () => (await cfg()).tok || '';
       // Server 376's language picker lives in lang.ts; everything else is Blue's HQ logins
-      if (i.type === 3 && String(i.data && i.data.custom_id).startsWith('lang_')) return Response.json(await langInteraction(i, (await cfg()).tok || '', db, later));
-      if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('hq_')) return Response.json(await hqInteraction(i, (await cfg()).tok || '', db, later));
-      if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('rep_')) return Response.json(await repInteraction(i, (await cfg()).tok || '', db, later));
+      if (i.type === 3 && String(i.data && i.data.custom_id).startsWith('lang_')) return Response.json(await quick(i, async () => await langInteraction(i, await tok(), db, later), tok, later));
+      if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('hq_')) return Response.json(await quick(i, async () => await hqInteraction(i, await tok(), db, later), tok, later));
+      if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('rep_')) return Response.json(await quick(i, async () => await repInteraction(i, tok, db, later), tok, later));
       return Response.json(await interaction(i));
     }
     catch (e) { console.error(e); return Response.json(eph('Something went wrong on our side. Try again in a minute.')); }

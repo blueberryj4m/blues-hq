@@ -4,7 +4,7 @@
 // People: interactions whose custom_id starts with "rep_". Upkeep: ops starting with "rep". Does nothing until app_kv 'rep376' has on: true.
 // How a plunder report travels: card with the picture in plunder-log → the bot forwards it into a new post in the reports forum → BabelBot makes the same thread in every language and carries the replies across.
 import { big, call, DAPI, GID, LANGS, loadState, P, type State } from './lang.ts';
-import { type Ally, allies, leadsOf, loadHq, md, note, oneLine, people, type Person, person, say, tagKey } from './hq.ts';
+import { type Ally, allies, leadsOf, loadHq, md, note, oneLine, parseNick, people, type Person, person, say, tagKey } from './hq.ts';
 import { HOMES, rightsFor } from './move.ts';
 import { title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
@@ -182,11 +182,15 @@ export async function names(tok: string, db: J, rows: J[][]): Promise<J> {
 }
 
 // ---------- someone taps something ----------
-export async function repInteraction(i: J, tok: string, db: J, later: (p: Promise<unknown>) => void): Promise<J> {
-  const uid = String((i.member && i.member.user && i.member.user.id) || ''), [id, x = '', y = ''] = String((i.data && i.data.custom_id) || '').split(':'), v: string[] = ((i.data && i.data.values) || []).map(String), have: string[] = ((i.member && i.member.roles) || []).map(String);
+export async function repInteraction(i: J, getTok: () => Promise<string>, db: J, later: (p: Promise<unknown>) => void): Promise<J> {
+  const uid = String((i.member && i.member.user && i.member.user.id) || ''), [id, x = '', y = '', z = ''] = String((i.data && i.data.custom_id) || '').split(':'), v: string[] = ((i.data && i.data.values) || []).map(String), have: string[] = ((i.member && i.member.roles) || []).map(String);
   const reply = (content: string, components: J[] = []) => ({ type: 4, data: { content, flags: 64, components, allowed_mentions: none } }), swap = (content: string, components: J[] = []) => ({ type: 7, data: { content, components, allowed_mentions: none } });
-  const r = await loadRep(db); if (String(i.guild_id) !== GID || !/^\d{5,25}$/.test(uid) || !r.on && !(big(i.member.permissions) & MOD)) return reply('⏳ This isn’t open yet, try again soon');
-  const mod = !!(big(i.member.permissions) & MOD), pick = must<J>(await db.from('lang_pick').select('lang').eq('gid', GID).eq('discord_id', uid).maybeSingle(), 'lang'), l: string = (pick && LANGS[pick.lang] && pick.lang) || 'en', myName = String(i.member.nick || i.member.user.global_name || i.member.user.username);
+  if (String(i.guild_id) !== GID || !/^\d{5,25}$/.test(uid)) return reply('Sorry, I don’t know that one');
+  // forms have to be there within three seconds, so they don't wait for the database: the language comes with the button, or has a second to be found
+  const form = ['rep_al', 'rep_g', 'rep_ba'].includes(id), mod = !!(big(i.member.permissions) & MOD), myName = String(i.member.nick || i.member.user.global_name || i.member.user.username);
+  const mine = (async () => { const { data } = await db.from('lang_pick').select('lang').eq('gid', GID).eq('discord_id', uid).maybeSingle(); return data && LANGS[data.lang] ? String(data.lang) : 'en'; })().catch(() => 'en');
+  const loc = String(i.locale || 'en').slice(0, 2), l = LANGS[z] ? z : form ? await Promise.race([mine, new Promise<string>(k => setTimeout(() => k(REP_LANGS.includes(loc) ? loc : 'en'), 1100))]) : await mine;
+  const [r, tok] = form ? [{} as Rep, ''] : await Promise.all([loadRep(db), getTok()]); if (!form && !r.on && !mod) return reply('⏳ This isn’t open yet, try again soon');
   const finish = (fn: () => Promise<string | { text: string; rows?: J[] }>, update = false) => { later((async () => { let q: string | { text: string; rows?: J[] };
     try { q = await fn(); } catch (e) { console.error(e); q = 'Something went wrong, please try again in a minute'; } const o = typeof q === 'string' ? { text: q } : q;
     await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: o.text, components: o.rows || [], allowed_mentions: none }); })()); return update ? { type: 6 } : { type: 5, data: { flags: 64 } }; };
@@ -200,12 +204,12 @@ export async function repInteraction(i: J, tok: string, db: J, later: (p: Promis
   // ----- plunder report: what happened → which alliance → the form -----
   if (id === 'rep_k' && KIND[x]) {
     const al = (await allies(db)).filter(a => a.rank < 900).slice(0, 100), rows: J[] = [];
-    for (let n = 0; n < al.length; n += 25) { const part = al.slice(n, n + 25); rows.push(row({ type: 3, custom_id: `rep_al:${x}:${n}`, placeholder: `${part[0].tag} … ${part[part.length - 1].tag}`, options: part.map(a => ({ label: a.tag, value: a.tag })) })); }
-    rows.push(row(btn(`rep_al:${x}:none`, say(l, 2)))); return reply(`${KIND[x][0]} **${rt(l, 5)}**`, rows.slice(-5));
+    for (let n = 0; n < al.length; n += 25) { const part = al.slice(n, n + 25); rows.push(row({ type: 3, custom_id: `rep_al:${x}:${n}:${l}`, placeholder: `${part[0].tag} … ${part[part.length - 1].tag}`, options: part.map(a => ({ label: a.tag, value: a.tag })) })); }
+    rows.push(row(btn(`rep_al:${x}:none:${l}`, say(l, 2)))); return reply(`${KIND[x][0]} **${rt(l, 5)}**`, rows.slice(-5));
   }
   if (id === 'rep_al' && KIND[x]) {
-    const t = y === 'none' ? '?' : v[0] || '?', me = await person(db, uid);
-    return { type: 9, data: { custom_id: `rep_m:${x}:${t}`, title: rt(l, KIND[x][1]).slice(0, 45), components: [box(rt(l, 6), text('me', 8, { value: me && me.ok ? me.tag : '' })), box(rt(l, 7), text('hit', 40, { value: me ? me.name : '' })), ...(t === '?' ? [box(rt(l, 11), text('tag', 8))] : []), box(rt(l, 8), text('who', 40)),
+    const t = y === 'none' ? '?' : v[0] || '?', me = parseNick(myName) || { tag: '', name: myName };
+    return { type: 9, data: { custom_id: `rep_m:${x}:${t}`, title: rt(l, KIND[x][1]).slice(0, 45), components: [box(rt(l, 6), text('me', 8, { value: me.tag })), box(rt(l, 7), text('hit', 40, { value: me.name })), ...(t === '?' ? [box(rt(l, 11), text('tag', 8))] : []), box(rt(l, 8), text('who', 40)),
       box(rt(l, 9), { type: 19, custom_id: 'pic', min_values: 1, max_values: 5, required: true }), ...(t === '?' ? [] : [box(rt(l, 10), text('note', 500, { style: 2, required: false }))])] } };
   }
   if (id === 'rep_m' && KIND[x]) {
