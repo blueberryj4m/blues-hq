@@ -52,7 +52,7 @@ export function posts(rows: (Row & { tr: string })[], head: string, pic = 'pic')
   flush(); return out;
 }
 const PIC: Record<string, string> = { ru: 'картинка', de: 'Bild', fr: 'image', es: 'imagen', ja: '画像', uk: 'картинка', pt: 'imagem', it: 'immagine', pl: 'obrazek', tr: 'resim', nl: 'afbeelding', sv: 'bild', el: 'εικόνα', vi: 'hình', zh: '图片', ko: '사진' };
-const HEAD: Record<string, [string, string]> = {
+export const HEAD: Record<string, [string, string]> = {
   ru: ['📜 **Сообщения за последние 7 дней**\n-# Переведено автоматически, возможны ошибки', '📜 **Гайды и сообщения из английского канала**\n-# Обычные сообщения переведены автоматически, возможны ошибки'],
   de: ['📜 **Die Nachrichten der letzten 7 Tage**\n-# Automatisch übersetzt, Fehler sind möglich', '📜 **Guides und Nachrichten aus dem englischen Kanal**\n-# Normale Nachrichten sind automatisch übersetzt, Fehler sind möglich'],
   fr: ['📜 **Les messages des 7 derniers jours**\n-# Traduits automatiquement, il peut y avoir des erreurs', '📜 **Les guides et messages du salon anglais**\n-# Les messages normaux sont traduits automatiquement, il peut y avoir des erreurs'],

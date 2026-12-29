@@ -406,7 +406,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         await fix(x, { name: `${LANGS[l].flag} ${c.names[l]}`, permission_overwrites: [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) }, ...sees.map(id => ({ id, type: 0, allow: String(P.VIEW), deny: '0' })), { id: w.self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: w.babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }] }, `${l} ${c.key}`); }
       for (const [id, names] of listOf(s, l)) { const x = w.chans.find(y => y.id === cm[id]), o = w.orig(id); if (!x || !o) continue;
         const ow = copyOverwrites(o.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(o.permission_overwrites, ow, w.perms, lr); if (bad.length) throw new Error(`${l} ${o.name}: ${bad.join('; ')}`);
-        const cat = tr[(CATS.find(c => c.ch.includes(id)) || CATS[0]).key]; await fix(x, { name: names[l], topic: `= #${o.name}`, permission_overwrites: ow, ...(cat ? { parent_id: cat } : {}) }, `${l} ${o.name}`); } }
+        const cat = tr[(CATS.find(c => c.ch.includes(id)) || CATS[0]).key]; await fix(x, { name: names[l], ...(x.type === 15 ? {} : { topic: `= #${o.name}` }), permission_overwrites: ow, ...(cat ? { parent_id: cat } : {}) }, `${l} ${o.name}`); } }
     return { done: !left, left, changed: out };
   }
   if (a === 'verify') { // compares every copy as it really is with its original
