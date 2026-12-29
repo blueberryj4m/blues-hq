@@ -94,7 +94,7 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'oldthreads') { // reads only: every open thread, who made it, and (b.ch) the last messages of those channels: "id author|webhook time first words"
     const th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), out: J = {}; if (!th.ok) throw new Error('threads: ' + th.status);
-    for (const id of (b.ch || []) as string[]) { const r = await call(tok, 'GET', `/channels/${id}/messages?limit=${Number(b.n) || 30}`); out[id] = r.ok ? (r.j as J[]).map(m => [m.id, m.webhook_id ? 'w:' + m.author.username : m.author.username, String(m.timestamp).slice(5, 19), m.type, String(m.content || '').slice(0, 60), (m.attachments || []).length + (m.embeds || []).length]) : r.status; }
+    for (const id of (b.ch || []) as string[]) { const r = await call(tok, 'GET', `/channels/${id}/messages?limit=${Number(b.n) || 30}`); out[id] = r.ok ? (r.j as J[]).map(m => [m.id, m.webhook_id ? 'w:' + m.author.username : m.author.username, String(m.timestamp).slice(5, 19), m.type, b.full ? [m.content, ...(m.message_snapshots || []).map((q: J) => q.message.content)].join('\n').slice(0, 4000) : String(m.content || '').slice(0, 60), (m.attachments || []).length + (m.embeds || []).length]) : r.status; }
     return { th: b.ch ? undefined : (th.j.threads as J[]).map(t => [t.id, t.parent_id, t.owner_id, t.message_count, t.name.slice(0, 40)]), out };
   }
   if (a === 'oldread') { // b.days for the chats, everything for the guide channels, up to b.until

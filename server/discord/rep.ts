@@ -305,6 +305,10 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
     for (const k in CH) { const c = CH[k], see = b.open || k === 'desk' ? c.see : '', ow = rightsFor(see, '', g, [], self, BABEL).filter(q => q.id !== BABEL), was = (ch.j as J[]).find(q => q.id === n.ch![k]);
       if (!was) { out.push('new ' + c.name); if (b.go) { n.ch![k] = String(ok(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: c.name, type: 0, topic: c.topic, parent_id: HOMES[c.cat], permission_overwrites: ow }, 'Report bot'), c.name).id); await saveRep(db, n); } }
       else if (b.open && !was.permission_overwrites.some((q: J) => q.id === PL || q.id === g.L)) { if (!c.see) continue; out.push('open ' + c.name); if (b.go) ok(await call(tok, 'PATCH', `/channels/${was.id}`, { permission_overwrites: ow }, 'Report bot'), c.name); } }
+    { // the two report pages stand around the reports forum
+      const rep = String((s.ids || {}).rep), kids = (ch.j as J[]).filter(q => q.parent_id === HOMES.server).sort((p, q) => p.position - q.position || (big(p.id) < big(q.id) ? -1 : 1)).map(q => String(q.id)), rest = kids.filter(q => q !== n.ch!.page && q !== n.ch!.gen), k = rest.indexOf(rep), want = [...rest.slice(0, k), n.ch!.page, rep, n.ch!.gen, ...rest.slice(k + 1)];
+      if (k >= 0 && n.ch!.page && n.ch!.gen && kids.includes(n.ch!.page) && kids.includes(n.ch!.gen) && want.join() !== kids.join()) { out.push('order'); if (b.go) ok(await call(tok, 'PATCH', `/guilds/${GID}/channels`, want.map((id, position) => ({ id, position }))), 'order'); }
+    }
     const forum = (ch.j as J[]).find(q => q.id === (s.ids || {}).rep), old = (forum.available_tags || []) as J[], miss = TAGS.filter(t => !old.some(q => q.name === t[1]));
     if (miss.length) { out.push('labels ' + miss.map(t => t[1]).join(', ')); if (b.go) forum.available_tags = ok(await call(tok, 'PATCH', `/channels/${forum.id}`, { available_tags: [...old, ...miss.map(t => ({ name: t[1], emoji_name: t[2] }))] }, 'Report bot'), 'labels').available_tags; }
     for (const [k, name] of TAGS) { const q = (forum.available_tags || []).find((z: J) => z.name === name); if (q) n.tags![k] = q.id; }
@@ -315,6 +319,14 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
       if (n.msgs![k]) { if (b.go) out.push(`${k} page ${(await call(tok, 'PATCH', `/channels/${n.ch![c]}/messages/${n.msgs![k]}`, body)).status}`); continue; }
       out.push('page ' + k); if (!b.go) continue; const q = ok(await call(tok, 'POST', `/channels/${n.ch![c]}/messages`, body), k); n.msgs![k] = String(q.id); await call(tok, 'PUT', `/channels/${n.ch![c]}/pins/${q.id}`); }
     if (b.go) await saveRep(db, n); return { out, rep: n };
+  }
+  if (b.a === 'reprules') { // once: the rules of the two old complaint channels in every language, under BabelBot's copies, which stayed in English. The texts are in app_kv 'rep376_rules' = { lang: [13 parts] }
+    const s = await loadState(db), t = must<J>(await db.from('app_kv').select('v').eq('k', 'rep376_rules').maybeSingle(), 'rules').v as Record<string, string[]>, done: Record<string, string> = { ...((r as J).rules || {}) }, th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), out: J[] = [];
+    for (const l in t) for (const [icon, x] of [['💥 S', [0, 2, 3, -1, 5, 6, 7, 8, 9, 12]], ['🐫 P', [1, 2, 3, 4, 5, 10, 11, 8, 12]]] as [string, number[]][]) {
+      const k = l + icon[0] + icon.length + icon.slice(-1), at = (th.j.threads as J[]).filter(q => q.parent_id === chanIn(s, l, 'rep') && String(q.owner_id) === BABEL && q.name.startsWith(icon)); if (done[k]) continue; if (at.length !== 1 || t[l].length !== 13) { out.push([k, at.length, t[l].length]); continue; }
+      const content = x.filter(q => q >= 0).map(q => q < 2 ? `**${t[l][q]}**\n` : q === 5 ? `\n**${t[l][5]}**` : q > 5 && q < 12 ? '- ' + t[l][q] : q === 12 ? '\n' + t[l][q] : t[l][q]).join('\n'); if (!b.go) { out.push([k, content.length]); continue; }
+      const m = await call(tok, 'POST', `/channels/${at[0].id}/messages`, { content, allowed_mentions: none, flags: 4096 }); if (!m.ok) { out.push([k, m.status]); continue; } done[k] = String(m.j.id); await saveRep(db, { ...(await loadRep(db)), rules: done } as Rep); }
+    return { posted: Object.keys(done).length, out };
   }
   if (b.a === 'repnews') { // once: a line in announcements in every language about the two new pages. Pings nobody
     const s = await loadState(db), news = { ...(r.news || {}) }, todo = langs(s).filter(l => !news[l]), text = (l: string) => `🚨 <#${r.ch!.page}>\n${rt(l, 0)}\n\n📝 <#${r.ch!.gen}>\n${rt(l, 1)}`; if (!b.go) return { todo, sample: text(todo[0] || 'en') };
