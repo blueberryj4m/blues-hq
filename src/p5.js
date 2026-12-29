@@ -27,6 +27,8 @@ const tWhen = ms => { const d = new Date(ms); if (SET.local) return `${myDay(d)}
 // Covert Ops ping CO_MIN minutes before (Blue, 22 Dec: "It should be set for 3 mins before the time recorded on the screen"; 23 Dec: "make the covert op timers finish 2 mins before. 3 mins too much"),
 // the rest 5 minutes before. Covert Ops start on "2 min before" until someone picks another option.
 const CO_MIN = 2;
+// ⏰ alarm links on (iPhone, alarms on in Me) and 📳 Ping only off (Blue, 29 Dec: "silent alarms if needed"): one switch for every timer button
+const alOn = () => !!(DEV.alarm && IOS && !DEV.tbuzz);
 const earlyMin = kind => ['claim', 'help', 'plunder'].includes(kind) ? CO_MIN : 5;
 const pingOf = (kind, p, end) => p === 'none' ? null : p === 'early' && end - earlyMin(kind) * 6e4 > now() ? end - earlyMin(kind) * 6e4 : end;
 const pingDef = kind => DEV.tping || (['claim', 'help', 'plunder', 'minister'].includes(kind) ? 'early' : 'end');
@@ -119,7 +121,7 @@ const evtHas = (start, lab, mins) => tmLocal().some(t => t.srv === SET.srv && is
 function evtRow(k, r) {
   const start = +at(k, r.h), lab = evtLab(r);
   return `<li class="evtm"><span class="small">⏱️ Timer, ping me before it starts:</span>${[10, 5].filter(m => start - m * 6e4 > now()).map(m => { const has = evtHas(start, lab, m), t = `${has ? '✓ ' : ''}${m} min`;
-    return DEV.alarm && IOS && !has ? `<a class="chip tk" href="#" data-evtm="${k}|${r.h}|${m}">${t}</a>` : `<button class="chip tk${has ? ' on' : ''}" data-evtm="${k}|${r.h}|${m}"${has ? ' disabled' : ''}>${t}</button>`; }).join('')}</li>`;
+    return alOn() && !has ? `<a class="chip tk" href="#" data-evtm="${k}|${r.h}|${m}">${t}</a>` : `<button class="chip tk${has ? ' on' : ''}" data-evtm="${k}|${r.h}|${m}"${has ? ' disabled' : ''}>${t}</button>`; }).join('')}</li>`;
 }
 function evtOp(key, a) {
   const [k, hs, ms] = String(key).split('|'), h = +hs, mins = +ms, r = events(SRV[SET.srv], k).rows.find(x => x.h === h) || (h === pickH(SRV[SET.srv]) ? { e: '🐪', n: 'Caravan coachman picked' } : null);
@@ -143,10 +145,10 @@ ${TM.msg ? `<p class="small tmsg">${esc(TM.msg)}</p>` : ''}
 ${run.length ? run.map(row).join('') : `<p class="small muted" style="margin:0 0 8px">No timers running. Add one so you never miss a claim, a plunder or your minister turn.</p>`}
 ${done.length ? `<details class="tdone"><summary class="small muted">${done.length} finished</summary>${done.map(row).join('')}<button class="btn alt sm" data-tmclear style="margin-top:6px">Clear finished</button></details>` : ''}
 ${run.length > 1 ? `<button class="btn alt sm" data-tmicsall style="margin:6px 0 0">📅 Add all to my calendar</button>` : ''}
-<div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 2 minutes before it ends.</span>${QOPS.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${DEV.alarm && IOS ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : ''}</div>
+<div class="tquick"><span class="small">⚡ Started a Covert Op? Tap its length for a ping 2 minutes before it ends.</span>${QOPS.map(h => alOn() ? `<a class="chip tk" href="#" data-tquick="${h}">${qShow(h)}</a>` : `<button class="chip tk" data-tquick="${h}">${qShow(h)}</button>`).join('')}${alOn() ? '<span class="small muted">⏰ It sets a phone alarm too.</span>' : DEV.alarm && IOS ? '<span class="small muted">📳 <span>Ping only, no phone alarm</span></span> <button class="chip" data-tfbuzz>⏰ <span>Set an alarm too</span></button>' : IOS ? `<span class="small muted">Pings only.</span> ${alGo('Turn on phone alarms')}` : ''}</div>
 ${(() => { const R = sbCur(5); if (!R) return ''; const [e, nm] = SBN[R.r];
-  return `<div class="tquick" id="tsb"><span class="small">${e} <span>Survival Battle round: tap for a ping before it ends.</span></span><span class="small muted"><span>${R.start <= now() ? 'On now:' : 'Next:'}</span> <b>${esc(nm)}</b> <span>ends</span> <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tsb="${m}">${e} <span>${m} min before</span></a>` : `<button class="chip tk" data-tsb="${m}">${e} <span>${m} min before</span></button>`).join('')}</div>`; })()}
-<div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => DEV.alarm && IOS ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
+  return `<div class="tquick" id="tsb"><span class="small">${e} <span>Survival Battle round: tap for a ping before it ends.</span></span><span class="small muted"><span>${R.start <= now() ? 'On now:' : 'Next:'}</span> <b>${esc(nm)}</b> <span>ends</span> <span>${esc(tWhen(R.end))}</span> · <b class="cd">${inTxt(R.end - now())}</b> <span>to go</span></span>${QSB.map(m => alOn() ? `<a class="chip tk" href="#" data-tsb="${m}">${e} <span>${m} min before</span></a>` : `<button class="chip tk" data-tsb="${m}">${e} <span>${m} min before</span></button>`).join('')}</div>`; })()}
+<div class="tquick"><span class="small">🛡️ Shield up? Tap its length for a ping 5 minutes before it drops. Other lengths: use Other below.</span>${QSH.map(h => alOn() ? `<a class="chip tk" href="#" data-tshield="${h}">${shShow(h)}</a>` : `<button class="chip tk" data-tshield="${h}">${shShow(h)}</button>`).join('')}</div>
 <div class="tkinds">${TK.map(([k, ic, nm]) => `<button class="chip tk${TF && TF.kind === k ? ' on' : ''}" data-tmk="${k}">${ic} ${k === 'other' ? 'Other' : esc(nm.replace('Covert Ops ', ''))}</button>`).join('')}</div>
 ${TF ? tmForm() : `<p class="small muted" style="margin:6px 0 0">Pick one to add a timer${tmOnline() ? `. Your phone gets a ping when it’s time. If that ping comes early, the timer goes off again ${TM_LAST} minutes before the end` : ''}.</p>`}
 ${noPush ? `<p class="note">Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.</p>` : ''}
@@ -247,7 +249,7 @@ ${tmOcrView()}
 ${TF.left && !ms ? `<p class="small bad" style="margin:2px 0">Type it like 2:14:05, 45:10, 1d 03:22:10 or 2h 5m.</p>` : ms ? `<p class="small muted" style="margin:2px 0">Ends <b>${esc(tWhen(base + ms))}</b>${base < now() - 6e4 ? ` (counted from when the screenshot was saved, ${inTxt(now() - base)} ago)` : ''}.</p>` : ''}
 <label class="fl">${k === 'other' ? 'What’s it for?' : 'Note (optional)'} <input id="tfn" type="text" maxlength="40" placeholder="${k === 'other' ? 'e.g. Shield ends' : 'e.g. UR op'}" value="${esc(TF.note || '')}" data-tf="note"></label>
 ${tmPing()}
-<div class="pbtns">${addBtn('data-tfadd', 'Add timer', !!ms && (k !== 'other' || !!(TF.note || '').trim() || (DEV.alarm && IOS)))}<button class="btn alt sm" data-tfx>Cancel</button></div>${alNote(ms)}</div>`;
+<div class="pbtns">${addBtn('data-tfadd', 'Add timer', !!ms && (k !== 'other' || !!(TF.note || '').trim() || alOn()))}<button class="btn alt sm" data-tfx>Cancel</button></div>${alNote(ms)}</div>`;
 }
 function tmPing() {
   if (!tmOnline()) return '';
@@ -429,6 +431,8 @@ function timerClick(b) {
   if (d.tfp) { TF.ping = d.tfp; DEV.tping = d.tfp; saveDev(); render(); return true; }
   if ('tfsil' in d) { DEV.tsilent = !DEV.tsilent; saveDev(); render(); return true; }
   if ('tfbuzz' in d) { DEV.tbuzz = DEV.tbuzz ? 0 : 1; saveDev(); render(); return true; }
+  if ('goalarm' in d) { goAlarm('alarms'); return true; }
+  if ('goquiet' in d) { goAlarm('alquiet'); return true; }
   if (d.opf) { const f = OCR.f || (OCR.f = { up: false, r: ['UR', 'SSR'] }); if (d.opf === 'up') f.up = !f.up; else f.r = f.r.includes(d.opf) ? f.r.filter(x => x !== d.opf) : f.r.concat(d.opf); opsPick(); render(); return true; }
   if ('opsadd' in d) { opsAdd(); return true; }
   if ('opsall' in d) { OCR.all = 1; opsPick(); render(); return true; }
@@ -469,10 +473,15 @@ function tfGo() {
 // (the soonest one when several are added at once, since the shortcut sets one alarm a tap)
 // Blue, 29 Dec: "i want the option to have them be silent alarms if needed", "like just haptics". The alarm shortcut can't pick an alarm's sound
 // (Create Alarm only takes a time and a label), so 📳 Ping only (DEV.tbuzz) skips the alarm and keeps the ping, which only buzzes when the phone is on silent
-const addBtn = (attr, txt, on) => DEV.alarm && IOS && !DEV.tbuzz && on ? `<a class="btn sm" href="#" ${attr}>${txt}</a>` : `<button class="btn sm" ${attr}${on ? '' : ' disabled'}>${txt}</button>`;
-const alNote = (on, n) => !(DEV.alarm && IOS && on) ? '' : DEV.tbuzz
-  ? `<p class="small muted" style="margin:4px 0 0"><span>📳 Ping only, no phone alarm. On silent the ping just buzzes</span> <button class="chip" data-tfbuzz>⏰ <span>Set an alarm too</span></button></p>`
-  : `<p class="small muted" style="margin:4px 0 0"><span>${n > 1 ? '⏰ It sets a phone alarm for the soonest one too, 2 minutes before it ends' : '⏰ It sets a phone alarm too, 2 minutes before it ends'}</span> <button class="chip" data-tfbuzz>📳 <span>Ping only</span></button></p>`;
+const addBtn = (attr, txt, on) => alOn() && on ? `<a class="btn sm" href="#" ${attr}>${txt}</a>` : `<button class="btn sm" ${attr}${on ? '' : ' disabled'}>${txt}</button>`;
+const alNote = (on, n) => !(IOS && on) ? '' : !DEV.alarm
+  ? `<p class="small muted" style="margin:4px 0 0"><span>This only pings you. Want a phone alarm that rings even on silent?</span> ${alGo('Turn on phone alarms')}</p>`
+  : DEV.tbuzz
+  ? `<p class="small muted" style="margin:4px 0 0"><span>📳 Ping only, no phone alarm. On silent the ping just buzzes</span> <button class="chip" data-tfbuzz>⏰ <span>Set an alarm too</span></button> <button class="chip" data-goquiet>🔔 <span>Alarm that only vibrates</span></button></p>`
+  : `<p class="small muted" style="margin:4px 0 0"><span>${n > 1 ? '⏰ It sets a phone alarm for the soonest one too, 2 minutes before it ends' : '⏰ It sets a phone alarm too, 2 minutes before it ends'}</span> <button class="chip" data-tfbuzz>📳 <span>Ping only</span></button> <button class="chip" data-goquiet>🔔 <span>Alarm that only vibrates</span></button></p>`;
+// Blue, 29 Dec: "have it take me directly to where i can do that if i press it": alarms off on iPhone = a button to the switch in Me
+const alGo = txt => `<button class="chip" data-goalarm>⏰ <span>${txt}</span></button>`;
+function goAlarm(id) { tab = 'me'; render(); setTimeout(() => { const n = document.getElementById(id) || document.getElementById('alarms'); if (n) { n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.classList.add('qsflash'); setTimeout(() => n.classList.remove('qsflash'), 1800); } }, 80); }
 const alAt = end => end - TM_LAST * 6e4 > now() ? end - TM_LAST * 6e4 : end;
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a[data-tfadd], a[data-opsadd]'); if (!a) return;

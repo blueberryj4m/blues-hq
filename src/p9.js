@@ -104,18 +104,24 @@ function alarmCard() {
   if (!IOS) return `<section class="card"><h2>⏰ Alarms on silent</h2><p class="small muted" style="margin:0">On iPhone and iPad, a ⏰ button can put a real alarm in the Clock app, so it rings even on silent. On Android, tap 📅 next to a timer to add a calendar alert instead.</p></section>`;
   const on = !!DEV.alarm;
   return `<section class="card" id="alarms"><h2>⏰ Alarms on silent</h2>
-<p class="small" style="margin:0 0 8px">Pings follow your silent switch. Alarms don’t. With the free <b>Blues HQ Alarm</b> shortcut, one tap on ⏰ next to a timer or event puts an alarm in your Clock app.</p>
+<p class="small" style="margin:0 0 8px">A ping is easy to miss, because it follows your silent switch. A phone alarm rings even on silent. Turn these on and every timer you add in ⏱️ My timers also puts an alarm in your Clock app, 2 minutes before it ends. It uses the free <b>Blues HQ Alarm</b> shortcut.</p>
 <ol class="small alo">
 <li>${ALARM_GET ? `<a class="btn sm" href="${esc(ALARM_GET)}" target="_blank" rel="noopener">Get the shortcut</a> then tap <b>Add Shortcut</b>.` : 'Blue is finishing the shortcut. The button to get it will show up here.'}</li>
-<li><label><input type="checkbox" data-alarmon${on ? ' checked' : ''}> Show ⏰ alarm buttons</label></li>
+<li><label><input type="checkbox" data-alarmon${on ? ' checked' : ''}> <b>Turn on phone alarms</b></label></li>
 ${on ? '<li><button class="btn alt sm" data-alarmtest>Test it</button> <span class="muted">sets an alarm 2 minutes from now. Tap <b>Open</b> if your iPhone asks.</span></li>' : ''}
 </ol>
+${on ? `<div class="alquiet small" id="alquiet"><p style="margin:8px 0 4px"><b>📳 Want it quiet?</b> Pick one:</p>
+<ul class="alo">
+<li><label><input type="checkbox" data-tbuzzme${DEV.tbuzz ? ' checked' : ''}> <b>Ping only, no alarms</b></label> <span class="muted">You still get the ping. On silent it just buzzes once.</span></li>
+<li><b>An alarm that only vibrates:</b> <span class="muted">tap the button, then tap Edit, tap the alarm, tap Sound, scroll down and pick None, then tap Back and Save. It keeps vibrating until you stop it.</span><br><a class="btn alt sm" href="clock-alarm://" style="margin-top:4px">🔔 Open my Clock alarms</a></li>
+</ul></div>` : ''}
 ${on ? `<p class="small" style="margin:0 0 4px"><b>Set an alarm by itself when I tick:</b></p><div class="chips ckal">${CYC.map(c => `<label class="small"><input type="checkbox" data-ckalrow="${c[0]}"${(DEV.ckal || []).includes(c[0]) ? ' checked' : ''}> ${esc(c[1])}</label>`).join('')}</div>
 <p class="small muted" style="margin:4px 0 8px">Off unless you pick it. Ticking any of them still pings you when it’s ready again, and Covert Ops timers you start in ⏱️ My timers set their alarm as you start them.</p>` : ''}
-<p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p>
-<p class="small" style="margin:8px 0 0"><a class="btn alt sm" href="clock-alarm://">🔔 Change the alarm sound</a> <span class="muted">opens your Clock app’s alarms. Tap Edit, tap an alarm, then Sound.</span></p></section>`;
+<p class="small muted" style="margin:0">⏰ shows for things in the next 24 hours. Clear old alarms in the Clock app now and then.</p></section>`;
 }
 document.addEventListener('change', e => { if (!e.target.dataset || !('alarmon' in e.target.dataset)) return; DEV.alarm = e.target.checked ? 1 : 0; saveDev(); render(); });
+// Blue, 29 Dec: "have it take me directly to where i can do that if i press it. and make it all suuuper clwear": 📳 Ping only is a switch here too
+document.addEventListener('change', e => { if (!e.target.dataset || !('tbuzzme' in e.target.dataset)) return; DEV.tbuzz = e.target.checked ? 1 : 0; saveDev(); render(); });
 // Blue, 28 Dec: "only have the *automatic* timer set for the ones I request. like the help and claim and all that, not for tasks unless specified":
 // a tick in My day runs the alarm shortcut only for the timed rows picked here (none to start with); the ping comes either way
 document.addEventListener('change', e => { const r = e.target.dataset && e.target.dataset.ckalrow; if (!r) return; const l = new Set(DEV.ckal || []); e.target.checked ? l.add(r) : l.delete(r); DEV.ckal = [...l]; saveDev(); render(); });

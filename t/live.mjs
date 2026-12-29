@@ -1520,6 +1520,8 @@ ok(await p.isVisible('#alarms') && /Blues HQ Alarm/.test(await p.textContent('#a
 ok(/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(await p.getAttribute('#alarms a[href*="icloud.com/shortcuts"]', 'href').catch(() => '') || ''), 'Get the shortcut links to Blue’s iCloud shortcut');
 await p.check('[data-alarmon]'); await p.waitForTimeout(250);
 ok(await p.isVisible('[data-alarmtest]') && await noSide(p), 'turning on ⏰ buttons shows Test it, fits 320 px');
+// Blue, 29 Dec: "have it take me directly to where i can do that if i press it. and make it all suuuper clwear"
+ok(await p.isVisible('#alquiet [data-tbuzzme]') && (await p.getAttribute('#alquiet a[href="clock-alarm://"]', 'href').catch(() => '')) === 'clock-alarm://' && /scroll down and pick None/.test(await p.textContent('#alquiet')) && await noSide(p), 'Me → Alarms: 📳 Want it quiet? has the Ping only switch and 🔔 Open my Clock alarms with the vibrate-only steps');
 await subTo(p, 'today', 'day'); if ((await p.getAttribute('[data-ck="stam"]', 'aria-pressed')) === 'true') { await p.click('[data-ck="stam"]'); await p.waitForTimeout(400); }
 // Blue, 28 Dec: "only have the *automatic* timer set for the ones I request ... not for tasks unless specified": rows run the alarm on a tick only once picked in Me
 ok(await p.evaluate(() => { const a = document.querySelector('[data-ck="stam"]'), b = document.querySelector('[data-ck="donate"]'); return !!a && a.tagName === 'BUTTON' && (!b || b.tagName === 'BUTTON'); }), 'iPhone with alarms on: ticking a timed row only pings until you pick it for alarms');
@@ -1564,8 +1566,13 @@ await subTo(p, 'today', 'timers');
   ok(!!(await p.$('#timers a[data-tfadd]')), 'a typed Covert Ops Help timer’s Add timer is an alarm link too');
   await p.click('#timers [data-tfbuzz]'); await p.waitForTimeout(150);
   ok(!!(await p.$('#timers button[data-tfadd]')) && !(await p.$('#timers a[data-tfadd]')) && /Ping only, no phone alarm/.test(await p.textContent('#timers')), '📳 Ping only: Add timer just saves it with its ping, no alarm');
+  ok(!!(await p.$('#timers button[data-tquick="4"]')) && !(await p.$('#timers a[data-tquick]')) && !(await p.$('#timers a[data-tshield]')) && !/It sets a phone alarm too\./.test(await p.textContent('#timers')), '📳 Ping only covers the quick Covert Ops and shield buttons too');
   await p.click('#timers [data-tfbuzz]'); await p.waitForTimeout(150); await p.click('[data-tfx]'); await p.waitForTimeout(150); }
 await tabTo(p, 'me'); await p.uncheck('[data-alarmon]'); await p.waitForTimeout(200); await tabTo(p, 'today');
+await subTo(p, 'today', 'timers');
+{ ok(!!(await p.$('#timers [data-goalarm]')) && !(await p.$('#timers a[data-tquick]')), 'alarms off: My timers shows ⏰ Turn on phone alarms');
+  await p.click('#timers [data-goalarm]'); await p.waitForTimeout(500);
+  ok(await p.isVisible('#alarms [data-alarmon]'), 'Turn on phone alarms jumps straight to the switch in Me'); await tabTo(p, 'today'); }
 await subTo(p, 'today', 'day'); ok(!(await p.$('.ckcy a.al')), 'turning it off hides the ⏰ buttons');
 await ctx.close();
 ({ ctx, p } = await phone('android'));
