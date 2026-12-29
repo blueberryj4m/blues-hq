@@ -35,6 +35,7 @@ export function archived(ow: Ow[], bots: string[], named: string[]): Ow[] {
   return out.some(x => x.id === GID) ? out : [o(GID, 0n, TALK), ...out];
 }
 
+export const readOnly = (ow: Ow[], bots: string[]): Ow[] => { const n = ow.map(x => bots.includes(x.id) ? x : { ...x, allow: String(big(x.allow) & ~TALK), deny: String(x.id === GID ? big(x.deny) | TALK : big(x.deny)) }); return n.some(x => x.id === GID) ? n : [o(GID, 0n, TALK), ...n]; };
 export async function mvOp(b: J, tok: string, db: J): Promise<J> {
   const a = String(b.a);
   if (a === 'mvlook') { // reads only: every channel that isn't a language copy
@@ -127,6 +128,12 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
     let cleaned = 0; for (const p of picks) { const off = (x: string) => done.includes(x) && !((w.ch.find(c => c.id === x) || {}).permission_overwrites || []).some((y: Ow) => !(x in ARCHIVE) && y.type === 1 && y.id === p.discord_id && isOurs(y));
       const hid = (p.hid || []).filter((x: string) => !off(x)), named = (p.named || []).filter((x: string) => !off(x)); if (hid.length === (p.hid || []).length && named.length === (p.named || []).length) continue; cleaned++; if (go) { const r = await db.from('lang_pick').update({ hid, named }).eq('gid', GID).eq('discord_id', p.discord_id); if (r.error) throw new Error(r.error.message); } }
     return { out, todo, cleaned };
+  }
+  if (a === 'mvread') { // nobody types in the archive any more (Ellie, 29 Dec: "don't let anyone type on the archived chats"). Who can read what stays as it is. Admins can't be stopped, Discord always lets them
+    const w = await read(), out: string[] = [], fail: string[] = [];
+    for (const c of w.ch) { if (c.id !== HOMES.archive && c.parent_id !== HOMES.archive) continue; const ow = c.permission_overwrites as Ow[], n = readOnly(ow, w.bots); if (rows(n) === rows(ow)) continue;
+      const who = ow.filter(x => !w.bots.includes(x.id) && big(x.allow) & TALK).length; out.push(`${c.name}${who ? `: ${who} could write by a rule of their own` : ''}`); if (go) { const r = await call(tok, 'PATCH', `/channels/${c.id}`, { permission_overwrites: n }, 'Archive is read only'); if (!r.ok) fail.push(`${c.name}: ${r.status}`); } }
+    return { out, fail };
   }
   if (a === 'mvpos') { // the order of everything: the English categories first, the languages below, ARCHIVE last
     const w = await read(), id = ids(), made = m.made || {}, order: J[] = [], at = (x: string | undefined, position: number) => { if (x && w.ch.some(c => c.id === x)) order.push({ id: x, position }); };
