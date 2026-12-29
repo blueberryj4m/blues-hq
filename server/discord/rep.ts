@@ -301,7 +301,7 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'repstate') return { rep: r };
   if (b.a === 'repset') { const n = { ...r, ...b.set }; await saveRep(db, n); return { rep: n }; }
   if (b.a === 'repdue') return await due(tok, db, !!b.force);
-  if (b.a === 'reptest') return { said: await submit(tok, db, r, { kind: 'cara', uid: String(b.uid), name: '376 Helper', l: 'en', tag: 'TEST', hit: 'Test player', who: 'Test', whoTag: 'TEST', note: 'Only a test of the report bot, please ignore', files: [{ url: String(b.pic), size: 1, content_type: 'image/png', filename: 'test.png' }], id: 900001 }) };
+  if (b.a === 'reptest') return { said: await submit(tok, db, r, { kind: String(b.kind || 'cara'), uid: String(b.uid), name: '376 Helper', l: 'en', tag: 'TEST', hit: 'Test player', who: 'Test', whoTag: 'TEST', note: 'Only a test of the report bot, please ignore', files: [{ url: String(b.pic), size: 1, content_type: 'image/png', filename: 'test.png' }], id: Number(b.id) || 900001 }) };
   if (b.a === 'repuntest') { // takes the 🧪 cards out of the log: tries from before the reports were open
     const m = await call(tok, 'GET', `/channels/${r.ch!.log}/messages?limit=100`), me = await call(tok, 'GET', '/users/@me'); if (!m.ok || !me.ok) throw new Error('log: ' + m.status);
     const xs = (m.j as J[]).filter(q => q.author.id === me.j.id && String(q.content).startsWith('🧪')), out: J[] = []; for (const q of xs) out.push([q.id, String(q.content).slice(0, 300), b.go ? (await call(tok, 'DELETE', `/channels/${r.ch!.log}/messages/${q.id}`)).status : 'would go']); return { out, inLog: m.j.length }; }
