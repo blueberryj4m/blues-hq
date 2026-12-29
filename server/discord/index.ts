@@ -6,6 +6,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as webpush from 'jsr:@negrel/webpush@0.5.0';
 import { langInteraction, langOp } from './lang.ts';
 import { langJob, oldOp } from './old.ts';
+import { hqInteraction, hqOp } from './hq.ts';
+import { mvOp } from './move.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB_URL = Deno.env.get('SUPABASE_URL')!;
@@ -235,6 +237,7 @@ Deno.serve(async req => {
       const i = JSON.parse(raw);
       // Server 376's language picker lives in lang.ts; everything else is Blue's HQ logins
       if (i.type === 3 && String(i.data && i.data.custom_id).startsWith('lang_')) return Response.json(await langInteraction(i, (await cfg()).tok || '', db, later));
+      if ((i.type === 3 || i.type === 5) && String(i.data && i.data.custom_id).startsWith('hq_')) return Response.json(await hqInteraction(i, (await cfg()).tok || '', db, later));
       return Response.json(await interaction(i));
     }
     catch (e) { console.error(e); return Response.json(eph('Something went wrong on our side. Try again in a minute.')); }
@@ -243,7 +246,7 @@ Deno.serve(async req => {
     const { data } = await db.from('app_kv').select('v').eq('k', 'lang_secret').maybeSingle();
     const want = data && typeof data.v === 'string' ? data.v : '', got = req.headers.get('x-lang-secret') || '';
     if (want.length < 32 || u8ToHex(await sha(got)) !== u8ToHex(await sha(want))) return new Response('no', { status: 401 });
-    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (String(b.a).startsWith('old') ? oldOp : langOp)(b, tok, db)); }
+    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (/^old/.test(b.a) ? oldOp : /^hq/.test(b.a) ? hqOp : /^mv/.test(b.a) ? mvOp : langOp)(b, tok, db)); }
     catch (e) { console.error(e); return Response.json({ err: String((e as Error).message || e) }, { status: 500 }); }
   }
   const origin = req.headers.get('origin') || '';
