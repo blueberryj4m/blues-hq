@@ -258,6 +258,9 @@ const triOn = (sv, k) => { const r = TRI_ON[sv]; return !!r && k >= r[0] && k <=
 // Dwarven Mine (Blue, 29 Dec: "402 has dwarven mine rn"): server dates [first, last]. With no last day yet it shows only on the day she saw it
 const DWARF_ON = { '402': ['2026-12-29', ''] };
 const dwarfOn = (sv, k) => { const r = DWARF_ON[sv]; return !!r && k >= r[0] && (r[1] ? k <= r[1] : k === r[0]); };
+// Strange Bazaar (Blue, Tue 29 Dec: "376 has strange bazaar", "for 5 days 22hes", so its last day is Sun 3 Jan). PRSM's ended at the 27/28 Dec reset
+const BAZAAR_ON = { '376': ['2026-12-29', '2027-01-03'] };
+const bazaarOn = (sv, k) => { const r = BAZAAR_ON[sv]; return !!r && k >= r[0] && k <= r[1]; };
 const weekType = (cfg, k) => { const n = Math.round((kd(wk(k)) - kd(cfg.week0date)) / 6048e5); return n % 2 === 0 ? cfg.week0 : (cfg.week0 === 'thief' ? 'pandemic' : 'thief'); };
 const cheeseDay = (cfg, k) => Math.round((kd(k) - kd(cfg.cheese0)) / 864e5) % 2 === 0;
 const WEEKN = { thief: '🪙 Thief Week', pandemic: '🦠 Pandemic Week' };
@@ -276,6 +279,7 @@ function events(cfg, k) {
   if (d === 0) { const sb = typeof sunBl === 'function' ? sunBl(Object.keys(SRV).find(x => SRV[x] === cfg), k) : ''; G('👻', sb || 'Shadow Blight or Wandering Phantom', sb ? '' : 'whichever is on'); }
   { const sv = Object.keys(SRV).find(x => SRV[x] === cfg), e = sv && TRI_ON[sv] ? TRI_ON[sv][1] : ''; if (triOn(sv, k)) G('🔺', 'Triangular Arena', `30 challenges a day, ${k === e ? 'last day' : `until ${DN[dow(e)]} ${kd(e).getUTCDate()} ${MN[kd(e).getUTCMonth()]}`}`); }
   { const sv = Object.keys(SRV).find(x => SRV[x] === cfg), e = sv && DWARF_ON[sv] ? DWARF_ON[sv][1] : ''; if (dwarfOn(sv, k)) G('⛏️', 'Dwarven Mine', !e ? 'on now' : k === e ? 'last day today' : `until ${DN[dow(e)]} ${kd(e).getUTCDate()} ${MN[kd(e).getUTCMonth()]}`); }
+  { const sv = Object.keys(SRV).find(x => SRV[x] === cfg), e = sv && BAZAAR_ON[sv] ? BAZAAR_ON[sv][1] : ''; if (bazaarOn(sv, k)) G('🪙', 'Strange Bazaar', k === e ? 'last day today' : `until ${DN[dow(e)]} ${kd(e).getUTCDate()} ${MN[kd(e).getUTCMonth()]}`); }
   if (d === 0) { R(2, '💎', 'Crystal Cluster Valley', 'slot 1 of 4'); R(9, '💎', 'Crystal Cluster Valley', 'slot 2 of 4'); R(18, '💎', 'Crystal Cluster Valley', 'slot 3 of 4'); R(23, '💎', 'Crystal Cluster Valley', 'slot 4 of 4'); G('🧠', 'Quiz of Wisdom'); G('🛠️', 'Gear upgrade event'); }
   if (d === 5) { R(12, '👑', 'Royal City Scramble'); G('🧪', 'Elixir Scramble', 'two of 09:00, 18:00, 23:00'); }
   if (d === 6) { G('💥', 'Raid', 'all day'); const sv = Object.keys(SRV).find(x => SRV[x] === cfg); if (!(sv && noKvk({ srv: sv, k }))) R(12, '⚔️', 'KvK battle'); else { R(1 / 6, '🌋', 'Origin of the Curse', 'round 1 of 2'); R(12.5, '🌋', 'Origin of the Curse', 'round 2 of 2'); } } // Blue, 22 Dec: no KvK means Origin of the Curse that week (round times from the guides)

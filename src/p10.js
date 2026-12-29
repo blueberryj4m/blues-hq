@@ -13,6 +13,7 @@ const SBL = { wander: ['Wandering Phantom', 'Wandering Blights are all over the 
 // One-off events with a last-day line in that alliance's daily mail (server dates)
 const PLAN_ONCE = [
   { srv: '402', last: '2026-12-27', t: 'STRANGE BAZAAR', lines: ['Last day today', 'Unused Strange Coins carry over to the next Bazaar'] },
+  { srv: '376', last: '2027-01-03', t: 'STRANGE BAZAAR', lines: ['Last day today', 'Unused Strange Coins carry over to the next Bazaar'] },
   { srv: '376', last: '2026-12-27', t: 'SURPRISE ENCOUNTER', lines: ['Last day today', 'Do your free Encounter, claim the free pack in Encounter Offer and spend your Surprise Coins in the Encounter Shop'] }];
 const PLAN_GK = { ad: 'Alliance Duel guide', caravan: 'Alliance caravan guide', raid: 'Raid day guide', ooc: 'Origin of the Curse guide', blight: 'Demon Blight damage guide', kw: 'Kingdom War guide', kvk: 'KvK points guide', elixir: 'Elixir sign-up guide', elixirplan: 'Elixir team plan', canyon: 'Canyon Conquest guide', lanes: 'Canyon lanes guide', shop: 'Shop guide', celia: 'Celia’s Hunting Day guide', hunt: 'Hunt Battle guide', crystal: 'Crystal Cluster guide', royal: 'Royal City Scramble guide', pandemic: 'Pandemic Experience guide', cheese: 'Cheese Thief guide', thief: 'Thief Hunt guide', undead: 'Undead Siege guide' };
 // Origin of the Curse, from the guide library (guides-events.md 7): how members earn points
@@ -20,7 +21,7 @@ const OOC_HOW = ['Collect Cursed Potions in the cursed zone. The nearer the Roya
 const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
 // servers with Raven epigraphs (Blue, 22 Dec: "376 has epigraphs woo", "yes dens can have it"): their Monday duel posts mention UR epigraph shards
 const EPI_SRV = ['376'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
-const PLAN_GAPP = { dwarf: 'dwarven-mine', elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', cheese: 'cheese-trap', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
+const PLAN_GAPP = { dwarf: 'dwarven-mine', bazaar: 'strange-bazaar', elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', cheese: 'cheese-trap', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
 // the guide for a link key on day k (the Alliance Duel one changes with the day). Blue, 28 Dec: "if it’s on the app it should be on the discord":
 // posts link the guide's own post in the alliance's Discord guides forum (docs gth, from the guide poster), else its picture on the site
 const PLAN_ADG = ['', 'duel-day-1-mon', 'duel-day-2-tue', 'duel-day-3-wed', 'duel-day-4-thu', 'duel-day-5-fri', 'duel-day-6-sat'];
@@ -235,6 +236,9 @@ function planDay(srv, k, X) {
   // Blue, 29 Dec: "402 has dwarven mine rn" (DWARF_ON in hq.html)
   const dwarf = tagN('Dwarven Mine');
   if (dwarf) onD.push(`⛏️ ${T('dwarf', 'Dwarven Mine')}${dwarf.note === 'last day today' ? ` (${LAST})` : /^until /.test(dwarf.note || '') ? ` (until ${dW(dwarf.note.slice(6))})` : ''}`);
+  // Blue, 29 Dec: "376 has strange bazaar" (BAZAAR_ON in hq.html; its last-day mail lines are in PLAN_ONCE)
+  const bazaar = tagN('Strange Bazaar');
+  if (bazaar) onD.push(`🪙 ${T('bazaar', 'Strange Bazaar')}${bazaar.note === 'last day today' ? ` (${LAST})` : /^until /.test(bazaar.note || '') ? ` (until ${dW(bazaar.note.slice(6))})` : ''}`);
   if (dwarf && dwarf.note === 'last day today') R.mail.push('', 'DWARVEN MINE', '- Last day today', '- Unused pickaxes stay in your bag for the next one');
   if (celia) onD.push(`🏹 ${T('celia', 'Celia’s Hunting Day')} (${d === 2 ? LAST : `until ${dW('Tuesday')}`})`);
   if (pan) onD.push(`🧬 ${T('pandemic', 'Pandemic Experience')} (${d === 5 ? LAST : `until ${dW('Saturday reset')}`})`);

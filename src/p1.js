@@ -147,14 +147,16 @@ const CK_NEW = [
   // "making sure you claim a couple so that it keeps generating": off days (not Mon, Wed, Fri) get this instead of the Falcon Quests timer
   ['day', 'falcap', 'Check your Falcon Quest capacity', c => !adFalc(c), () => 'Falcon Quests don’t count for AD today, so save them for Mon, Wed and Fri. If you’re at your Falcon Tower limit, claim a couple so new ones keep coming'],
   // Blue, 29 Dec: "402 has dwarven mine rn" (tip from her Dwarven Mine guide)
+  ['ev', 'bazaar', 'Spend any Strange Coins in the Strange Bazaar', c => typeof bazaarOn === 'function' && bazaarOn(c.srv, c.k), () => 'Strange Coins only come from paid packs, so it’s fine to skip. Leftover coins stay with you for the next Bazaar'],
   ['ev', 'dwarf', 'Dig in the Dwarven Mine (or save your pickaxes)', c => typeof dwarfOn === 'function' && dwarfOn(c.srv, c.k), () => 'Pick your special prize first. Unused pickaxes stay in your bag, so save up for floor 100 or dig now for quick rewards'],
   ['ev', 'thiefshop', 'Spend your Lion Coins in the Thief Hunt shop', c => c.ev.wt === 'thief' && c.d === 5, () => 'It ends at Saturday reset. Awakening Shards and Recruit Tickets first, resources last']
 ];
 const adFalc = c => (AD[c.d].doNow || []).some(t => /Falcon Quests/.test(t)); // Falcon days: the duel counts Falcon Quests (Mon, Wed, Fri)
 const CK_OPEN = { leadtab: 'lead', evtab: 'events' };
-const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop', wblight: 'rally-guide', dwarf: 'dwarven-mine', falcap: 'falcon-quests', falc: 'falcon-quests' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
+const RD_GUIDE = { Train: 'ladder' }, CK_GUIDE = { promote: 'ladder', shops: 'shops', celia: 'celia', pandemic: 'pandemic', thief: 'one-hero-rally', thiefshop: 'thief-shop', wblight: 'rally-guide', dwarf: 'dwarven-mine', bazaar: 'strange-bazaar', falcap: 'falcon-quests', falc: 'falcon-quests' }; // Blue, 21 Dec: "link to the ladder troop training guide"; 28 Dec: "when it says check the shops in the tasks, make it have a link to the shop guide"
 const CK_TIPS = { arena1: 'Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s 30 challenges a day.', cheese: 'Set it the day after it runs.', covert: 'Set timers so you can claim on time.', plunder: 'Plunders on our KvK opponent’s server count for KvK points.', donate: 'Alliance tech donations help everyone’s research.',
   // Blue, 23 Dec: "make sure you put as the tip, in order for a squad to garrison after you’ve ticked it - you must keep that squad at your sanctuary. don’t send it out to gather if you need reinforcements"
+  exped: 'New rounds start on Sunday, Tuesday and Thursday at reset',
   gather: 'For a squad to garrison after you’ve ticked it, you must keep that squad at your sanctuary. Don’t send it out to gather if you need reinforcements' };
 function checkItems(c) {
   const lead = isLead(), kvk = !noKvk(c), at = new Map(CK_PLACE.map((p, i) => [p[0], i]));
@@ -164,6 +166,8 @@ function checkItems(c) {
   return [...TASKS, ...CK_NEW, ...cyRows].filter(([, id, , cond]) => !CK_GONE.has(id) && (!cond || cond(c))).map(([g0, id, txt, , det]) => {
     const pl = CK_PLACE[at.get(id)], g = pl ? (pl[1] === 'kvk' && !kvk ? 'gen' : pl[1]) : g0 === 'timed' ? 'timed' : CK_OLDG[g0] || 'gen'; // no KvK this week: those go under General
     let name = (pl && pl[2]) || txt;
+    // Blue, 27 + 29 Dec: new Expedition rounds start Sunday, Tuesday and Thursday at reset ("expedition started again today")
+    if (id === 'exped' && [0, 2, 4].includes(c.d)) name = 'New Expedition round today: complete your levels';
     if (id === 'plunder' && kvk) { let ks = ''; try { ks = String(planWeek(c.srv, planWkM(c.k)).kvs || '').replace(/\D/g, ''); } catch (e) {} if (ks) name = `Plunder 4 caravans from server ${ks}`; }
     const d = id === 'arena1' ? (triOn(c.srv, c.k) ? 'Triangular Arena is on, so it’s 30 challenges today' : '10 battles a day') : det ? det(c) : '';
     const cy = cyOf(id), tip = [d, CK_TIPS[id] || ''].filter(Boolean).join('. ');

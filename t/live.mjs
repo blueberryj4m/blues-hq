@@ -270,6 +270,8 @@ ok(await noSide(p), 'member Notices fits 320 px');
   ok(/leave it for the last Enhance Heroes round, and if Raven items already have us ahead, save it for Thursday/.test(src) && /Antitoxin is the push: leave it for the last Heroes round/.test(src), 'Monday antitoxin: keep it for the last Heroes round, save it for Thursday if we’re ahead');
   // Blue, 22 Dec (DEN): "triangular arena started at reset started, it says 13 days and 1 and a half hour left"
   ok(/const TRI_ON = \{ '376': \['2026-12-21', '2027-01-03'\] \}/.test(src) && /G\('🔺', 'Triangular Arena'/.test(src) && /Triangular Arena is on, so it’s 30 challenges today/.test(src), 'Triangular Arena dates for DEN: on the calendar and the arena task says 30 challenges');
+  ok(/const BAZAAR_ON = \{ '376': \['2026-12-29', '2027-01-03'\] \}/.test(src) && /G\('🪙', 'Strange Bazaar'/.test(src) && /'bazaar', 'Spend any Strange Coins in the Strange Bazaar'/.test(src) && /bazaar: 'strange-bazaar'/.test(src), 'Strange Bazaar on DEN from 29 Dec to 3 Jan: Events tag, My day row and its guide button');
+  ok(/if \(id === 'exped' && \[0, 2, 4\]\.includes\(c\.d\)\) name = 'New Expedition round today: complete your levels'/.test(src) && /exped: 'New rounds start on Sunday, Tuesday and Thursday at reset'/.test(src), 'Expedition row says when a new round starts (Sun, Tue, Thu)');
   ok(!/\['Construction speedups', \[2, 5, 6\]\]/.test(src) && /press the hammer above your construction upgrades/.test(src), 'hammer line instead of saving construction speedups'); }
 await tabTo(p, 'me');
 await mainSq(p, 'farmiwwwa');
