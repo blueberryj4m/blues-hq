@@ -258,11 +258,11 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqset') { const n = { ...h, ...b.set }; await saveHq(db, n); return { hq: n }; }
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
-  if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }. Says what it would do unless b.save
+  if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }, b.fix = { discord_id: [tag, rank, name] } for names that can't be read. Says what it would do unless b.save
     const list: Ally[] = (b.allies as J[]).map(([tag, rank, blocked]) => ({ gid: GID, tag, rank, boss: (b.boss || {})[tag] || null, kvk: false, blocked: !!blocked })), P = '1553485742695776256', R = '1553483948309614773';
     const r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status);
     const ps: Person[] = [], skip: string[] = [], odd: string[] = [];
-    for (const m of r.j as J[]) { if (m.user.bot) continue; const nick = m.nick || m.user.global_name || m.user.username, x = parseNick(nick), a = x && list.find(q => tagKey(q.tag) === tagKey(x.tag)), roles = (m.roles || []).map(String);
+    for (const m of r.j as J[]) { if (m.user.bot) continue; const nick = m.nick || m.user.global_name || m.user.username, f = (b.fix || {})[m.user.id], x = f ? { tag: f[0], rank: f[1], name: f[2] } : parseNick(nick), a = x && list.find(q => tagKey(q.tag) === tagKey(x.tag)), roles = (m.roles || []).map(String);
       if (!roles.includes(P) && !roles.includes(R)) continue; // not let in yet: they start on the home page
       if (!a) { skip.push(nick); continue; }
       const top = roles.includes(R), rank = !top ? 'M' : a.boss === m.user.id && x!.rank === 'R5' ? 'R5' : 'R4'; if (x!.rank !== 'M' && !top) odd.push(nick + ' (no leader role)');
