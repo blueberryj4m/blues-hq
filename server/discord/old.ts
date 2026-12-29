@@ -51,7 +51,7 @@ export function posts(rows: (Row & { tr: string })[], head: string, pic = 'pic')
   }
   flush(); return out;
 }
-const PIC: Record<string, string> = { ru: 'картинка', de: 'Bild', fr: 'image', es: 'imagen', ja: '画像', uk: 'картинка', pt: 'imagem' };
+const PIC: Record<string, string> = { ru: 'картинка', de: 'Bild', fr: 'image', es: 'imagen', ja: '画像', uk: 'картинка', pt: 'imagem', it: 'immagine', pl: 'obrazek', tr: 'resim', nl: 'afbeelding', sv: 'bild', el: 'εικόνα', vi: 'hình', zh: '图片', ko: '사진' };
 const HEAD: Record<string, [string, string]> = {
   ru: ['📜 **Сообщения за последние 7 дней**\n-# Переведено автоматически, возможны ошибки', '📜 **Гайды и сообщения из английского канала**\n-# Обычные сообщения переведены автоматически, возможны ошибки'],
   de: ['📜 **Die Nachrichten der letzten 7 Tage**\n-# Automatisch übersetzt, Fehler sind möglich', '📜 **Guides und Nachrichten aus dem englischen Kanal**\n-# Normale Nachrichten sind automatisch übersetzt, Fehler sind möglich'],
@@ -60,9 +60,18 @@ const HEAD: Record<string, [string, string]> = {
   ja: ['📜 **過去7日間のメッセージ**\n-# 自動翻訳のため、間違いがあるかもしれません', '📜 **英語チャンネルのガイドとメッセージ**\n-# 普通のメッセージは自動翻訳のため、間違いがあるかもしれません'],
   uk: ['📜 **Повідомлення за останні 7 днів**\n-# Перекладено автоматично, можливі помилки', '📜 **Гайди та повідомлення з англійського каналу**\n-# Звичайні повідомлення перекладено автоматично, можливі помилки'],
   pt: ['📜 **As mensagens dos últimos 7 dias**\n-# Traduzidas automaticamente, pode haver erros', '📜 **Guias e mensagens do canal em inglês**\n-# As mensagens normais foram traduzidas automaticamente, pode haver erros'],
+  it: ['📜 **I messaggi degli ultimi 7 giorni**\n-# Tradotti automaticamente, possono esserci errori', '📜 **Guide e messaggi del canale inglese**\n-# Tradotti automaticamente, possono esserci errori'],
+  pl: ['📜 **Wiadomości z ostatnich 7 dni**\n-# Przetłumaczone automatycznie, mogą być błędy', '📜 **Poradniki i wiadomości z angielskiego kanału**\n-# Przetłumaczone automatycznie, mogą być błędy'],
+  tr: ['📜 **Son 7 günün mesajları**\n-# Otomatik çevrildi, hatalar olabilir', '📜 **İngilizce kanaldaki rehberler ve mesajlar**\n-# Otomatik çevrildi, hatalar olabilir'],
+  nl: ['📜 **De berichten van de laatste 7 dagen**\n-# Automatisch vertaald, er kunnen fouten in zitten', '📜 **Gidsen en berichten uit het Engelse kanaal**\n-# Automatisch vertaald, er kunnen fouten in zitten'],
+  sv: ['📜 **Meddelanden från de senaste 7 dagarna**\n-# Automatiskt översatt, det kan finnas fel', '📜 **Guider och meddelanden från den engelska kanalen**\n-# Automatiskt översatt, det kan finnas fel'],
+  el: ['📜 **Τα μηνύματα των τελευταίων 7 ημερών**\n-# Αυτόματη μετάφραση, μπορεί να υπάρχουν λάθη', '📜 **Οδηγοί και μηνύματα από το αγγλικό κανάλι**\n-# Αυτόματη μετάφραση, μπορεί να υπάρχουν λάθη'],
+  vi: ['📜 **Tin nhắn trong 7 ngày qua**\n-# Dịch tự động, có thể có lỗi', '📜 **Hướng dẫn và tin nhắn từ kênh tiếng Anh**\n-# Dịch tự động, có thể có lỗi'],
+  zh: ['📜 **最近7天的消息**\n-# 自动翻译，可能有错误', '📜 **英文频道的攻略和消息**\n-# 自动翻译，可能有错误'],
+  ko: ['📜 **지난 7일간의 메시지**\n-# 자동 번역이라 틀린 부분이 있을 수 있어요', '📜 **영어 채널의 가이드와 메시지**\n-# 자동 번역이라 틀린 부분이 있을 수 있어요'],
 };
 // channels with guides, rules and how-tos: their old posts are copied in full
-const INFO = [...KEEP, '1575245630065090570', '1577160477845233846', '1553468158667661323'];
+const INFO = [...KEEP, '1575245630065090570', '1577160477845233846', '1553468158667661323', '1579964037247148244', '1580576734594469941'];
 const all = async (q: (a: number, z: number) => J): Promise<J[]> => { const out: J[] = []; for (let n = 0; ; n += 1000) { const { data, error } = await q(n, n + 999); if (error) throw new Error(error.message); out.push(...data); if (data.length < 1000) return out; } };
 
 export async function oldOp(b: J, tok: string, db: J): Promise<J> {
@@ -106,15 +115,15 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     const src = await all((x, y) => { let q = db.from('lang_old').select('*').order('mid').range(x, y); if (b.ch) q = q.in('ch', b.ch); return q; }) as Row[];
     const tr = Object.fromEntries((await all((x, y) => db.from('lang_old_tr').select('mid, body, sent, pick').eq('lang', l).order('mid').range(x, y))).map(t => [t.mid, t]));
     const mark = async (mids: string[], sent: string) => { for (const mid of mids) { const { error } = await db.from('lang_old_tr').upsert({ mid, lang: l, body: (tr[mid] || {}).body || '', sent, ...(tr[mid] ? {} : { by: 'none' }) }); if (error) throw new Error(error.message); } };
-    const out: string[] = []; let n = 0;
+    const out: string[] = [], gd = ((await db.from('app_kv').select('v').eq('k', 'gd376').maybeSingle()).data || {}).v || {}; let n = 0;
     for (const id of [...CHANS, ...FORUMS].map(c => c[0])) {
       const mine = src.filter(r => r.ch === id && !(r.skip || []).includes(l)); if (!mine.length) continue;
-      const miss = mine.filter(r => r.body && !(tr[r.mid] && tr[r.mid].body)); if (miss.length) { out.push(`${id}: ${miss.length} not translated yet`); continue; }
+      const miss = mine.filter(r => r.body && !(tr[r.mid] && (tr[r.mid].body || tr[r.mid].sent))); if (miss.length) { out.push(`${id}: ${miss.length} not translated yet`); continue; }
       for (const th of [...new Set(mine.map(r => r.th))]) {
         const set = mine.filter(r => r.th === th), todo = set.filter(r => !(tr[r.mid] && tr[r.mid].sent)); if (!todo.length) continue;
         let to = cm[id];
         if (th) { // a forum post: one thread per post in the copy
-          const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`), name = ('📜 ' + set[0].thname).slice(0, 100), have = (act.j.threads as J[]).find(t => t.parent_id === to && t.name === name);
+          const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`), tt = (gd.titles || {})[th], name = (tt && tt[l] ? `${tt.icon} ${tt[l]}` : '📜 ' + set[0].thname).slice(0, 100), have = (act.j.threads as J[]).find(t => t.parent_id === to && t.name === name);
           if (have) to = have.id; else { const r = await call(tok, 'POST', `/channels/${to}/threads`, { name, type: 11, auto_archive_duration: 10080 }); if (!r.ok) throw new Error(`thread: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`); to = r.j.id; }
         }
         for (const p of posts(todo.map(r => { const t = tr[r.mid] || {}; return { ...r, tr: t.body || '', pics: t.pick ? t.pick.map((x: number) => r.pics[x - 1]).filter(Boolean) : r.pics }; }).filter(r => r.tr || r.pics.length), todo.length === set.length ? HEAD[l][INFO.includes(id) ? 1 : 0] : '', PIC[l])) {
@@ -168,8 +177,8 @@ export async function langJob(b: J, db: J): Promise<J> {
   const langs = Object.keys(LANGS).filter(l => l !== 'en');
   if (b.op === 'get') {
     const { data: rows, error } = await db.from('lang_old').select('mid, body, skip').gt('mid', String(b.after || '')).neq('body', '').order('mid').limit(60); if (error) throw new Error(error.message);
-    const { data: tr } = await db.from('lang_old_tr').select('mid, lang').in('mid', rows.map((r: J) => r.mid)).neq('body', '').limit(1000);
-    return { last: rows.length ? rows[rows.length - 1].mid : '', rows: rows.map((r: J) => ({ mid: r.mid, body: r.body, need: langs.filter(l => !(r.skip || []).includes(l) && !(tr || []).some((t: J) => t.mid === r.mid && t.lang === l)) })).filter((r: J) => r.need.length) };
+    const { data: tr } = await db.from('lang_old_tr').select('mid, lang, body, sent').in('mid', rows.map((r: J) => r.mid)).limit(1000), want = langs.filter(l => !Array.isArray(b.langs) || b.langs.includes(l));
+    return { last: rows.length ? rows[rows.length - 1].mid : '', rows: rows.map((r: J) => ({ mid: r.mid, body: r.body, need: want.filter(l => !(r.skip || []).includes(l) && !(tr || []).some((t: J) => t.mid === r.mid && t.lang === l && (t.body || t.sent))) })).filter((r: J) => r.need.length) };
   }
   if (b.op === 'put') {
     const rows = (b.rows as J[] || []).slice(0, 500).filter(r => /^\d{15,25}$/.test(r.mid) && langs.includes(r.lang) && typeof r.body === 'string' && r.body.length <= 8000).map(r => ({ mid: r.mid, lang: r.lang, body: r.body, by: 'auto' }));

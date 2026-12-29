@@ -1,5 +1,5 @@
 // What the bot itself writes in the channels of the new layout (29 Dec 2026). BabelBot doesn't copy bot posts, so every language is written out here.
-import { LAYOUT, NAMES2 } from './layout2.ts';
+import { LAYOUT, NAMES2, title } from './layout2.ts';
 // title · fewer channels · where to find things · news · ask anything · blacklist · all guides · reports · memes and the rest · new · start-here · representatives · r5-chat and leaders-chat · kvk-plan · archive
 const A: Record<string, string> = {
   ru: 'Мы навели порядок на сервере|Меньше каналов, та же информация, и теперь на 17 языках|Где что искать|новости сервера|задавай любые вопросы|чёрный список|все гайды в одном месте|жалобы, один пост на каждый случай|мемы, питомцы, еда, творчество и праздники|Что нового|язык, альянс и имя настраиваются за один раз|кто говорит от имени каждого альянса|для R5 и выбранных ими R4|откроется для твоего альянса, когда ваш R5 запишет вас на КвК здесь:|Все старые чаты остались в архиве, на английском',
@@ -45,7 +45,7 @@ export const intro = (l: string, key: string, ids: Record<string, string>) => I[
 export const INTROS = KEYS.slice(0, 7);
 // ids = this language's own channels by key, home and page are the same for everyone
 export function announcement(l: string, ids: Record<string, string>, home: string, page: string): string {
-  const plain = (k: string) => { const c = LAYOUT.find(x => x.key === k)!; return '**' + (l === 'en' ? c.en : NAMES2[l].names[k].slice(c.icon.length)) + '**'; }; // people who can't open a channel would only see "no access"
+  const plain = (k: string) => { const c = LAYOUT.find(x => x.key === k)!; return '**' + (l === 'en' ? title(c.en) : NAMES2[l].names[k].slice(c.icon.length)) + '**'; }; // people who can't open a channel would only see "no access"
   if (l === 'en') return ['🧹 **We’ve tidied up the server**', 'Fewer channels, same info, and now in 17 languages', '', '**What changed**', `• kingdom-376 is now ${at(ids.ann)}`, `• help-me-i’m-new is now ${at(ids.ask)}, ask anything there`,
     `• enemy-list is now ${at(ids.black)}, and kingdom-war-guides is now ${plain('plan')}`, `• All guides are together in ${at(ids.guide)}`, `• Reports go in ${at(ids.rep)}, one post per case`, `• Memes, pets, food, crafts and festive are now one chat, ${at(ids.fun)}`, '',
     '**What’s new**', `• ${at(home)} sets your language, alliance and name in one go`, `• ${at(page)} shows who speaks for each alliance`, `• ${plain('r5')} and ${plain('lead')} are for R5s and the R4s they pick`, `• ${plain('plan')} opens for your alliance once your R5 signs up for KvK in ${at(page)}`, '',

@@ -2,7 +2,7 @@
 // Every step says what it would do; it only does it with go: true, and every step is safe to run again.
 import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
 import { hqOp, loadHq } from './hq.ts';
-import { CATS2, EN_CATS, GROUPS2, LAYOUT } from './layout2.ts';
+import { CATS2, EN_CATS, GROUPS2, LAYOUT, title } from './layout2.ts';
 import { announcement, archiveNote, HOME_INTRO, intro, INTROS, } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
@@ -18,7 +18,7 @@ export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide',
   '1570848402714009683': 'rep', '1570849271870390412': 'rep', '1570866481980514335': 'rep' };
 // new English channels that aren't translated
 const EXTRA: Record<string, { name: string; cat: string; topic: string }> = {
-  page: { name: '🛡️representatives', cat: 'server', topic: 'Who speaks for each alliance' }, req: { name: '🙋access-requests', cat: 'leaders', topic: 'New people waiting for a yes from their alliance' }, log: { name: 'mods-log', cat: 'mods', topic: 'What the bot changed, for mods only' } };
+  page: { name: '🛡️' + title('representatives'), cat: 'server', topic: 'Who speaks for each alliance' }, req: { name: '🙋' + title('access-requests'), cat: 'leaders', topic: 'New people waiting for a yes from their alliance' }, log: { name: '' + title('mods-log'), cat: 'mods', topic: 'What the bot changed, for mods only' } };
 type Mv = { groups?: Record<string, string>; made?: Record<string, string>; bak?: Record<string, number>; snap?: number; posted?: Record<string, string> };
 const loadMv = async (db: J): Promise<Mv> => { const { data, error } = await db.from('app_kv').select('v').eq('k', 'mv376').maybeSingle(); if (error) throw new Error(error.message); return (data && data.v) || {}; };
 const put = async (db: J, k: string, v: J) => { const { error } = await db.from('app_kv').upsert({ k, v, updated_at: new Date().toISOString() }); if (error) throw new Error(k + ' not saved: ' + error.message); };
@@ -88,16 +88,16 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
     const extra = (k: string): Ow[] => k === 'page' ? open(0n) : [o(GID, 0n, P.VIEW | TALK), ...(k === 'req' ? [o(g.L, P.VIEW | P.HIST, 0n), o(g.F, P.VIEW | P.HIST, 0n)] : []), o(w.self, SELF_ALLOW, 0n)];
     const create = async (k: string, body: J) => { if (made[k] && w.ch.some(c => c.id === made[k])) return; out.push('new ' + body.name); if (!go) return;
       const r = must(await call(tok, 'POST', `/guilds/${GID}/channels`, body, 'Tidy-up'), body.name); made[k] = String(r.id); await put(db, 'mv376', { ...(await loadMv(db)), made }); };
-    for (const c of LAYOUT) if (!c.from) await create(c.key, { name: c.icon + c.en, type: c.forum ? 15 : 0, parent_id: HOMES[c.cat], permission_overwrites: rightsFor(c.see!, c.talk!, g, [], w.self, w.babel) });
+    for (const c of LAYOUT) if (!c.from) await create(c.key, { name: c.icon + title(c.en), type: c.forum ? 15 : 0, parent_id: HOMES[c.cat], permission_overwrites: rightsFor(c.see!, c.talk!, g, [], w.self, w.babel) });
     for (const k in EXTRA) await create(k, { name: EXTRA[k].name, type: 0, topic: EXTRA[k].topic, parent_id: HOMES[EXTRA[k].cat], permission_overwrites: extra(k) });
     const fix = async (id: string, body: J) => { const c = w.ch.find(x => x.id === id); if (!c) { if (!Object.values(made).includes(id)) odd.push('missing ' + id); return; }
       const diff = Object.keys(body).filter(k => k === 'permission_overwrites' ? rows(c[k]) !== rows(body[k]) : c[k] !== body[k]); if (!diff.length) return; out.push(`${c.name}: ${diff.map(k => k === 'name' ? '→ ' + body.name : k === 'parent_id' ? 'moves' : 'rights').join(', ')}`);
       if (go) must(await call(tok, 'PATCH', `/channels/${id}`, Object.fromEntries(diff.map(k => [k, body[k]])), 'Tidy-up'), c.name); };
     for (const k in EN_CATS) await fix(HOMES[k], { name: EN_CATS[k] });
-    if (s.home) await fix(s.home, { name: '👋start-here', parent_id: HOMES.server });
+    if (s.home) await fix(s.home, { name: '👋' + title('start-here'), parent_id: HOMES.server });
     for (const c of LAYOUT) if (c.from) { const x = w.ch.find(y => y.id === c.from), named = x ? (x.permission_overwrites as Ow[]).filter(y => y.type === 1 && !isOurs(y)) : [];
       if (c.see !== undefined && named.length) odd.push(`${c.en}: ${named.length} people added by name`);
-      await fix(c.from, { name: c.icon + c.en, parent_id: HOMES[c.cat], ...(c.see !== undefined && x ? { permission_overwrites: rightsFor(c.see, c.talk!, g, x.permission_overwrites, w.self, w.babel) } : {}) }); }
+      await fix(c.from, { name: c.icon + title(c.en), parent_id: HOMES[c.cat], ...(c.see !== undefined && x ? { permission_overwrites: rightsFor(c.see, c.talk!, g, x.permission_overwrites, w.self, w.babel) } : {}) }); }
     if (go) await hqOp({ a: 'hqset', set: { page: made.page, req: made.req, log: made.log } }, tok, db);
     return { out, odd, made };
   }
@@ -165,6 +165,35 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       if (!r.ok) { fail ||= `${j.k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; if (a === 'mvsay') delete posted[j.k]; continue; } posted[j.k] = String(r.j.id); n++;
       if (forum && a === 'mvintro') await call(tok, 'PATCH', `/channels/${r.j.id}`, { flags: 2 }); }
     await put(db, 'mv376', { ...(await loadMv(db)), posted }); return { sent: n, fail, left: jobs.filter(j => !posted[j.k]).length };
+  }
+  if (a === 'mvcaps') { // the English channel names in small caps, words apart with ・ (Ellie: "category yes but alswo channel titles"). The language copies follow with 'fit'. b.skip = ids to leave alone
+    const w = await read(), flags = /^\p{RI}\p{RI}/u, cat = Object.fromEntries(w.ch.filter(c => c.type === 4).map(c => [c.id, c.name])), skip = (b.skip || []) as string[], out: string[] = []; let more = 0, fail = '';
+    for (const c of w.ch) { if (c.type === 4 || skip.includes(c.id) || flags.test(cat[c.parent_id] || '')) continue; const n = title(c.name); if (n === c.name) continue;
+      if (go && left() < 8e3) { more++; continue; }
+      if (go) { const r = await call(tok, 'PATCH', `/channels/${c.id}`, { name: n }, 'Small caps'); if (!r.ok) { fail ||= `${c.name}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; continue; } out.push(`${c.name} → ${r.j.name}`); }
+      else out.push(`${c.id} ${c.type} ${c.name} → ${n}`); }
+    return { out, more, fail };
+  }
+  if (a === 'mvguide') { // the useful parts of the archived chats, forwarded by the bot into their new places (text and pictures stay as they were). The list is in app_kv 'gd376', not in this public file
+    if (s.layout !== 2) throw new Error('mvswitch first');
+    const gd = ((await db.from('app_kv').select('v').eq('k', 'gd376').maybeSingle()).data || {}).v || {}, id = ids(), w = await read(), posted = { ...(m.posted || {}) }, out: string[] = []; let n = 0, fail = '';
+    const items = (gd.items || []) as { k: string; ch: string; tag?: string; src: [string, string, string][] }[], tt = gd.titles || {}, name = (k: string) => `${tt[k].icon} ${tt[k].en}`.slice(0, 100);
+    const bad = items.filter(x => !tt[x.k] || !id[x.ch] || !x.src.length).map(x => x.k), todo = items.filter(x => x.src.some((_, i) => !posted[`gd:${x.k}:${i}`]));
+    if (bad.length || !go) return { bad, todo: todo.map(x => `${x.ch}: ${name(x.k)} (${x.src.length})`), tags: (w.ch.find(c => c.id === id.guide) || {}).available_tags };
+    const note = async (k: string, v: string) => { posted[k] = v; n++; await put(db, 'mv376', { ...(await loadMv(db)), posted }); };
+    let tags = (w.ch.find(c => c.id === id.guide).available_tags || []) as J[]; const miss = ((gd.tags || []) as [string, string][]).filter(t => !tags.some(x => x.name === t[0]));
+    if (miss.length) tags = must(await call(tok, 'PATCH', `/channels/${id.guide}`, { available_tags: [...tags, ...miss.map(t => ({ name: t[0], emoji_name: t[1] }))] }, 'Tidy-up'), 'tags').available_tags;
+    const tagOf = (x: string | undefined) => tags.filter(t => t.name === x).map(t => t.id);
+    for (const [th, t] of (gd.tagged || []) as [string, string][]) if (!posted['tag:' + th]) { const r = await call(tok, 'PATCH', `/channels/${th}`, { applied_tags: tagOf(t) }); if (r.ok) await note('tag:' + th, t); else fail ||= `tag ${th}: ${r.status}`; }
+    for (const x of todo) { if (left() < 12e3) break; const ch = w.ch.find(c => c.id === id[x.ch]), first = `-# ${gd.from || 'Copied from the archive'}`; let to = posted['gd:' + x.k];
+      if (!to) { const forum = ch.type === 15, r = forum ? await call(tok, 'POST', `/channels/${ch.id}/threads`, { name: name(x.k), ...(x.ch === 'guide' ? { applied_tags: tagOf(x.tag) } : {}), message: { content: first, flags: 4096, allowed_mentions: { parse: [] } } }) : await call(tok, 'POST', `/channels/${ch.id}/messages`, { content: `**${name(x.k)}**\n${first}`, flags: 4096, allowed_mentions: { parse: [] } });
+        if (!r.ok) { fail ||= `${x.k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; continue; } to = forum ? String(r.j.id) : ch.id; await note('gd:' + x.k, to!); }
+      for (const [i, [c, mid, who]] of x.src.entries()) { const k = `gd:${x.k}:${i}`; if (posted[k]) continue; if (left() < 5e3) break;
+        if (who && who !== (x.src[i - 1] || [])[2] && !posted[k + 'w']) { const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: `-# ${who}`, flags: 4096, allowed_mentions: { parse: [] } }); if (r.ok) await note(k + 'w', String(r.j.id)); }
+        const r = await call(tok, 'POST', `/channels/${to}/messages`, { message_reference: { type: 1, guild_id: GID, channel_id: c, message_id: mid }, flags: 4096 });
+        if (!r.ok) { fail ||= `${k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; break; } await note(k, String(r.j.id)); }
+      out.push(x.k); }
+    return { sent: n, fail, left: items.filter(x => x.src.some((_, i) => !posted[`gd:${x.k}:${i}`])).length };
   }
   if (a === 'mvsrc') { // reads English channels and forums (b.ch, last b.days if given) into mv_bak as 'en', to pick what is copied to its new place
     const from = b.days ? String((BigInt(Date.now() - Number(b.days) * 864e5) - 1420070400000n) << 22n) : '0', th = must(await call(tok, 'GET', `/guilds/${GID}/threads/active`), 'threads').threads as J[], out: J[] = [];

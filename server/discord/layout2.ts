@@ -24,9 +24,11 @@ export const GROUPS2: Record<string, string> = { P: 'Player', R: 'R5/R4', F: 'R5
 export const CATS2 = ['server', 'guides', 'leaders', 'chat'];
 // categories in small caps (Ellie, 29 Dec: "categories in small caps ykwim. the usual discord stuff"). Accents stay; scripts without small caps keep their capitals
 const SC: Record<string, string> = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c, i) => [c, [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'][i]]));
-export const small = (s: string) => s.replace(/đ/gi, 'ᴆ').normalize('NFD').replace(/[A-Z]/gi, c => SC[c.toUpperCase()]).normalize('NFC');
+export const small = (s: string) => s.replace(/đ/gi, 'ᴆ').replace(/ł/gi, 'ᴌ').replace(/ß/g, 'ss').replace(/ı/g, 'i').normalize('NFD').replace(/[A-Z]/gi, c => SC[c.toUpperCase()]).normalize('NFC');
+// channels too, with ・ between the words, like DEN and PRSM (Ellie: "category yes but alswo channel titles")
+export const title = (s: string) => small(s.replace(/-+/g, '・'));
 export const EN_CATS: Record<string, string> = { server: small('SERVER'), guides: small('GUIDES'), leaders: small('LEADERS'), chat: small('CHAT'), mods: small('MODS'), archive: small('ARCHIVE') };
-const row = (names: string, cats: string) => ({ names: Object.fromEntries(names.split('|').map((n, i) => [LAYOUT[i].key, LAYOUT[i].icon + n])) as Record<string, string>, cats: Object.fromEntries(cats.split('|').map((n, i) => [CATS2[i], small(n)])) as Record<string, string> });
+const row = (names: string, cats: string) => ({ names: Object.fromEntries(names.split('|').map((n, i) => [LAYOUT[i].key, LAYOUT[i].icon + title(n)])) as Record<string, string>, cats: Object.fromEntries(cats.split('|').map((n, i) => [CATS2[i], small(n)])) as Record<string, string> });
 // channel names in the order of LAYOUT, then the 4 categories
 export const NAMES2: Record<string, { names: Record<string, string>; cats: Record<string, string> }> = {
   ru: row('объявления|перемирие|вопросы|жалобы|чёрный-список|план-квк|гайды|прошлые-стратегии|чат-r5|голоса-и-объявления|чат-лидеров|итоги-для-лидеров|обсуждение-квк|общий-чат|веселье', 'СЕРВЕР|ГАЙДЫ|ЛИДЕРЫ|ОБЩЕНИЕ'),
