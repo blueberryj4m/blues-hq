@@ -7,7 +7,7 @@
   "guide",
   "info"
  ],
- "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ǫᴜɪᴄᴋ ꜱᴛᴀʀᴛ**\n- 🔑 {{login|Step 1: get your login}}\n- 📲 {{iphone|Step 2: Home Screen on iPhone}}\n- 📲 {{android|Step 2: Home Screen on Android}}\n- 🔔 {{pings|Step 3: turn on notifications}}\n**ᴀʀᴏᴜɴᴅ ᴛʜᴇ ᴀᴘᴘ**\n- 🧭 {{topbar|The top bar and the tabs}}\n- 📣 {{notices|Notices}}\n- ☀️ {{my-day|Today: my day}}\n- ⏱️ {{timers|Today: quick timers}}\n- 📷 {{add-timer|Today: add your own timer}}\n- ⚔️ {{duel|Today: the duel plan}}\n- ⏳ {{rounds|Today: Survival Battle and minister}}\n- 🙋 {{are-you-in|Events: are you in}}\n- 🧟 {{undead|Events: Undead Siege and Pandemic}}\n- 📅 {{event-list|Events: today and the week}}\n- 🏆 {{levels|Events: levels and ratings}}\n- 📘 {{guides|Guides}}\n- 🐪 {{caravan|Alliance: caravan}}\n- 🧪 {{elixir|Alliance: Elixir Scramble}}\n- 🏛️ {{tech|Alliance: tech}}\n- 🎁 {{codes|Alliance: gift codes}}\n- 👤 {{me|Me: your account and squad}}\n- 📮 {{mailbox|Me: mailbox}}\n- ⏰ {{alarms|Me: alarms on silent (iPhone)}}\n- 🙂 {{account|Me: language, picture, PIN and time off}}\n**ꜰɪxᴇꜱ**\n- 🛠️ {{fixes|If something isn’t working}}",
+ "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ǫᴜɪᴄᴋ ꜱᴛᴀʀᴛ**\n- 🔑 {{login|Step 1: get your login}}\n- 📲 {{iphone|Step 2: Home Screen on iPhone}}\n- 📲 {{android|Step 2: Home Screen on Android}}\n- 🔔 {{pings|Step 3: turn on notifications}}\n**ᴀʀᴏᴜɴᴅ ᴛʜᴇ ᴀᴘᴘ**\n- 🧭 {{topbar|The top bar and the tabs}}\n- 📣 {{notices|Notices}}\n- ☀️ {{my-day|Today: my day}}\n- ⏱️ {{timers|Today: quick timers}}\n- 📷 {{add-timer|Today: add your own timer}}\n- ⚔️ {{duel|Today: the AD plan}}\n- ⏳ {{rounds|Today: Survival Battle and minister}}\n- 🙋 {{are-you-in|Events: are you in}}\n- 🧟 {{undead|Events: Undead Siege and Pandemic}}\n- 📅 {{event-list|Events: today and the week}}\n- 🏆 {{levels|Events: levels and ratings}}\n- 📘 {{guides|Guides}}\n- 🐪 {{caravan|Alliance: caravan}}\n- 🧪 {{elixir|Alliance: Elixir Scramble}}\n- 🏛️ {{tech|Alliance: tech}}\n- 🎁 {{codes|Alliance: gift codes}}\n- 👤 {{me|Me: your account and squad}}\n- 📮 {{mailbox|Me: mailbox}}\n- ⏰ {{alarms|Me: alarms on silent (iPhone)}}\n- 🙂 {{account|Me: language, picture, PIN and time off}}\n**ꜰɪxᴇꜱ**\n- 🛠️ {{fixes|If something isn’t working}}",
  "msgs": [
   {
    "id": "login",
@@ -32,10 +32,10 @@
   },
   {
    "id": "pings",
-   "text": "## 🔔 ꜱᴛᴇᴘ 3: ᴛᴜʀɴ ᴏɴ ɴᴏᴛɪꜰɪᴄᴀᴛɪᴏɴꜱ\n-# 👤 Me → 🔔 Notifications\n1️⃣ Tick what you want pings for\n2️⃣ If you ticked **✨ Double dip rounds**, pick **Quiet hours** so they don’t wake you\n3️⃣ Tap **Turn on notifications**, then **Allow** when your phone asks\n4️⃣ Tap **Send a test** to check it works\n5️⃣ If you change anything later, tap **Save**\n- **Every event, 10 min before** is off at first, tick it if you want all of them\n- **Shadow Blight Sundays** pings you when each blight shows up and reminds you to collect before reset\n- **✨ Double dip rounds** pings you as each one starts on duel days. **Quiet hours** only hold back those pings, and they’re in your own time\n- Your caravan day, Cheese Thief and Elixir pings only come for your own turns\n- In both alliances: **One notification for both alliances** stops you getting the same ping twice",
+   "text": "## 🔔 ꜱᴛᴇᴘ 3: ᴛᴜʀɴ ᴏɴ ɴᴏᴛɪꜰɪᴄᴀᴛɪᴏɴꜱ\n-# 👤 Me → 🔔 Notifications\n1️⃣ Tick what you want pings for\n2️⃣ If you ticked **✨ Double dip rounds**, pick **Quiet hours** so they don’t wake you\n3️⃣ Tap **Turn on notifications**, then **Allow** when your phone asks\n4️⃣ Tap **Send a test** to check it works\n5️⃣ If you change anything later, tap **Save**\n- **Every event, 10 min before** is off at first, tick it if you want all of them\n- **Shadow Blight Sundays** pings you when each blight shows up and reminds you to collect before reset\n- **✨ Double dip rounds** pings you as each one starts on AD days. **Quiet hours** only hold back those pings, and they’re in your own time\n- Your caravan day, Cheese Thief and Elixir pings only come for your own turns\n- In both alliances: **One notification for both alliances** stops you getting the same ping twice",
    "pic": "site/howto/402/pings.webp",
    "alt": "Blue’s HQ: Step 3: turn on notifications",
-   "sum": "cb08331692ea"
+   "sum": "658e3a4d83dd"
   },
   {
    "id": "topbar",
@@ -46,45 +46,45 @@
   },
   {
    "id": "notices",
-   "text": "## 📣 ɴᴏᴛɪᴄᴇꜱ\n1️⃣ News from Blue and the leaders is at the top, urgent ones first\n2️⃣ Your own card: your next coachman day, your Elixir spot and tips for your squad\n3️⃣ **Starting soon** is everything in the next 3 hours\n4️⃣ **Today’s full plan** opens what to use and what to save for the duel\n- Keep scrolling for official game news and server news",
+   "text": "## 📣 ɴᴏᴛɪᴄᴇꜱ\n1️⃣ News from Blue and the leaders is at the top, urgent ones first\n2️⃣ Your own card: your next coachman day, your Elixir spot and tips for your squad\n3️⃣ **Starting soon** is everything in the next 3 hours\n4️⃣ **Today’s full plan** opens what to use and what to save for AD\n- Keep scrolling for official game news and server news",
    "pic": "site/howto/402/notices.webp",
    "alt": "Blue’s HQ: Notices",
-   "sum": "93c40f683519"
+   "sum": "097f453437e9"
   },
   {
    "id": "my-day",
-   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ **✨ Double points** shows when a duel job counts for Survival Battle too, so save it for then\n5️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n6️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- **Alliance Duel** is everything that scores for the duel today. **Survival Battle** only shows the round on now, so it changes every 4 hours\n- Event jobs, like Celia’s Hunting Day or Gold Thieves, show up on the days they’re on. **📘 Guide** next to one opens its guide\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- On iPhone, a tick can set an alarm in your Clock app too. Pick which jobs do that in **👤 Me → ⏰ Alarms on silent**\n- In a KvK week the plunder job names the server to plunder, once the leaders add it\n- Falcon Quests count for the duel on Monday, Wednesday and Friday, so that’s when claiming them is under **Alliance Duel**, with a 6 hour countdown. On the other days it says **Check your Falcon Quest capacity**. Save them, and only claim a couple if you’re at your limit\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
+   "text": "## ☀️ ᴛᴏᴅᴀʏ: ᴍʏ ᴅᴀʏ\n-# ☀️ Today → ✅ My day\n1️⃣ The time, the Survival Battle round on now and how long until reset\n2️⃣ Your checklist for the day. Tap the box when something’s done\n3️⃣ **Every few hours:** tick one and it counts down, then unticks itself and pings you when it’s ready again\n4️⃣ **✨ Double points** shows when an AD job counts for Survival Battle too, so save it for then\n5️⃣ Tap **ⓘ** for a tip on that line, with an **Ask for help** button that goes to the leaders\n6️⃣ Your timers, gift codes you haven’t tried and today’s events. Tap one to jump to it\n- **Alliance Duel** (AD) is everything that scores for AD today. **Survival Battle** only shows the round on now, so it changes every 4 hours\n- Event jobs, like Celia’s Hunting Day or Gold Thieves, show up on the days they’re on. **📘 Guide** next to one opens its guide\n- Alliance tech donations, covert ops and caravan plunders have a countdown too, ready again after 6 hours\n- On iPhone, a tick can set an alarm in your Clock app too. Pick which jobs do that in **👤 Me → ⏰ Alarms on silent**\n- In a KvK week the plunder job names the server to plunder, once the leaders add it\n- Falcon Quests count for AD on Monday, Wednesday and Friday, so that’s when claiming them is under **Alliance Duel**, with a 6 hour countdown. On the other days it says **Check your Falcon Quest capacity**. Save them, and only claim a couple if you’re at your limit\n- Everything else clears at reset. Ticks are saved on your phone\n- **Always show tips** at the end of the list opens every tip at once",
    "pic": "site/howto/402/my-day.webp",
    "alt": "Blue’s HQ: Today: my day",
-   "sum": "6a649174e90c"
+   "sum": "af402885a974"
   },
   {
    "id": "timers",
    "text": "## ⏱️ ᴛᴏᴅᴀʏ: ǫᴜɪᴄᴋ ᴛɪᴍᴇʀꜱ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Your running timers. **🔔** makes a ping silent, **📅** puts it in your phone’s calendar and **✕** removes it\n2️⃣ **Covert Ops:** tap 2 h or 4 h when you send one, and you get a ping 2 minutes before it ends\n3️⃣ **Survival Battle:** a ping 10 or 5 minutes before the round ends\n4️⃣ **Shield:** tap 8 h or 24 h, and you get a ping 5 minutes before it drops\n- Pings that come 5 or 10 minutes early also go off again about 2 minutes before the end\n- Stamina, Tavern, Sanctuary rewards, Explorer Camp and Generators are in **✅ My day**, and so are Falcon Quests on Monday, Wednesday and Friday. Tick one and it counts down for you",
    "pic": "site/howto/402/timers.webp",
    "alt": "Blue’s HQ: Today: quick timers",
-   "sum": "6bd151ef492a"
+   "sum": "6733d1f7acda"
   },
   {
    "id": "add-timer",
    "text": "## 📷 ᴛᴏᴅᴀʏ: ᴀᴅᴅ ʏᴏᴜʀ ᴏᴡɴ ᴛɪᴍᴇʀ\n-# ☀️ Today → ⏱️ Timers\n1️⃣ Pick what it’s for: **Claim**, **Help**, **Plunder**, **Minister** or **Other**\n2️⃣ **Read a screenshot** fills in the time from a picture of the game\n3️⃣ Or type the time left yourself, like 2:14:05 or 1d 3h\n4️⃣ Pick when to get the ping, then tap **Add timer**\n5️⃣ From a **Covert Ops** list, only the best op is ticked. Take a new screenshot when you go to claim it, because better ones may have shown up\n6️⃣ **Tick them all** if you want a timer for every one\n- It can read Covert Ops from the map or the list. A map screenshot ticks every timer it finds\n- **👍 only**, **UR**, **SSR** and **SR** pick which ops show\n- **Minister** reads “Your expected appointment time”, or works it out from the queue at 5 minutes each\n- Screenshots are read on your phone and don’t get sent anywhere. The first one takes a bit longer while it downloads what it needs",
    "pic": "site/howto/402/add-timer.webp",
    "alt": "Blue’s HQ: Today: add your own timer",
-   "sum": "b4f048fe9130"
+   "sum": "d1c98ea618c7"
   },
   {
    "id": "duel",
-   "text": "## ⚔️ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴅᴜᴇʟ ᴘʟᴀɴ\n-# ☀️ Today → ⚔️ Duel & SB\n1️⃣ Today’s duel theme and who we’re up against\n2️⃣ **✨** is the double dip: that Survival Battle round scores in the duel too\n3️⃣ Opens the picture guide for today’s duel day\n4️⃣ Which speedups to use today, with a **YES**, **NO** or **If needed** on each\n5️⃣ What to do today for duel points\n- **What scores today** lists the points for each thing\n- **Save for later** says what to hold on to, and which day it’s for",
+   "text": "## ⚔️ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴀᴅ ᴘʟᴀɴ\n-# ☀️ Today → ⚔️ AD & SB\n1️⃣ Today’s Alliance Duel (AD) theme and who we’re up against\n2️⃣ **✨** is the double dip: that Survival Battle round scores in AD too\n3️⃣ **📘 Today’s AD guide** opens the picture guide for the day\n4️⃣ Which speedups to use today, with a **YES**, **NO** or **If needed** on each\n5️⃣ What to do today for AD points\n- **What scores today** lists the points for each thing\n- **Save for later** says what to hold on to, and which day it’s for",
    "pic": "site/howto/402/duel.webp",
-   "alt": "Blue’s HQ: Today: the duel plan",
-   "sum": "77e97fa23bbe"
+   "alt": "Blue’s HQ: Today: the AD plan",
+   "sum": "a75d4321b6c2"
   },
   {
    "id": "rounds",
-   "text": "## ⏳ ᴛᴏᴅᴀʏ: ꜱᴜʀᴠɪᴠᴀʟ ʙᴀᴛᴛʟᴇ ᴀɴᴅ ᴍɪɴɪꜱᴛᴇʀ\n-# ☀️ Today → ⚔️ Duel & SB\n1️⃣ The round on now, and when it’s next on\n2️⃣ When each of the other rounds starts, so you can time your speedups\n3️⃣ All six rounds for today. Gold ones are double dips\n4️⃣ **Minister timing:** type how many people are ahead of you and it tells you when to apply\n5️⃣ **Add timer** pings you when it’s time to apply\n- Tap **ⓘ** on a round to see what to do in it\n- **Prep for tomorrow** at the bottom says what to get ready before reset",
+   "text": "## ⏳ ᴛᴏᴅᴀʏ: ꜱᴜʀᴠɪᴠᴀʟ ʙᴀᴛᴛʟᴇ ᴀɴᴅ ᴍɪɴɪꜱᴛᴇʀ\n-# ☀️ Today → ⚔️ AD & SB\n1️⃣ The round on now, and when it’s next on\n2️⃣ When each of the other rounds starts, so you can time your speedups\n3️⃣ All six rounds for today. Gold ones are double dips\n4️⃣ **Minister timing:** type how many people are ahead of you and it tells you when to apply\n5️⃣ **Add timer** pings you when it’s time to apply\n- Tap **ⓘ** on a round to see what to do in it\n- **Prep for tomorrow** at the bottom says what to get ready before reset",
    "pic": "site/howto/402/rounds.webp",
    "alt": "Blue’s HQ: Today: Survival Battle and minister",
-   "sum": "4011a552d0ad"
+   "sum": "78c9bad4d74f"
   },
   {
    "id": "are-you-in",
@@ -119,7 +119,7 @@
    "text": "## 📘 ɢᴜɪᴅᴇꜱ\n1️⃣ Search every guide. Type a word like “gear” or “cheese”, or a hero’s name\n2️⃣ **Ask for a guide** if the one you need isn’t there, or **Share a tip** for everyone\n3️⃣ Guides for what’s **on today**\n4️⃣ They’re in sections. Tap a heading to fold it up or open it, and tap a guide to read it\n5️⃣ The short version in words\n6️⃣ The picture. Pinch to zoom in, and scroll down when there’s more than one page\n7️⃣ **Back** takes you to where you were\n- **Fold all sections** makes the page short, so you can jump to the one you want\n- The same guides are in the guides forum here on Discord\n- Not in English: **🌐** under a guide translates the picture",
    "pic": "site/howto/402/guides.webp",
    "alt": "Blue’s HQ: Guides",
-   "sum": "c7d002f00dc0"
+   "sum": "67225eef421f"
   },
   {
    "id": "caravan",
