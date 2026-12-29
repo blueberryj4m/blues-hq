@@ -312,6 +312,10 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     if (!b.go) return { would: out };
     const sync = await hqSync(tok, db, ids), bad: string[] = []; for (const [id, n] of new Map(names)) if (!(await rename(tok, id, n))) bad.push(n); await hqPage(tok, db); return { done: out, sync, notRenamed: bad };
   }
+  if (b.a === 'hqunr') { // takes the old R5/R4 role off one person who is down as a member. The sync never does that by itself, because mods give that role by hand too
+    const p = (await people(db)).find(q => q.discord_id === String(b.id)), ro = '1553483948309614773'; if (!p || !p.ok || p.rank !== 'M') return { left: 'not down as a member' };
+    const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`); if (!m.ok) return { err: m.status }; if (!(m.j.roles || []).map(String).includes(ro)) return { left: 'doesn’t have it' }; if (!b.go) return { would: p.name };
+    const r = await call(tok, 'DELETE', `/guilds/${GID}/members/${p.discord_id}/roles/${ro}`, undefined, 'start-here'); if (r.ok) await langOp({ a: 'sync', uid: p.discord_id }, tok, db); return { ok: r.ok, status: r.status }; }
   if (b.a === 'hqlockon') return { lock: await setLock(db, k => { k.on = !b.off; k.since = b.off ? k.since : Date.now(); }) }; // from now on new people start with only start-here
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
