@@ -2,12 +2,13 @@
 // alliance and role and what not and it does all the renaming and all the roles". An R5 + 4 R4s per alliance speak for it; only the R5 swaps them.
 // People: interactions whose custom_id starts with "hq_". Upkeep: ops starting with "hq". Does nothing until app_kv 'hq376' has on: true.
 // A choice on the home page never opens anything by itself: members are let in by their alliance's leaders or a mod, R4s by their R5, R5s by a mod.
-import { big, call, GID, langOp, LANGS, loadState } from './lang.ts';
+import { big, call, effective, GID, langOp, LANGS, loadState, P as BIT } from './lang.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 export type Person = { gid: string; discord_id: string; tag: string; rank: string; name: string; ok: boolean; lead: boolean; ptag: string | null; prank: string | null; card: string | null };
 export type Ally = { gid: string; tag: string; rank: number; boss: string | null; kvk: boolean; blocked: boolean };
-export type Hq = { on?: boolean; roles?: Record<string, string>; page?: string; msgs?: string[]; req?: string; log?: string };
+export type Lock = { on?: boolean; role?: string; since?: number; who?: Record<string, { had: string[]; at: string; dm?: string }> };
+export type Hq = { lock?: Lock; on?: boolean; roles?: Record<string, string>; page?: string; msgs?: string[]; req?: string; log?: string };
 export const MAX = 4;
 const MOD = (1n << 3n) | (1n << 28n); // Administrator or Manage Roles
 
@@ -67,6 +68,8 @@ const saveHq = async (db: J, h: Hq) => must(await db.from('app_kv').upsert({ k: 
 export const person = async (db: J, id: string): Promise<Person | null> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).eq('discord_id', id).maybeSingle(), 'person');
 export const people = async (db: J): Promise<Person[]> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).limit(5000), 'people') || [];
 export const allies = async (db: J): Promise<Ally[]> => (must<J>(await db.from('hq_ally').select('*').eq('gid', GID).limit(500), 'alliances') || []).sort((x: Ally, y: Ally) => x.rank - y.rank || (x.tag < y.tag ? -1 : 1));
+// A to Z for the lists people pick from (Ellie, 29 Dec), capitals and look-alike letters don't matter; the best ranked 100 fit, 25 in each menu
+export const byTag = (al: Ally[]) => [...al].sort((x, y) => { const p = tagKey(x.tag), q = tagKey(y.tag); return p < q ? -1 : p > q ? 1 : x.rank - y.rank; });
 const setP = async (db: J, id: string, x: Partial<Person>) => must(await db.from('hq_people').update({ ...x, at: new Date().toISOString() }).eq('gid', GID).eq('discord_id', id), 'person not saved');
 const setA = async (db: J, tag: string, x: Partial<Ally>) => must(await db.from('hq_ally').update(x).eq('gid', GID).eq('tag', tag), 'alliance not saved');
 export const leadsOf = (ps: Person[], a: Ally) => ps.filter(p => p.ok && p.tag === a.tag && p.lead && p.discord_id !== a.boss);
@@ -77,7 +80,7 @@ export const note = async (tok: string, h: Hq, text: string) => { if (h.log) awa
 const rename = async (tok: string, id: string, nick: string) => (await call(tok, 'PATCH', `/guilds/${GID}/members/${id}`, { nick }, 'start-here')).ok;
 // brings roles in line with the lists; ids = just these people. Then their language copies follow
 export async function hqSync(tok: string, db: J, ids?: string[], dry = false): Promise<J> {
-  const h = await loadHq(db), s = await loadState(db), ps = await people(db), al = Object.fromEntries((await allies(db)).map(a => [a.tag, a])), ro = { P: '1553485742695776256', R: '1553483948309614773', ...(h.roles || {}) } as Record<string, string>;
+  const h = await loadHq(db), s = await loadState(db), ps = await people(db), al = Object.fromEntries((await allies(db)).map(a => [a.tag, a])), ro = { P: '1553485742695776256', R: '1553483948309614773', ...(h.roles || {}), ...(h.lock && h.lock.role ? { U: h.lock.role } : {}) } as Record<string, string>;
   if (OWN.some(g => !ro[g])) throw new Error('the new roles aren’t made yet');
   const have: Record<string, string[]> = {};
   if (ids) for (const id of ids) { const m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`); if (m.ok) have[id] = (m.j.roles || []).map(String); else if (m.status !== 404) throw new Error('member: ' + m.status); }
@@ -91,7 +94,7 @@ export async function hqSync(tok: string, db: J, ids?: string[], dry = false): P
       if ((p.lead || (a && a.boss === p.discord_id)) && !dry) { await setP(db, p.discord_id, { lead: false }); if (a && a.boss === p.discord_id) await setA(db, a.tag, { boss: null }); await note(tok, h, `👋 ${md(p.name)} left the server, so ${md(p.tag)} has a free leader place`); }
       continue;
     }
-    const w = want(p, a), add = [...w].filter(g => !have[p.discord_id].includes(ro[g])), del = OWN.filter(g => !w.includes(g) && have[p.discord_id].includes(ro[g]));
+    const w = want(p, a), add = [...w].filter(g => !have[p.discord_id].includes(ro[g])), del = (p.ok && ro.U ? [...OWN, 'U'] : OWN).filter(g => !w.includes(g) && have[p.discord_id].includes(ro[g]));
     if (!add.length && !del.length) continue;
     let fail = 0; if (!dry) {
       for (const g of add) if (!(await call(tok, 'PUT', `/guilds/${GID}/members/${p.discord_id}/roles/${ro[g]}`, undefined, 'start-here')).ok) fail++;
@@ -100,7 +103,41 @@ export async function hqSync(tok: string, db: J, ids?: string[], dry = false): P
     }
     out.push({ id: p.discord_id, name: p.name, add: add.join(''), del: del.join(''), fail });
   }
+  // a mod gave someone Player by hand: that counts as a yes too
+  if (ro.U && !ids && !more) for (const id in have) if (have[id].includes(ro.U) && have[id].includes(ro.P) && !out.some(x => x.id === id)) { const okd = dry || (await call(tok, 'DELETE', `/guilds/${GID}/members/${id}/roles/${ro.U}`, undefined, 'start-here')).ok; out.push({ id, add: '', del: 'U', fail: okd ? 0 : 1 }); }
   return { changed: out, more };
+}
+
+// ---------- nobody knows who they are yet ----------
+// Ellie, 29 Dec: "for anyone unidentified, send them a discord message asking them to confirm and don't let them view any channels". One role closes every channel but
+// start-here. It goes once a leader or a mod says yes in access-requests (hqSync), or a mod gives them Player. New people get it from 'greet' while lock.on is set
+const HI = '👋 Hi, this is 376 Helper, the bot of the Server 376 Discord for Last Asylum\n\nWe don’t know which alliance you’re in yet, so the channels are hidden for you until you’ve confirmed who you are\n\n1. Open start-here with the button below\n2. Tap **Name and alliance**\n3. Pick your alliance and role, then type your in-game name\n\nOnce a leader from your alliance or a mod says yes, your channels open. If you get stuck, message one of the mods there';
+const setLock = async (db: J, f: (k: Lock) => void): Promise<Lock> => { const h = await loadHq(db), k: Lock = h.lock || {}; f(k); await saveHq(db, { ...h, lock: k }); return k; };
+async function lockOp(b: J, tok: string, db: J): Promise<J> {
+  const go = !!b.go, s = await loadState(db), PL = '1553485742695776256', R = '1553483948309614773', ids: string[] = (b.ids || []).map(String).filter((x: string) => /^\d{5,25}$/.test(x)), t0 = Date.now(); let k: Lock = (await loadHq(db)).lock || {};
+  if (b.dm) { // once per person, noted before it's sent. Slowly: Discord doesn't like bots that open many chats at once
+    const out: J[] = []; for (const [id, w] of Object.entries(k.who || {})) { if (w.dm || (ids.length && !ids.includes(id))) continue; if (!go) { out.push([id, 'would send']); continue; } if (Date.now() - t0 > 80e3) { out.push([id, 'next run']); continue; }
+      await setLock(db, x => { x.who![id].dm = '?'; }); const d = await call(tok, 'POST', '/users/@me/channels', { recipient_id: id });
+      const r = d.ok ? await call(tok, 'POST', `/channels/${d.j.id}/messages`, { content: HI, components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Open start-here', url: `https://discord.com/channels/${GID}/${s.home}` }] }] }) : d, res = r.ok ? 'sent' : `no (${(r.j && r.j.code) || r.status})`;
+      await setLock(db, x => { x.who![id].dm = res; }); out.push([id, res]); await new Promise(z => setTimeout(z, b.wait ?? 2500)); }
+    return { out }; }
+  if (b.undo) { const out: J[] = []; for (const id of ids) { const w = (k.who || {})[id]; if (!w) { out.push([id, 'not locked']); continue; } if (go) { for (const r of w.had) await call(tok, 'PUT', `/guilds/${GID}/members/${id}/roles/${r}`, undefined, 'start-here'); await call(tok, 'DELETE', `/guilds/${GID}/members/${id}/roles/${k.role}`, undefined, 'start-here'); if (s.on) await langOp({ a: 'sync', uid: id }, tok, db); } out.push([id, w.had]); } return { undone: out }; }
+  const ch = await call(tok, 'GET', `/guilds/${GID}/channels`), ro = await call(tok, 'GET', `/guilds/${GID}/roles`); if (!ch.ok || !ro.ok) throw new Error(`lock: ${ch.status}/${ro.status}`);
+  if (!k.role && go) { const r = await call(tok, 'POST', `/guilds/${GID}/roles`, { name: 'Unconfirmed', permissions: '0', hoist: false, mentionable: false }, 'start-here'); if (!r.ok) throw new Error('role: ' + r.status); k = await setLock(db, x => { x.role = String(r.j.id); }); }
+  const perms: Record<string, bigint> = Object.fromEntries((ro.j as J[]).map(r => [r.id, big(r.permissions)])), ADM = 1n << 3n, U = k.role || 'new', shut: string[] = [], fail: string[] = [];
+  // everything someone without Player can open, also with one of the two old roles that carry "can view" themselves
+  for (const c of ch.j as J[]) { if (c.type === 4 || c.id === s.home) continue; const ow = c.permission_overwrites || [], had = ow.find((o: J) => o.id === U);
+    if (had ? big(had.deny) & BIT.VIEW : !(effective(['1582413512066736279', '1582858169519181885'], ow, perms) & BIT.VIEW)) continue;
+    const no = { id: U, type: 0, allow: '0', deny: String(BIT.VIEW) }; if (go) { const r = await call(tok, 'PUT', `/channels/${c.id}/permissions/${U}`, no, 'start-here'); if (!r.ok) { fail.push(`${c.name}: ${r.status}`); continue; } } shut.push(c.name); c.permission_overwrites = [...ow.filter((o: J) => o.id !== U), no]; }
+  const who: J[] = []; for (const id of ids) { const m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`); if (!m.ok) { who.push([id, 'not here']); continue; }
+    const have = (m.j.roles || []).map(String), p = await person(db, id); if (m.j.user.bot || have.some((r: string) => (perms[r] || 0n) & ADM) || (p && p.ok)) { who.push([id, 'left alone']); continue; }
+    const had = have.filter((r: string) => r === PL || r === R), rest = have.filter((r: string) => !had.includes(r)); let bad = 0;
+    if (go) { await setLock(db, x => { (x.who ||= {})[id] ||= { had, at: new Date().toISOString() }; }); if (!(await call(tok, 'PUT', `/guilds/${GID}/members/${id}/roles/${U}`, undefined, 'start-here')).ok) bad++;
+      for (const r of had) if (!(await call(tok, 'DELETE', `/guilds/${GID}/members/${id}/roles/${r}`, undefined, 'start-here')).ok) bad++; if (s.on) await langOp({ a: 'sync', uid: id }, tok, db); }
+    // what they can still open now
+    const sees = (ch.j as J[]).filter(c => { if (c.type === 4) return false; const e = effective([...rest, U], c.permission_overwrites || [], perms), o = (c.permission_overwrites || []).find((y: J) => y.type === 1 && y.id === id); return !!((o ? (e & ~big(o.deny)) | big(o.allow) : e) & BIT.VIEW); }).map(c => c.name);
+    who.push([id, m.j.nick || m.j.user.global_name || m.j.user.username, had.length, bad, sees]); }
+  return { role: k.role, shut, fail, who };
 }
 // the public list: one line per alliance that has someone here
 export function pageText(ps: Person[], al: Ally[]): string[] {
@@ -157,7 +194,7 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
 
   // ----- start-here: alliance, rank, name -----
   if (id === 'hq_me') {
-    const al = (await allies(db)).filter(a => a.rank < 900).slice(0, 75), rows: J[] = [];
+    const al = byTag((await allies(db)).filter(a => a.rank < 900).slice(0, 100)), rows: J[] = [];
     for (let n = 0; n < al.length; n += 25) { const part = al.slice(n, n + 25); rows.push({ type: 1, components: [{ type: 3, custom_id: `hq_al:${n}`, placeholder: `${part[0].tag} … ${part[part.length - 1].tag}`, options: part.map(a => ({ label: a.tag, value: a.tag })) }] }); }
     rows.push({ type: 1, components: [{ type: 2, style: 2, custom_id: 'hq_al:none', label: say(l, 2) }] });
     return reply('🛡️ **' + say(l, 1) + '**', rows);
@@ -220,7 +257,7 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
         { type: 1, components: [{ type: 2, style: a.kvk ? 4 : 1, custom_id: `hq_kt:${a.tag}`, label: a.kvk ? 'Leave KvK' : 'We’re in for KvK', emoji: { name: '⚔️' } }] }] }; };
   if (id === 'hq_mg' || id === 'hq_kvk') {
     const a = (await allies(db)).find(q => q.boss === uid && !q.blocked);
-    if (!a && mod) { const al = (await allies(db)).slice(0, 100), rows: J[] = []; for (let n = 0; n < al.length; n += 25) rows.push({ type: 1, components: [{ type: 3, custom_id: `hq_see:${n}`, placeholder: `${al[n].tag} …`, options: al.slice(n, n + 25).map(q => ({ label: q.tag, value: q.tag })) }] }); return reply('Mods can manage any alliance. Which one?', rows); }
+    if (!a && mod) { const al = byTag((await allies(db)).slice(0, 100)), rows: J[] = []; for (let n = 0; n < al.length; n += 25) rows.push({ type: 1, components: [{ type: 3, custom_id: `hq_see:${n}`, placeholder: `${al[n].tag} …`, options: al.slice(n, n + 25).map(q => ({ label: q.tag, value: q.tag })) }] }); return reply('Mods can manage any alliance. Which one?', rows); }
     if (!a) return reply('Only the R5 can do this, or the R4 in charge if there’s no R5 here');
     const w = view(a, await people(db)); return reply(w.text, w.rows);
   }
@@ -258,6 +295,8 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqset') { const n = { ...h, ...b.set }; await saveHq(db, n); return { hq: n }; }
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
+  if (b.a === 'hqlock') return await lockOp(b, tok, db); // {ids} closes everything but start-here for them · {dm} asks them to confirm · {undo, ids} · a dry run without go
+  if (b.a === 'hqlockon') return { lock: await setLock(db, k => { k.on = !b.off; k.since = b.off ? k.since : Date.now(); }) }; // from now on new people start with only start-here
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
   if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }, b.fix = { discord_id: [tag, rank, name] } for names that can't be read. Says what it would do unless b.save

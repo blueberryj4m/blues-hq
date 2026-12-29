@@ -4,7 +4,7 @@
 // People: interactions whose custom_id starts with "rep_". Upkeep: ops starting with "rep". Does nothing until app_kv 'rep376' has on: true.
 // How a plunder report travels: card with the picture in plunder-log → the bot forwards it into a new post in the reports forum → BabelBot makes the same thread in every language and carries the replies across.
 import { big, call, DAPI, GID, LANGS, loadState, P, type State } from './lang.ts';
-import { type Ally, allies, leadsOf, loadHq, md, note, oneLine, parseNick, people, type Person, person, say, tagKey } from './hq.ts';
+import { type Ally, allies, byTag, leadsOf, loadHq, md, note, oneLine, parseNick, people, type Person, person, say, tagKey } from './hq.ts';
 import { HOMES, rightsFor } from './move.ts';
 import { title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
@@ -203,7 +203,7 @@ export async function repInteraction(i: J, getTok: () => Promise<string>, db: J,
 
   // ----- plunder report: what happened → which alliance → the form -----
   if (id === 'rep_k' && KIND[x]) {
-    const al = (await allies(db)).filter(a => a.rank < 900).slice(0, 100), rows: J[] = [];
+    const al = byTag((await allies(db)).filter(a => a.rank < 900).slice(0, 100)), rows: J[] = [];
     for (let n = 0; n < al.length; n += 25) { const part = al.slice(n, n + 25); rows.push(row({ type: 3, custom_id: `rep_al:${x}:${n}:${l}`, placeholder: `${part[0].tag} … ${part[part.length - 1].tag}`, options: part.map(a => ({ label: a.tag, value: a.tag })) })); }
     rows.push(row(btn(`rep_al:${x}:none:${l}`, say(l, 2)))); return reply(`${KIND[x][0]} **${rt(l, 5)}**`, rows.slice(-5));
   }

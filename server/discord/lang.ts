@@ -529,6 +529,10 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const [st, pk] = [await db.from('app_kv').select('v').eq('k', 'lang_greet').maybeSingle(), await db.from('lang_pick').select('discord_id').eq('gid', GID).limit(5000)]; if (st.error || pk.error) throw new Error('greet: can’t read the notes');
     const g: { since: number; msgs: Record<string, string>; calls: string[]; called?: number; names?: Record<string, string[]>; menu?: string } = (st.data && st.data.v) || { since: Date.now(), msgs: {}, calls: [] }, picked = new Set((pk.data || []).map((p: J) => p.discord_id));
     const note = async () => { const { error } = await db.from('app_kv').upsert({ k: 'lang_greet', v: g, updated_at: new Date().toISOString() }); if (error) throw new Error('greet not saved: ' + error.message); };
+    if (a === 'greet') { // new people only see start-here until someone confirms them (hq.ts). hqSync takes the role off again
+      const q = await db.from('app_kv').select('v').eq('k', 'hq376').maybeSingle(), lk = q.data && q.data.v && q.data.v.lock;
+      if (lk && lk.on && lk.role) for (const m of people) { const r = (m.roles || []).map(String); if (!m.user.bot && Date.parse(m.joined_at) > lk.since && !r.includes(lk.role) && !r.includes('1553485742695776256')) await call(tok, 'PUT', `/guilds/${GID}/members/${m.user.id}/roles/${lk.role}`, undefined, 'start-here'); }
+    }
     const humans = people.filter(m => !m.user.bot && !picked.has(m.user.id)), base = pickerMsg(s);
     const say = (ids: string[], text: string) => call(tok, 'POST', `/channels/${s.home}/messages`, { ...base, content: text, allowed_mentions: { parse: [], users: ids } });
     // the tags are one small list of names over several posts, with the menu under the last one
