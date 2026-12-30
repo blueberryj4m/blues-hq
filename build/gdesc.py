@@ -26,7 +26,7 @@ for g in json.load(open(SRC, encoding='utf-8')):
             ev = next((x for x in gev if x == n or x.startswith(n + ' ') or (n == 'KvK' and x == 'KvK battle')), '')
             if ev: break
     assert g['cat'] in cats, (g['id'], g['cat'])
-    out.append({'id': g['id'], 't': t.replace("'", '’'), 'e': e, 'cat': g['cat'], 'ev': ev, 'body': g['body'].strip().replace("'", '’')})
+    out.append({'id': g['id'], 't': t.replace("'", '’'), 'e': e, 'cat': g['cat'], 'ev': ev, 'body': g['body'].replace('\\n', '\n').strip().replace("'", '’')})
 
 line = 'const GDESC = ' + json.dumps(out, ensure_ascii=False, separators=(', ', ': ')) + ';'
 if re.search(r'^const GDESC = .*;$', s, re.M):
