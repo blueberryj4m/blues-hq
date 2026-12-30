@@ -1,6 +1,6 @@
 // Server 376's blacklist. Ellie, 30 Dec 2026: "add all the related messages for each blacklisted player to the relevant player thread and get rid of them on the main blacklist channel".
 // Op 'repmove': { id: player, ids: [posts in the main channel], th: [old threads about them], go } copies them into the player's own thread in the order they were written: who, when, the text and the pictures (sent again as files,
-// because Discord drops an upload together with its post). Safe to run again, it goes on where it stopped (app_kv 'bl376'). { check: true } counts text and pictures on both sides. { drop: [ids], go } takes a post off the main channel, only when its copy is there.
+// because Discord drops an upload together with its post). Safe to run again, it goes on where it stopped (app_kv 'bl376'). { check: true } counts text and pictures on both sides. { drop: [ids], go } takes a post off the main channel, only when its copy is there ({ nocopy: [ids] } = Ellie said yes to losing that one).
 // Which posts belong to whom isn't in this public file.
 import { big, call, GID } from './lang.ts';
 import { cut, posts, type Row, rowOf } from './old.ts';
@@ -17,7 +17,7 @@ export async function repMove(b: J, tok: string, db: J, main: string, send: (tok
   if (b.drop) { // the originals go: only with a copy that is really there; "started a thread" lines hold nothing and need none (their thread stays)
     const out: J = { gone: [], kept: [] }, all = Object.assign({}, ...Object.entries(st.done).map(([p, x]) => Object.fromEntries(Object.entries(x).map(([m, c]) => [m, [p, c]])))) as Record<string, [string, string]>;
     for (const id of b.drop as string[]) { const m = await call(tok, 'GET', `/channels/${main}/messages/${id}`); if (m.status === 404) { out.gone.push([id, 'already']); continue; } if (!m.ok) { out.kept.push([id, m.status]); continue; }
-      if (m.j.type !== 18) { const c = all[id], q = c ? await call(tok, 'GET', `/channels/${b.at[c[0]]}/messages/${c[1]}`) : null; if (!q || !q.ok) { out.kept.push([id, 'no copy']); continue; } }
+      if (m.j.type !== 18 && !(b.nocopy || []).includes(id)) { const c = all[id], q = c ? await call(tok, 'GET', `/channels/${b.at[c[0]]}/messages/${c[1]}`) : null; if (!q || !q.ok) { out.kept.push([id, 'no copy']); continue; } }
       if (!b.go) { out.gone.push([id, 'would go', m.j.author.username, String(m.j.content).slice(0, 40)]); continue; }
       const d = await call(tok, 'DELETE', `/channels/${main}/messages/${id}`); (d.ok ? out.gone : out.kept).push([id, d.status]); }
     return out; }
