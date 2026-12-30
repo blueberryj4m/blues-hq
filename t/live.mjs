@@ -964,7 +964,7 @@ ok(await p.isVisible('[data-ibai]'), 'Prompt for Claude button on reports');
 await p.screenshot({ path: shots + '/b-inbox.png', fullPage: true });
 await p.click('[data-srv="376"]'); await p.waitForTimeout(600); await p.click('[data-lsub="roles"]'); await p.waitForTimeout(300); await p.click('[data-rledit]'); await p.waitForSelector('[data-rlsave]', { timeout: 8000 });
 await p.check('[data-rlwho="diplomat|harvexter"]'); await p.check('[data-rlwho="recruiter|blankie"]');
-await p.fill('#cq', 'farmi'); await p.waitForTimeout(200); await p.check('[data-rlcouncil="farmiwwwa"]');
+await p.fill('#cq', mem.farmiwwwa.n.slice(0, 5)); await p.waitForTimeout(200); await p.check('[data-rlcouncil="farmiwwwa"]');
 await p.screenshot({ path: shots + '/b-roles-edit.png', fullPage: true });
 ok(await noSide(p), 'roles editor fits 320 px');
 await p.click('[data-rlsave]'); await p.waitForTimeout(500);
