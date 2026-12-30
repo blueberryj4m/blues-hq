@@ -3,6 +3,7 @@
 // People: interactions whose custom_id starts with "hq_". Upkeep: ops starting with "hq". Does nothing until app_kv 'hq376' has on: true.
 // A choice on the home page never opens anything by itself: members are let in by their alliance's leaders or a mod, R4s by their R5, R5s by a mod.
 import { big, call, effective, GID, langOp, LANGS, loadState, P as BIT } from './lang.ts';
+import { whereTo } from './quick.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 export type Person = { gid: string; discord_id: string; tag: string; rank: string; name: string; ok: boolean; lead: boolean; ptag: string | null; prank: string | null; card: string | null };
@@ -203,6 +204,7 @@ async function ask(tok: string, db: J, h: Hq, p: Person, a: Ally, by: string): P
       ...(p.prank === 'R4' && !a.boss ? [{ type: 2, style: 2, custom_id: `hq_ch:${p.discord_id}`, label: 'Yes, and put them in charge' }] : [])] }], allowed_mentions: { parse: [], users: ping ? [ping] : [] } });
   return r.ok ? String(r.j.id) : null;
 }
+const inNow = (p: Person) => `✅ **${md(p.name)}** is in as ${RANK[p.rank]} in **${md(p.tag)}**`;
 // may 'who' say yes to this request?
 export function mayAnswer(mod: boolean, who: Person | null, p: Person, a: Ally): boolean {
   if (mod) return true;
@@ -219,7 +221,7 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
   const mod = !!(big(i.member.permissions) & MOD), pick = must<J>(await db.from('lang_pick').select('lang').eq('gid', GID).eq('discord_id', uid).maybeSingle(), 'lang'), l = (pick && LANGS[pick.lang] && pick.lang) || 'en';
   const finish = (fn: () => Promise<{ text: string; rows?: J[] }>, update = false) => { later((async () => { let r: { text: string; rows?: J[] };
     try { r = await fn(); } catch (e) { console.error(e); r = { text: 'Something went wrong, please try again in a minute' }; }
-    await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: r.text, components: r.rows || [], allowed_mentions: none }); })()); return update ? { type: 6 } : { type: 5, data: { flags: 64 } }; };
+    await call(tok, 'PATCH', whereTo(i, update), { content: r.text, components: r.rows || [], allowed_mentions: none }); })()); return update ? { type: 6 } : { type: 5, data: { flags: 64 } }; };
 
   // ----- start-here: alliance, rank, name -----
   if (id === 'hq_me') return reply('🛡️ **' + say(l, 1) + '**', [findRow(l, 'hq_q', 'hq_al:none'), ...allyMenus(await allies(db), n => `hq_al:${n}`)]);
@@ -259,7 +261,7 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
 
   // ----- yes or no to a request -----
   if (id === 'hq_ok' || id === 'hq_no' || id === 'hq_ch') {
-    const p = await person(db, x), me = await person(db, uid); if (!p || !p.ptag) return swap('This one is already answered');
+    const p = await person(db, x), me = await person(db, uid); if (!p || !p.ptag) return swap(p && p.ok ? inNow(p) : 'This one is already answered');
     const a = (await allies(db)).find(q => q.tag === p.ptag); if (!a) return reply('That alliance is gone from the list');
     if (id === 'hq_ch' ? !mod : !mayAnswer(mod, me, p, a)) return reply(p.prank === 'M' ? `Only a leader from ${md(a.tag)} or a mod can answer this one` : p.prank === 'R4' && a.boss && id === 'hq_ok' ? `Only the R5 of ${md(a.tag)} or a mod can answer this one` : 'Only a mod can answer this one');
     const by = md(String(i.member.nick || i.member.user.username));
@@ -324,6 +326,11 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
   if (b.a === 'hqlock') return await lockOp(b, tok, db); // {ids} closes everything but start-here for them · {dm} asks them to confirm · {undo, ids} · a dry run without go
+  if (b.a === 'hqcards') { // requests that were answered but still show their buttons (Ellie, 30 Dec: the button goes away once someone accepts): the card says how it ended instead
+    const r = await call(tok, 'GET', `/channels/${h.req}/messages?limit=100`); if (!r.ok) throw new Error('requests: ' + r.status); const ps = await people(db), out: J[] = [];
+    for (const m of r.j as J[]) { const c = (m.components || []).flatMap((q: J) => q.components || []).find((q: J) => String(q.custom_id).startsWith('hq_ok:')); if (!c) continue; const p = ps.find(q => q.discord_id === c.custom_id.slice(6)); if (p && p.ptag && p.card === m.id) continue;
+      const text = p && p.ok ? inNow(p) : 'This one is already answered', q = b.go ? await call(tok, 'PATCH', `/channels/${h.req}/messages/${m.id}`, { content: text, components: [], allowed_mentions: none }) : null; out.push([m.id, text, q && q.status]); }
+    return { out }; }
   if (b.a === 'hqput') { // puts people in by hand after Ellie's yes, the same way a mod's yes does. b.list = [[discord_id, tag, 'M' | 'R4' | 'R5', name]]. An R5 takes over their alliance. A dry run without go
     const out: J[] = [], ids: string[] = [], names: [string, string][] = [];
     for (const [id, tag, rank, name] of b.list as string[][]) { const al = await allies(db), a = al.find(q => q.tag === tag), m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`), ps = await people(db), was = ps.find(p => p.discord_id === id);

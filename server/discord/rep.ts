@@ -11,6 +11,7 @@ import { small, title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
 import { blackNotice, bn } from './black-text.ts';
 import { repMove } from './black-move.ts';
+import { whereTo } from './quick.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; bt?: Record<string, Record<string, BlackPost>>; bwait?: boolean; bbusy?: string; news?: Record<string, string> };
@@ -217,7 +218,7 @@ export async function repInteraction(i: J, getTok: () => Promise<string>, db: J,
   const [r, tok] = form ? [{} as Rep, ''] : await Promise.all([loadRep(db), getTok()]); if (!form && !r.on && !mod) return reply('⏳ This isn’t open yet, try again soon');
   const finish = (fn: () => Promise<string | { text: string; rows?: J[] }>, update = false) => { later((async () => { let q: string | { text: string; rows?: J[] };
     try { q = await fn(); } catch (e) { console.error(e); q = 'Something went wrong, please try again in a minute'; } const o = typeof q === 'string' ? { text: q } : q;
-    await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: o.text, components: o.rows || [], allowed_mentions: none }); })()); return update ? { type: 6 } : { type: 5, data: { flags: 64 } }; };
+    await call(tok, 'PATCH', whereTo(i, update), { content: o.text, components: o.rows || [], allowed_mentions: none }); })()); return update ? { type: 6 } : { type: 5, data: { flags: 64 } }; };
   // forms: every box sits in a labelled frame, and the answers come back the same way
   const box = (label: string, component: J) => ({ type: 18, label: label.slice(0, 45), component }), text = (custom_id: string, max: number, o: J = {}) => { const { value, ...q } = o; return { type: 4, custom_id, style: 1, required: true, min_length: q.required === false ? 0 : 1, max_length: max, ...q, ...(value ? { value: String(value).slice(0, max) } : {}) }; };
   const got: Record<string, J> = {}; const walk = (q: J) => { if (Array.isArray(q)) q.forEach(walk); else if (q && typeof q === 'object') { if (q.custom_id) got[q.custom_id] = q; walk(q.components); walk(q.component); } }; if (i.type === 5) walk(i.data.components);

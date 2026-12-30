@@ -8,7 +8,7 @@ export async function quick(i: J, run: () => Promise<J>, tok: () => Promise<stri
   const p = run().catch(e => { console.error(e); return sorry; }), first = await Promise.race([p, new Promise<null>(k => setTimeout(() => k(null), ms))]); if (first) return first;
   const own = (i.type === 3 || /^(rep_qm|hq_qm|hq_sm)(:|$)/.test(String(i.data && i.data.custom_id))) && !!(Number(i.message && i.message.flags) & 64); // tapped inside a message only this person sees: that message changes. Otherwise they get a new one
   later((async () => {
-    const r = await p, t = await tok(), hook = `/webhooks/${i.application_id}/${i.token}`, quiet = { allowed_mentions: { parse: [] } }; if (r.type === 5 || r.type === 6) return; // its own follow-up is on the way
+    const r = await p, t = await tok(), hook = `/webhooks/${i.application_id}/${i.token}`, quiet = { allowed_mentions: { parse: [] } }; if (r.type === 6 && !own) { await call(t, 'PATCH', hook + '/messages/@original', { content: '✅', ...quiet }); return; } if (r.type === 5 || r.type === 6) return; // its own follow-up is on the way
     const d = r.type === 9 ? { content: '⏳ That took too long, please tap it again', components: [] } : { ...r.data, components: r.data.components || [] }; delete d.flags;
     if (r.type === 7 && !own) { await call(t, 'PATCH', `/channels/${i.channel_id || (i.message && i.message.channel_id)}/messages/${i.message.id}`, { ...quiet, ...d }); await call(t, 'PATCH', hook + '/messages/@original', { content: '✅', ...quiet }); }
     else if (own && (r.type === 4 || r.type === 9)) await call(t, 'POST', hook, { ...quiet, ...d, flags: 64 });
@@ -16,3 +16,5 @@ export async function quick(i: J, run: () => Promise<J>, tok: () => Promise<stri
   })());
   return own ? { type: 6 } : { type: 5, data: { flags: 64 } };
 }
+// Where a slow answer goes. A post everyone sees is changed by its own id: when "working on it" went out first, @original is that note and the post would keep its buttons.
+export const whereTo = (i: J, update: boolean): string => update && i.message && !(Number(i.message.flags) & 64) ? `/channels/${i.channel_id || i.message.channel_id}/messages/${i.message.id}` : `/webhooks/${i.application_id}/${i.token}/messages/@original`;
