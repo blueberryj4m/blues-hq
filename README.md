@@ -10,6 +10,7 @@ The alliance app for DEN (376) and PRSM (402): notices, today’s plan, events, 
 - `t/`: Playwright checks at phone sizes (`test.mjs`, `live.mjs` against a stand-in server) and the Home Screen app checks (`pwa.mjs`).
 
 - `howto/`: the how-to pages (the ? button and the thread in each Discord's Notices), and the leaders' ones (`lead-pages.mjs`: behind ? for leaders only, and a thread in each Discord's R4 guides; `node howto/shoot.mjs both '' lead` takes their pictures). `pages.mjs` holds the words and what each arrow points at, `demo.mjs` builds a made-up app with invented players, `shoot.mjs` takes the pictures into `site/howto/` and `text.mjs` writes `site/howto/pages.json` (or prints the Discord messages). After an app change that members can see: `node howto/shoot.mjs && node howto/text.mjs`.
+- `demo/`: a demo to send to leaders outside the alliance. `node demo/make.mjs <out folder>` builds the real app with `howto/demo.mjs`'s invented players (alliance renamed DEMO, always the same Wednesday) and runs the stand-in server from `t/live.mjs` inside the visitor's browser, so it needs no login and never talks to Supabase. `demo.js` holds the welcome, the 12-step tour and the Member | Leader switch. It strips the code's comments, the tip card and links to real pages, and only the guides in `FULL` open in full.
 
 ## Branches
 - `main`: source.

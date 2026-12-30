@@ -55,7 +55,8 @@ const POSTS = {
 };
 
 // t0: the moment the demo pretends it is (ms). Everything (server, build, pages) runs from there.
-export async function startDemo({ out, t0 }) {
+// prep(folder): adds more made-up files for the build (demo/make.mjs adds a KvK battle)
+export async function startDemo({ out, t0, prep }) {
   fs.rmSync(out, { recursive: true, force: true }); const inD = path.join(out, 'in'), site = path.join(out, 'site'); fs.mkdirSync(inD, { recursive: true });
   const today = new Date(t0 - 72e5).toISOString().slice(0, 10), master = path.join(out, 'master.key'); fs.writeFileSync(master, randomBytes(32).toString('base64'));
   for (const s of ['376', '402']) { const r = roster(s, t0); fs.writeFileSync(path.join(inD, `roster${s}.json`), JSON.stringify(r)); fs.writeFileSync(path.join(inD, `lead${s}.json`), JSON.stringify(leadState(s, today, r)));
@@ -64,6 +65,7 @@ export async function startDemo({ out, t0 }) {
     for (let i = 5; i >= 1; i--) act[s][addD(today, -i)] = Object.fromEntries(M.map((m, j) => [m[0], [29, 47, 66].includes(j) ? m[5] : Math.round(m[5] * Math.max(0.1, 1 - i * 0.18))])); }
   fs.writeFileSync(path.join(inD, 'hist.json'), JSON.stringify({ act }));
   fs.copyFileSync(path.join(REPO, 'site/hq.html'), path.join(inD, 'hq.html'));
+  if (prep) prep(inD);
   execFileSync('node', [path.join(REPO, 'build/build.mjs'), inD, path.join(out, 'b'), '--now', String(t0)], { env: { ...process.env, BLUES_MASTER: master }, stdio: 'pipe' });
   fs.cpSync(path.join(REPO, 'site'), site, { recursive: true }); fs.cpSync(path.join(out, 'b/site'), site, { recursive: true });
   const src = f => path.join(REPO, 'src', f);
