@@ -10,6 +10,7 @@ import { HOMES, rightsFor } from './move.ts';
 import { small, title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
 import { blackNotice, bn } from './black-text.ts';
+import { repMove } from './black-move.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; bt?: Record<string, Record<string, BlackPost>>; bwait?: boolean; bbusy?: string; news?: Record<string, string> };
@@ -355,6 +356,7 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
       const content = ['👋', ...Object.keys(KIND).map(k => `${KIND[k][0]} <#${kt[k][l]}>`), '', `🚨 <#${r.ch!.page}>`, rt(l, 0)].join('\n'); if (!b.go) { if (l === 'en') out.push(content); continue; } const m = await call(tok, 'PATCH', `/channels/${ch}/messages/${id}`, { content, allowed_mentions: none }); if (!m.ok) out.push(`${l}: ${m.status}`); }
     return { out }; }
   if (b.a === 'repblack') return await blackPage(tok, db, { langs: b.langs, ids: b.ids, force: b.force });
+  if (b.a === 'repmove') { const s = await loadState(db); return await repMove({ ...b, to: ((r.bt || {})[b.id] || {}).en?.m, at: Object.fromEntries(Object.entries(r.bt || {}).map(([k, x]) => [k, (x.en || {}).m])) }, tok, db, chanIn(s, 'en', 'black')!, send); } // the old posts into the players' threads
   if (b.a === 'repblacksay') { const x = must<Black | null>(await db.from('rep_black').select('*').eq('gid', GID).eq('id', Number(b.id) || 0).maybeSingle(), 'blacklist'); if (!x) return { err: 'no such player' }; return await blackSay(tok, db, x, l => String((b.text || {})[l] || '')); } // an update by hand: text = {en: '…', de: '…'}
   if (b.a === 'repnames') return await names(tok, db, b.rows || []);
   if (b.a === 'repweek') { // b.dry = only the text
