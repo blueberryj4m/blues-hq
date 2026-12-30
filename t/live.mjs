@@ -577,6 +577,7 @@ await p.click('#qsb'); await p.fill('#qsi', 'shops'); await p.waitForTimeout(150
 await p.click('#qso [data-qsgo]:has-text("Check the shops")'); await p.waitForTimeout(500);
 ok(await p.isVisible('#nav [data-tab="today"].on') && !!(await p.$('.ck:has([data-ck="shops"]) [data-guide="shops"]')), 'a checklist result goes to that row, and Check the shops has the shop guide button');
 ok(!!(await p.$('.ck:has([data-ck="wblight"]) [data-guide="rally-guide"]')), 'Fight at least one Wandering Blight has the rally guide button');
+ok(!(await p.$('[data-ck="blight"]')) || !!(await p.$('.ck:has([data-ck="blight"]) [data-guide="demon-blight"]')), 'Hit the Demon Blight 10 times has the Demon Blight guide button (no row on Sundays)');
 await p.click('#qsb'); await p.fill('#qsi', 'qqzzxx'); await p.waitForTimeout(150);
 ok(/Nothing found/.test(await p.textContent('#qso .qsres')), 'no match says so'); await p.click('[data-qsclose]'); await p.waitForTimeout(150);
 ok(!(await p.isVisible('#qso')), 'Close shuts search');
