@@ -72,7 +72,7 @@ const GUIDES = [
   { id: 'canyon', t: 'Canyon Conquest: how to sign up', e: '🏜️', ev: ['Canyon Conquest'], cat: 'events', d: '69452d3db9272c1e' },
   { id: 'crystal', t: 'Crystal Cluster Valley', e: '💎', ev: ['Crystal Cluster'], cat: 'events', d: 'ed434747674b4f57' },
   { id: 'hunt', t: 'Hunt Battle', e: '🎯', ev: ['Hunt Battle'], cat: 'events', d: '134f474b5d436b27' },
-  { id: 'pandemic', t: 'Pandemic Experience', e: '🧬', ev: ['Pandemic Experience'], cat: 'events', d: '5ac4dd9698b89cb4' },
+  { id: 'pandemic', t: 'Pandemic Experience', e: '🧬', ev: ['Pandemic Experience'], cat: 'events', d: '5aec94ac88989c94' },
   { id: 'excavation', t: 'Alliance Excavation etiquette', e: '⛏️', ev: ['Excavation'], cat: 'events', d: 'cda6ce88d225869b' },
   { id: 'dwarven-mine', t: 'Dwarven Mine', e: '💰', ev: ['Dwarven Mine'], cat: 'events', d: '1ac6c0c8cbb9e6c4' },
   { id: 'might', t: 'Boost your might', e: '💪', ev: [], cat: 'dev', d: '72b0e699ac888897' },
