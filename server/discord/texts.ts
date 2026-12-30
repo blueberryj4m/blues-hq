@@ -43,15 +43,17 @@ const KEYS = ['plan', 'kvk', 'r5', 'lead', 'note', 'guide', 'rep', 'poll'];
 const at = (id: string) => `<#${id}>`;
 export const intro = (l: string, key: string, ids: Record<string, string>) => I[l].split('|')[KEYS.indexOf(key)].replace('{note}', at(ids.note));
 export const INTROS = KEYS.slice(0, 7);
+export const ASK_EN = (gen: string) => `• help-me-i’m-new is closed, ask your game questions in ${at(gen)}`;
+export const askLine = (l: string, gen: string) => l === 'en' ? ASK_EN(gen) : `• ${at(gen)}: ${A[l].split('|')[4]}`;
 // ids = this language's own channels by key, home and page are the same for everyone
 export function announcement(l: string, ids: Record<string, string>, home: string, page: string): string {
   const plain = (k: string) => { const c = LAYOUT.find(x => x.key === k)!; return '**' + (l === 'en' ? title(c.en) : NAMES2[l].names[k].slice(c.icon.length)) + '**'; }; // people who can't open a channel would only see "no access"
-  if (l === 'en') return ['🧹 **We’ve tidied up the server**', 'Fewer channels, same info, and now in 17 languages', '', '**What changed**', `• kingdom-376 is now ${at(ids.ann)}`, `• help-me-i’m-new is now ${at(ids.ask)}, ask anything there`,
+  if (l === 'en') return ['🧹 **We’ve tidied up the server**', 'Fewer channels, same info, and now in 17 languages', '', '**What changed**', `• kingdom-376 is now ${at(ids.ann)}`, ASK_EN(ids.gen),
     `• enemy-list is now ${at(ids.black)}, and kingdom-war-guides is now ${plain('plan')}`, `• All guides are together in ${at(ids.guide)}`, `• Reports go in ${at(ids.rep)}, one post per case`, `• Memes, pets, food, crafts and festive are now one chat, ${at(ids.fun)}`, '',
     '**What’s new**', `• ${at(home)} sets your language, alliance and name in one go`, `• ${at(page)} shows who speaks for each alliance`, `• ${plain('r5')} and ${plain('lead')} are for R5s and the R4s they pick`, `• ${plain('plan')} opens for your alliance once your R5 signs up for KvK in ${at(page)}`, '',
     'The old chats are all still there in Archive, in English', `Not in your language yet? Pick it in ${at(home)}`].join('\n');
   const a = A[l].split('|'), c = (k: string, n: number) => `• ${at(ids[k])}: ${a[n]}`;
-  return [`🧹 **${a[0]}**`, a[1], '', `**${a[2]}**`, c('ann', 3), c('ask', 4), c('black', 5), c('guide', 6), c('rep', 7), c('fun', 8), '', `**${a[9]}**`, `• ${at(home)}: ${a[10]}`, `• ${at(page)}: ${a[11]}`, `• ${plain('r5')}, ${plain('lead')}: ${a[12]}`, `• ${plain('plan')}: ${a[13]} ${at(page)}`, '', a[14]].join('\n');
+  return [`🧹 **${a[0]}**`, a[1], '', `**${a[2]}**`, c('ann', 3), c('gen', 4), c('black', 5), c('guide', 6), c('rep', 7), c('fun', 8), '', `**${a[9]}**`, `• ${at(home)}: ${a[10]}`, `• ${at(page)}: ${a[11]}`, `• ${plain('r5')}, ${plain('lead')}: ${a[12]}`, `• ${plain('plan')}: ${a[13]} ${at(page)}`, '', a[14]].join('\n');
 }
 export const HOME_INTRO = 'Welcome to Server 376. Pick your language, alliance and role, type your in-game name, and we’ll set up the rest';
 export const archiveNote = (to: string) => `📦 This chat is archived so you can still read it. The new place is ${to}`;

@@ -3,7 +3,7 @@
 import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
 import { hqOp, loadHq } from './hq.ts';
 import { CATS2, EN_CATS, GROUPS2, LAYOUT, title } from './layout2.ts';
-import { announcement, archiveNote, HOME_INTRO, INDEX, intro, INTROS, SWALLOWED } from './texts.ts';
+import { announcement, archiveNote, askLine, HOME_INTRO, INDEX, intro, INTROS, SWALLOWED } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 type Ow = { id: string; type: number; allow: string; deny: string };
@@ -12,7 +12,7 @@ const TALK = P.SEND | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
 // the English categories that are kept, under their new names
 export const HOMES: Record<string, string> = { server: '1553468158667661322', guides: '1553473987844251748', leaders: '1553468158667661326', chat: '1553475233485299862', mods: '1570843642019709060', archive: '1564390484279955526' };
 // what goes to the archive, and the channel (key in layout2, or home / page) that takes over
-export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide', '1577707686957551736': 'guide', '1579553658952097953': 'guide', '1580194513396301884': 'guide', '1553474240978747412': 'ask', '1575256210876276746': 'gen',
+export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide', '1577707686957551736': 'guide', '1579553658952097953': 'guide', '1580194513396301884': 'guide', '1553474240978747412': 'gen', '1575256210876276746': 'gen',
   '1582858712656257045': 'lead', '1583197595466211379': 'lead', '1583197716421414952': 'vote', '1579950321453633576': 'lead', '1565794525820100668': 'ann', '1553506760042741861': 'home', '1564514042779795546': 'rep', '1565415253938929785': 'rep', '1570834728163090593': 'rep',
   '1580487410549129306': 'black', '1553473012555055155': 'gen', '1553521902721703946': 'gen', '1553475330776244305': 'fun', '1566597866963734528': 'fun', '1566601825166036992': 'fun', '1578804044775039057': 'fun', '1582405634530349148': 'lead',
   '1570848402714009683': 'rep', '1570849271870390412': 'rep', '1570866481980514335': 'rep' };
@@ -172,6 +172,15 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       if (!r.ok) { fail ||= `${j.k}: ${r.status} ${JSON.stringify(r.j).slice(0, 200)}`; if (a === 'mvsay') delete posted[j.k]; continue; } posted[j.k] = String(r.j.id); n++;
       if (forum && a === 'mvintro') await call(tok, 'PATCH', `/channels/${r.j.id}`, { flags: 2 }); }
     await put(db, 'mv376', { ...(await loadMv(db)), posted }); return { sent: n, fail, left: jobs.filter(j => !posted[j.k]).length };
+  }
+  if (a === 'mvask') { // the questions channel closed (Ellie, 30 Dec: "general questions abt the game they can ask in the general chat"): our own posts that still point at it now point at general. Edits only, pings nobody
+    const old = String(b.old), id = ids(), copy = (b.copies || {}) as Record<string, string>, posted = m.posted || {}, out: J[] = [];
+    const jobs = [...['en', ...(s.langs || [])].map(l => ({ k: 'say:' + l, l, ch: l === 'en' ? id.ann : ((s.chans || {})[l] || {})[id.ann] })), ...Object.entries(ARCHIVE).filter(x => x[1] === 'gen').map(([x]) => ({ k: 'arch:' + x, l: 'en', ch: x }))];
+    for (const j of jobs) { if (left() < 5e3) { out.push(['more']); break; } if (!posted[j.k]) continue; const at = `/channels/${j.ch}/messages/${posted[j.k]}`, r = await call(tok, 'GET', at), from = `<#${j.l === 'en' ? old : copy[j.l]}>`; if (!r.ok) { out.push([j.k, r.status]); continue; }
+      const was = String(r.j.content), gen = j.l === 'en' ? id.gen : ((s.chans || {})[j.l] || {})[id.gen]; if (!was.includes(from) || !gen) { out.push([j.k, 'no link']); continue; }
+      const text = j.k.startsWith('arch:') ? was.replace(from, `<#${gen}>`) : was.split('\n').map(q => q.includes(from) ? askLine(j.l, gen) : q).join('\n');
+      out.push([j.k, go ? (await call(tok, 'PATCH', at, { content: text, allowed_mentions: { parse: [] } })).status : text.split('\n').find(q => q.includes(`<#${gen}>`))]); }
+    return { out };
   }
   if (a === 'mvcaps') { // the English channel names in small caps, words apart with ・ (Ellie: "category yes but alswo channel titles"). The language copies follow with 'fit'. b.skip = ids to leave alone
     const w = await read(), flags = /^\p{RI}\p{RI}/u, cat = Object.fromEntries(w.ch.filter(c => c.type === 4).map(c => [c.id, c.name])), skip = (b.skip || []) as string[], out: string[] = []; let more = 0, fail = '';
