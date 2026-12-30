@@ -1014,7 +1014,7 @@ async function dpost(h: Hook, text: string, everyone = false, thread = '', users
     // a hook on a forum whose first topic is a thread id posts into that thread (e.g. app updates in ɴᴏᴛɪᴄᴇꜱ → ʜǫ ᴀᴘᴘ ᴜᴘᴅᴀᴛᴇꜱ, Blue 23 Dec)
     const tid = h.k !== 'ann' && /^\d{15,22}$/.test(String((h.topics || [])[0] || '')) ? String(h.topics[0]) : '';
     const send = (tn: string) => fetch(tid ? `${h.url}?thread_id=${tid}` : h.url, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: (ping ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: ping ? ['everyone'] : [], users: quiet ? [] : users.slice(0, 100) }, ...(quiet ? { flags: 4096 } : {}), ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
+      body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'art/plague-doctor.png', content: (ping ? '@everyone\n' : '') + text.slice(0, 1975), allowed_mentions: { parse: ping ? ['everyone'] : [], users: quiet ? [] : users.slice(0, 100) }, ...(quiet ? { flags: 4096 } : {}), ...(tn ? { thread_name: tn.slice(0, 100) } : {}) }) });
     // the news channel can be a forum (each post needs a thread name) or a plain channel (which refuses one)
     let r = await send(tid ? '' : thread);
     if (thread && r.status === 400) { await r.body?.cancel(); r = await send(''); }
@@ -1036,7 +1036,7 @@ async function booty(me: Me, srv: string, b: Record<string, unknown>) {
   await db.from('app_kv').upsert({ k: key, v: { at: new Date().toISOString(), by: me.username }, updated_at: new Date().toISOString() });
   let ok = false;
   try {
-    const r = await fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png',
+    const r = await fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'art/plague-doctor.png',
       content: 'BOOTY ALERT 🪎', embeds: [{ image: { url: SITE + 'art/booty.jpg' }, color: 0xe0b04a }], allowed_mentions: { parse: [] } }) });
     ok = r.ok; await r.body?.cancel();
   } catch { ok = false; }
@@ -1094,7 +1094,7 @@ async function schedSync(now: number) {
     const img = await fetch(SITE + `art/schedule-${srv}-full.jpg?v=${want.sig.slice(0, 12)}`);
     if (!img.ok) continue;
     const fd = new FormData(), fn = `event-schedule-${srv}.jpg`;
-    fd.append('payload_json', JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
+    fd.append('payload_json', JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'art/plague-doctor.png', allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
     fd.append('files[0]', new Blob([await img.arrayBuffer()], { type: 'image/jpeg' }), fn);
     const p = await fetch(`${h.url}?wait=true&thread_id=${th}`, { method: 'POST', body: fd });
     if (!p.ok) { const err = `${p.status} ${(await p.text()).slice(0, 160)}`; console.error('schedSync post', srv, err); st[srv] = { ...cur, err, at: now, ...(p.status >= 400 && p.status < 500 ? { bad: want.sig } : {}) }; continue; }
@@ -1124,7 +1124,7 @@ async function eliPicSync(now: number) {
     const text = `🧪 Elixir Scramble ${team} plan\n${when}${r.msg ? '\n-# Updated plan, this one replaces the last' : ''}`;
     const ext = f.kind === 'image/png' ? 'png' : 'jpg', fn = `elixir-plan-${f.team || 'team'}-${f.day}.${ext}`.replace(/[^\w.-]/g, '');
     const fd = new FormData();
-    fd.append('payload_json', JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'icons/icon-192.png', content: text, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
+    fd.append('payload_json', JSON.stringify({ username: 'Blue’s HQ', avatar_url: SITE + 'art/plague-doctor.png', content: text, allowed_mentions: { parse: [] }, attachments: [{ id: 0, filename: fn }] }));
     fd.append('files[0]', new Blob([Uint8Array.from(atob(f.img), c => c.charCodeAt(0))], { type: f.kind }), fn);
     const p = await fetch(`${h.url}?wait=true&thread_id=${th}`, { method: 'POST', body: fd });
     if (!p.ok) { const err = `${p.status} ${(await p.text()).slice(0, 160)}`; console.error('eliPicSync post', r.srv, err); await db.from('eli_pics').update({ err, ...(p.status >= 400 && p.status < 500 ? { err_at: new Date(now).toISOString() } : {}) }).eq('srv', r.srv).eq('gid', r.gid); continue; }
