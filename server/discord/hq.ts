@@ -349,11 +349,11 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     const p = (await people(db)).find(q => q.discord_id === String(b.id)), ro = '1553483948309614773'; if (!p || !p.ok || p.rank !== 'M') return { left: 'not down as a member' };
     const m = await call(tok, 'GET', `/guilds/${GID}/members/${p.discord_id}`); if (!m.ok) return { err: m.status }; if (!(m.j.roles || []).map(String).includes(ro)) return { left: 'doesn’t have it' }; if (!b.go) return { would: p.name };
     const r = await call(tok, 'DELETE', `/guilds/${GID}/members/${p.discord_id}/roles/${ro}`, undefined, 'start-here'); if (r.ok) await langOp({ a: 'sync', uid: p.discord_id }, tok, db); return { ok: r.ok, status: r.status }; }
-  if (b.a === 'hqaudit') { // reads only: who changed the rights of a channel, from Discord's own audit log (13 = rule added, 14 = changed, 15 = taken away, 11 = the channel itself)
+  if (b.a === 'hqaudit') { // reads only: who changed the rights of a channel, from Discord's own audit log (13 = rule added, 14 = changed, 15 = taken away, 11 = the channel itself). b.who = a person instead: their name and roles
     const out: J[] = []; let who: Record<string, string> = {};
-    for (const t of [13, 14, 15, 11]) { const r = await call(tok, 'GET', `/guilds/${GID}/audit-logs?limit=100&action_type=${t}`); if (!r.ok) throw new Error('audit log: ' + r.status);
+    for (const t of b.who ? [24, 25] : [13, 14, 15, 11]) { const r = await call(tok, 'GET', `/guilds/${GID}/audit-logs?limit=100&action_type=${t}`); if (!r.ok) throw new Error('audit log: ' + r.status);
       who = { ...who, ...Object.fromEntries((r.j.users as J[]).map(u => [u.id, u.username])) };
-      for (const e of r.j.audit_log_entries as J[]) if (e.target_id === String(b.ch)) out.push([Number((big(e.id) >> 22n) + 1420070400000n), t, who[e.user_id] || e.user_id, e.options ? e.options.role_name || e.options.id : '', (e.changes || []).map((c: J) => `${c.key}: ${c.old_value ?? ''} → ${c.new_value ?? ''}`)]); }
+      for (const e of r.j.audit_log_entries as J[]) if (e.target_id === String(b.who || b.ch)) out.push([Number((big(e.id) >> 22n) + 1420070400000n), t, who[e.user_id] || e.user_id, e.options ? e.options.role_name || e.options.id : '', (e.changes || []).map((c: J) => { const t = (v: J) => Array.isArray(v) ? v.map(q => q.name).join(', ') : v ?? ''; return `${c.key}: ${t(c.old_value)} → ${t(c.new_value)}`; })]); }
     return { audit: out.sort((x, y) => x[0] - y[0]).map(x => [new Date(x[0]).toISOString(), ...x.slice(1)]) }; }
   if (b.a === 'hqclose') { // takes rules off one channel: b.ids = the roles or people whose own line there goes. What it was is in the answer. A dry run without go
     const c = await call(tok, 'GET', `/channels/${b.ch}`); if (!c.ok || String(c.j.guild_id) !== GID) return { err: c.status }; const out: J[] = [];
@@ -366,6 +366,23 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
         for (const u of v.j.users as J[]) { const p = ps.find(q => q.discord_id === u.id); votes.push([an.answer_id, u.username, p ? p.name : '', p ? p.tag : '', al.some(a => a.boss === u.id) ? 'voice' : 'extra']); } }
       out.push({ id: m.id, by: m.author.username, at: m.timestamp, q: m.poll.question.text, answers: m.poll.answers.map((q: J) => [q.answer_id, q.poll_media.text]), ends: m.poll.expiry, done: !!(m.poll.results || {}).is_finalized, votes }); }
     return { polls: out }; }
+  if (b.a === 'hqleads') { // reads only: can every leader on our list open every leader chat, in English and in their own language, and does nobody else see one? (Ellie, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats")
+    const s = await loadState(db), ps = (await people(db)).filter(p => p.ok), al = Object.fromEntries((await allies(db)).map(a => [a.tag, a])), pk = must<J[]>(await db.from('lang_pick').select('discord_id, lang').eq('gid', GID).limit(5000), 'languages') || [];
+    const [r, ro, ch] = [await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`), await call(tok, 'GET', `/guilds/${GID}/roles`), await call(tok, 'GET', `/guilds/${GID}/channels`)]; if (!r.ok || !ro.ok || !ch.ok) throw new Error(`leads: ${r.status}/${ro.status}/${ch.status}`);
+    const perms: Record<string, bigint> = Object.fromEntries((ro.j as J[]).map(q => [q.id, big(q.permissions)])), ids = s.ids || {}, chans = ch.j as J[];
+    // which group opens which chat, and what else someone needs there: old messages, and writing where they may write
+    const RULE: [string, string, string, string][] = [['r5-chat', ids.r5, 'F', 'F'], ['votes', ids.vote, 'F', 'F'], ['leaders-chat', ids.lead, 'L', 'L'], ['leaders-notices', ids.note, 'L', 'F'], ['kvk-discussions', ids.kvk, 'M', ''], ['access-requests', String(h.req || ''), 'L', ''], ['weekly-wrap-up', '1587392134942564404', 'L', '']];
+    const miss: string[] = [], extra: string[] = [], out: string[] = [], n = { F: 0, L: 0, admins: 0, away: [] as string[] };
+    const may = (m: J, id: string): bigint => { const c = chans.find(x => x.id === id); if (!c) return 0n; const e = effective((m.roles || []).map(String), c.permission_overwrites || [], perms), o = (c.permission_overwrites || []).find((y: J) => y.type === 1 && y.id === m.user.id); return e !== ~0n && o ? (e & ~big(o.deny)) | big(o.allow) : e; };
+    for (const p of ps) if (want(p, al[p.tag]).match(/[FLM]/) && !(r.j as J[]).some(m => m.user.id === p.discord_id)) n.away.push(p.name);
+    for (const m of r.j as J[]) { if (m.user.bot) continue; const p = ps.find(q => q.discord_id === m.user.id), a = p && al[p.tag], w = p ? want(p, a) : '', who = p ? `${p.tag} ${p.rank} ${p.name}` : String(m.nick || m.user.global_name || m.user.username), lang = (pk.find(q => q.discord_id === m.user.id) || {}).lang || 'en';
+      if ((m.roles as string[]).some(q => (perms[q] || 0n) & 8n)) { n.admins++; continue; }
+      if (w.includes('F')) n.F++; if (w.includes('L')) n.L++;
+      for (const [name, id, see, talk] of RULE) for (const [l, x] of [['en', id], ...(lang !== 'en' && ((s.chans || {})[lang] || {})[id] ? [[lang, s.chans![lang][id]]] : [])] as [string, string][]) { const v = may(m, x), sees = !!(v & BIT.VIEW);
+        if (w.includes(see)) { if (!sees) miss.push(`${who}: no ${l} ${name}`); else if (!(v & BIT.HIST)) miss.push(`${who}: no old messages in ${l} ${name}`); else if (talk && w.includes(talk) && !(v & BIT.SEND)) miss.push(`${who}: can’t write in ${l} ${name}`); }
+        else if (sees) extra.push(`${who}: sees ${l} ${name}`); }
+      if (/[FLM]/.test(w)) out.push(`${who} | ${lang} | ${w.includes('F') ? 'votes' : ''}`); }
+    return { n, miss, extra, out, noVoice: Object.values(al).filter(a => !a.boss && !a.blocked && ps.some(p => p.tag === a.tag && p.lead)).map(a => a.tag) }; }
   if (b.a === 'hqnames') { // reads only: every person on the server as [id, nick, shown name, username, tag, rank, name on our list, let in, admin], and whether the name shows what our list says
     const ps = await people(db), r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`), ro = await call(tok, 'GET', `/guilds/${GID}/roles`); if (!r.ok || !ro.ok) throw new Error(`members: ${r.status}/${ro.status}`);
     const adm = new Set((ro.j as J[]).filter(q => big(q.permissions) & 8n).map(q => q.id)), list = (r.j as J[]).filter(m => !m.user.bot).map(m => { const p = ps.find(q => q.discord_id === m.user.id), nick = m.nick || m.user.global_name || m.user.username, read = parseNick(nick);
