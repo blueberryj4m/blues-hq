@@ -457,9 +457,11 @@ function planDay(srv, k, X) {
 
   // ---- Discord posts with times ----
   for (let i = dc0; i < R.dc.length; i++) if (!/^(\{\{\w+\}\})?(\{\{G:|• )/.test(R.dc[i])) R.dc[i] = '\n' + R.dc[i]; // a bullet or a guide tag stays with the line above
-  post('reset', 0.05, 'ann', '# ‧˚ʚ Daily Mail ɞ˚‧｡', R.dc);
+  // Blue, 31 Dec: "instead of posting daily mail to announcements" + "also might be good to have a seperate leader tasks chat for the daily leader tasks post":
+  // the Daily Mail and End of Day posts go to ᴅᴀɪʟʏ・ᴍᴀɪʟ ('mail'; #announcements if it isn't set up), the job list to ʟᴇᴀᴅᴇʀ・ᴛᴀꜱᴋꜱ ('lead')
+  post('reset', 0.05, 'mail', '# ‧˚ʚ Daily Mail ɞ˚‧｡', R.dc);
   const dcB = x => /^\{\{G:/.test(x) ? x : '• ' + x, e19 = R.dcE.filter(x => /press Edit Troop/.test(x)), eRs = R.dcE.filter(x => !/press Edit Troop/.test(x)); // the Canyon battle is at 19:00, before reset
-  if (R.dcE.length) post('eod', 17, 'ann', '# ‧˚ʚ End of Day ɞ˚‧｡', [`📅 · ${planDd(k)}`, ...(e19.length ? ['\n**Before 19:00 server time**', ...e19.map(dcB)] : []), ...(eRs.length ? ['\n**Before reset**', ...eRs.map(dcB)] : [])]);
+  if (R.dcE.length) post('eod', 17, 'mail', '# ‧˚ʚ End of Day ɞ˚‧｡', [`📅 · ${planDd(k)}`, ...(e19.length ? ['\n**Before 19:00 server time**', ...e19.map(dcB)] : []), ...(eRs.length ? ['\n**Before reset**', ...eRs.map(dcB)] : [])]);
   const pick = pickH(cfg);
   post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Hey ${v('coachtag', '…')}, the caravan gets picked in 15 minutes, so please hop online 🩵`], { need: ['coach'] });
   post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on whenever you’re ready 🩵']); // Blue's spec: "caravan is set up, jump on" (members join it, they don't send their own)
@@ -626,7 +628,7 @@ function planTaskRow(t, srv, k, ro) {
       const p = P.posts.find(x => x.id === t.dc);
       if (p && (!t.ad || plAd[t.day])) {
         const ex = t.ad ? { adst: PLAN_AD[plAd[t.day]], adtip: planAdTip(plAd[t.day], dow(t.day)) } : {}, txt = planDcText(p, srv, t.day, ex);
-        bits.push(pBox(txt, 'Discord (#announcements)'));
+        bits.push(pBox(txt, `Discord (#${p.ch === 'mail' ? 'daily mail' : 'announcements'})`));
         if (t.ad) { const m = mailParts(['AD UPDATE', ...planFill(p.b.join('\n'), srv, t.day, ex).split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/\*/g, '').replace(/\.$/, ''))]); m.forEach(x => bits.push(pBox(x, 'Mail'))); }
         if (!ro) bits.push(`<div class="chips"><button class="chip gbtn" data-pldc="${t.day}|${t.dc}">📤 Post to Discord</button><button class="chip gbtn" data-pldc="${t.day}|${t.dc}|1">📤 Post with @everyone (urgent)</button></div>`);
       }
@@ -663,7 +665,7 @@ function planBoard(k, ro) {
 }
 function planPreview(k) {
   const srv = SET.srv, B = planBoard(k, true), P = B.P;
-  const posts = P.posts.slice().sort((a, b) => a.at - b.at).map(p => `<details class="role"><summary><b>${hm(p.at)}</b> <span class="plt">${esc(p.t.replace(/^#+\s*/, ''))}</span> <span class="rn">${p.auto ? '🤖 automatic' : '✋ a leader posts it'} · #${p.ch === 'ann' ? 'announcements' : p.ch === 'chat' ? 'alliance chat' : 'leadership'}${p.ping ? ' · @everyone' : ''}</span></summary><pre class="plpre">${esc(planDcText(p, srv, k, p.ad ? { adst: '(the leader picks: winning / push / gap too big)' } : {}))}</pre></details>`).join('');
+  const posts = P.posts.slice().sort((a, b) => a.at - b.at).map(p => `<details class="role"><summary><b>${hm(p.at)}</b> <span class="plt">${esc(p.t.replace(/^#+\s*/, ''))}</span> <span class="rn">${p.auto ? '🤖 automatic' : '✋ a leader posts it'} · #${p.ch === 'ann' ? 'announcements' : p.ch === 'mail' ? 'daily mail' : p.ch === 'chat' ? 'alliance chat' : 'leader tasks'}${p.ping ? ' · @everyone' : ''}</span></summary><pre class="plpre">${esc(planDcText(p, srv, k, p.ad ? { adst: '(the leader picks: winning / push / gap too big)' } : {}))}</pre></details>`).join('');
   const mails = ['reset', 'eod'].map(s => { const parts = mailParts(planFill(P.mail[s].join('\n'), srv, k).split('\n')); return `<details class="role"><summary><b>${s === 'reset' ? '00:00 daily mail' : '17:00 end-of-day mail'}</b> <span class="rn">${parts.length} part${parts.length > 1 ? 's' : ''}</span></summary>${parts.map(x => `<pre class="plpre">${esc(x)}</pre>`).join('')}</details>`; }).join('');
   const nots = P.notices.map(x => `<details class="role"><summary><b>📌 ${esc(x.t)}</b> <span class="rn">${esc(PL_ROLE[x.role] || x.role)}${x.pic ? ' · with ' + esc(x.pic) : ''}</span></summary><pre class="plpre">${esc(planFill(x.text, srv, k))}</pre></details>`).join('');
   return `<section class="card"><div class="plnav"><button class="chip gbtn" data-plprev="${add(k, -1)}" aria-label="Day before">‹</button><b>👀 ${fd(k)}</b><button class="chip gbtn" data-plprev="${add(k, 1)}" aria-label="Day after">›</button><button class="chip gbtn" data-plprev="">✕ Close</button></div>
@@ -719,7 +721,7 @@ dutyView = function () {
   return (au.length ? `<section class="card dcn"><p class="small" style="margin:0">🤖 <b>Posting by itself in ${alOf(SET.srv)}’s Discord:</b> ${au.join(', ')}. No need to post these by hand.</p></section>` : '') + `<section class="card"><h2>✅ Today’s jobs <small>${esc(SRV[SET.srv].al)} · ${B.n} of ${B.total} done</small></h2><div class="dbar"><span style="width:${B.total ? Math.round(B.n / B.total * 100) : 0}%"></span></div>
 <p class="note">The ready-made posts are only there to make it easier. Use your own words whenever you like 🩵</p><div class="chips" style="margin:8px 0"><button class="chip gbtn" data-plprev="${tom}">👀 Preview the next reset</button></div>${B.html}
 <p class="note">Tap a job for its ready-to-copy mail, notice or Discord post. Anyone can pick up a job. When someone is on leave, their jobs pass to the Shapeshifter (or Blue).</p>${plMsg ? `<p class="err">${esc(plMsg)}</p>` : ''}${dMsg ? `<p class="err">${esc(dMsg)}</p>` : ''}
-<details class="role"><summary><b>🤖 Already automatic</b> <span class="rn">nothing to do</span></summary><ul class="plain small"><li>Members get an app ping 10 minutes before each event, plus their caravan, Cheese Thief and Elixir turns</li><li>${planOn() ? 'Discord: the reset post, 17:00 reminders, coachman tag, caravan set-up, event alerts 1 hour and 10 minutes before (with @everyone), and this job list in leadership chat' : 'Discord posts from your schedule, once Blue turns them on (until then the older Discord reminders keep going)'}</li></ul></details>
+<details class="role"><summary><b>🤖 Already automatic</b> <span class="rn">nothing to do</span></summary><ul class="plain small"><li>Members get an app ping 10 minutes before each event, plus their caravan, Cheese Thief and Elixir turns</li><li>${planOn() ? 'Discord: the Daily Mail and End of Day posts in daily mail, 17:00 reminders, coachman tag, caravan set-up, event alerts 1 hour and 10 minutes before (with @everyone), and this job list in leader tasks' : 'Discord posts from your schedule, once Blue turns them on (until then the older Discord reminders keep going)'}</li></ul></details>
 <details class="role"><summary><b>🔁 Every day, as needed</b> <span class="rn">no tick needed</span></summary><ul class="plain small"><li>🤝 Recruiter: welcome new members, accept applications, share the Discord and their app login</li><li>📈 Progress Tracker: watch rallies and kindly help anyone stuck</li><li>🕊️ Diplomat: follow up plunders or attacks, keep up with server news</li><li>📚 Guide: answer questions, repost guides, clear old notices</li></ul></details>
 ${glCard()}${king ? ` <button class="btn alt sm" data-dhist style="margin-top:8px">📜 History (only you see this)</button>` : ''}</section>${king && dHist ? dutyHist() : ''}`;
 };

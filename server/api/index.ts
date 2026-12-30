@@ -1003,7 +1003,8 @@ async function hooks(): Promise<Hook[]> {
 }
 // sched = the ɴᴏᴛɪᴄᴇꜱ forum (schedule picture in its event schedule thread), ev = ᴇᴠᴇɴᴛ・ᴜᴘᴅᴀᴛᴇꜱ (Undead Siege reinforcement asks). Blue, 23 Dec.
 // eli = the ᴇʟɪxɪʀ ꜱᴄʀᴀᴍʙʟᴇ ᴛᴇᴀᴍ ᴘʟᴀɴ thread in ɴᴏᴛɪᴄᴇꜱ (same webhook as sched, its first topic is the thread). Blue, 24 Dec.
-const HOOK_KS = ['ann', 'upd', 'lead', 'chat', 'sched', 'ev', 'eli'];
+// mail = ᴅᴀɪʟʏ・ᴍᴀɪʟ (the Daily Mail and End of Day posts), lead = ʟᴇᴀᴅᴇʀ・ᴛᴀꜱᴋꜱ (the day's job list). Blue, 31 Dec.
+const HOOK_KS = ['ann', 'mail', 'upd', 'lead', 'chat', 'sched', 'ev', 'eli'];
 const hookDead = (h: Hook) => h.err === '401' || h.err === '404';
 // Blue, 21 Dec: "for all announcements, @everyone on dc": posts in the 'ann' channel ping @everyone (tests, news and later app updates don't)
 async function dpost(h: Hook, text: string, everyone = false, thread = '', users: string[] = []) {
@@ -1201,7 +1202,7 @@ async function hookOp(me: Me, b: J) {
   if (a === 'test') {
     if (k === 'sched') { let ok = false; try { const r = await fetch((cur as Hook).url); ok = r.ok; await r.body?.cancel(); } catch { ok = false; } return { ok, err: ok ? null : 'link' }; }
     if (k === 'ev') { const ok = await dpost(cur as Hook, '✅ Blue’s HQ is connected to this channel. When someone meets the Sanctuary level but needs reinforcements for Undead Siege, it posts here 🧟'); return { ok, err: ok ? null : (cur as Hook).err }; }
-    const ok = await dpost(cur as Hook, `✅ Blue’s HQ is connected to this channel. ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : k === 'lead' ? 'Each day’s leader jobs will post here at reset.' : k === 'chat' ? 'A few reminders Blue asked for in the alliance chat will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
+    const ok = await dpost(cur as Hook, `✅ Blue’s HQ is connected to this channel. ${k === 'ann' ? 'The reminders Blue picked will post here by themselves.' : k === 'news' ? 'Server news Blue OKs will post here.' : k === 'mail' ? 'The Daily Mail at reset and the End of Day post at 17:00 will post here.' : k === 'lead' ? 'Each day’s leader jobs will post here at reset.' : k === 'chat' ? 'A few reminders Blue asked for in the alliance chat will post here.' : 'Big app updates will post here, once a day at most.'}\n-# 🤖 Blue’s HQ · <${SITE}>`, false, k === 'news' ? '✅ Blue’s HQ test' : '');
     return { ok, err: ok ? null : (cur as Hook).err };
   }
   throw new Fail(400, 'Unknown action.');
@@ -1340,7 +1341,8 @@ async function dcSend(items: Item[]) {
     if ((dc.need || []).includes('shadow') && (((C.week.w || {})[addD(monOf(dc.k), 7)] || {}).sblight !== 'shadow')) continue; // Sunday's Shadow Blight only
     if ((dc.need || []).some(n => n.startsWith('g:') && !/^https:\/\//.test(String(C.glinks[n.slice(2)] || '')))) continue; // e.g. the raid day post: only where the alliance has that guide
     if ((dc.need || []).includes('coach')) { const day = ((C.lead.car || {}).days || {})[dc.k]; if (!day || !day.c) continue; }
-    const want = dc.ch === 'lead' ? ['lead'] : dc.ch === 'chat' ? ['chat', 'ann'] : ['ann'];
+    // posts sealed before 31 Dec still say 'ann' for the Daily Mail and End of Day: they go to daily mail too
+    const want = dc.ch === 'lead' ? ['lead'] : dc.ch === 'chat' ? ['chat', 'ann'] : dc.ch === 'mail' || /-(reset|eod)$/.test(it.key) ? ['mail', 'ann'] : ['ann'];
     const h = want.map(k => hs.find(x => x.srv === dc.srv && x.k === k && !hookDead(x))).find(Boolean); if (!h) continue;
     const { error } = await db.from('push_log').insert({ key: it.key }); if (error) continue; // already sent
     const tags: string[] = [];
