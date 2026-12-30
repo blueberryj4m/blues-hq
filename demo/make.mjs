@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, '..'), OUT = path.resolve(process.argv[2] || '');
 if (!process.argv[2]) throw new Error('node demo/make.mjs <out folder>');
 const T0 = Date.UTC(2026, 11, 30, 16, 20), SRV = '402', WHO = { member: 'marigold', leader: 'fennel2' };
-const FULL = ['duel-day-3-wed', 'survival-battle', 'falcon-quests', 'undead-siege', 'cheese-trap', 'elixir-signup', 'elixir-team', 'elixir-buildings', 'hunt', 'dwarven-mine', 'kvk-battle-day', 'building-priority', 'gear', 'might', 'hero-zoya', 'hero-marlena', 'squad-f2p', 'epigraphs'];
+const FULL = ['duel-day-3-wed', 'survival-battle', 'falcon-quests', 'undead-siege', 'elixir-signup', 'elixir-team', 'elixir-buildings', 'hunt', 'dwarven-mine', 'kvk-battle-day', 'building-priority', 'gear', 'might', 'hero-zoya', 'hero-marlena', 'squad-f2p', 'epigraphs'];
 const rd = f => fs.readFileSync(f, 'utf8'), swap = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`expected once, found ${n}: ${String(a).slice(0, 90)}`); return s.replace(a, () => b); };
 
 // 1) a copy of the repo where the alliance is called DEMO, so no screen shows a real alliance's name beside made-up numbers
