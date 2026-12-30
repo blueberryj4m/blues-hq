@@ -188,7 +188,7 @@ function mergeList(srv, r) {
   const L = LISTS && LISTS[srv]; if (!L || !L.rows || L.rows.length < 20) return r;
   const old = new Map(r.members.map(m => [String(m[0]), m])), hs = HIST[srv] = HIST[srv] || {}, dk = sDay(L.at * 1000);
   hs[dk] = Object.fromEntries(L.rows.map(x => [String(x[0]), x[3]]));
-  for (const k of Object.keys(hs).sort().slice(0, -10)) delete hs[k];
+  for (const k of Object.keys(hs).sort().slice(0, -14)) delete hs[k]; // 14 lists: the might graph on the Me tab
   // Blue, 28 Dec: "i also want an activity tracker on the leaders page". Each day's weekly activity per player (21 days kept),
   // so the Leaders → 📈 Activity page can show who's gone quiet and since when. One tracker list a day, so one number a day.
   const ha = ((HIST.act ||= {})[srv] ||= {}); ha[dk] = Object.fromEntries(L.rows.map(x => [String(x[0]), x[5]]));
@@ -199,6 +199,35 @@ function mergeList(srv, r) {
     const d7 = base && base[String(uid)] != null ? might - base[String(uid)] : (o && fresh ? o[10] : null);
     return [uid, name, rank, might, lv, act, kills, o ? o[7] : null, honor ?? null, tech ?? null, d7, o ? o[11] : []]; });
   return { heroes: r.heroes, at: L.at, power: L.power ?? r.power, count: members.length, squadsAt: r.at, members };
+}
+
+// What went up (Blue, 30 Dec: "yes" to showing what each person gained, and who grew the most for leaders). hist.json keeps the squads of
+// each refresh that pulled them, by the server day of the pull (10 kept): {uid: [[[squad, power], ...], {hero id: [level, star steps, Hall of Honor]}]}.
+// Gains cover about a week, because the tracker only sees a squad every few days: the newest snapshot against the newest one that's at least
+// 7 days older (14 at most). When there's none that old yet, the oldest one we have.
+function squadSnap(srv, r) {
+  if (!r || !r.at || !Array.isArray(r.members)) return;
+  const hs = ((HIST.sq ||= {})[srv] ||= {}), k = sDay(r.at * 1000), v = {};
+  for (const m of r.members) { const sq = m[11] || [], h = {};
+    for (const q of sq) for (const x of q[4] || []) { const o = h[x[0]] || [0, 0, null]; h[x[0]] = [Math.max(o[0], x[1]), Math.max(o[1], x[2]), x[3] == null ? o[2] : Math.max(o[2] || 0, x[3])]; }
+    if (sq.some(q => q[1] > 0)) v[String(m[0])] = [sq.filter(q => q[1] > 0).map(q => [q[0], q[1]]), h]; }
+  if (Object.keys(v).length) hs[k] = v;
+  for (const x of Object.keys(hs).sort().slice(0, -10)) delete hs[x];
+}
+// [first day, [days after it, might], ...]
+function mightDays(srv, uid) {
+  const l = Object.keys(HIST[srv] || {}).sort().map(k => [k, HIST[srv][k][uid]]).filter(x => x[1] != null); if (!l.length) return null;
+  return [l[0][0], ...l.map(([k, v]) => [Math.round((Date.parse(k) - Date.parse(l[0][0])) / 864e5), v])];
+}
+function gains(srv, r) {
+  const hs = (HIST.sq || {})[srv] || {}, k = r.squadsAt || r.at ? sDay((r.squadsAt || r.at) * 1000) : '', days = Object.keys(hs).filter(x => x < k && x >= addD(k, -14)).sort();
+  const from = days.filter(x => x <= addD(k, -7)).pop() || days[0], out = { since: from || null, to: k || null, of: {} }; if (!from || !hs[k]) return out;
+  for (const [uid, [sq, h]] of Object.entries(hs[k])) { const o = hs[from][uid]; if (!o) continue;
+    const was = Object.fromEntries(o[0]), s = sq.filter(q => was[q[0]] > 0 && q[1] !== was[q[0]]).map(q => [q[0], q[1] - was[q[0]]]);
+    const up = Object.entries(h).filter(([id]) => o[1][id]).map(([id, x]) => { const y = o[1][id]; return [id, y[0], x[0], y[1], x[1], y[2], x[2]]; })
+      .filter(x => x[2] > x[1] || x[4] > x[3] || (x[5] != null && x[6] > x[5]));
+    out.of[uid] = { s, h: up }; }
+  return out;
 }
 
 // the last 14 days of each current member's weekly activity for 📈 Activity (null = no list that day or not in it)
@@ -301,7 +330,9 @@ const report = { today, made: [], left: [], back: [], renamed: [], counts: {} };
 const AL = {}, LEAD = {}, ME = {}, SEEN = new Set();
 
 for (const [srv, cfg] of Object.entries(SRVS)) {
-  const r = mergeList(srv, unwrap(rd(`roster${srv}.json`))), st = rd(cfg.state, true) || (fs.existsSync(path.join(inDir, cfg.state.replace('-state.json', '.html'))) ? stateFromHtml(cfg.state.replace('-state.json', '.html')) : {}), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
+  const raw = unwrap(rd(`roster${srv}.json`)), was = rd(`roster${srv}.old.json`, true); // .old: the squads from before this refresh (squads.py)
+  if (was) squadSnap(srv, unwrap(was)); squadSnap(srv, raw);
+  const r = mergeList(srv, raw), G = gains(srv, r), st = rd(cfg.state, true) || (fs.existsSync(path.join(inDir, cfg.state.replace('-state.json', '.html'))) ? stateFromHtml(cfg.state.replace('-state.json', '.html')) : {}), posts = unwrap(rd(`posts${srv}.json`, true)) || { fields: {} };
   const list = members(r, null, MAINPICK[srv]), li = leadInfo(st, today);
   const f = posts.fields || {};
   AL[srv] = { srv, al: cfg.al, name: cfg.name, count: r.members.length, power: r.power ?? null, at: r.at, listAt: li.listAt, car: li.car, eli: li.eg, guards: li.guards,
@@ -309,15 +340,20 @@ for (const [srv, cfg] of Object.entries(SRVS)) {
     leaders: list.filter(m => isLeadRank(m.rank) || titleOf(srv, m.uid)).sort((a, b) => b.might - a.might).map(m => [m.name, (String(m.rank).match(/^R\d/) || [m.rank])[0], titleOf(srv, m.uid)]),
     notes: [...(NOTES.all || []), ...(NOTES[srv] || [])].filter(n => n && n.text && (!n.until || n.until >= today)) };
   LEAD[srv] = { roster: list.map(m => [m.uid, m.name, m.rank, m.might, m.sanc, m.act, m.kills, m.d7, m.mainPow, m.score, m.flags.map(x => x.t), dmText(m, srv), m.main ? (m.main[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5)]) : [], m.main ? m.main[5] : [], m.sq.map(q => [q[0], q[1]]), [m.honor ?? null, m.tech ?? null]]),
-    noShows: li.noShows, turns: li.turns, act: actOut(srv, list), kvk: kvkOut(srv, list) };
+    noShows: li.noShows, turns: li.turns, act: actOut(srv, list), kvk: kvkOut(srv, list),
+    // who grew: [squad power, hero levels, star steps, Hall of Honor levels] gained since G.since
+    grow: G.since ? { since: G.since, v: Object.fromEntries(list.filter(m => G.of[m.uid]).map(m => { const g = G.of[m.uid], sum = f => g.h.reduce((a, x) => a + Math.max(0, f(x)), 0);
+      return [m.uid, [g.s.reduce((a, q) => a + q[1], 0), sum(x => x[2] - x[1]), sum(x => x[4] - x[3]), sum(x => x[5] == null ? 0 : x[6] - x[5])]]; })) } : null };
   for (const m of list) {
     const pid = li.pidByUid.get(m.uid), cx = pid ? li.per[pid] : null;
     ME[srv + ':' + m.uid] = { srv, name: m.name, rank: m.rank, title: titleOf(srv, m.uid), don: [m.honor ?? null, m.tech ?? null], might: m.might, sanc: m.sanc, act: m.act, kills: m.kills, d7: m.d7, rankNo: m.rankNo, count: list.length,
       main: m.main ? { pow: m.main[1], sold: m.main[2], load: m.main[3], heroes: (m.main[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: m.main[5] || [] } : null,
       sq: m.sq.map(q => [q[0], q[1]]), tips: myTips(m), mainN: m.main ? m.main[0] : null,
       // every squad with heroes, with tips as if it were the main one: the app shows the one the player picks (Me tab)
-      mains: Object.fromEntries(m.full.map(q => [q[0], { pow: q[1], sold: q[2], load: q[3], heroes: (q[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5]), troops: q[5] || [], tips: myTips({ flags: m.altFlags[q[0]] }) }])),
-      bb: { uid: String(m.uid), at: r.squadsAt || r.at || null, sq: m.sq.filter(q => q.length > 4).map(q => [q[0], q[4].map(h => [list.hn(h[0]), h[1], h[2]])]) }, // Battle Builder: level and star steps (50 = 10★) per squad
+      mains: Object.fromEntries(m.full.map(q => [q[0], { pow: q[1], sold: q[2], load: q[3], heroes: (q[4] || []).map(h => [list.hn(h[0]), h[1], Math.floor(h[2] / 5), h[2] % 5, h[3] || 0]), troops: q[5] || [], tips: myTips({ flags: m.altFlags[q[0]] }), ...(q[6] ? { seen: q[6] } : {}) }])), // seen: when the tracker last saw this squad (unix s)
+      up: G.of[m.uid] ? { since: G.since, s: G.of[m.uid].s.filter(q => q[1] > 0), h: G.of[m.uid].h.map(x => [list.hn(x[0]), ...x.slice(1)]) } : null, // what went up: [squad, +power], [hero, level from, to, star steps from, to, Honor from, to]
+      mh: mightDays(srv, String(m.uid)), // might by day, for the graph
+      bb: { uid: String(m.uid), at: r.squadsAt || r.at || null, sq: m.sq.filter(q => q.length > 4).map(q => [q[0], q[4].map(h => [list.hn(h[0]), h[1], h[2], h[3] || 0])]) }, // Battle Builder: level, star steps (50 = 10★) and Hall of Honor per squad
       car: cx ? { turns: cx.turns, ns: cx.ns, days: cx.days.sort() } : { turns: 0, ns: 0, days: [] }, eli: pid ? li.eliOf(pid) : [], inCar: !!pid };
     // logins: one per account, Blue's two accounts share "blue"
     const key = srv + ':' + m.uid;
