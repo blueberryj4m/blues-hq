@@ -326,9 +326,9 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
   if (b.a === 'hqlock') return await lockOp(b, tok, db); // {ids} closes everything but start-here for them · {dm} asks them to confirm · {undo, ids} · a dry run without go
-  if (b.a === 'hqcards') { // requests that were answered but still show their buttons (Ellie, 30 Dec: the button goes away once someone accepts): the card says how it ended instead
+  if (b.a === 'hqcards') { // requests that were answered but still show their buttons (Ellie, 30 Dec: the button goes away once someone accepts): the card says how it ended instead. b.of = { card: person } writes a card again after something changed
     const r = await call(tok, 'GET', `/channels/${h.req}/messages?limit=100`); if (!r.ok) throw new Error('requests: ' + r.status); const ps = await people(db), out: J[] = [];
-    for (const m of r.j as J[]) { const c = (m.components || []).flatMap((q: J) => q.components || []).find((q: J) => String(q.custom_id).startsWith('hq_ok:')); if (!c) continue; const p = ps.find(q => q.discord_id === c.custom_id.slice(6)); if (p && p.ptag && p.card === m.id) continue;
+    for (const m of r.j as J[]) { const c = (m.components || []).flatMap((q: J) => q.components || []).find((q: J) => String(q.custom_id).startsWith('hq_ok:')), of = (b.of || {})[m.id] || (c && c.custom_id.slice(6)); if (!of) continue; const p = ps.find(q => q.discord_id === of); if (p && p.ptag && p.card === m.id) continue;
       const text = p && p.ok ? inNow(p) : 'This one is already answered', q = b.go ? await call(tok, 'PATCH', `/channels/${h.req}/messages/${m.id}`, { content: text, components: [], allowed_mentions: none }) : null; out.push([m.id, text, q && q.status]); }
     return { out }; }
   if (b.a === 'hqput') { // puts people in by hand after Ellie's yes, the same way a mod's yes does. b.list = [[discord_id, tag, 'M' | 'R4' | 'R5', name]]. An R5 takes over their alliance. A dry run without go
@@ -396,6 +396,9 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     const q = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { avatar }); return { status: q.status, avatar: q.ok ? q.j.avatar : q.j, account: q.ok ? q.j.user && q.j.user.avatar : null }; }
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
+  if (b.a === 'hqsay') { // one message from the bot that Ellie asked for: { ch, text, reply?: a message it answers, id?: one of our own to change, go }. Only the person it answers is pinged
+    const to = b.reply ? await call(tok, 'GET', `/channels/${b.ch}/messages/${b.reply}`) : null; if (to && !to.ok) return { err: to.status }; if (!b.go) return { to: to && [to.j.author.username, String(to.j.content).slice(0, 80)], text: String(b.text) };
+    const m = { content: String(b.text).slice(0, 2000), flags: 4, allowed_mentions: { parse: [], replied_user: !!b.reply && !b.id }, ...(b.reply && !b.id ? { message_reference: { message_id: String(b.reply) } } : {}) }, r = await call(tok, b.id ? 'PATCH' : 'POST', `/channels/${b.ch}/messages${b.id ? '/' + b.id : ''}`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
   if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }, b.fix = { discord_id: [tag, rank, name] } for names that can't be read. Says what it would do unless b.save
     const list: Ally[] = (b.allies as J[]).map(([tag, rank, blocked]) => ({ gid: GID, tag, rank, boss: (b.boss || {})[tag] || null, kvk: false, blocked: !!blocked })), P = '1553485742695776256', R = '1553483948309614773';
     const r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status);
