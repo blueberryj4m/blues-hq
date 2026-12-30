@@ -1,0 +1,36 @@
+// Server 376: a new translated chat, from the empty channel to its first posts (op 'room'). The chat itself is a line in layout2.ts.
+// Order: make → lang ops build, cats, fit → BabelBot's link in its dashboard → open → fit, sync → guest, say.
+// deno-lint-ignore-file no-explicit-any
+import { call, GID, LANGS, loadState, saveState, type State } from './lang.ts';
+import { HOMES, rightsFor } from './move.ts';
+import { LAYOUT, title } from './layout2.ts';
+type J = any;
+const PL = '1553485742695776256', R45 = '1553483948309614773', BABEL_ROLE = (ro: J[]) => String((ro.find(q => q.tags && q.tags.bot_id === '1345392991413735434') || {}).id || '');
+export const chanOf = (s: State, l: string, key: string): string => { const id = (s.ids || {})[key]; return l === 'en' ? id || '' : ((s.chans || {})[l] || {})[id] || ''; };
+// {r5}, {lead}, … in a text become the link to that chat in the same language
+export const fill = (s: State, l: string, text: string) => text.replace(/\{(\w+)\}/g, (all, k) => chanOf(s, l, k) ? `<#${chanOf(s, l, k)}>` : all);
+
+export async function roomOp(b: J, tok: string, db: J): Promise<J> {
+  const s = await loadState(db), x = LAYOUT.find(c => c.key === b.key), langs = ['en', ...(s.langs || [])]; if (!x || s.layout !== 2) return { err: 'which chat?' };
+  if (b.step === 'say') { // b.texts = { en: '…', de: '…' } goes into that chat, each language in its own copy. b.ids = { de: message id } changes posts of ours instead. Never pings
+    const odd = Object.keys(b.texts || {}).filter(l => !langs.includes(l) || !chanOf(s, l, x.key)), out: J = {}; if (odd.length) return { err: 'no chat for ' + odd.join(', ') };
+    for (const [l, t] of Object.entries(b.texts || {}) as [string, string][]) { const content = fill(s, l, t).slice(0, 2000), id = (b.ids || {})[l]; if (/\{\w+\}/.test(content)) return { err: `${l}: ${content.match(/\{\w+\}/)![0]}` }; if (b.ids && !id) { out[l] = 'no post'; continue; } if (!b.go) { out[l] = content; continue; }
+      const r = await call(tok, id ? 'PATCH' : 'POST', `/channels/${chanOf(s, l, x.key)}/messages${id ? '/' + id : ''}`, { content, flags: 4, allowed_mentions: { parse: [] } }); out[l] = r.ok ? String(r.j.id) : 'failed ' + r.status; }
+    return { out }; }
+  const [ch, ro, me] = [await call(tok, 'GET', `/guilds/${GID}/channels`), await call(tok, 'GET', `/guilds/${GID}/roles`), await call(tok, 'GET', '/users/@me')]; if (!ch.ok || !ro.ok || !me.ok) throw new Error('can’t read the server');
+  const self = String((ro.j as J[]).find(q => q.tags && q.tags.bot_id === String(me.j.id)).id), babel = BABEL_ROLE(ro.j), was = (ch.j as J[]).find(q => q.id === (s.ids || {})[x.key]); if (!babel) throw new Error('no BabelBot');
+  const ow = (see: string, talk: string) => rightsFor(see, talk, { P: PL, R: R45, ...(s.groups || {}) }, [], self, babel, see ? x.reply : '');
+  const note = async (id: string, see: string) => { const n = await loadState(db); n.ids = { ...(n.ids || {}), [x.key]: id }; n.opens = { ...(n.opens || {}), [id]: see }; await saveState(db, n); };
+  if (b.step === 'make') { // the English channel, only for the two bots and admins until 'open'
+    if (was) return { already: was.id }; if (!b.go) return { would: x.icon + title(x.en) };
+    const r = await call(tok, 'POST', `/guilds/${GID}/channels`, { name: x.icon + title(x.en), type: x.forum ? 15 : 0, parent_id: HOMES[x.cat], ...(b.topic ? { topic: String(b.topic).slice(0, 1000) } : {}), permission_overwrites: ow('', '') }, 'New chat'); if (!r.ok) throw new Error(`make: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
+    await note(String(r.j.id), ''); return { id: r.j.id }; }
+  if (!was) return { err: 'make it first' };
+  if (b.step === 'open') { const miss = langs.filter(l => !(ch.j as J[]).some(q => q.id === chanOf(s, l, x.key))); if (miss.length) return { err: 'no copy', miss }; const rows = [...ow(x.see!, x.talk!), ...(was.permission_overwrites as J[]).filter(q => q.type === 1)]; if (!b.go) return { would: rows };
+    const r = await call(tok, 'PATCH', `/channels/${was.id}`, { permission_overwrites: rows }, 'New chat'); if (!r.ok) throw new Error('open: ' + r.status); await note(was.id, [...new Set([...x.see!, ...x.talk!])].join('')); return { open: true }; }
+  if (b.step === 'guest') { // one person by name, in one language, with the same rights as everyone who may write there. b.off takes it away again
+    const id = chanOf(s, String(b.l || 'en'), x.key), uid = String(b.uid || ''); if (!LANGS[String(b.l || 'en')] || !id || !/^\d{15,25}$/.test(uid)) return { err: 'who, and which language?' };
+    const m = await call(tok, 'GET', `/guilds/${GID}/members/${uid}`); if (!m.ok) return { err: 'not on this server' }; const who = m.j.nick || m.j.user.global_name || m.j.user.username, allow = ow(x.see!, x.talk!).find(q => q.id === (s.groups || {})[x.talk![0]])!.allow; if (!b.go) return { who, id, allow };
+    const r = await call(tok, b.off ? 'DELETE' : 'PUT', `/channels/${id}/permissions/${uid}`, b.off ? undefined : { type: 1, allow, deny: '0' }, 'New chat'); return { who, id, ok: r.ok, status: r.status }; }
+  return { err: 'step?' };
+}

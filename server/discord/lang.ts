@@ -493,7 +493,8 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     if (!ch.ok || !th.ok || st.error || pk.error) throw new Error(`pings: ${ch.status}/${th.status}`);
     const last: Record<string, string> = (st.data && st.data.v && st.data.v.last) || {}, first = !st.data, threads = th.j.threads as J[], picks = (pk.data || []) as Pick[];
     const src = listOf(s).map(c => c[0]).filter(id => !(s.hide === 'chats' && KEEP.includes(id)));
-    const polls: J[] = [], todo: { m: J; id: string; thread: boolean }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
+    const polls: J[] = [], todo: { m: J; id: string; thread: boolean }[] = [], tags: { m: J; id: string; thread: boolean; refs: Ref[] }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
+    const links = linksIn(s, threads);
     for (const c of [...(ch.j as J[]).filter(c => src.includes(c.id) && c.type !== 15).map(c => ({ c, id: c.id, thread: false })), ...threads.filter(t => src.includes(t.parent_id)).map(c => ({ c, id: c.parent_id, thread: true }))]) {
       const top = String(c.c.last_message_id || '0'); if (first) { next[c.c.id] = top; continue; }
       const from = last[c.c.id] || (c.thread ? String(big(c.c.id) - 1n) : top); // a new post in a forum counts from its first message
@@ -503,9 +504,13 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       next[c.c.id] = (r.j as J[]).reduce((x, m) => big(m.id) > big(x) ? m.id : x, top);
       if (s.layout === 2 && c.c.id === (s.ids || {}).vote) polls.push(...(r.j as J[]).filter(m => m.poll));
       for (const m of r.j as J[]) if (!m.webhook_id && !(m.author && m.author.bot) && (m.mention_everyone || (m.mention_roles || []).length || (m.mentions || []).length)) todo.push({ m, id: c.id, thread: c.thread });
+      // a link to a chat only opens for people who have that chat: everyone else gets the link to their own (Blue, 30 Dec: "when someone tags a chat, it tags that chat in their language")
+      for (const m of r.j as J[]) if (m.webhook_id || !(m.author && m.author.bot)) { const refs = links(m, c.id); if (refs.length) tags.push({ m, id: c.id, thread: c.thread, refs }); }
     }
     // saved before anything is sent: a ping may be missed after a crash, but never comes twice
     const { error } = await db.from('app_kv').upsert({ k: 'lang_ping', v: { last: next }, updated_at: new Date().toISOString() }); if (error) throw new Error(error.message);
+    // forum: BabelBot's thread is the one under the copy that got a message right after this one
+    const nearTo = (m: J, to: string) => { const gap = (t: J) => Number((big(t.last_message_id) >> 22n) - (big(m.id) >> 22n)); return threads.filter(t => t.parent_id === to && t.last_message_id && gap(t) >= 0 && gap(t) < 60e3).sort((x, y) => gap(x) - gap(y))[0]; };
     let sent = 0, fail = 0;
     const vote = s.layout === 2 ? (s.ids || {}).vote : ''; // BabelBot can't share a poll: every language gets a line with the link to the real one
     for (const m of polls) for (const l of s.langs || []) { const to = ((s.chans || {})[l] || {})[vote!]; if (!to) continue;
@@ -516,13 +521,19 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       const roles = Object.keys(GROUPS).filter(g => open.includes(g) && (m.mention_everyone || (m.mention_roles || []).includes(GROUPS[g].id))).map(g => (s.roles || {})[l][g]);
       const users = (m.mentions || []).map((u: J) => String(u.id)).filter((u: string) => u !== String(m.author && m.author.id) && people.some(p => p.discord_id === u));
       if (!roles.length && !users.length) continue;
-      // forum: BabelBot's thread is the one under the copy that got a message right after this one
-      const gap = (t: J) => Number((big(t.last_message_id) >> 22n) - (big(m.id) >> 22n));
-      const near = thread ? threads.filter(t => t.parent_id === to && t.last_message_id && gap(t) >= 0 && gap(t) < 60e3).sort((x, y) => gap(x) - gap(y))[0] : null;
+      const near = thread ? nearTo(m, to) : null;
       const r = await call(tok, 'POST', `/channels/${near ? near.id : to}/messages`, { content: '🔔 ' + [...roles.map(x => `<@&${x}>`), ...users.map((u: string) => `<@${u}>`)].join(' '), allowed_mentions: { parse: [], roles, users } });
       if (r.ok) sent++; else fail++;
     }
-    return { first, looked: todo.length, sent, fail };
+    let linked = 0; const names: Record<string, string> = {};
+    for (const { m, id, thread, refs } of tags.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) for (const l of ['en', ...(s.langs || [])]) {
+      if (l !== 'en' && !picks.some(p => p.lang === l)) continue; // nobody reads that language
+      const mine = refs.filter(x => x.l !== l && inLang(s, l, x.id)); if (!mine.length) continue;
+      const to = inLang(s, l, id), near = thread && l !== 'en' ? nearTo(m, to) : null, out: string[] = []; if (!to || (thread && !near)) continue;
+      for (const x of mine) { const t = x.msg ? await twinOf(tok, x, inLang(s, l, x.id), names) : ''; out.push(t ? `https://discord.com/channels/${GID}/${inLang(s, l, x.id)}/${t}` : `<#${inLang(s, l, x.id)}>`); }
+      const r = await call(tok, 'POST', `/channels/${near ? near.id : to}/messages`, { content: '🔗 ' + out.join(' '), flags: 4100, allowed_mentions: { parse: [] } }); if (r.ok) linked++; else fail++;
+    }
+    return { first, looked: todo.length, sent, linked, fail };
   }
   if (a === 'greet' || a === 'call') { // the picker channel is where everyone starts
     if (!s.on || !s.home) return { off: true };
@@ -596,5 +607,24 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     return { picks: (data || []).length, seen, more, changed: out };
   }
   throw new Error('unknown op');
+}
+// links to chats: which chat (the original's id), in which language's copy, and which message in it
+type Ref = { id: string; l: string; ch: string; msg: string };
+const inLang = (s: State, l: string, id: string): string => l === 'en' ? id : ((s.chans || {})[l] || {})[id] || '';
+function linksIn(s: State, threads: J[]) {
+  const back: Record<string, [string, string]> = Object.fromEntries([...listOf(s).map(c => [c[0], [c[0], 'en']]), ...(s.langs || []).flatMap(l => Object.entries((s.chans || {})[l] || {}).map(([id, c]) => [c, [id, l]]))]);
+  return (m: J, here: string): Ref[] => { const out: Ref[] = [], text = String(m.content || '').split('\n').filter(x => !x.startsWith('-# ↩️')).join('\n'); // BabelBot starts an answer with a link to what it answers
+    for (const x of text.matchAll(new RegExp(`<#(\\d+)>|discord(?:app)?\\.com/channels/${GID}/(\\d+)(?:/(\\d+))?`, 'g'))) { const t = threads.find(q => q.id === (x[1] || x[2])), ch = String(t ? t.parent_id : x[1] || x[2]), of = back[ch], msg = t ? '' : x[3] || '';
+      if (!of || (s.opens || {})[of[0]] === '' || (of[0] === here && !msg)) continue; // chats that everyone has in English (votes: the real polls), and the chat it's written in
+      const had = out.find(q => q.id === of[0]); if (!had) out.push({ id: of[0], l: of[1], ch, msg }); else if (msg && !had.msg) Object.assign(had, { ch, msg }); }
+    return out.slice(0, 5); };
+}
+// the same message in another language: written by the same person within a minute. '' = not sure, then the link goes to the chat
+async function twinOf(tok: string, x: Ref, to: string, names: Record<string, string>): Promise<string> {
+  const when = (id: string) => Number(big(id) >> 22n), who = (m: J) => String(m.author.username).split(' • ')[0];
+  if (!(x.msg in names)) { const m = await call(tok, 'GET', `/channels/${x.ch}/messages/${x.msg}`); names[x.msg] = ''; if (m.ok) { if (m.j.webhook_id) names[x.msg] = who(m.j); else { const p = await call(tok, 'GET', `/guilds/${GID}/members/${m.j.author.id}`); names[x.msg] = String((p.ok && p.j.nick) || m.j.author.global_name || m.j.author.username); } } }
+  if (!names[x.msg]) return '';
+  const r = await call(tok, 'GET', `/channels/${to}/messages?around=${x.msg}&limit=30`); if (!r.ok) return '';
+  const hit = (r.j as J[]).filter(m => m.webhook_id && who(m) === names[x.msg] && Math.abs(when(m.id) - when(x.msg)) < 60e3).sort((p, q) => Math.abs(when(p.id) - when(x.msg)) - Math.abs(when(q.id) - when(x.msg)))[0]; return hit ? String(hit.id) : '';
 }
 const clean = (x: unknown) => String(x ?? '').replace(/\D/g, '').slice(0, 25);
