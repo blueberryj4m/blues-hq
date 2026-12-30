@@ -21,7 +21,7 @@ const OOC_HOW = ['Collect Cursed Potions in the cursed zone. The nearer the Roya
 const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
 // servers with Raven epigraphs (Blue, 22 Dec: "376 has epigraphs woo", "yes dens can have it"): their Monday duel posts mention UR epigraph shards
 const EPI_SRV = ['376'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
-const PLAN_GAPP = { dwarf: 'dwarven-mine', bazaar: 'strange-bazaar', elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', cheese: 'cheese-trap', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
+const PLAN_GAPP = { dwarf: 'dwarven-mine', bazaar: 'strange-bazaar', elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
 // the guide for a link key on day k (the Alliance Duel one changes with the day). Blue, 28 Dec: "if it’s on the app it should be on the discord":
 // posts link the guide's own post in the alliance's Discord guides forum (docs gth, from the guide poster), else its picture on the site
 const PLAN_ADG = ['', 'duel-day-1-mon', 'duel-day-2-tue', 'duel-day-3-wed', 'duel-day-4-thu', 'duel-day-5-fri', 'duel-day-6-sat'];
