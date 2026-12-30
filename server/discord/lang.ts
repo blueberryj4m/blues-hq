@@ -446,8 +446,8 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     return { posts: s.posts, done };
   }
   if (a === 'hide') { // b.mode: 'chats' | 'all' | '' (off), b.skip = chats to leave visible. Only sets the rule; 'sync' then applies it, or undoes it
-    // the leader chats stay visible in English next to the copy (Blue, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats"): the polls and most links are there
-    const stay = [...(b.skip || []), ...['r5', 'vote', 'lead', 'note', 'kvk'].map(k => (s.ids || {})[k]).filter(Boolean)];
+    // only votes stays visible in English next to the copy: the real polls are there. The other leader chats show the copy alone (Blue, 30 Dec: "yes hide the english ones, as long as they can see their versions")
+    const stay = [...(b.skip || []), (s.ids || {}).vote].filter(Boolean);
     const mode = String(b.mode || '') as State['hide']; if (!['', 'chats', 'all'].includes(mode!)) throw new Error('mode?');
     if (mode) {
       const w = await live(), opens: Record<string, string> = {}, bad: string[] = [];
