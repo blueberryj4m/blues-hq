@@ -97,6 +97,13 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
     for (const id of (b.ch || []) as string[]) { const r = await call(tok, 'GET', `/channels/${id}/messages?limit=${Number(b.n) || 30}`); out[id] = r.ok ? (r.j as J[]).map(m => [m.id, m.webhook_id ? 'w:' + m.author.username : m.author.username, String(m.timestamp).slice(5, 19), m.type, b.full ? [m.content, ...(m.message_snapshots || []).map((q: J) => q.message.content)].join('\n').slice(0, 4000) : String(m.content || '').slice(0, 60), (m.attachments || []).length + (m.embeds || []).length]) : r.status; }
     return { th: b.ch ? undefined : (th.j.threads as J[]).map(t => [t.id, t.parent_id, t.owner_id, t.message_count, t.name.slice(0, 40)]), out };
   }
+  if (a === 'oldtalk') { // reads only: every thread of channel b.ch, open or closed, with what was said in it (b.th = only these): [time, who, text, files]
+    const act = await call(tok, 'GET', `/guilds/${GID}/threads/active`), arc = await call(tok, 'GET', `/channels/${b.ch}/threads/archived/public?limit=100`); if (!act.ok || !arc.ok) throw new Error(`threads: ${act.status}/${arc.status}`); const out: J[] = [];
+    for (const t of [...(act.j.threads as J[]).filter(t => t.parent_id === b.ch), ...(arc.j.threads as J[])]) { if (b.th && !b.th.includes(t.id)) continue; const ms: J[] = [];
+      for (let x = '0'; !b.list;) { const r = await call(tok, 'GET', `/channels/${t.id}/messages?after=${x}&limit=100`); if (!r.ok) { ms.push(r.status); break; } const l = (r.j as J[]).sort((p, q) => big(p.id) < big(q.id) ? -1 : 1); for (const m of l) if (m.content || (m.attachments || []).length) ms.push([String(m.timestamp).slice(5, 16), m.author.username, String(m.content || '').slice(0, Number(b.cut) || 500), (m.attachments || []).length]); if (l.length < 100) break; x = l[l.length - 1].id; }
+      out.push({ id: t.id, name: t.name, n: t.message_count, ms }); }
+    return { out };
+  }
   if (a === 'oldread') { // b.days for the chats, everything for the guide channels, up to b.until
     const from = flake(Date.now() - Number(b.days || 7) * 864e5), until = big(flake(Date.parse(b.until || new Date().toISOString()))), rows: Row[] = [], names: Record<string, string> = {}, out: string[] = [];
     const nm = async (u: J) => { const id = String(u.id || u); if (names[id]) return names[id]; const m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`); return names[id] = ((m.ok && (m.j.nick || m.j.user.global_name || m.j.user.username)) || u.global_name || u.username || '?').replace(/[*_`~|]/g, ''); };
