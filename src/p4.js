@@ -79,6 +79,7 @@ function statsView() {
   return `<section class="card"><h2>📊 ${esc(cfg.al)} at a glance <small>${fd(today())}</small></h2><div class="kgrid">${kt(R.length, 'members')}${kt(fm(sum), 'total might')}${kt(fm(mid), 'middle player')}${kt(g7.length ? (grow >= 0 ? '+' : '') + fm(grow) : '–', 'might in 7 days')}${kt(`${act}/${R.length}`, 'active this week')}${kt(ranks.map(x => x[1]).slice(0, 2).join(' / '), 'R5 / R4')}</div><p class="small muted" style="margin:8px 0 0">Ranks: ${ranks.map(([k, n]) => `R${k} ${n}`).join(' · ')}</p></section>
 <section class="card"><h2>📈 Biggest growth <small>might, last 7 days</small></h2>${li(top(R, r => r[7]), r => r[7], x => '+' + fm(x))}</section>
 ${growCard(L, R)}
+${allyMight(L)}
 ${hasDon ? `<section class="card"><h2>🏛️ Top donors <small>today, at the last update</small></h2><div class="sg"><div><h3 class="sh">Alliance tech</h3>${li(top(R, don), don, nf)}</div><div><h3 class="sh">Honor</h3>${li(top(R, hon), hon, nf)}</div></div><p class="note">The tracker only gives today’s totals, so this resets each day.</p></section>` : ''}
 <section class="card"><h2>⚔️ Strongest <small>might</small></h2>${li(top(R, r => +r[3]), r => +r[3], fm)}</section>
 <section class="card"><details><summary><b>😴 No activity this week (${quiet.length})</b></summary><p class="small" style="margin:8px 0 0">${quiet.length ? quiet.sort((a, b) => b[3] - a[3]).map(r => esc(r[1])).join(', ') : 'Everyone has done something this week 🎉'}</p></details><p class="note">The tracker can’t see AD, KvK or event points, so contribution here means might growth, activity and donations.</p></section>`;
@@ -94,17 +95,26 @@ const otherSq = (m, sel) => { const l = m.sq.filter(q => q[0] !== sel && q[1] > 
   return l.length ? `<ul class="plain osq">${l.map(q => `<li><span>Squad ${q[0]}</span><b>${fm(q[1])}</b><span class="muted">${at(q[0]) ? `seen ${fd(seenDay(at(q[0])))}` : ''}</span></li>`).join('')}</ul>` : ''; };
 
 // might by day, from one tracker list a day (m.mh: [first day, [days after it, might], …]). Tap or slide along the line to read a day; the numbers are in the list under it too.
-function mightCard(m) {
-  const H = (m.mh || []).slice(1).map(([d, v]) => [add(m.mh[0], d), v]).slice(-14); if (H.length < 2) return '';
+function dayGraph(H, label, more) {
   const vs = H.map(x => x[1]), x0 = +kd(H[0][0]), xw = (+kd(H[H.length - 1][0]) - x0) || 1, lo = Math.min(...vs), hi = Math.max(...vs);
   const raw = Math.max(hi - lo, hi * 0.01) / 2, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(f => f >= raw);
   const y0 = Math.floor(lo / step) * step, top = Math.ceil(hi / step) * step, yw = (top - y0) || 1, X = k => (kd(k) - x0) / xw * 100, Y = v => 100 - (v - y0) / yw * 100;
   const tk = []; for (let v = y0; v <= top + step / 2; v += step) tk.push(v);
-  const yl = v => v >= 1e6 ? +(v / 1e6).toFixed(step < 1e5 ? 2 : 1) + 'M' : fm(v), pts = H.map(([k, v]) => `${X(k).toFixed(2)},${Y(v).toFixed(2)}`), sum = vs[vs.length - 1] - vs[0], sg = n => (n >= 0 ? '+' : '−') + fm(Math.abs(n));
-  return `<section class="card"><h2>📈 Your might</h2><p class="small mgr" data-mgout><b>${sg(sum)}</b> <span class="muted">since ${fd(H[0][0])}</span></p>
-<div class="mg" data-mg="${esc(JSON.stringify(H))}" tabindex="0" role="img" aria-label="Your might each day"><div class="mgy" aria-hidden="true">${tk.map(v => `<span style="top:${Y(v).toFixed(2)}%">${yl(v)}</span>`).join('')}</div><div class="mgp"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${tk.map(v => `<line class="gl" x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}"/>`).join('')}<polygon points="0,100 ${pts.join(' ')} 100,100"/><polyline points="${pts.join(' ')}"/></svg><i class="mgc" hidden></i><i class="mgd" style="left:100%;top:${Y(vs[vs.length - 1]).toFixed(2)}%"></i></div></div>
+  const yl = v => v >= 1e9 ? +(v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? +(v / 1e6).toFixed(step < 1e5 ? 2 : 1) + 'M' : fm(v), pts = H.map(([k, v]) => `${X(k).toFixed(2)},${Y(v).toFixed(2)}`), sum = vs[vs.length - 1] - vs[0], sg = n => (n >= 0 ? '+' : '−') + fm(Math.abs(n));
+  return `<p class="small mgr" data-mgout><b>${sg(sum)}</b> <span class="muted">since ${fd(H[0][0])}</span></p>
+<div class="mg" data-mg="${esc(JSON.stringify(H.map(x => x.slice(0, 2))))}" tabindex="0" role="img" aria-label="${label}"><div class="mgy" aria-hidden="true">${tk.map(v => `<span style="top:${Y(v).toFixed(2)}%">${yl(v)}</span>`).join('')}</div><div class="mgp"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${tk.map(v => `<line class="gl" x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}"/>`).join('')}<polygon points="0,100 ${pts.join(' ')} 100,100"/><polyline points="${pts.join(' ')}"/></svg><i class="mgc" hidden></i><i class="mgd" style="left:100%;top:${Y(vs[vs.length - 1]).toFixed(2)}%"></i></div></div>
 <div class="mgx small muted"><span>${fd(H[0][0])}</span><span>${fd(H[H.length - 1][0])}</span></div>
-<details class="small mgt"><summary>Every day</summary><table>${H.slice().reverse().map(([k, v], i, A) => `<tr><td>${fd(k)}</td><td class="n">${nf(v)}</td><td class="n muted">${A[i + 1] ? sg(v - A[i + 1][1]) : ''}</td></tr>`).join('')}</table></details></section>`;
+<details class="small mgt"><summary>Every day</summary><table>${H.slice().reverse().map((x, i, A) => `<tr><td>${fd(x[0])}</td><td class="n">${more ? fm(x[1]) : nf(x[1])}</td><td class="n muted">${A[i + 1] ? sg(x[1] - A[i + 1][1]) : ''}</td>${more ? more(x) : ''}</tr>`).join('')}</table></details>`;
+}
+function mightCard(m) {
+  const H = (m.mh || []).slice(1).map(([d, v]) => [add(m.mh[0], d), v]).slice(-14); if (H.length < 2) return '';
+  return `<section class="card"><h2>📈 Your might</h2>${dayGraph(H, 'Your might each day')}</section>`;
+}
+// the alliance's might, joiners and leavers by day (leaders, in 📊 Stats). L.hist: [[day, might, members, joined, left], …] from the tracker
+function allyMight(L) {
+  const H = L.hist || []; if (H.length < 2) return '';
+  const wk7 = H.slice(-7), n = i => wk7.reduce((a, x) => a + x[i], 0);
+  return `<section class="card"><h2>📈 Alliance might</h2>${dayGraph(H, 'Alliance might each day', x => `<td class="n">${x[2]} 👥</td><td class="n muted">${[x[3] ? `+${x[3]}` : '', x[4] ? `−${x[4]}` : ''].filter(Boolean).join(' ')}</td>`)}<p class="small" style="margin:8px 0 0"><span>Last 7 days</span>: <span>${n(3)} joined</span> · <span>${n(4)} left</span></p><p class="note">When people join or leave, their might goes with them, so a big jump is often that.</p></section>`;
 }
 function mgMove(el, i) {
   const H = JSON.parse(el.dataset.mg), p = el.querySelector('.mgp'), c = p.querySelector('.mgc'), d = p.querySelector('.mgd'), out = el.parentElement.querySelector('[data-mgout]');
@@ -119,24 +129,67 @@ document.addEventListener('keydown', e => { const g = e.target.closest && e.targ
 
 // what went up between two looks at your squads (m.up from build.mjs gains(); star steps: 5 = one star)
 function gainCard(m) {
-  const U = m.up; if (!U) return '';
+  const U = m.up; if (!U) return ''; const any = U.s.length || U.k > 0;
   const st = n => stars(Math.floor(n / 5), n % 5);
   const hs = U.h.map(([n, l0, l1, s0, s1, h0, h1]) => `<li><b>${esc(n)}</b><div class="upv">${l1 > l0 ? `<span>lv ${l0} → ${l1}</span>` : ''}${s1 > s0 ? `<span translate="no">${st(s0)} → ${st(s1)}</span>` : ''}${h0 != null && h1 > h0 ? `<span>Honor ${h0} → ${h1}</span>` : ''}</div></li>`);
-  return `<section class="card"><h2>⬆️ What went up <small>since ${fd(U.since)}</small></h2>${U.s.length ? `<div class="chips">${U.s.map(q => `<span class="chip"><span>Squad ${q[0]}</span> <b>+${fm(q[1])}</b></span>`).join('')}</div>` : ''}${hs.length ? `<ul class="plain upl">${hs.join('')}</ul>` : ''}${U.s.length || hs.length ? '' : '<p class="small muted" style="margin:0">Nothing new in your squads yet.</p>'}<p class="note">Counted from when the tracker saw your squads, so something you just upgraded can take a few days to show.</p></section>`;
+  return `<section class="card"><h2>⬆️ What went up <small>since ${fd(U.since)}</small></h2>${any ? `<div class="chips">${U.s.map(q => `<span class="chip"><span>Squad ${q[0]}</span> <b>+${fm(q[1])}</b></span>`).join('')}${U.k > 0 ? `<span class="chip"><span>⚔️ Kills</span> <b>+${fm(U.k)}</b></span>` : ''}</div>` : ''}${hs.length ? `<ul class="plain upl">${hs.join('')}</ul>` : ''}${any || hs.length ? '' : '<p class="small muted" style="margin:0">Nothing new in your squads yet.</p>'}<p class="note">Counted from when the tracker saw your squads, so something you just upgraded can take a few days to show.</p></section>`;
 }
 
-// 💪 Who grew the most (leaders, in 📊 Stats). L.grow.v[uid] = [squad power, hero levels, star steps, Hall of Honor levels]
+// your place on the whole server (m.rk: [might, kills, strongest squad])
+function srvRanks(m) {
+  const k = m.rk; if (!k) return '';
+  return `<h3 class="sh">🏅 On server ${SET.srv}</h3><div class="kgrid k3">${[['might', k[0]], ['kills', k[1]], ['strongest squad', k[2]]].filter(x => x[1]).map(x => kt('#' + nf(x[1]), x[0])).join('')}</div>`;
+}
+
+// ---------- 🐪 Past caravans (Blue, 30 Dec: "yep add all the stuff u find too"). a.cv from build.mjs caravans(), newest first ----------
+let cvAll = false, cvR = 'most';
+function pastCaravans(a, meN) {
+  const T = a.cv || []; if (!T.length) return '';
+  const mine = n => `<b${n === meN ? ' class="mine"' : ''}>${esc(n)}</b>`, foe = x => `<b translate="no">${x[1] ? `[${esc(x[1])}] ` : ''}${esc(x[0])}</b>${x[2] ? ` <span class="muted">S${esc(x[2])}</span>` : ''}`;
+  const one = ([t, road, c, g, role, w, raids]) => { const on = w.flat(), got = raids.filter(x => x[3]), not = raids.filter(x => !x[3]);
+    return `<li class="cvt"><div class="cvh"><b>${fd(seenDay(t))}</b> <span class="muted">${tms(t * 1000)}</span>${road ? ' <span class="tag us">on the road</span>' : ''}</div>
+<div><span class="muted">Coachman</span> ${c ? mine(c) : '–'}${g ? ` · <span class="muted">${role === 'vip' ? 'VIP guest' : 'Guard'}</span> ${mine(g)}` : ''}</div>
+${got.length ? `<div class="cvx">💥 <span>Plundered by</span> ${got.map(foe).join(', ')}</div>` : road ? '' : '<div class="cvok">🛡️ <span>Nobody plundered it</span></div>'}${not.length ? `<div class="small muted"><span>Tried and failed</span>: ${not.map(foe).join(', ')}</div>` : ''}
+<details class="small" data-keep="cv${t}"><summary><span><span>${on.length} aboard</span>${on.includes(meN) ? ' · <b class="mine">you were on it</b>' : ''}</span></summary><div class="cvw">${w.map((x, i) => `<div><span class="muted">Wagon ${i + 1}</span> ${x.map(n => n === meN ? `<b class="mine">${esc(n)}</b>` : esc(n)).join(', ')}</div>`).join('')}</div></details></li>`; };
+  const L = isLead() && S.LD ? S.LD[SET.srv] : null;
+  return `<section class="card" id="pastcv"><h2>🐪 Past caravans</h2><ul class="plain cvl">${T.slice(0, cvAll ? 99 : 4).map(one).join('')}</ul>${T.length > 4 ? `<button class="btn alt sm" data-cvall>${cvAll ? 'Show fewer' : `Show all ${T.length}`}</button>` : ''}${L ? ridesBox(L) : ''}<p class="note">From the tracker, at each update. It keeps the last 30 days.</p></section>`;
+}
+// leaders: who boards the most, and who hasn't been aboard
+function ridesBox(L) {
+  const X = L.rides; if (!X || X.n < 3) return ''; // too few caravans on record yet to say who's missing out
+  const R = L.roster.map(r => [r[1], ...((X.v[r[0]]) || [0, 0, 0, null])]), on = R.filter(x => x[1]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), off = R.filter(x => !x[1]);
+  return `<details class="cvr" data-keep="cvrides"><summary><b>🎟️ Who’s been aboard</b> <small class="muted">· leaders</small></summary><div class="chips"><button class="chip${cvR === 'most' ? ' on' : ''}" data-cvr="most">Aboard <b>${on.length}</b></button><button class="chip${cvR === 'none' ? ' on' : ''}" data-cvr="none">Not yet <b>${off.length}</b></button></div>${cvR === 'none' ? `<p class="small" style="margin:8px 0 0" translate="no">${off.map(x => esc(x[0])).join(', ') || '–'}</p>` : `<ol class="small sl" style="margin-top:8px">${on.map(x => `<li><span translate="no">${esc(x[0])}</span><b>${x[1]} of ${X.n}</b></li>`).join('')}</ol>`}</details>`;
+}
+function onClickCv(b) {
+  const d = b.dataset;
+  if ('cvall' in d) { cvAll = !cvAll; render(); return true; }
+  if (d.cvr) { cvR = d.cvr; render(); return true; }
+  return false;
+}
+
+// 📍 Cities away from the hive (leaders, in 📋 Roster). L.hive from build.mjs hive(): out = [[uid, x, y, tiles from the nearest hive city], …]
+function hiveCard(L) {
+  const H = L.hive; if (!H) return ''; const nm = Object.fromEntries(L.roster.map(r => [String(r[0]), r]));
+  const l = H.out.filter(p => nm[p[0]]);
+  return `<section class="card" id="hive"><h2>📍 Away from the hive <small>${l.length} of ${H.of}</small></h2>${l.length ? `<ul class="plain osq hvl">${l.map(([u, x, y, n]) => `<li><span translate="no">${esc(nm[u][1])}</span><b translate="no">${x}, ${y}</b><span class="muted">${nf(n)} tiles away</span></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">Everyone is in the hive 🎉</p>'}<p class="note">The hive is around ${H.c[0]}, ${H.c[1]}. Cities were checked at the last update${H.at ? ` (${fd(seenDay(H.at))} ${tms(H.at * 1000)})` : ''}, so someone may have moved since.</p></section>`;
+}
+
+// 💪 Who grew the most (leaders, in 📊 Stats). L.grow.v[uid] = [squad power, hero levels, star steps, Hall of Honor levels, kills]
 let gwK = 0, gwAll = false;
-const GW = [['Squad power', x => '+' + fm(x)], ['Hero levels', x => '+' + nf(x)], ['Stars', x => '+' + +(x / 5).toFixed(1) + '★'], ['Honor', x => '+' + nf(x)]];
+const GW = [['Squad power', x => '+' + fm(x)], ['Hero levels', x => '+' + nf(x)], ['Stars', x => '+' + +(x / 5).toFixed(1) + '★'], ['Honor', x => '+' + nf(x)], ['Kills', x => '+' + fm(x)]];
 function growCard(L, R) {
   const G = L.grow; if (!G) return '';
   const l = R.map(r => [r, (G.v[r[0]] || [])[gwK] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), n = R.filter(r => G.v[r[0]]).length;
-  return `<section class="card"><h2>💪 Who grew the most <small>since ${fd(G.since)}</small></h2><div class="chips">${GW.map(([t], i) => `<button class="chip${gwK === i ? ' on' : ''}" data-gwk="${i}" aria-pressed="${gwK === i}">${t}</button>`).join('')}</div>${l.length ? `<ol class="small sl" style="margin-top:8px">${l.slice(0, gwAll ? 999 : 10).map(([r, v]) => `<li><span>${esc(r[1])}</span><b>${GW[gwK][1](v)}</b></li>`).join('')}</ol>` : '<p class="small muted" style="margin:8px 0 0">Nothing new yet.</p>'}${l.length > 10 ? `<button class="btn alt sm" data-gwall style="margin-top:8px">${gwAll ? 'Show the top 10' : `Show all ${l.length}`}</button>` : ''}<p class="note">All of someone’s squads added up, for the ${n} members the tracker had squads for both times. It only updates a squad when it sees it, so some growth shows up late.</p></section>`;
+  return `<section class="card"><h2>💪 Who grew the most <small>since ${fd(G.since)}</small></h2><div class="chips">${GW.map(([t], i) => `<button class="chip${gwK === i ? ' on' : ''}" data-gwk="${i}" aria-pressed="${gwK === i}">${t}</button>`).join('')}</div>${l.length ? `<ol class="small sl" style="margin-top:8px">${l.slice(0, gwAll ? 999 : 10).map(([r, v]) => `<li><span>${esc(r[1])}</span><b>${GW[gwK][1](v)}</b></li>`).join('')}</ol>` : '<p class="small muted" style="margin:8px 0 0">Nothing new yet.</p>'}${l.length > 10 ? `<button class="btn alt sm" data-gwall style="margin-top:8px">${gwAll ? 'Show the top 10' : `Show all ${l.length}`}</button>` : ''}<p class="note">${gwK === 4 ? 'How much everyone’s kill count went up since then.' : `All of someone’s squads added up, for the ${n} members the tracker had squads for both times. It only updates a squad when it sees it, so some growth shows up late.`}</p></section>`;
 }
 // one line for a member's row in 📋 Roster
+function rankTxt(L, uid) {
+  const k = (L.rk || {})[uid]; if (!k) return '';
+  return `<div class="small muted"><span>🏅 On the server</span>: ${[['might', k[0]], ['kills', k[1]], ['strongest squad', k[2]]].filter(x => x[1]).map(x => `<span>#${nf(x[1])} ${x[0]}</span>`).join(' · ')}</div>`;
+}
 function growTxt(L, uid) {
   const g = L.grow && L.grow.v[uid]; if (!g) return '';
-  const p = [g[0] > 0 ? `squads +${fm(g[0])}` : '', g[1] ? `hero levels +${g[1]}` : '', g[2] ? `stars +${+(g[2] / 5).toFixed(1)}` : '', g[3] ? `Honor +${g[3]}` : ''].filter(Boolean);
+  const p = [g[0] > 0 ? `squads +${fm(g[0])}` : '', g[1] ? `hero levels +${g[1]}` : '', g[2] ? `stars +${+(g[2] / 5).toFixed(1)}` : '', g[3] ? `Honor +${g[3]}` : '', g[4] ? `kills +${fm(g[4])}` : ''].filter(Boolean);
   return p.length ? `<div class="small muted"><span>⬆️ Since ${fd(L.grow.since)}</span>: ${p.map(x => `<span>${x}</span>`).join(' · ')}</div>` : '';
 }
 
@@ -212,6 +265,7 @@ function onClickAc(b) {
   const d = b.dataset;
   if (d.acf) { acF = acF === d.acf ? 'all' : d.acf; render(); return true; }
   if (d.gwk) { gwK = +d.gwk; gwAll = false; render(); return true; }
+  if (onClickCv(b)) return true;
   if ('gwall' in d) { gwAll = !gwAll; render(); return true; }
   return false;
 }
@@ -224,7 +278,7 @@ const KV_Z = { 1: 'in the Cursed Land', 2: 'near the Royal City' };
 function kvkView() {
   const srv = SET.srv, L = S.LD[srv]; if (!L) return '';
   const B = L.kvk || [], b = B.find(x => x.k === kvD) || B[0], al = esc(SRV[srv].al);
-  if (!b) return `<section class="card"><h2>🏰 KvK attendance <small>${al}</small></h2><p class="small muted" style="margin:0">No battle here yet. It fills in at the first refresh after a KvK Saturday.</p></section>`;
+  if (!b) return `<section class="card"><h2>🏰 KvK attendance <small>${al}</small></h2><p class="small muted" style="margin:0">No battle here yet. It fills in at the first refresh after a KvK Saturday.</p></section>` + pastKvk(L);
   if (ONLINE && !acD[srv] && !acBusy) setTimeout(() => acLoad(srv), 0);
   const R = Object.fromEntries((L.roster || []).map(r => [String(r[0]), r])), un = {}; for (const x of (acD[srv] && acD[srv].seen) || []) un[x.uid] = x.u;
   const off = uid => !!un[uid] && typeof awayOn === 'function' && awayOn(srv, un[uid], b.k), t = s => tms(s * 1000);
@@ -240,7 +294,12 @@ function kvkView() {
 <p class="small" style="margin:6px 0 8px">${res}${SET.local ? '' : ' server time'}</p><div class="kgrid">${kt(`${seen.length}/${b.of}`, 'seen there')}${kt(String(whole), 'there the whole time')}</div>
 <div class="chips">${chip('all', 'Everyone', all.length)}${chip('seen', '📍 Seen', seen.length)}${chip('miss', 'Not seen', miss.length)}${away.length ? chip('away', '🏖️ Time off', away.length) : ''}</div>
 ${F2.length ? `<ul class="plain acl">${F2.map(one).join('')}</ul>` : '<p class="small muted">Nobody here</p>'}
-<p class="note">Use this as a guide only. The tracker looks at the ground around the Royal City every 5 minutes, from the start until someone wins, and ${b.n}/${b.n} means they were there at every look. It can’t tell who fought: someone shielded or gathering there counts too, and someone who helped from anywhere else shows as not seen.${b.gone ? ` ${b.gone} more who weren’t seen have left since.` : ''} Anyone who joined after the battle isn’t listed.</p></section>`;
+<p class="note">Use this as a guide only. The tracker looks at the ground around the Royal City every 5 minutes, from the start until someone wins, and ${b.n}/${b.n} means they were there at every look. It can’t tell who fought: someone shielded or gathering there counts too, and someone who helped from anywhere else shows as not seen.${b.gone ? ` ${b.gone} more who weren’t seen have left since.` : ''} Anyone who joined after the battle isn’t listed.</p></section>` + pastKvk(L);
+}
+// who we've faced, newest first. L.kvh: [[Saturday, opponent, we defended, we won the battle], …] from the tracker
+function pastKvk(L) {
+  const H = L.kvh || []; if (!H.length) return '';
+  return `<section class="card" id="pastkvk"><h2>📜 Past KvKs</h2><ul class="plain osq kvh">${H.map(([k, foe, def, won]) => `<li><span>${fd(k)}</span><b>Server ${esc(foe)}</b><span class="muted"><span>${def ? '🛡️ defended' : '⚔️ attacked'}</span>${won == null ? '' : ` · <span>${won ? 'won' : 'lost'}</span>`}</span></li>`).join('')}</ul><p class="note">Whole server, from the tracker: whether we attacked or defended, and who won the Saturday battle.</p></section>`;
 }
 window.__kvSet = v => { const L = S && S.LD[SET.srv]; if (!L) return null; if (v) { L.kvk = v; kvD = ''; kvF = 'all'; render(); } return L.roster.map(r => [String(r[0]), r[1]]); }; // for the tests
 function onClickKv(b) {
@@ -252,12 +311,15 @@ function onClickKv(b) {
 
 // ---------- Battle Builder hand-off ----------
 // The Battle Builder (blueberryj4m.github.io/battle-builder) is on the same site, so it shares this device's storage. It reads
-// bhq.bb.v1 and fills a save's hero levels and stars from it (its v29). Only the logged-in member's own accounts go in.
+// bhq.bb.v1 and fills a save's hero levels and stars from it (its v29), Honor (v50), and Sanctuary, soldiers, squads and today's events (v51). Only the logged-in member's own accounts go in.
 const BB_URL = 'https://blueberryj4m.github.io/battle-builder/';
+const BB_EV = { 'Triangular Arena': 'tri', 'Gold Thieves': 'thief', 'Pandemic Experience': 'pandemic', "Celia's Hunting Day": 'celia', 'Shadow Blight': 'shadow', 'Wandering Phantom': 'phantom', 'Raid': 'raid' };
+// {server day: [events the Battle Builder has a plan for]} for the next 8 days, so it can open on today's
+function bbEvents(sv) { const o = {}; try { for (let i = 0; i < 8; i++) { const k = add(today(), i), l = events(SRV[sv], k).tags.map(t => BB_EV[t.n]).filter(Boolean); if (l.length) o[k] = l; } } catch {} return o; }
 function bbSync() {
   if (!S || !S.me) return;
   const accs = {};
-  for (const [sv, m] of Object.entries(S.me)) if (m && m.bb && m.bb.uid && Array.isArray(m.bb.sq) && m.bb.sq.length) accs[sv] = { uid: String(m.bb.uid), name: m.name, srv: sv, at: m.bb.at || S.built || null, sq: m.bb.sq };
+  for (const [sv, m] of Object.entries(S.me)) if (m && m.bb && m.bb.uid && Array.isArray(m.bb.sq) && m.bb.sq.length) accs[sv] = { uid: String(m.bb.uid), name: m.name, srv: sv, at: m.bb.at || S.built || null, sq: m.bb.sq, sanc: m.bb.sanc || 0, st: m.bb.st || [], ev: bbEvents(sv) };
   if (!Object.keys(accs).length) return;
   const v = JSON.stringify({ v: 1, at: S.built || null, cur: SET.srv, accs });
   try { if (localStorage.getItem('bhq.bb.v1') !== v) localStorage.setItem('bhq.bb.v1', v); } catch {}

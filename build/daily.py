@@ -35,6 +35,10 @@ if os.path.exists(os.path.join(ROOT, 'private/members-synced.json')):
     shutil.copy(os.path.join(ROOT, 'private/members-synced.json'), os.path.join(ind, 'members-synced.json'))
 if os.path.exists(os.path.join(ROOT, 'private/hist.json')):
     shutil.copy(os.path.join(ROOT, 'private/hist.json'), os.path.join(ind, 'hist.json'))
+ex, kept = os.path.join(ind, 'extras.json'), os.path.join(ROOT, 'private/extras.json')  # caravans, might history, past KvKs (step 2e)
+if not os.path.exists(ex) and os.path.exists(kept):
+    shutil.copy(kept, ex)
+    print('EXTRAS from the last run (step 2e was skipped)')
 out = os.path.join(ind, 'out')
 r = subprocess.run(['node', os.path.join(ROOT, 'build/build.mjs'), ind, out], capture_output=True, text=True)
 if r.returncode:
@@ -50,6 +54,8 @@ shutil.copy(os.path.join(ROOT, 'private/logins.json'), os.path.join(ROOT, 'priva
 shutil.copy(os.path.join(out, 'logins.json'), os.path.join(ROOT, 'private/logins.json'))
 shutil.copy(os.path.join(out, 'hist.json'), os.path.join(ROOT, 'private/hist.json'))
 shutil.copy(os.path.join(out, 'data.js'), os.path.join(ROOT, 'dist/data.js'))
+if os.path.exists(ex):
+    shutil.copy(ex, kept)
 print('DATA_SHA256', hashlib.sha256(open(os.path.join(ROOT, 'dist/data.js'), 'rb').read()).hexdigest())
 # Blue's HQ on GitHub: sealed site data + version file, and the members rows Supabase needs
 if os.path.exists(os.path.join(out, 'site/data.js')):

@@ -31,12 +31,25 @@ function roster(srv, t0) {
   });
   // when the tracker last saw each squad: the main one lately, the others a few days before
   members.forEach((m, i) => m[11].forEach((q, j) => { if (q.length > 4) q.push(Math.round(t0 / 1000) - (15 + (i ? i * 5 % 60 : 9) + j * 47) * 3600); }));
-  return { heroes: HERO, at: Math.round(t0 / 1000) - 15 * 3600, power: members.reduce((a, m) => a + m[3], 0), count: members.length, members };
+  // cities: a hive, and three that stand somewhere else; each one's place on the server by might, kills and strongest squad
+  const xy = Object.fromEntries(members.map((m, i) => [m[0], [22, 41, 63].includes(i) ? [[388, 466], [702, 95], [214, 640]][[22, 41, 63].indexOf(i)] : [400 + (i % 10) * 3, 250 + Math.floor(i / 10) * 3]]));
+  const place = f => { const l = [...members].sort((a, b) => f(b) - f(a)); return u => 3 + l.findIndex(m => m[0] === u) * 4; }, pw = place(m => m[3]), ki = place(m => m[6]), sqp = place(m => m[11][0][1]);
+  return { heroes: HERO, at: Math.round(t0 / 1000) - 15 * 3600, power: members.reduce((a, m) => a + m[3], 0), count: members.length, members, xy, ranks: Object.fromEntries(members.map(m => [m[0], [pw(m[0]), ki(m[0]), sqp(m[0])]])) };
+}
+// what build/extras.js brings: past caravans, the alliance's might by day and past KvKs
+function extras(srv, today, t0, r) {
+  const R = rnd(srv === '376' ? 91 : 97), M = r.members, w = m => [m[0], m[1]], trips = [], of = {};
+  for (let i = 1; i <= 6; i++) { const on = [...M].map(m => [R(), m]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 20), c = M[9 + i * 3], g = M[2 + i]; if (i % 2 && !on.includes(M[0])) on[7] = M[0];
+    const t = Date.parse(addD(today, -i) + 'T21:35:00Z') / 1000; trips.push([t, 0, w(c), [...w(g), i === 2 ? 'vip' : 'guard'], [0, 5, 10, 15].map(k => on.slice(k, k + 5).map(w)), i === 1 ? [['Grimble', 'FOX', 378, 0, t + 900]] : i === 4 ? [['Snagtooth', 'OWL', 381, 1, t + 600]] : []]);
+    for (const m of on) { const x = of[m[0]] ||= [m[0], m[1], 0, 0, 0, t]; x[2]++; } (of[c[0]] ||= [c[0], c[1], 0, 0, 0, t])[3]++; (of[g[0]] ||= [g[0], g[1], 0, 0, 0, t])[4]++; }
+  const hist = []; let v = r.power; for (let i = 0; i < 52; i++) { const j = R() < 0.25 ? 1 + Math.floor(R() * 3) : 0, l = R() < 0.25 ? 1 + Math.floor(R() * 2) : 0; hist.push([addD(today, -i), Math.round(v), M.length - (i % 3 ? 0 : 1), j, l]); v *= 1 - R() * 0.022 + 0.004; }
+  const sat = addD(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 1) % 7 || 7));
+  return { first: trips[5][0], trips, rides: Object.values(of), hist, kvk: [[sat, 456, 0, 1], [addD(sat, -7), 789, 1, 1], [addD(sat, -21), 374, 1, 0], [addD(sat, -28), 379, 0, 1]] };
 }
 // the same players a week before: lower levels, stars and power, for ⬆️ What went up and 💪 Who grew the most
 function weekBefore(srv, r) {
   const R = rnd(srv === '376' ? 57 : 63), o = JSON.parse(JSON.stringify(r)); o.at -= 6 * 86400;
-  o.members.forEach((m, i) => { const f = i ? R() : 0.8; for (const q of m[11]) { q[1] = Math.round(q[1] * (1 - f * 0.09)); (q[4] || []).forEach((h, j) => { if (!i ? j % 2 === 0 : R() < f) { h[1] -= 1 + Math.floor(R() * 4); if (h[2] < 50) h[2] -= Math.floor(R() * 4); if (h[3]) h[3] -= 1; } }); } });
+  o.members.forEach((m, i) => { const f = i ? R() : 0.8; m[6] = Math.round(m[6] * (1 - f * 0.05)); for (const q of m[11]) { q[1] = Math.round(q[1] * (1 - f * 0.09)); (q[4] || []).forEach((h, j) => { if (!i ? j % 2 === 0 : R() < f) { h[1] -= 1 + Math.floor(R() * 4); if (h[2] < 50) h[2] -= Math.floor(R() * 4); if (h[3]) h[3] -= 1; } }); } });
   return o;
 }
 function mightDays(srv, today, r) { const R = rnd(srv === '376' ? 71 : 77), out = {}; for (let i = 9; i >= 1; i--) if (i !== 6) out[addD(today, -i)] = Object.fromEntries(r.members.map(m => [m[0], Math.round(m[3] - Math.max(0, m[10]) * (i / 7) * (0.85 + R() * 0.3))])); out[today] = Object.fromEntries(r.members.map(m => [m[0], m[3]])); return out; }
@@ -71,6 +84,7 @@ export async function startDemo({ out, t0, prep }) {
   const might = {};
   for (const s of ['376', '402']) { const r = roster(s, t0); fs.writeFileSync(path.join(inD, `roster${s}.json`), JSON.stringify(r)); fs.writeFileSync(path.join(inD, `roster${s}.old.json`), JSON.stringify(weekBefore(s, r))); might[s] = mightDays(s, today, r); fs.writeFileSync(path.join(inD, `lead${s}.json`), JSON.stringify(leadState(s, today, r)));
     fs.writeFileSync(path.join(inD, `posts${s}.json`), JSON.stringify({ fields: { adopp: { day: today, s: '123' } } })); }
+  fs.writeFileSync(path.join(inD, 'extras.json'), JSON.stringify({ at: Math.round(t0 / 1000) - 15 * 3600, ...Object.fromEntries(['376', '402'].map(s => [s, extras(s, today, t0, JSON.parse(fs.readFileSync(path.join(inD, `roster${s}.json`), 'utf8')))])) }));
   const act = {}; for (const s of ['376', '402']) { const M = JSON.parse(fs.readFileSync(path.join(inD, `roster${s}.json`), 'utf8')).members; act[s] = {};
     for (let i = 5; i >= 1; i--) act[s][addD(today, -i)] = Object.fromEntries(M.map((m, j) => [m[0], [29, 47, 66].includes(j) ? m[5] : Math.round(m[5] * Math.max(0.1, 1 - i * 0.18))])); }
   fs.writeFileSync(path.join(inD, 'hist.json'), JSON.stringify({ ...might, act }));

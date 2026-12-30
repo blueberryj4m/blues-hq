@@ -67,10 +67,10 @@
   },
   {
    "id": "l-coachman",
-   "text": "## 🐪 ᴄᴀʀᴀᴠᴀɴ: ᴛᴏᴅᴀʏ’ꜱ ᴄᴏᴀᴄʜᴍᴀɴ\n-# ⭐ Leaders → 🐪 Caravan\n1️⃣ Today’s coachman and guard\n2️⃣ If the coachman isn’t on, go down this list in order. Tap the first one who’s online and they’re today’s coachman\n3️⃣ If none of them are on, this gives you 10 more\n4️⃣ **Who’s online today** reads screenshots of the alliance member list, then picks from the ones who are on\n- Every leader sees the same list. It skips anyone who already drove or missed their turn this week, then goes by the most active with the fewest turns\n- The coachman gets picked in game at 17:00 server time",
+   "text": "## 🐪 ᴄᴀʀᴀᴠᴀɴ: ᴛᴏᴅᴀʏ’ꜱ ᴄᴏᴀᴄʜᴍᴀɴ\n-# ⭐ Leaders → 🐪 Caravan\n1️⃣ Today’s coachman and guard\n2️⃣ If the coachman isn’t on, go down this list in order. Tap the first one who’s online and they’re today’s coachman\n3️⃣ If none of them are on, this gives you 10 more\n4️⃣ **Who’s online today** reads screenshots of the alliance member list, then picks from the ones who are on\n- Every leader sees the same list. It skips anyone who already drove or missed their turn this week, then goes by the most active with the fewest turns\n- **🎟️ Who’s been aboard**, in **🛡️ Alliance → 🐪 Caravan**, counts how many caravans each person came on. It starts once 3 are on record\n- The coachman gets picked in game at 17:00 server time",
    "pic": "site/howto/lead/376/l-coachman.webp",
    "alt": "Blue’s HQ: Caravan: today’s coachman",
-   "sum": "68b5df9e5c7e"
+   "sum": "dbb73ec4c573"
   },
   {
    "id": "l-caravan",
@@ -151,17 +151,17 @@
   },
   {
    "id": "l-kvk",
-   "text": "## 🏰 ᴋᴠᴋ ᴀᴛᴛᴇɴᴅᴀɴᴄᴇ\n-# ⭐ Leaders → 🏰 KvK\n1️⃣ Pick the battle. It keeps the last 8\n2️⃣ Who attacked, who won and when\n3️⃣ How many of us were seen around the Royal City, and how many stayed the whole time\n4️⃣ Show everyone, only the ones who were seen, or only the ones who weren’t\n5️⃣ How many times they were seen. The tracker looks every 5 minutes, so 13/13 is the whole battle\n6️⃣ Where they stood, from when to when, and how many battles they’ve come to\n- Use it as a guide only. It shows who stood around the Royal City, never who fought\n- Someone shielded or gathering there counts as seen, and someone who helped anywhere else on the map shows as not seen\n- **🏖️ Time off** shows up when someone was away that day, so check it before you message them\n- It fills in at the first refresh after a KvK Saturday",
+   "text": "## 🏰 ᴋᴠᴋ ᴀᴛᴛᴇɴᴅᴀɴᴄᴇ\n-# ⭐ Leaders → 🏰 KvK\n1️⃣ Pick the battle. It keeps the last 8\n2️⃣ Who attacked, who won and when\n3️⃣ How many of us were seen around the Royal City, and how many stayed the whole time\n4️⃣ Show everyone, only the ones who were seen, or only the ones who weren’t\n5️⃣ How many times they were seen. The tracker looks every 5 minutes, so 13/13 is the whole battle\n6️⃣ Where they stood, from when to when, and how many battles they’ve come to\n7️⃣ **Past KvKs:** which server we faced, whether we attacked or defended and who won\n- Use it as a guide only. It shows who stood around the Royal City, never who fought\n- Someone shielded or gathering there counts as seen, and someone who helped anywhere else on the map shows as not seen\n- **🏖️ Time off** shows up when someone was away that day, so check it before you message them\n- It fills in at the first refresh after a KvK Saturday",
    "pic": "site/howto/lead/376/l-kvk.webp",
    "alt": "Blue’s HQ: KvK attendance",
-   "sum": "61c76198a962"
+   "sum": "559b6ec947b6"
   },
   {
    "id": "l-roster",
-   "text": "## 📋 ʀᴏꜱᴛᴇʀ ᴀɴᴅ ꜱᴛᴀᴛꜱ\n-# ⭐ Leaders → 📋 Roster or 📊 Stats\n1️⃣ Search for a name\n2️⃣ Tap a heading to sort by it, and again to turn it around. Slide the table sideways for more\n3️⃣ Tap someone to see their main squad, heroes and tips\n4️⃣ **📊 Stats** has the totals, biggest growth, top donors and who’s had no activity\n5️⃣ **Who grew the most** in squad power, hero levels, stars or Honor, over about a week\n- It all comes from the tracker, once a day. It only updates a squad when it sees it, so some growth shows up late\n- The tracker can’t see AD, KvK or event points",
+   "text": "## 📋 ʀᴏꜱᴛᴇʀ ᴀɴᴅ ꜱᴛᴀᴛꜱ\n-# ⭐ Leaders → 📋 Roster or 📊 Stats\n1️⃣ **📍 Away from the hive** is anyone whose city is outside the alliance’s spot. The two numbers are where to find them\n2️⃣ Search for a name\n3️⃣ Tap a heading to sort by it, and again to turn it around. Slide the table sideways for more\n4️⃣ Tap someone to see their main squad, heroes and tips\n5️⃣ **📊 Stats** has the totals, biggest growth, top donors and who’s had no activity\n6️⃣ **Who grew the most** in squad power, hero levels, stars, Honor or kills, over about a week\n7️⃣ **📈 Alliance might** day by day, with who joined and left\n- It all comes from the tracker, once a day. It only updates a squad when it sees it, so some growth shows up late\n- Cities are checked once a day too, so someone may have moved since\n- The tracker can’t see AD, KvK or event points",
    "pic": "site/howto/lead/376/l-roster.webp",
    "alt": "Blue’s HQ: Roster and stats",
-   "sum": "8a41a4d1099a"
+   "sum": "3ec2f1895a0b"
   },
   {
    "id": "l-away",

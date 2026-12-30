@@ -438,3 +438,7 @@ ul.plain.upl li{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);g
 .mgp .gl{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.mgp polygon{fill:var(--srv);opacity:.1}.mgp polyline{fill:none;stroke:var(--srv);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .mgc{position:absolute;top:0;bottom:0;width:1px;background:var(--soft)}.mgd{position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:var(--srv);border:2px solid var(--card)}
 .mgx{display:flex;justify-content:space-between;padding:2px 8px 0 52px}.mgt{margin-top:8px}.mgt td{padding:4px 0}
+/* 🐪 Past caravans, 📍 Away from the hive, 📜 Past KvKs (30 Dec) */
+ul.plain.cvl{list-style:none;padding:0;margin:0}ul.plain.cvl li.cvt{margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}ul.plain.cvl li.cvt:first-child{border-top:0;padding-top:0}
+.cvh{font-size:15px;margin-bottom:2px}.cvx{color:var(--bad,#a33)}.cvt details{margin-top:4px;border:0;padding:0}.cvw{display:grid;gap:4px;padding:6px 0 0}.cvr{margin-top:12px}.cvr>summary small{margin-left:4px}
+.kgrid.k3{grid-template-columns:repeat(3,minmax(0,1fr))}ul.plain.osq.hvl li{grid-template-columns:minmax(0,1fr) auto auto;overflow-wrap:anywhere}
