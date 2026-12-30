@@ -235,6 +235,11 @@ const txt = async p => p.textContent('#main');
 const close = async p => { if (await p.isVisible('.tut')) { await p.click('[data-tut="done"]'); await p.waitForTimeout(150); } };
 const mainSq = async (p, u) => { // main squad pick (a player, 21 Dec: "My main squad is actually my squad 2")
   await tabTo(p, 'me');
+  // last seen, what went up and the might graph (Blue, 30 Dec); a player the tracker has only just found has fewer of them
+  const T0 = await txt(p); ok(/Last seen/.test(T0), `${u}: the squad says when the tracker last saw it`);
+  if (await p.$('.mg')) { ok(/Your might/.test(T0) && await p.$$eval('.mg polyline, .mg polygon', a => a.length === 2 && a.every(x => !/NaN|undefined/.test(x.getAttribute('points')))), `${u}: might graph draws`);
+    await p.locator('.mg').focus(); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(100); ok(await noSide(p), `${u}: the might graph takes the arrow keys and fits`); }
+  if (await p.$('.upl')) ok(/What went up/.test(T0) && !/NaN|undefined/.test(T0), `${u}: What went up shows`);
   const btns = await p.$$('[data-mainsq]');
   if (btns.length < 2) { ok(true, `${u} has one squad: no main squad picker`); return; }
   const on = await p.$eval('[data-mainsq].on', b => +b.dataset.mainsq), other = await p.$eval('[data-mainsq]:not(.on)', b => +b.dataset.mainsq);
@@ -1010,7 +1015,9 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
   await subTo(p, 'alliance', 'caravan'); ok(/We’re researching 👍 Enhance Help/.test(await txt(p)), 'Alliance tab shows the tech being researched');
   await subTo(p, 'alliance', 'tech'); ok((await p.$$('.tt')).length === 30 && /Next: Enhance Help/.test(await txt(p)), 'Alliance → Tech shows the whole tree'); ok(await noSide(p), 'Alliance → Tech fits 320 px'); await p.screenshot({ path: shots + '/m-tech.png', fullPage: true });
   await tabTo(p, 'lead'); await p.click('[data-lsub="stats"]'); await p.waitForTimeout(300);
-  ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows'); ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true });
+  ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows');
+  ok(/Who grew the most/.test(await txt(p)), 'Stats lists who grew the most'); for (const k of [1, 2, 3, 0]) { await p.click(`[data-gwk="${k}"]`); await p.waitForTimeout(80); ok(await p.isVisible(`[data-gwk="${k}"].on`) && !/NaN|undefined/.test(await txt(p)), 'Who grew the most, list ' + k); }
+  ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true });
   // Blue, 28 Dec: "i also want an activity tracker on the leaders page"
   await p.click('[data-lsub="activity"]'); for (let i = 0; i < 40 && !/used the app this week/.test(await txt(p)); i++) await p.waitForTimeout(150);
   ok(/📈 Activity/.test(await txt(p)) && (await p.$$('.acr')).length > 20 && /📱 today/.test(await txt(p)) && /📱 (never opened|no login)/.test(await txt(p)) && /Leaders’ jobs/.test(await txt(p)), 'Activity lists every member with app visits, and Blue sees the leaders’ jobs');

@@ -78,9 +78,66 @@ function statsView() {
   const hasDon = R.some(r => don(r) != null || hon(r) != null);
   return `<section class="card"><h2>📊 ${esc(cfg.al)} at a glance <small>${fd(today())}</small></h2><div class="kgrid">${kt(R.length, 'members')}${kt(fm(sum), 'total might')}${kt(fm(mid), 'middle player')}${kt(g7.length ? (grow >= 0 ? '+' : '') + fm(grow) : '–', 'might in 7 days')}${kt(`${act}/${R.length}`, 'active this week')}${kt(ranks.map(x => x[1]).slice(0, 2).join(' / '), 'R5 / R4')}</div><p class="small muted" style="margin:8px 0 0">Ranks: ${ranks.map(([k, n]) => `R${k} ${n}`).join(' · ')}</p></section>
 <section class="card"><h2>📈 Biggest growth <small>might, last 7 days</small></h2>${li(top(R, r => r[7]), r => r[7], x => '+' + fm(x))}</section>
+${growCard(L, R)}
 ${hasDon ? `<section class="card"><h2>🏛️ Top donors <small>today, at the last update</small></h2><div class="sg"><div><h3 class="sh">Alliance tech</h3>${li(top(R, don), don, nf)}</div><div><h3 class="sh">Honor</h3>${li(top(R, hon), hon, nf)}</div></div><p class="note">The tracker only gives today’s totals, so this resets each day.</p></section>` : ''}
 <section class="card"><h2>⚔️ Strongest <small>might</small></h2>${li(top(R, r => +r[3]), r => +r[3], fm)}</section>
 <section class="card"><details><summary><b>😴 No activity this week (${quiet.length})</b></summary><p class="small" style="margin:8px 0 0">${quiet.length ? quiet.sort((a, b) => b[3] - a[3]).map(r => esc(r[1])).join(', ') : 'Everyone has done something this week 🎉'}</p></details><p class="note">The tracker can’t see AD, KvK or event points, so contribution here means might growth, activity and donations.</p></section>`;
+}
+
+// ---------- Squads over time (Blue, 30 Dec: "yes" to the last seen date, what went up, who grew the most and a might graph) ----------
+// The tracker only updates a squad when it sees it, so each squad carries its own date (build.mjs: mains[n].seen, unix s).
+const seenDay = t => { const d = new Date(t * 1000); return SET.local ? `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` : dk(new Date(t * 1000 - 72e5)); };
+const seenAgo = k => { const l = new Date(), t = SET.local ? `${l.getFullYear()}-${p2(l.getMonth() + 1)}-${p2(l.getDate())}` : today(), n = Math.max(0, Math.round((kd(t) - kd(k)) / 864e5)); return n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
+const seenLine = t => t ? `<p class="small sqseen">👀 <span>Last seen ${fd(seenDay(t))}</span> <span class="muted">(${seenAgo(seenDay(t))})</span></p>` : '';
+// the squads that aren't on show, each with its power and its own date
+const otherSq = (m, sel) => { const l = m.sq.filter(q => q[0] !== sel && q[1] > 0), at = n => ((m.mains || {})[n] || {}).seen;
+  return l.length ? `<ul class="plain osq">${l.map(q => `<li><span>Squad ${q[0]}</span><b>${fm(q[1])}</b><span class="muted">${at(q[0]) ? `seen ${fd(seenDay(at(q[0])))}` : ''}</span></li>`).join('')}</ul>` : ''; };
+
+// might by day, from one tracker list a day (m.mh: [first day, [days after it, might], …]). Tap or slide along the line to read a day; the numbers are in the list under it too.
+function mightCard(m) {
+  const H = (m.mh || []).slice(1).map(([d, v]) => [add(m.mh[0], d), v]).slice(-14); if (H.length < 2) return '';
+  const vs = H.map(x => x[1]), x0 = +kd(H[0][0]), xw = (+kd(H[H.length - 1][0]) - x0) || 1, lo = Math.min(...vs), hi = Math.max(...vs);
+  const raw = Math.max(hi - lo, hi * 0.01) / 2, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(f => f >= raw);
+  const y0 = Math.floor(lo / step) * step, top = Math.ceil(hi / step) * step, yw = (top - y0) || 1, X = k => (kd(k) - x0) / xw * 100, Y = v => 100 - (v - y0) / yw * 100;
+  const tk = []; for (let v = y0; v <= top + step / 2; v += step) tk.push(v);
+  const yl = v => v >= 1e6 ? +(v / 1e6).toFixed(step < 1e5 ? 2 : 1) + 'M' : fm(v), pts = H.map(([k, v]) => `${X(k).toFixed(2)},${Y(v).toFixed(2)}`), sum = vs[vs.length - 1] - vs[0], sg = n => (n >= 0 ? '+' : '−') + fm(Math.abs(n));
+  return `<section class="card"><h2>📈 Your might</h2><p class="small mgr" data-mgout><b>${sg(sum)}</b> <span class="muted">since ${fd(H[0][0])}</span></p>
+<div class="mg" data-mg="${esc(JSON.stringify(H))}" tabindex="0" role="img" aria-label="Your might each day"><div class="mgy" aria-hidden="true">${tk.map(v => `<span style="top:${Y(v).toFixed(2)}%">${yl(v)}</span>`).join('')}</div><div class="mgp"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${tk.map(v => `<line class="gl" x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}"/>`).join('')}<polygon points="0,100 ${pts.join(' ')} 100,100"/><polyline points="${pts.join(' ')}"/></svg><i class="mgc" hidden></i><i class="mgd" style="left:100%;top:${Y(vs[vs.length - 1]).toFixed(2)}%"></i></div></div>
+<div class="mgx small muted"><span>${fd(H[0][0])}</span><span>${fd(H[H.length - 1][0])}</span></div>
+<details class="small mgt"><summary>Every day</summary><table>${H.slice().reverse().map(([k, v], i, A) => `<tr><td>${fd(k)}</td><td class="n">${nf(v)}</td><td class="n muted">${A[i + 1] ? sg(v - A[i + 1][1]) : ''}</td></tr>`).join('')}</table></details></section>`;
+}
+function mgMove(el, i) {
+  const H = JSON.parse(el.dataset.mg), p = el.querySelector('.mgp'), c = p.querySelector('.mgc'), d = p.querySelector('.mgd'), out = el.parentElement.querySelector('[data-mgout]');
+  i = Math.max(0, Math.min(H.length - 1, i)); el.dataset.i = i;
+  const [x, y] = p.querySelector('polyline').getAttribute('points').split(' ')[i].split(',');
+  c.hidden = false; c.style.left = d.style.left = x + '%'; d.style.top = y + '%';
+  out.innerHTML = `<b>${nf(H[i][1])}</b> <span class="muted">${fd(H[i][0])}</span>`; try { i18nApply(out); } catch {}
+}
+const mgAt = (el, cx) => { const b = el.querySelector('.mgp').getBoundingClientRect(), f = (cx - b.left) / b.width * 100, xs = el.querySelector('polyline').getAttribute('points').split(' ').map(q => +q.split(',')[0]); let n = 0; xs.forEach((x, i) => { if (Math.abs(x - f) < Math.abs(xs[n] - f)) n = i; }); return n; };
+for (const ev of ['pointerdown', 'pointermove']) document.addEventListener(ev, e => { const g = e.target.closest && e.target.closest('.mg'); if (g) mgMove(g, mgAt(g, e.clientX)); }, { passive: true });
+document.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.mg'); if (!g || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); mgMove(g, (g.dataset.i == null ? JSON.parse(g.dataset.mg).length : +g.dataset.i) + (e.key === 'ArrowLeft' ? -1 : 1)); });
+
+// what went up between two looks at your squads (m.up from build.mjs gains(); star steps: 5 = one star)
+function gainCard(m) {
+  const U = m.up; if (!U) return '';
+  const st = n => stars(Math.floor(n / 5), n % 5);
+  const hs = U.h.map(([n, l0, l1, s0, s1, h0, h1]) => `<li><b>${esc(n)}</b><div class="upv">${l1 > l0 ? `<span>lv ${l0} → ${l1}</span>` : ''}${s1 > s0 ? `<span translate="no">${st(s0)} → ${st(s1)}</span>` : ''}${h0 != null && h1 > h0 ? `<span>Honor ${h0} → ${h1}</span>` : ''}</div></li>`);
+  return `<section class="card"><h2>⬆️ What went up <small>since ${fd(U.since)}</small></h2>${U.s.length ? `<div class="chips">${U.s.map(q => `<span class="chip"><span>Squad ${q[0]}</span> <b>+${fm(q[1])}</b></span>`).join('')}</div>` : ''}${hs.length ? `<ul class="plain upl">${hs.join('')}</ul>` : ''}${U.s.length || hs.length ? '' : '<p class="small muted" style="margin:0">Nothing new in your squads yet.</p>'}<p class="note">Counted from when the tracker saw your squads, so something you just upgraded can take a few days to show.</p></section>`;
+}
+
+// 💪 Who grew the most (leaders, in 📊 Stats). L.grow.v[uid] = [squad power, hero levels, star steps, Hall of Honor levels]
+let gwK = 0, gwAll = false;
+const GW = [['Squad power', x => '+' + fm(x)], ['Hero levels', x => '+' + nf(x)], ['Stars', x => '+' + +(x / 5).toFixed(1) + '★'], ['Honor', x => '+' + nf(x)]];
+function growCard(L, R) {
+  const G = L.grow; if (!G) return '';
+  const l = R.map(r => [r, (G.v[r[0]] || [])[gwK] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), n = R.filter(r => G.v[r[0]]).length;
+  return `<section class="card"><h2>💪 Who grew the most <small>since ${fd(G.since)}</small></h2><div class="chips">${GW.map(([t], i) => `<button class="chip${gwK === i ? ' on' : ''}" data-gwk="${i}" aria-pressed="${gwK === i}">${t}</button>`).join('')}</div>${l.length ? `<ol class="small sl" style="margin-top:8px">${l.slice(0, gwAll ? 999 : 10).map(([r, v]) => `<li><span>${esc(r[1])}</span><b>${GW[gwK][1](v)}</b></li>`).join('')}</ol>` : '<p class="small muted" style="margin:8px 0 0">Nothing new yet.</p>'}${l.length > 10 ? `<button class="btn alt sm" data-gwall style="margin-top:8px">${gwAll ? 'Show the top 10' : `Show all ${l.length}`}</button>` : ''}<p class="note">All of someone’s squads added up, for the ${n} members the tracker had squads for both times. It only updates a squad when it sees it, so some growth shows up late.</p></section>`;
+}
+// one line for a member's row in 📋 Roster
+function growTxt(L, uid) {
+  const g = L.grow && L.grow.v[uid]; if (!g) return '';
+  const p = [g[0] > 0 ? `squads +${fm(g[0])}` : '', g[1] ? `hero levels +${g[1]}` : '', g[2] ? `stars +${+(g[2] / 5).toFixed(1)}` : '', g[3] ? `Honor +${g[3]}` : ''].filter(Boolean);
+  return p.length ? `<div class="small muted"><span>⬆️ Since ${fd(L.grow.since)}</span>: ${p.map(x => `<span>${x}</span>`).join(' · ')}</div>` : '';
 }
 
 // ---------- 📈 Activity (Blue, 28 Dec: "i also want an activity tracker on the leaders page") ----------
@@ -154,6 +211,8 @@ window.__acSet = act => { const L = S && S.LD[SET.srv]; if (!L) return []; if (a
 function onClickAc(b) {
   const d = b.dataset;
   if (d.acf) { acF = acF === d.acf ? 'all' : d.acf; render(); return true; }
+  if (d.gwk) { gwK = +d.gwk; gwAll = false; render(); return true; }
+  if ('gwall' in d) { gwAll = !gwAll; render(); return true; }
   return false;
 }
 

@@ -151,10 +151,10 @@
   },
   {
    "id": "me",
-   "text": "## 👤 ᴍᴇ: ʏᴏᴜʀ ᴀᴄᴄᴏᴜɴᴛ ᴀɴᴅ ꜱǫᴜᴀᴅ\n-# 👤 Me\n1️⃣ **Battle Builder** plans your squads and battles, with your heroes already filled in\n2️⃣ Your might, Sanctuary, rank, activity, kills and tech donated\n3️⃣ Pick which squad is your main one, so your tips match it\n4️⃣ Your heroes, levels and stars\n- It updates after each daily reset, so a hero you just levelled shows up the next day\n- Below that: tips for your squad, your caravan days and your Elixir games\n- **Add my caravan days to my calendar** puts them all in your phone",
+   "text": "## 👤 ᴍᴇ: ʏᴏᴜʀ ᴀᴄᴄᴏᴜɴᴛ ᴀɴᴅ ꜱǫᴜᴀᴅ\n-# 👤 Me\n1️⃣ **Battle Builder** plans your squads and battles, with your heroes already filled in\n2️⃣ Your might, Sanctuary, rank, activity, kills and tech donated\n3️⃣ Pick which squad is your main one, so your tips match it\n4️⃣ **Last seen** is the day the tracker last saw that squad. Your game can be ahead of it\n5️⃣ Your heroes, with their levels, stars and Hall of Honor\n6️⃣ **What went up** in your squads over about a week\n7️⃣ Your might day by day. Slide along the line to read a day\n- The tracker only updates a squad when it sees it, so a hero you just levelled can take a few days to show\n- Below that: tips for your squad, your caravan days and your Elixir games\n- **Add my caravan days to my calendar** puts them all in your phone",
    "pic": "site/howto/402/me.webp",
    "alt": "Blue’s HQ: Me: your account and squad",
-   "sum": "a6a348b27b87"
+   "sum": "25f197e0bfdb"
   },
   {
    "id": "mailbox",

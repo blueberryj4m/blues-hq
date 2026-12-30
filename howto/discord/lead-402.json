@@ -158,10 +158,10 @@
   },
   {
    "id": "l-roster",
-   "text": "## 📋 ʀᴏꜱᴛᴇʀ ᴀɴᴅ ꜱᴛᴀᴛꜱ\n-# ⭐ Leaders → 📋 Roster or 📊 Stats\n1️⃣ Search for a name\n2️⃣ Tap a heading to sort by it, and again to turn it around. Slide the table sideways for more\n3️⃣ Tap someone to see their main squad, heroes and tips\n4️⃣ **📊 Stats** has the totals, biggest growth, top donors and who’s had no activity\n- It all comes from the tracker, once a day\n- The tracker can’t see AD, KvK or event points",
+   "text": "## 📋 ʀᴏꜱᴛᴇʀ ᴀɴᴅ ꜱᴛᴀᴛꜱ\n-# ⭐ Leaders → 📋 Roster or 📊 Stats\n1️⃣ Search for a name\n2️⃣ Tap a heading to sort by it, and again to turn it around. Slide the table sideways for more\n3️⃣ Tap someone to see their main squad, heroes and tips\n4️⃣ **📊 Stats** has the totals, biggest growth, top donors and who’s had no activity\n5️⃣ **Who grew the most** in squad power, hero levels, stars or Honor, over about a week\n- It all comes from the tracker, once a day. It only updates a squad when it sees it, so some growth shows up late\n- The tracker can’t see AD, KvK or event points",
    "pic": "site/howto/lead/402/l-roster.webp",
    "alt": "Blue’s HQ: Roster and stats",
-   "sum": "43ec3c22d201"
+   "sum": "d3f79da50091"
   },
   {
    "id": "l-away",

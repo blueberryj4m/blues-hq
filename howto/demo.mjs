@@ -24,13 +24,22 @@ function roster(srv, t0) {
   const R = rnd(srv === '376' ? 41 : 87), names = NM(srv).slice(0, srv === '376' ? 96 : 84);
   const members = names.map((n, i) => {
     const me = i === 0, might = me ? 52e6 : Math.round(24e6 + R() * 70e6), sanc = me ? 28 : 24 + Math.floor(R() * 5), cap = sanc * 5;
-    const h = (ids, lo) => ids.map((id, j) => [id, me ? [cap, cap, 126, cap, 131][j] : cap - (low ? 12 + j * 3 : 0) - Math.floor(R() * lo), me ? [41, 36, 26, 38, 32][j] : 20 + Math.floor(R() * 25)]);
+    const h = (ids, lo) => ids.map((id, j) => [id, me ? [cap, cap, 126, cap, 131][j] : cap - (low ? 12 + j * 3 : 0) - Math.floor(R() * lo), me ? [50, 36, 26, 38, 32][j] : 20 + Math.floor(R() * 25), me && !j ? 4 : 0]);
     const low = [52, 58, 71].includes(i), p = might * (low ? 0.2 : 0.36), load = 12500;
     const sq = [[1, Math.round(p), me ? 11820 : low ? 9400 : load, load, h([1, 5, 3, 4, 2], 12), [[10, me ? 11820 : low ? 9400 : load]]], [2, Math.round(p * 0.62), 9800, 9800, h([6, 9, 7, 8, 10], 25), [[9, 9800]]], [3, Math.round(p * 0.3), 7000, 7000]];
     return [String(9000000 + (srv === '376' ? 0 : 5000) + i), n, i === 1 ? 'R5' : i < 9 && i > 1 ? 'R4' : i < 45 ? 'R3' : 'R2', might, sanc, me ? 1420 : 300 + Math.floor(R() * 1600), me ? 486200 : Math.round(R() * 9e5), 10, me ? 2400 : Math.round(R() * 5000), me ? 6000 : Math.round(R() * 7000), me ? 1.3e6 : Math.round(R() * 2.4e6 - 2e5), sq];
   });
+  // when the tracker last saw each squad: the main one lately, the others a few days before
+  members.forEach((m, i) => m[11].forEach((q, j) => { if (q.length > 4) q.push(Math.round(t0 / 1000) - (15 + (i ? i * 5 % 60 : 9) + j * 47) * 3600); }));
   return { heroes: HERO, at: Math.round(t0 / 1000) - 15 * 3600, power: members.reduce((a, m) => a + m[3], 0), count: members.length, members };
 }
+// the same players a week before: lower levels, stars and power, for ⬆️ What went up and 💪 Who grew the most
+function weekBefore(srv, r) {
+  const R = rnd(srv === '376' ? 57 : 63), o = JSON.parse(JSON.stringify(r)); o.at -= 6 * 86400;
+  o.members.forEach((m, i) => { const f = i ? R() : 0.8; for (const q of m[11]) { q[1] = Math.round(q[1] * (1 - f * 0.09)); (q[4] || []).forEach((h, j) => { if (!i ? j % 2 === 0 : R() < f) { h[1] -= 1 + Math.floor(R() * 4); if (h[2] < 50) h[2] -= Math.floor(R() * 4); if (h[3]) h[3] -= 1; } }); } });
+  return o;
+}
+function mightDays(srv, today, r) { const R = rnd(srv === '376' ? 71 : 77), out = {}; for (let i = 9; i >= 1; i--) if (i !== 6) out[addD(today, -i)] = Object.fromEntries(r.members.map(m => [m[0], Math.round(m[3] - Math.max(0, m[10]) * (i / 7) * (0.85 + R() * 0.3))])); out[today] = Object.fromEntries(r.members.map(m => [m[0], m[3]])); return out; }
 function leadState(srv, today, r) {
   const players = r.members.map((m, i) => ({ id: 'p' + i, uid: m[0], name: m[1], rank: m[2], might: m[3], pw: m[3], sq: m[11][0][1], act: m[5], on: true }));
   const sun = addD(today, -new Date(today + 'T00:00:00Z').getUTCDay()), days = {};
@@ -59,11 +68,12 @@ const POSTS = {
 export async function startDemo({ out, t0, prep }) {
   fs.rmSync(out, { recursive: true, force: true }); const inD = path.join(out, 'in'), site = path.join(out, 'site'); fs.mkdirSync(inD, { recursive: true });
   const today = new Date(t0 - 72e5).toISOString().slice(0, 10), master = path.join(out, 'master.key'); fs.writeFileSync(master, randomBytes(32).toString('base64'));
-  for (const s of ['376', '402']) { const r = roster(s, t0); fs.writeFileSync(path.join(inD, `roster${s}.json`), JSON.stringify(r)); fs.writeFileSync(path.join(inD, `lead${s}.json`), JSON.stringify(leadState(s, today, r)));
+  const might = {};
+  for (const s of ['376', '402']) { const r = roster(s, t0); fs.writeFileSync(path.join(inD, `roster${s}.json`), JSON.stringify(r)); fs.writeFileSync(path.join(inD, `roster${s}.old.json`), JSON.stringify(weekBefore(s, r))); might[s] = mightDays(s, today, r); fs.writeFileSync(path.join(inD, `lead${s}.json`), JSON.stringify(leadState(s, today, r)));
     fs.writeFileSync(path.join(inD, `posts${s}.json`), JSON.stringify({ fields: { adopp: { day: today, s: '123' } } })); }
   const act = {}; for (const s of ['376', '402']) { const M = JSON.parse(fs.readFileSync(path.join(inD, `roster${s}.json`), 'utf8')).members; act[s] = {};
     for (let i = 5; i >= 1; i--) act[s][addD(today, -i)] = Object.fromEntries(M.map((m, j) => [m[0], [29, 47, 66].includes(j) ? m[5] : Math.round(m[5] * Math.max(0.1, 1 - i * 0.18))])); }
-  fs.writeFileSync(path.join(inD, 'hist.json'), JSON.stringify({ act }));
+  fs.writeFileSync(path.join(inD, 'hist.json'), JSON.stringify({ ...might, act }));
   fs.copyFileSync(path.join(REPO, 'site/hq.html'), path.join(inD, 'hq.html'));
   if (prep) prep(inD);
   execFileSync('node', [path.join(REPO, 'build/build.mjs'), inD, path.join(out, 'b'), '--now', String(t0)], { env: { ...process.env, BLUES_MASTER: master }, stdio: 'pipe' });
