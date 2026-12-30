@@ -123,10 +123,10 @@
   },
   {
    "id": "caravan",
-   "text": "## 🐪 ᴀʟʟɪᴀɴᴄᴇ: ᴄᴀʀᴀᴠᴀɴ\n-# 🛡️ Alliance → 🐪 Caravan\n1️⃣ Who’s coachman and who’s guard, this week and next week. Your own name is underlined\n2️⃣ Today’s caravan. The coachman gets picked in game at 17:00 server time, so be online if it’s you\n3️⃣ **Top 10 guard picks** is our strongest main squads\n4️⃣ **Vanna’s Vault** has more guides and tools for DEN\n- Turns go to whoever’s had the fewest\n- If you can’t make your day, tell a leader before it’s picked\n- You get a ping on your day when **Your caravan day** is ticked in notifications",
+   "text": "## 🐪 ᴀʟʟɪᴀɴᴄᴇ: ᴄᴀʀᴀᴠᴀɴ\n-# 🛡️ Alliance → 🐪 Caravan\n1️⃣ Who’s coachman and who’s guard, this week and next week. Your own name is underlined\n2️⃣ Today’s caravan. The coachman gets picked in game at 17:00 server time, so be online if it’s you\n3️⃣ **Top 10 guard picks** is our strongest main squads\n4️⃣ **Past caravans:** who drove, who came along and whether anyone plundered us. Tap **aboard** to see each wagon\n5️⃣ **Vanna’s Vault** has more guides and tools for DEN\n- Turns go to whoever’s had the fewest\n- Past caravans go back to 29 Dec 2026 and stay for 30 days\n- If you can’t make your day, tell a leader before it’s picked\n- You get a ping on your day when **Your caravan day** is ticked in notifications",
    "pic": "site/howto/376/caravan.webp",
    "alt": "Blue’s HQ: Alliance: caravan",
-   "sum": "b90588de5661"
+   "sum": "32240c863ff9"
   },
   {
    "id": "elixir",
@@ -151,10 +151,10 @@
   },
   {
    "id": "me",
-   "text": "## 👤 ᴍᴇ: ʏᴏᴜʀ ᴀᴄᴄᴏᴜɴᴛ ᴀɴᴅ ꜱǫᴜᴀᴅ\n-# 👤 Me\n1️⃣ **Battle Builder** plans your squads and battles, with your heroes already filled in\n2️⃣ Your might, Sanctuary, rank, activity, kills and tech donated\n3️⃣ Pick which squad is your main one, so your tips match it\n4️⃣ **Last seen** is the day the tracker last saw that squad. Your game can be ahead of it\n5️⃣ Your heroes, with their levels, stars and Hall of Honor\n6️⃣ **What went up** in your squads over about a week\n7️⃣ Your might day by day. Slide along the line to read a day\n- The tracker only updates a squad when it sees it, so a hero you just levelled can take a few days to show\n- Below that: tips for your squad, your caravan days and your Elixir games\n- **Add my caravan days to my calendar** puts them all in your phone",
+   "text": "## 👤 ᴍᴇ: ʏᴏᴜʀ ᴀᴄᴄᴏᴜɴᴛ ᴀɴᴅ ꜱǫᴜᴀᴅ\n-# 👤 Me\n1️⃣ **Battle Builder** plans your squads and battles, with your heroes, soldiers and squads already filled in\n2️⃣ Your might, Sanctuary, rank, activity, kills and tech donated\n3️⃣ Where you sit on the whole server\n4️⃣ Pick which squad is your main one, so your tips match it\n5️⃣ **Last seen** is the day the tracker last saw that squad. Your game can be ahead of it\n6️⃣ Your heroes, with their levels, stars and Hall of Honor\n7️⃣ **What went up** in your squads over about a week\n8️⃣ Your might day by day. Slide along the line to read a day\n- The tracker only updates a squad when it sees it, so a hero you just levelled can take a few days to show\n- Below that: tips for your squad, your caravan days and your Elixir games\n- **Add my caravan days to my calendar** puts them all in your phone",
    "pic": "site/howto/376/me.webp",
    "alt": "Blue’s HQ: Me: your account and squad",
-   "sum": "66147c1b47da"
+   "sum": "073798c9c685"
   },
   {
    "id": "mailbox",

@@ -240,6 +240,11 @@ const mainSq = async (p, u) => { // main squad pick (a player, 21 Dec: "My main 
   if (await p.$('.mg')) { ok(/Your might/.test(T0) && await p.$$eval('.mg polyline, .mg polygon', a => a.length === 2 && a.every(x => !/NaN|undefined/.test(x.getAttribute('points')))), `${u}: might graph draws`);
     await p.locator('.mg').focus(); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(100); ok(await noSide(p), `${u}: the might graph takes the arrow keys and fits`); }
   if (await p.$('.upl')) ok(/What went up/.test(T0) && !/NaN|undefined/.test(T0), `${u}: What went up shows`);
+  // server ranks and past caravans (Blue, 30 Dec: "yep add all the stuff u find too")
+  if (await p.$('.kgrid.k3')) ok(/On server (376|402)/.test(T0) && await p.$$eval('.kgrid.k3 > *', a => a.length > 0 && a.every(x => /^#[\d,]+/.test(x.textContent.trim()))), `${u}: server ranks show`);
+  await subTo(p, 'alliance', 'caravan'); if (await p.$('#pastcv')) { const C = await p.textContent('#pastcv'); ok(/Past caravans/.test(C) && /Coachman/.test(C) && /\d+ aboard/.test(C) && !/NaN|undefined|null/.test(C), `${u}: past caravans show`);
+    await p.click('#pastcv .cvt summary'); ok(/Wagon 1/.test(await p.textContent('#pastcv .cvt')) && await noSide(p), `${u}: the wagons open and fit`); }
+  await tabTo(p, 'me');
   const btns = await p.$$('[data-mainsq]');
   if (btns.length < 2) { ok(true, `${u} has one squad: no main squad picker`); return; }
   const on = await p.$eval('[data-mainsq].on', b => +b.dataset.mainsq), other = await p.$eval('[data-mainsq]:not(.on)', b => +b.dataset.mainsq);
@@ -1017,7 +1022,8 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
   await subTo(p, 'alliance', 'tech'); ok((await p.$$('.tt')).length === 30 && /Next: Enhance Help/.test(await txt(p)), 'Alliance → Tech shows the whole tree'); ok(await noSide(p), 'Alliance → Tech fits 320 px'); await p.screenshot({ path: shots + '/m-tech.png', fullPage: true });
   await tabTo(p, 'lead'); await p.click('[data-lsub="stats"]'); await p.waitForTimeout(300);
   ok(/at a glance/.test(await txt(p)) && /Biggest growth/.test(await txt(p)), 'Stats shows');
-  ok(/Who grew the most/.test(await txt(p)), 'Stats lists who grew the most'); for (const k of [1, 2, 3, 0]) { await p.click(`[data-gwk="${k}"]`); await p.waitForTimeout(80); ok(await p.isVisible(`[data-gwk="${k}"].on`) && !/NaN|undefined/.test(await txt(p)), 'Who grew the most, list ' + k); }
+  ok(/Who grew the most/.test(await txt(p)), 'Stats lists who grew the most'); for (const k of [1, 2, 3, ...(await p.$('[data-gwk="4"]') ? [4] : []), 0]) { await p.click(`[data-gwk="${k}"]`); await p.waitForTimeout(80); ok(await p.isVisible(`[data-gwk="${k}"].on`) && !/NaN|undefined/.test(await txt(p)), 'Who grew the most, list ' + k); }
+  if (await p.$('.card:has(.mg)')) { const G = await p.textContent('.card:has(.mg)'); ok(/Alliance might/.test(G) && /\d+ joined/.test(G) && !/NaN|undefined/.test(G) && await p.$$eval('.mg polyline, .mg polygon', a => a.length === 2 && a.every(x => !/NaN|undefined/.test(x.getAttribute('points')))), 'alliance might graph draws'); }
   ok(await noSide(p), 'Stats fits 320 px'); await p.screenshot({ path: shots + '/b-stats.png', fullPage: true });
   // Blue, 28 Dec: "i also want an activity tracker on the leaders page"
   await p.click('[data-lsub="activity"]'); for (let i = 0; i < 40 && !/used the app this week/.test(await txt(p)); i++) await p.waitForTimeout(150);
@@ -1028,7 +1034,8 @@ ok(await p.$$eval('.role .pw.au', e => e.length) >= 4 && /Still by hand/.test(aw
   ok((await txt(p)).includes(acU[0]) && /no change since Thu 24 Dec/.test(await txt(p)) && !(await txt(p)).includes(acU[1] + ' '), 'Quiet shows who hasn’t gone up for 2 days, not who went up today');
   await p.click('[data-acf="quiet"]'); await p.waitForTimeout(150); ok(/🎮 up today/.test(await txt(p)) && await noSide(p), 'Activity fits 320 px'); await p.screenshot({ path: shots + '/b-activity.png', fullPage: true });
   // KvK attendance (Blue, 28 Dec), with made-up battles on the real roster
-  await p.click('[data-lsub="kvk"]'); await p.waitForTimeout(200); if (/seen there/.test(await txt(p))) await p.screenshot({ path: shots + '/b-kvk-real.png', fullPage: true });
+  await p.click('[data-lsub="roster"]'); await p.waitForTimeout(250); if (await p.$('#hive')) { const V = await p.textContent('#hive'); ok(/Away from the hive/.test(V) && /around \d+, \d+/.test(V) && !/NaN|undefined/.test(V) && await noSide(p), 'Roster says who’s away from the hive'); }
+  await p.click('[data-lsub="kvk"]'); await p.waitForTimeout(200); if (await p.$('#pastkvk')) { const K = await p.textContent('#pastkvk'); ok(/Server \d+/.test(K) && /(attacked|defended) · (won|lost)/.test(K) && !/NaN|undefined/.test(K), 'past KvKs show'); } if (/seen there/.test(await txt(p))) await p.screenshot({ path: shots + '/b-kvk-real.png', fullPage: true });
   const kvN = await p.evaluate(() => { const r = window.__kvSet(), t0 = Date.UTC(2026, 11, 26, 14) / 1000, at = m => t0 + m * 60, b = { foe: 999, start: t0, end: at(62), hold: [0, 6878417], n: 13, gone: 2 };
     const rows = [[...r[0], 13, [2], at(0), at(60), 1], [...r[1], 4, [1, 2], at(10), at(45), 1], ['1', 'GoneAway', 1, [2], at(5), at(5), 0]], miss = r.slice(3, 9);
     window.__kvSet([{ ...b, k: '2026-12-26', side: 'def', won: false, of: 12, rows, early: [[...r[2], at(-30), 1]], miss }, { ...b, k: '2026-12-19', foe: 998, side: 'att', won: true, of: 10, gone: 0, rows: rows.slice(0, 1), early: [], miss: r.slice(1, 9) }]); return r.map(x => x[1]); });
