@@ -1,6 +1,7 @@
 // Server 376's blacklist. Ellie, 30 Dec 2026: "add all the related messages for each blacklisted player to the relevant player thread and get rid of them on the main blacklist channel".
 // Op 'repmove': { id: player, ids: [posts in the main channel], th: [old threads about them], go } copies them into the player's own thread in the order they were written: who, when, the text and the pictures (sent again as files,
 // because Discord drops an upload together with its post). Safe to run again, it goes on where it stopped (app_kv 'bl376'). { check: true } counts text and pictures on both sides. { drop: [ids], go } takes a post off the main channel, only when its copy is there ({ nocopy: [ids] } = Ellie said yes to losing that one).
+// { from: [[channel, post]] } = posts from other channels. A player who isn't on the blacklist goes to their thread in the reports log instead (rep.ts, { gen: report }).
 // Which posts belong to whom isn't in this public file.
 import { big, call, GID } from './lang.ts';
 import { cut, posts, type Row, rowOf } from './old.ts';
@@ -28,7 +29,7 @@ export async function repMove(b: J, tok: string, db: J, main: string, send: (tok
     return last; };
   const pid = String(b.id), to = String(b.to), done = st.done[pid] ||= {}, names: Record<string, string> = {}, end = Date.now() + 1e5;
   const nm = async (u: J) => { const id = String(u.id); if (names[id]) return names[id]; const m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`); return names[id] = ((m.ok && (m.j.nick || m.j.user.global_name)) || u.global_name || u.username || '?').replace(/[*_`~|]/g, ''); };
-  const src: J[] = []; for (const id of (b.ids || []) as string[]) src.push(await get(`/channels/${main}/messages/${id}`)); for (const t of (b.th || []) as string[]) src.push(...await every(t)); src.sort((p, q) => big(p.id) < big(q.id) ? -1 : 1);
+  const src: J[] = []; for (const id of (b.ids || []) as string[]) src.push(await get(`/channels/${main}/messages/${id}`)); for (const [c, id] of (b.from || []) as [string, string][]) src.push(await get(`/channels/${c}/messages/${id}`)); for (const t of (b.th || []) as string[]) src.push(...await every(t)); src.sort((p, q) => big(p.id) < big(q.id) ? -1 : 1);
   const rows: { r: Row & { tr: string }; f: J[] }[] = [], skip: J[] = [], seen = new Set<string>();
   for (const m of src) { if (seen.has(m.id)) continue; seen.add(m.id); const r = rowOf(m, main, '');
     if (!r) { if (![18, 21].includes(m.type)) skip.push([m.id, m.type, m.author.username, String(m.content || '').slice(0, 60)]); continue; }
