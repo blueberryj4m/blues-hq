@@ -101,6 +101,7 @@ let h = rd(path.join(D.site, 'index.html'));
 h = swap(h, '<script src="data.js"></script>', '<script src="demo-server.js"></script>\n<script src="data.js"></script>');
 h = swap(h, '<link rel="manifest" href="manifest.webmanifest">', '');
 h = swap(h, '<title>Blue’s HQ</title>', '<title>Blue’s HQ demo</title>');
+h = h.replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g, ''); // the link preview names the real alliances and links the real app
 h = h.replace(/<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="A demo of an alliance app for a mobile strategy game, with made-up players. Take the short tour or look around as a member or a leader: daily checklist, speedup plan, events, picture guides, caravan turns, Elixir teams and the leaders’ job board. Espresso and linen look, like a planner.">');
 h = swap(h, '</style></head>', rd(path.join(HERE, 'demo.css')) + '</style></head>');
 h = swap(h, '<div class="top" id="hdr"></div>', '<div id="dbar"></div>\n<div class="top" id="hdr"></div>');
@@ -121,7 +122,7 @@ h = (h.slice(0, s0 + 9) + bare(h.slice(s0 + 9, s1)).replace(/<\/script/g, '<\\/s
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 'guides'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), h); fs.writeFileSync(path.join(OUT, 'demo-server.js'), bare(server)); fs.writeFileSync(path.join(OUT, 'data.js'), 'window.APPDATA = ' + JSON.stringify(A) + ';\n');
 fs.writeFileSync(path.join(OUT, 'lead.js'), bare(rd(path.join(D.site, 'lead.js'))));
-for (const d of ['i18n', 'icons', 'art']) fs.cpSync(path.join(D.site, d), path.join(OUT, d), { recursive: true, filter: f => !/schedule-376|mkicon|icon-(192|512|maskable)/.test(f) });
+for (const d of ['i18n', 'icons', 'art']) fs.cpSync(path.join(D.site, d), path.join(OUT, d), { recursive: true, filter: f => !/schedule-376|mkicon|icon-(192|512|maskable)|cover\.png|plague-doctor\.png/.test(f) });
 fs.mkdirSync(path.join(OUT, 'howto/lead'), { recursive: true });
 for (const f of ['pages.json', 'lead.json']) fs.copyFileSync(path.join(D.site, 'howto', f), path.join(OUT, 'howto', f));
 for (const d of [SRV, 'lead/' + SRV]) fs.cpSync(path.join(D.site, 'howto', d), path.join(OUT, 'howto', d), { recursive: true });
