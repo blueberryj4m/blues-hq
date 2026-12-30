@@ -14,21 +14,21 @@
    "text": "## 🔑 ꜱᴛᴇᴘ 1: ɢᴇᴛ ʏᴏᴜʀ ʟᴏɢɪɴ\n1️⃣ Go to the <#1585672382943596565> post and tap **Get my login**\n2️⃣ The first time, type your in-game name exactly as it shows in Last Asylum. A leader checks it’s really you\n3️⃣ The bot then DMs you your username and PIN. Tap **Open Blue’s HQ** and log in, it remembers you after that\n- If you lose it or no DM comes, tap **Get my login** again. Only you can see the reply\n- Typing `/login` anywhere in this server does the same thing\n- Keep your PIN to yourself, leaders will never need it",
    "pic": "site/howto/402/login.webp",
    "alt": "Blue’s HQ: Step 1: get your login",
-   "sum": "ed4dc2e19623"
+   "sum": "0daaed7865d0"
   },
   {
    "id": "iphone",
    "text": "## 📲 ꜱᴛᴇᴘ 2: ʜᴏᴍᴇ ꜱᴄʀᴇᴇɴ ᴏɴ ɪᴘʜᴏɴᴇ\n1️⃣ Open Blue’s HQ in **Safari** and tap **•••** next to the address\n2️⃣ Tap **Share** (the square with an arrow). On older iPhones it’s already in the bottom bar\n3️⃣ Scroll down and tap **Add to Home Screen**\n4️⃣ Leave **Open as Web App** on, then tap **Add**\n5️⃣ Open Blue’s HQ from its icon from now on, like any app\n- On iPhone, notifications only work from the Home Screen icon",
    "pic": "site/howto/402/iphone.webp",
    "alt": "Blue’s HQ: Step 2: Home Screen on iPhone",
-   "sum": "1a336f9979dc"
+   "sum": "f718f6c2cc49"
   },
   {
    "id": "android",
    "text": "## 📲 ꜱᴛᴇᴘ 2: ʜᴏᴍᴇ ꜱᴄʀᴇᴇɴ ᴏɴ ᴀɴᴅʀᴏɪᴅ\n1️⃣ Open Blue’s HQ in **Chrome** and tap **⋮**\n2️⃣ Tap **Add to Home screen**. Newer phones call it **Install and create shortcut**\n3️⃣ Tap **Install**\n4️⃣ Open Blue’s HQ from its icon from now on, like any app\n- If Notices shows a card with an **Install** button, that does it all in one tap",
    "pic": "site/howto/402/android.webp",
    "alt": "Blue’s HQ: Step 2: Home Screen on Android",
-   "sum": "5f0e887c53f7"
+   "sum": "c9a4fc6f63aa"
   },
   {
    "id": "pings",
@@ -179,9 +179,9 @@
   },
   {
    "id": "fixes",
-   "text": "## 🛠️ ɪꜰ ꜱᴏᴍᴇᴛʜɪɴɢ ɪꜱɴ’ᴛ ᴡᴏʀᴋɪɴɢ\n- **No pings on iPhone:** open the app from its Home Screen icon, not Safari, then turn notifications on in 👤 Me\n- **No pings on Android:** check notifications are allowed for Chrome and Blue’s HQ in your phone’s settings\n- **Still nothing:** tap **Turn off**, then **Turn on notifications** again and **Send a test**\n- **It looks old:** close the app all the way and open it again, it updates itself\n- **Your stats look old:** they update after each daily reset\n- **Wrong time:** tap **🕒** at the top to switch between server time and your own\n- **New phone:** log in, turn notifications on again and you’re set. Your timers come with you, only ticks and repeating timers stay on the old one\n- **Anything else:** 👤 Me → 📮 Mailbox → **Ask for help**",
+   "text": "## 🛠️ ɪꜰ ꜱᴏᴍᴇᴛʜɪɴɢ ɪꜱɴ’ᴛ ᴡᴏʀᴋɪɴɢ\n- **No pings on iPhone:** open the app from its Home Screen icon, not Safari, then turn notifications on in 👤 Me\n- **No pings on Android:** check notifications are allowed for Chrome and Blue’s HQ in your phone’s settings\n- **Still nothing:** tap **Turn off**, then **Turn on notifications** again and **Send a test**\n- **It looks old:** close the app all the way and open it again, it updates itself\n- **Still the old icon:** delete Blue’s HQ from your Home Screen and add it again. On iPhone you’ll need to log in and turn notifications on again\n- **Your stats look old:** they update after each daily reset\n- **Wrong time:** tap **🕒** at the top to switch between server time and your own\n- **New phone:** log in, turn notifications on again and you’re set. Your timers come with you, only ticks and repeating timers stay on the old one\n- **Anything else:** 👤 Me → 📮 Mailbox → **Ask for help**",
    "pic": null,
-   "sum": "9361550bdfc9"
+   "sum": "271b704163e8"
   }
  ]
 }

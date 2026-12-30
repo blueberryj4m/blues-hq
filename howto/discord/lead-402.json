@@ -25,10 +25,10 @@
   },
   {
    "id": "l-jobs",
-   "text": "## ✅ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴊᴏʙ ʟɪꜱᴛ\n-# ⭐ Leaders → ✅ Today\n1️⃣ How many of today’s jobs are done\n2️⃣ See what’s planned for the next day\n3️⃣ Whose job it is\n4️⃣ The ones with a coloured border are yours\n5️⃣ **At reset** is for 00:00 and **End of day** is for 17:00\n- Anyone can pick up a job. If you do someone else’s it shows as you helping, never as them falling behind\n- When someone’s on leave, their jobs pass to the Shapeshifter, or to Blue\n- Some jobs, like sharing the KvK strategy, stay on the list the next day if they aren’t ticked\n- **🤖 Already automatic** at the bottom lists what you never need to post",
+   "text": "## ✅ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴊᴏʙ ʟɪꜱᴛ\n-# ⭐ Leaders → ✅ Today\n1️⃣ How many of today’s jobs are done\n2️⃣ See what’s planned for the next day\n3️⃣ Whose job it is\n4️⃣ The ones with a coloured border are yours\n5️⃣ **At reset** is for 00:00 and **End of day** is for 17:00\n- The list also goes in **ʟᴇᴀᴅᴇʀ・ᴛᴀꜱᴋꜱ** on Discord at reset\n- Anyone can pick up a job. If you do someone else’s it shows as you helping, never as them falling behind\n- When someone’s on leave, their jobs pass to the Shapeshifter, or to Blue\n- Some jobs, like sharing the KvK strategy, stay on the list the next day if they aren’t ticked\n- **🤖 Already automatic** at the bottom lists what you never need to post",
    "pic": "site/howto/lead/402/l-jobs.webp",
    "alt": "Blue’s HQ: Today: the job list",
-   "sum": "99ed18689f5a"
+   "sum": "19243a8b5621"
   },
   {
    "id": "l-job",
@@ -42,14 +42,14 @@
    "text": "## 👀 ᴛᴏᴅᴀʏ: ꜱᴇᴇ ᴡʜᴀᴛ’ꜱ ɴᴇxᴛ\n-# ⭐ Leaders → ✅ Today → 👀 Preview the next reset\n1️⃣ Move between days with the arrows\n2️⃣ **✋** means a leader posts it, **🤖** means it goes out by itself\n3️⃣ Tap a mail or a notice to read it before the day comes\n4️⃣ The jobs for that day and who has them\n- Good to check before you log off, so you know if you’re needed at reset",
    "pic": "site/howto/lead/402/l-preview.webp",
    "alt": "Blue’s HQ: Today: see what’s next",
-   "sum": "3fb985fa8735"
+   "sum": "76d1b0b4b469"
   },
   {
    "id": "l-posts",
-   "text": "## 📣 ᴘᴏꜱᴛꜱ\n-# ⭐ Leaders → 📣 Posts\n1️⃣ The post you need right now, already open\n2️⃣ Copy it, or post it to Discord from here\n3️⃣ Tick it when it’s up, so nobody posts it twice\n4️⃣ What the other leaders are posting today\n- These are the same jobs as in **✅ Today**, just the posts, so a tick shows in both\n- Automatic Discord posts aren’t in here because nobody needs to send them",
+   "text": "## 📣 ᴘᴏꜱᴛꜱ\n-# ⭐ Leaders → 📣 Posts\n1️⃣ The post you need right now, already open\n2️⃣ Copy it, or post it to Discord from here\n3️⃣ Tick it when it’s up, so nobody posts it twice\n4️⃣ What the other leaders are posting today\n- These are the same jobs as in **✅ Today**, just the posts, so a tick shows in both\n- Automatic Discord posts aren’t in here because nobody needs to send them. The Daily Mail at reset and End of Day at 17:00 go in **ᴅᴀɪʟʏ・ᴍᴀɪʟ**, and event alerts go in announcements",
    "pic": "site/howto/lead/402/l-posts.webp",
    "alt": "Blue’s HQ: Posts",
-   "sum": "3bf68684599d"
+   "sum": "530df25217da"
   },
   {
    "id": "l-mail",
