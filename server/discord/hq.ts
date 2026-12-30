@@ -381,10 +381,11 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
       out.push({ id: m.user.id, nick, user: m.user.username, since: String(m.joined_at).slice(0, 10), player: roles.includes('1553485742695776256'), said, read, hits: who.map(h => [h.name, h.tag, String(h.seen).slice(0, 10)]), taken, match: !!(one && a && !a.blocked && !taken.length) }); }
     return { waiting: out }; }
   if (b.a === 'hqlockon') return { lock: await setLock(db, k => { k.on = !b.off; k.since = b.off ? k.since : Date.now(); }) }; // from now on new people start with only start-here
-  if (b.a === 'hqface') { // the bot's own picture on Server 376 only (its account picture, used everywhere else, stays). off = back to the account picture
+  if (b.a === 'hqface') { // the bot's own picture on Server 376 only (its account picture, used everywhere else, stays). off = back to the account picture. main = the account's own picture instead (private messages, DEN, PRSM): the mascot without 376
     let avatar: string | null = null;
-    if (!b.off) { const f = await fetch(new URL('./img/376-helper.png', import.meta.url)); if (!f.ok) throw new Error('picture: ' + f.status); const x = new Uint8Array(await f.arrayBuffer()); let t = ''; for (let n = 0; n < x.length; n += 8192) t += String.fromCharCode(...x.subarray(n, n + 8192)); avatar = 'data:image/png;base64,' + btoa(t); }
-    if (!b.go) return { would: avatar ? avatar.length : 'off' };
+    if (!b.off) { const f = await fetch(new URL(b.main ? './img/helper.png' : './img/376-helper.png', import.meta.url)); if (!f.ok) throw new Error('picture: ' + f.status); const x = new Uint8Array(await f.arrayBuffer()); let t = ''; for (let n = 0; n < x.length; n += 8192) t += String.fromCharCode(...x.subarray(n, n + 8192)); avatar = 'data:image/png;base64,' + btoa(t); }
+    if (!b.go) return { would: avatar ? avatar.length : 'off', here: (await call(tok, 'GET', `/guilds/${GID}/members/${(await call(tok, 'GET', '/users/@me')).j.id}`)).j?.avatar };
+    if (b.main) { const q = await call(tok, 'PATCH', '/users/@me', { avatar }); return { status: q.status, account: q.ok ? q.j.avatar : q.j, name: q.ok ? q.j.username : null }; }
     const q = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { avatar }); return { status: q.status, avatar: q.ok ? q.j.avatar : q.j, account: q.ok ? q.j.user && q.j.user.avatar : null }; }
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
