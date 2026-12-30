@@ -366,7 +366,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
         for (const u of v.j.users as J[]) { const p = ps.find(q => q.discord_id === u.id); votes.push([an.answer_id, u.username, p ? p.name : '', p ? p.tag : '', al.some(a => a.boss === u.id) ? 'voice' : 'extra']); } }
       out.push({ id: m.id, by: m.author.username, at: m.timestamp, q: m.poll.question.text, answers: m.poll.answers.map((q: J) => [q.answer_id, q.poll_media.text]), ends: m.poll.expiry, done: !!(m.poll.results || {}).is_finalized, votes }); }
     return { polls: out }; }
-  if (b.a === 'hqleads') { // reads only: can every leader on our list open every leader chat, in English and in their own language, and does nobody else see one? (Blue, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats")
+  if (b.a === 'hqleads') { // reads only: can every leader on our list open every leader chat in their own language (votes in English too), and does nobody else see one? (Blue, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats")
     const s = await loadState(db), ps = (await people(db)).filter(p => p.ok), al = Object.fromEntries((await allies(db)).map(a => [a.tag, a])), pk = must<J[]>(await db.from('lang_pick').select('discord_id, lang').eq('gid', GID).limit(5000), 'languages') || [];
     const [r, ro, ch] = [await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`), await call(tok, 'GET', `/guilds/${GID}/roles`), await call(tok, 'GET', `/guilds/${GID}/channels`)]; if (!r.ok || !ro.ok || !ch.ok) throw new Error(`leads: ${r.status}/${ro.status}/${ch.status}`);
     const perms: Record<string, bigint> = Object.fromEntries((ro.j as J[]).map(q => [q.id, big(q.permissions)])), ids = s.ids || {}, chans = ch.j as J[];
@@ -379,6 +379,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
       if ((m.roles as string[]).some(q => (perms[q] || 0n) & 8n)) { n.admins++; continue; }
       if (w.includes('F')) n.F++; if (w.includes('L')) n.L++;
       for (const [name, id, see, talk] of RULE) for (const [l, x] of [['en', id], ...(lang !== 'en' && ((s.chans || {})[lang] || {})[id] ? [[lang, s.chans![lang][id]]] : [])] as [string, string][]) { const v = may(m, x), sees = !!(v & BIT.VIEW);
+        if (l === 'en' && name !== 'votes' && lang !== 'en' && ((s.chans || {})[lang] || {})[id]) { if (sees) extra.push(`${who}: sees en ${name} as well`); continue; } // only their own language's one (Blue, 30 Dec: "hide the english ones, as long as they can see their versions"). Votes stays in English too, the polls are there
         if (w.includes(see)) { if (!sees) miss.push(`${who}: no ${l} ${name}`); else if (!(v & BIT.HIST)) miss.push(`${who}: no old messages in ${l} ${name}`); else if (talk && w.includes(talk) && !(v & BIT.SEND)) miss.push(`${who}: can’t write in ${l} ${name}`); }
         else if (sees) extra.push(`${who}: sees ${l} ${name}`); }
       if (/[FLM]/.test(w)) out.push(`${who} | ${lang} | ${w.includes('F') ? 'votes' : ''}`); }
