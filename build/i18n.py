@@ -14,6 +14,7 @@ for r in rows[1:]:
         if not v: continue
         for x, i in re.findall(r'\{([ndm])(\d)\}', v):
             if int(i) >= cnt[x]: sys.exit(f'{L}: {{{x}{i}}} is more than the key has: {k}')
+        if re.search(r'\{[ndm]\}', v): sys.exit(f'{L}: write {{n0}}, not {{n}}, or the app shows it as is: {k}')
         if ('{s}' in v) != ('{s}' in k): sys.exit(f'{L}: {{s}} must match the key: {k}')
         D[L][k] = v
 # one small file per language (site/i18n/<lang>.js), so a phone only downloads its own words
