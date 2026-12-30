@@ -165,11 +165,12 @@ async function lockOp(b: J, tok: string, db: J): Promise<J> {
 // the public list: a card with a small box per alliance that has someone here, A to Z, then how an R5 picks their R4s (Ellie: "set out a little nicer so its easier to read", "where do ppl allocate their nominated r4s")
 export function pageCards(ps: Person[], al: Ally[], lead = ''): J[] {
   const here = byTag(al.filter(a => !a.blocked && ps.some(p => p.ok && p.tag === a.tag))), bossOf = (a: Ally) => ps.find(p => p.discord_id === a.boss);
-  const box = (a: Ally) => { const b = bossOf(a), r4 = leadsOf(ps, a).map(p => md(p.name)); return { inline: true, name: `${a.tag}${a.rank < 900 ? ' · #' + a.rank : ''}${a.kvk ? ' ⚔️' : ''}`,
-    value: [...(b ? [`${b.rank === 'R5' ? '👑' : '⭐'} **${md(b.name)}**`] : []), r4.length ? '🛡️ ' + r4.join(', ') : b ? 'No R4s picked yet' : 'No R4s here yet'].join('\n').slice(0, 1024) }; };
+  const box = (a: Ally) => { const b = bossOf(a), off = b && b.rank !== 'R5' ? ps.find(p => p.ok && p.tag === a.tag && p.rank === 'R5') : undefined, r4 = leadsOf(ps, a).filter(p => p !== off).map(p => md(p.name)); // off: their R5 is here but away, so an R4 stands in (mvDX, 30 Dec)
+    return { inline: true, name: `${a.tag}${a.rank < 900 ? ' · #' + a.rank : ''}${a.kvk ? ' ⚔️' : ''}`,
+    value: [...(b ? [`${b.rank === 'R5' ? '👑' : '⭐'} **${md(b.name)}**`] : []), ...(off ? [`👑 ${md(off.name)} (away)`] : []), r4.length ? '🛡️ ' + r4.join(', ') : b ? 'No R4s picked yet' : 'No R4s here yet'].join('\n').slice(0, 1024) }; };
   const part = (title: string, description: string, color: number, xs: Ally[]) => { const out: J[] = []; for (let n = 0; n < xs.length; n += 24) { const fields: J[] = xs.slice(n, n + 24).map(box); while (fields.length % 3) fields.push({ inline: true, name: '\u200b', value: '\u200b' }); // full rows of three keep the columns straight
     out.push({ ...(n ? {} : { title, description }), color, fields }); } return out; };
-  const cards = [...part('🛡️ Who speaks for each alliance', '👑 R5\n⭐ R4 in charge, because their R5 isn’t on here\n🛡️ Their R4s, up to 4\n⚔️ In for KvK\n\nA to Z, with the server rank next to the name', 0xC8A27A, here.filter(bossOf)),
+  const cards = [...part('🛡️ Who speaks for each alliance', '👑 R5\n⭐ R4 in charge, because their R5 is away or isn’t on here\n🛡️ Their R4s, up to 4\n⚔️ In for KvK\n\nA to Z, with the server rank next to the name', 0xC8A27A, here.filter(bossOf)),
     ...part('❔ Nobody in charge yet', 'Ask a mod to put one of you in charge, then you can pick your R4s', 0xE0A030, here.filter(a => !bossOf(a)))];
   // Ellie, 30 Dec: "i want a spot on reps where it shows what alliances don’t have representation"
   const gone = byTag(al.filter(a => !a.blocked && a.rank < 900 && !ps.some(p => p.ok && p.tag === a.tag))), lines: string[] = []; let at = '';
