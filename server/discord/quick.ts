@@ -6,7 +6,7 @@ type J = any;
 export async function quick(i: J, run: () => Promise<J>, tok: () => Promise<string>, later: (p: Promise<unknown>) => void, ms = 1500): Promise<J> {
   const sorry = { type: 4, data: { content: 'Something went wrong, please try again in a minute', flags: 64 } };
   const p = run().catch(e => { console.error(e); return sorry; }), first = await Promise.race([p, new Promise<null>(k => setTimeout(() => k(null), ms))]); if (first) return first;
-  const own = i.type === 3 && !!(Number(i.message && i.message.flags) & 64); // tapped inside a message only this person sees: that message changes. Otherwise they get a new one
+  const own = (i.type === 3 || /^(rep_qm|hq_qm|hq_sm)(:|$)/.test(String(i.data && i.data.custom_id))) && !!(Number(i.message && i.message.flags) & 64); // tapped inside a message only this person sees: that message changes. Otherwise they get a new one
   later((async () => {
     const r = await p, t = await tok(), hook = `/webhooks/${i.application_id}/${i.token}`, quiet = { allowed_mentions: { parse: [] } }; if (r.type === 5 || r.type === 6) return; // its own follow-up is on the way
     const d = r.type === 9 ? { content: '⏳ That took too long, please tap it again', components: [] } : { ...r.data, components: r.data.components || [] }; delete d.flags;

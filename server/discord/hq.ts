@@ -32,6 +32,9 @@ const T: Record<string, string[]> = {
   zh: ['名字和联盟', '选择你的联盟', '不在列表中', '你在{t}是什么职位？', '成员', '你的名字', '游戏内名字', '✅ 已保存！还需要{t}的领袖或管理员批准', '✅ 全部完成，{n}', '我无法修改你的名字，请自己改成 {n}', '联盟标签'],
   ko: ['이름과 연맹', '연맹을 선택하세요', '목록에 없어요', '{t}에서 직책이 뭐예요?', '멤버', '이름', '게임 속 이름', '✅ 저장했어요! {t} 리더나 관리자가 승인해야 해요', '✅ 준비 완료, {n}', '이름을 바꿀 수 없어요. {n}(으)로 바꿔 주세요', '연맹 태그'],
 };
+// the button above the alliance menus that opens a box to type in (Ellie, 30 Dec: "a drop down list? that i can type in at the top?")
+const FIND: Record<string, string> = { en: 'Type the alliance', ru: 'Ввести альянс', de: 'Allianz eintippen', fr: 'Taper l’alliance', es: 'Escribir la alianza', ja: '同盟を入力', uk: 'Ввести альянс', pt: 'Escrever a aliança', it: 'Scrivi l’alleanza', pl: 'Wpisz sojusz', tr: 'İttifakı yaz', nl: 'Alliantie typen', sv: 'Skriv alliansen', el: 'Γράψε τη συμμαχία', vi: 'Nhập liên minh', zh: '输入联盟', ko: '동맹 입력' };
+export const findLabel = (l: string) => FIND[l] || FIND.en;
 export const say = (l: string, n: number, v: Record<string, string> = {}) => (T[l] || T.en)[n].replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
 export const nextLabel = (l: string) => say(l, 0);
 
@@ -68,8 +71,27 @@ const saveHq = async (db: J, h: Hq) => must(await db.from('app_kv').upsert({ k: 
 export const person = async (db: J, id: string): Promise<Person | null> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).eq('discord_id', id).maybeSingle(), 'person');
 export const people = async (db: J): Promise<Person[]> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).limit(5000), 'people') || [];
 export const allies = async (db: J): Promise<Ally[]> => (must<J>(await db.from('hq_ally').select('*').eq('gid', GID).limit(500), 'alliances') || []).sort((x: Ally, y: Ally) => x.rank - y.rank || (x.tag < y.tag ? -1 : 1));
-// A to Z for the lists people pick from (Ellie, 29 Dec), capitals and look-alike letters don't matter; the best ranked 100 fit, 25 in each menu
-export const byTag = (al: Ally[]) => [...al].sort((x, y) => { const p = tagKey(x.tag), q = tagKey(y.tag); return p < q ? -1 : p > q ? 1 : x.rank - y.rank; });
+// A to Z for the lists people pick from (Ellie, 29 Dec), capitals and look-alike letters don't matter, tags that start with a number come last
+export const byTag = (al: Ally[]) => { const k = (a: Ally) => { const t = tagKey(a.tag); return (/^\p{L}/u.test(t) ? '0' : '1') + t; }; return [...al].sort((x, y) => { const p = k(x), q = k(y); return p < q ? -1 : p > q ? 1 : x.rank - y.rank; }); };
+// Discord's menus hold 25 lines and have no search. So: the best ranked 100 in up to 4 menus that keep a letter together, and a search box for all of them
+export function allyMenus(list: Ally[], id: (n: number) => string): J[] {
+  const al = byTag([...list].filter(a => a.rank < 900).sort((x, y) => x.rank - y.rank).slice(0, 100)), first = (a: Ally) => { const c = [...tagKey(a.tag)][0] || '#'; return /\p{L}/u.test(c) ? c : '0–9'; };
+  let parts: Ally[][] = []; for (const a of al) { const p = parts[parts.length - 1], g = al.filter(q => first(q) === first(a)).length; if (p && (first(p[p.length - 1]) === first(a) ? p.length < 25 : p.length + g <= 25)) p.push(a); else parts.push([a]); }
+  if (parts.length > 4) { parts = []; for (let n = 0; n < al.length; n += 25) parts.push(al.slice(n, n + 25)); }
+  return parts.map((p, n) => { const x = first(p[0]), y = first(p[p.length - 1]); return { type: 1, components: [{ type: 3, custom_id: id(n), placeholder: `${x === y ? x : `${x} … ${y}`}   (${p[0].tag} … ${p[p.length - 1].tag})`, options: p.map(a => ({ label: a.tag, value: a.tag, description: '#' + a.rank })) }] }; });
+}
+// what somebody typed → the alliances they may mean, best first: the same, starts with it, has it inside, one letter off
+export function findAlly(list: Ally[], typed: string): Ally[] {
+  const q = tagKey(typed); if (!q) return [];
+  const near = (a: string, b: string) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1); };
+  const mark = (a: Ally) => { const t = tagKey(a.tag); return t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : q.length > 2 && near(t, q) ? 3 : 9; };
+  return list.map(a => [mark(a), a] as [number, Ally]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0] || x[1].rank - y[1].rank).slice(0, 10).map(x => x[1]);
+}
+export const findBox = (l: string, custom_id: string) => ({ type: 9, data: { custom_id, title: findLabel(l).slice(0, 45), components: [{ type: 18, label: say(l, 10).slice(0, 45), component: { type: 4, custom_id: 'q', style: 1, required: true, min_length: 1, max_length: 20 } }] } });
+export const typedIn = (i: J): string => { let t = ''; const walk = (x: J) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.custom_id === 'q') t = String(x.value || ''); walk(x.components); walk(x.component); } }; walk(i.data && i.data.components); return oneLine(t, 20); };
+// up to 10 finds as buttons, then "search again" and "it's not on the list"
+export const findRows = (l: string, hits: Ally[], pick: (tag: string) => string, again: string, none: string): J[] => { const b = hits.map(a => ({ type: 2, style: 1, custom_id: pick(a.tag), label: a.rank < 900 ? `${a.tag} · #${a.rank}` : a.tag })), rows: J[] = []; for (let n = 0; n < b.length; n += 5) rows.push({ type: 1, components: b.slice(n, n + 5) }); return [...rows, findRow(l, again, none)]; };
+export const findRow = (l: string, find: string, none: string) => ({ type: 1, components: [{ type: 2, style: 3, custom_id: find, label: findLabel(l), emoji: { name: '🔎' } }, { type: 2, style: 2, custom_id: none, label: say(l, 2) }] });
 const setP = async (db: J, id: string, x: Partial<Person>) => must(await db.from('hq_people').update({ ...x, at: new Date().toISOString() }).eq('gid', GID).eq('discord_id', id), 'person not saved');
 const setA = async (db: J, tag: string, x: Partial<Ally>) => must(await db.from('hq_ally').update(x).eq('gid', GID).eq('tag', tag), 'alliance not saved');
 export const leadsOf = (ps: Person[], a: Ally) => ps.filter(p => p.ok && p.tag === a.tag && p.lead && p.discord_id !== a.boss);
@@ -148,6 +170,10 @@ export function pageCards(ps: Person[], al: Ally[], lead = ''): J[] {
     out.push({ ...(n ? {} : { title, description }), color, fields }); } return out; };
   const cards = [...part('🛡️ Who speaks for each alliance', '👑 R5\n⭐ R4 in charge, because their R5 isn’t on here\n🛡️ Their R4s, up to 4\n⚔️ In for KvK\n\nA to Z, with the server rank next to the name', 0xC8A27A, here.filter(bossOf)),
     ...part('❔ Nobody in charge yet', 'Ask a mod to put one of you in charge, then you can pick your R4s', 0xE0A030, here.filter(a => !bossOf(a)))];
+  // Ellie, 30 Dec: "i want a spot on reps where it shows what alliances don’t have representation"
+  const gone = byTag(al.filter(a => !a.blocked && a.rank < 900 && !ps.some(p => p.ok && p.tag === a.tag))), lines: string[] = []; let at = '';
+  for (const a of gone) { const c = [...tagKey(a.tag)][0] || '#', k = /\p{L}/u.test(c) ? c : '0'; const t = `**${md(a.tag)}** #${a.rank}`; if (k === at) lines[lines.length - 1] += ' · ' + t; else lines.push(t); at = k; }
+  if (gone.length) cards.push({ title: `🚫 Not represented yet (${gone.length})`, description: `These alliances have nobody on this Discord. Know someone there? Invite them\n\n${lines.join('\n')}`.slice(0, 4000), color: 0xB4483C, fields: [] });
   const size = (e: J) => (e.title || '').length + (e.description || '').length + e.fields.reduce((n: number, f: J) => n + f.name.length + f.value.length, 0), out: J[] = [];
   for (const e of cards) { const m = out[out.length - 1]; if (m && m.embeds.length < 10 && m.embeds.reduce((n: number, x: J) => n + size(x), 0) + size(e) < 5800) m.embeds.push(e); else out.push({ content: '', embeds: [e], components: [] }); }
   out.push({ embeds: [], components: pageButtons, content: `## 👇 R5s, pick your R4s here\nTap **Pick my R4s** and choose up to 4 people from your alliance. They get ${lead ? `<#${lead}>` : 'leaders-chat'} straight away, and you can swap them any time\n\n- They need to pick your alliance in start-here first\n- No R5 on here? The R4 in charge picks\n- Going to KvK? Tap **We’re in for KvK** and the plan opens for your whole alliance` });
@@ -196,14 +222,11 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
     await call(tok, 'PATCH', `/webhooks/${i.application_id}/${i.token}/messages/@original`, { content: r.text, components: r.rows || [], allowed_mentions: none }); })()); return update ? { type: 6 } : { type: 5, data: { flags: 64 } }; };
 
   // ----- start-here: alliance, rank, name -----
-  if (id === 'hq_me') {
-    const al = byTag((await allies(db)).filter(a => a.rank < 900).slice(0, 100)), rows: J[] = [];
-    for (let n = 0; n < al.length; n += 25) { const part = al.slice(n, n + 25); rows.push({ type: 1, components: [{ type: 3, custom_id: `hq_al:${n}`, placeholder: `${part[0].tag} … ${part[part.length - 1].tag}`, options: part.map(a => ({ label: a.tag, value: a.tag })) }] }); }
-    rows.push({ type: 1, components: [{ type: 2, style: 2, custom_id: 'hq_al:none', label: say(l, 2) }] });
-    return reply('🛡️ **' + say(l, 1) + '**', rows);
-  }
+  if (id === 'hq_me') return reply('🛡️ **' + say(l, 1) + '**', [findRow(l, 'hq_q', 'hq_al:none'), ...allyMenus(await allies(db), n => `hq_al:${n}`)]);
+  if (id === 'hq_q') return findBox(l, 'hq_qm');
+  if (id === 'hq_qm') { const q = typedIn(i), hits = findAlly(await allies(db), q); return swap(hits.length ? `🛡️ **${say(l, 1)}**` : `🔎 ${md(q)}: ${say(l, 2)}`, findRows(l, hits, t => `hq_al:=${t}`, 'hq_q', 'hq_al:none')); }
   if (id === 'hq_al') {
-    const t = x === 'none' ? '?' : v[0] || ''; if (t !== '?' && !(await allies(db)).some(a => a.tag === t)) return swap('That alliance isn’t on the list any more');
+    const t = x === 'none' ? '?' : x.startsWith('=') ? x.slice(1) : v[0] || ''; if (t !== '?' && !(await allies(db)).some(a => a.tag === t)) return swap('That alliance isn’t on the list any more');
     return swap('🛡️ **' + say(l, 3, { t: t === '?' ? '…' : md(t) }) + '**', [{ type: 1, components: ['M', 'R4', 'R5'].map(r => ({ type: 2, style: r === 'M' ? 1 : 2, custom_id: `hq_rk:${t}:${r}`, label: r === 'M' ? say(l, 4) : r })) }]);
   }
   if (id === 'hq_rk') {
@@ -260,11 +283,13 @@ export async function hqInteraction(i: J, tok: string, db: J, later: (p: Promise
         { type: 1, components: [{ type: 2, style: a.kvk ? 4 : 1, custom_id: `hq_kt:${a.tag}`, label: a.kvk ? 'Leave KvK' : 'We’re in for KvK', emoji: { name: '⚔️' } }] }] }; };
   if (id === 'hq_mg' || id === 'hq_kvk') {
     const a = (await allies(db)).find(q => q.boss === uid && !q.blocked);
-    if (!a && mod) { const al = byTag((await allies(db)).slice(0, 100)), rows: J[] = []; for (let n = 0; n < al.length; n += 25) rows.push({ type: 1, components: [{ type: 3, custom_id: `hq_see:${n}`, placeholder: `${al[n].tag} …`, options: al.slice(n, n + 25).map(q => ({ label: q.tag, value: q.tag })) }] }); return reply('Mods can manage any alliance. Which one?', rows); }
+    if (!a && mod) return reply('Mods can manage any alliance. Which one?', [{ type: 1, components: [{ type: 2, style: 3, custom_id: 'hq_sq', label: findLabel('en'), emoji: { name: '🔎' } }] }, ...allyMenus(await allies(db), n => `hq_see:${n}`)]);
     if (!a) return reply('Only the R5 can do this, or the R4 in charge if there’s no R5 here');
     const w = view(a, await people(db)); return reply(w.text, w.rows);
   }
-  if (id === 'hq_see') { const a = await boss(v[0] || ''); if (!a) return swap('Only a mod can do this'); const w = view(a, await people(db)); return swap(w.text, w.rows); }
+  if (id === 'hq_sq') return findBox('en', 'hq_sm');
+  if (id === 'hq_sm') { if (!mod) return reply('Only a mod can do this'); const q = typedIn(i), hits = findAlly(await allies(db), q); return swap(hits.length ? 'Which one?' : `🔎 Nothing found for ${md(q)}`, findRows('en', hits, t => `hq_see:=${t}`, 'hq_sq', '').map(w => ({ ...w, components: w.components.filter((c: J) => c.custom_id) }))); }
+  if (id === 'hq_see') { const a = await boss(x.startsWith('=') ? x.slice(1) : v[0] || ''); if (!a) return swap('Only a mod can do this'); const w = view(a, await people(db)); return swap(w.text, w.rows); }
   if (['hq_add', 'hq_rep', 'hq_rm', 'hq_give', 'hq_kt'].includes(id)) {
     const a = await boss(x); if (!a) return swap('Only the R5 can do this, or the R4 in charge if there’s no R5 here'); if (a.blocked) return swap(`${md(a.tag)} is on the blacklist, so this is off`);
     const by = md(String(i.member.nick || i.member.user.username)), ps = await people(db), at = (q: string) => ps.find(p => p.discord_id === q), cur = leadsOf(ps, a);

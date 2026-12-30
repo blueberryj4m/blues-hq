@@ -5,7 +5,7 @@
 // How a plunder report travels: card with the picture in the bot's own thread under mod-reports → the bot forwards it into the thread for its kind (Ellie, 29 Dec: "i just want one thread for caravan plunders, one for covert ops plunders, one for sanc hits")
 // → BabelBot copies it into the same thread in every language and carries the answers across → the bot posts the status under each copy and keeps it up to date (there was a plunder-log for that; Ellie, 29 Dec: gone). General reports go the same way into a thread per player ("there, each player can have their own thread", "make a report and reports log - add the general reports in there"); who sent one only the mods see, in mod-reports.
 import { big, call, DAPI, GID, LANGS, loadState, P, type State } from './lang.ts';
-import { type Ally, allies, byTag, leadsOf, loadHq, md, note, oneLine, parseNick, people, type Person, person, say, tagKey } from './hq.ts';
+import { type Ally, allies, allyMenus, findAlly, findBox, findRow, findRows, leadsOf, loadHq, md, note, oneLine, parseNick, people, type Person, person, say, tagKey, typedIn } from './hq.ts';
 import { HOMES, rightsFor } from './move.ts';
 import { small, title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
@@ -189,7 +189,7 @@ export async function repInteraction(i: J, getTok: () => Promise<string>, db: J,
   const reply = (content: string, components: J[] = []) => ({ type: 4, data: { content, flags: 64, components, allowed_mentions: none } }), swap = (content: string, components: J[] = []) => ({ type: 7, data: { content, components, allowed_mentions: none } });
   if (String(i.guild_id) !== GID || !/^\d{5,25}$/.test(uid)) return reply('Sorry, I don’t know that one');
   // forms have to be there within three seconds, so they don't wait for the database: the language comes with the button, or has a second to be found
-  const form = ['rep_al', 'rep_g', 'rep_ba'].includes(id), mod = !!(big(i.member.permissions) & MOD), myName = String(i.member.nick || i.member.user.global_name || i.member.user.username);
+  const form = ['rep_al', 'rep_g', 'rep_ba', 'rep_q'].includes(id), mod = !!(big(i.member.permissions) & MOD), myName = String(i.member.nick || i.member.user.global_name || i.member.user.username);
   const mine = (async () => { const { data } = await db.from('lang_pick').select('lang').eq('gid', GID).eq('discord_id', uid).maybeSingle(); return data && LANGS[data.lang] ? String(data.lang) : 'en'; })().catch(() => 'en');
   const loc = String(i.locale || 'en').slice(0, 2), l = LANGS[z] ? z : form ? await Promise.race([mine, new Promise<string>(k => setTimeout(() => k(REP_LANGS.includes(loc) ? loc : 'en'), 1100))]) : await mine;
   const [r, tok] = form ? [{} as Rep, ''] : await Promise.all([loadRep(db), getTok()]); if (!form && !r.on && !mod) return reply('⏳ This isn’t open yet, try again soon');
@@ -201,16 +201,15 @@ export async function repInteraction(i: J, getTok: () => Promise<string>, db: J,
   const got: Record<string, J> = {}; const walk = (q: J) => { if (Array.isArray(q)) q.forEach(walk); else if (q && typeof q === 'object') { if (q.custom_id) got[q.custom_id] = q; walk(q.components); walk(q.component); } }; if (i.type === 5) walk(i.data.components);
   const field = (k: string, max: number, many = false) => many ? String((got[k] && got[k].value) || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : oneLine(got[k] && got[k].value, max);
   const files = (k: string): J[] => ((got[k] && got[k].values) || []).map((q: string) => ((i.data.resolved || {}).attachments || {})[q]).filter(Boolean);
-  if (['rep_k', 'rep_al', 'rep_m', 'rep_g', 'rep_gm'].includes(id) && (have.includes(MUTED) || !mod && !have.includes(PL) && !have.includes(R45))) return reply(have.includes(MUTED) ? 'You can’t do this while you’re muted' : '👋 start-here');
+  if (['rep_k', 'rep_q', 'rep_qm', 'rep_al', 'rep_m', 'rep_g', 'rep_gm'].includes(id) && (have.includes(MUTED) || !mod && !have.includes(PL) && !have.includes(R45))) return reply(have.includes(MUTED) ? 'You can’t do this while you’re muted' : '👋 start-here');
 
   // ----- plunder report: what happened → which alliance → the form -----
-  if (id === 'rep_k' && KIND[x]) {
-    const al = byTag((await allies(db)).filter(a => a.rank < 900).slice(0, 100)), rows: J[] = [];
-    for (let n = 0; n < al.length; n += 25) { const part = al.slice(n, n + 25); rows.push(row({ type: 3, custom_id: `rep_al:${x}:${n}:${l}`, placeholder: `${part[0].tag} … ${part[part.length - 1].tag}`, options: part.map(a => ({ label: a.tag, value: a.tag })) })); }
-    rows.push(row(btn(`rep_al:${x}:none:${l}`, say(l, 2)))); return reply(`${KIND[x][0]} **${rt(l, 5)}**`, rows.slice(-5));
-  }
+  const again = `rep_q:${x}::${l}`, unlisted = `rep_al:${x}:none:${l}`;
+  if (id === 'rep_k' && KIND[x]) return reply(`${KIND[x][0]} **${rt(l, 5)}**`, [findRow(l, again, unlisted), ...allyMenus(await allies(db), n => `rep_al:${x}:${n}:${l}`)]);
+  if (id === 'rep_q' && KIND[x]) return findBox(l, `rep_qm:${x}::${l}`);
+  if (id === 'rep_qm' && KIND[x]) { const q = typedIn(i), hits = findAlly(await allies(db), q); return swap(hits.length ? `${KIND[x][0]} **${rt(l, 5)}**` : `🔎 ${md(q)}: ${say(l, 2)}`, findRows(l, hits, t => `rep_al:${x}:=${t}:${l}`, again, unlisted)); }
   if (id === 'rep_al' && KIND[x]) {
-    const t = y === 'none' ? '?' : v[0] || '?', me = parseNick(myName) || { tag: '', name: myName };
+    const t = y === 'none' ? '?' : y.startsWith('=') ? y.slice(1) : v[0] || '?', me = parseNick(myName) || { tag: '', name: myName };
     return { type: 9, data: { custom_id: `rep_m:${x}:${t}`, title: rt(l, KIND[x][1]).slice(0, 45), components: [box(rt(l, 6), text('me', 8, { value: me.tag })), box(rt(l, 7), text('hit', 40, { value: me.name })), ...(t === '?' ? [box(rt(l, 11), text('tag', 8))] : []), box(rt(l, 8), text('who', 40)),
       box(rt(l, 9), { type: 19, custom_id: 'pic', min_values: 1, max_values: 5, required: true }), ...(t === '?' ? [] : [box(rt(l, 10), text('note', 500, { style: 2, required: false }))])] } };
   }
