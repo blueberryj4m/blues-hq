@@ -97,7 +97,7 @@ const GUIDES = [
   { id: 'undead-siege', t: 'Undead Siege', e: '🧟', ev: ['Undead Siege'], cat: 'events', d: '32ab9596754e890e' },
   { id: 'one-hero-rally', t: '1 hero rally', e: '🤝', ev: ['Thief Hunt', 'Pandemic Experience'], cat: 'events', d: '4fab23cb39911a1e' },
   { id: 'canyon-conquest', t: 'Canyon Conquest', e: '🏜️', ev: ['Canyon Conquest'], cat: 'events', d: 'aa2a18290d174a34' },
-  { id: 'demon-blight', t: 'Demon Blight', e: '👹', ev: ['Demon Blight'], cat: 'events', d: '0f436b1b2b294d4d' }, // Blue, 30 Dec: made from the 3 damage guides she found
+  { id: 'demon-blight', t: 'Demon Blight', e: '👹', ev: ['Demon Blight'], cat: 'events', d: '0f436b1b2b694d4d' }, // Blue, 30 Dec: made from the 3 damage guides she found
   { id: 'alliance-league', t: 'Alliance League', e: '🏆', ev: ['Alliance Duel'], cat: 'events', d: '3bab352d2d797c7c' },
   { id: 'smart-spending', t: 'Smart spending', e: '💎', ev: [], cat: 'dev', d: '2b2b2b1941154c2d', d2: '0f2b234915133764' },
   { id: 'falcon-quests', t: 'Falcon Quests', e: '🦅', ev: [], cat: 'dev', d: '46ab2b599b278636' }, // 29 Dec: hold them, but claim a few so new ones keep coming (Blue)
