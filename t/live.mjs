@@ -522,8 +522,8 @@ for (let i = 0; i < 20 && !/PRSM only guide/.test(await p.textContent('#main'));
 // (25 Dec: + What to buy first, Alliance tech and Curios under Development, Royal City Scramble and Alliance Duel days 1 to 6 under Events, Raven Epigraphs under Squad Development)
 // (28 Dec: Blue asked for more categories, so the tab has smaller sections; + her Coachman guide)
 // (28 Dec batch 3: + Joy Multiplied, Rally guide, Finding good plunders, Claim Covert Ops fast, Low spender plan, and 5 leaders' setup guides)
-const GC_ALL = 100; // 29 Dec: + Falcon Quests (in the Alliance Duel section); 28 Dec batch 4: + Warrior, Ranger, Big spender, Best team for each mode; batch 5: + Warlock squad, Hero skills, 18 heroes; 29 Dec: the last 13 heroes
-ok((await p.$$('.gcard')).length === GC_ALL && (await p.$$('#gcat-duel .gcard')).length === 8 && (await p.$$('#gcat-team .gcard')).length === 14 && (await p.$$('#gcat-events .gcard')).length === 12 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-spend .gcard')).length === 6 && (await p.$$('#gcat-squad .gcard')).length === 9 && (await p.$$('#gcat-hero .gcard')).length === 31 && !!(await p.$('#gcat-tips [data-guide="ops-claim"]')) && !(await p.$('[data-guide$="-setup"]')) && !!(await p.$('#gcat-events [data-guide="rally-guide"]')) && !!(await p.$('#gcat-tips [data-guide="blues-hq"]')) && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
+const GC_ALL = 99; // 30 Dec: Cheese Trap taken down (Blue: "it’s wrong"); 29 Dec: + Falcon Quests (in the Alliance Duel section); 28 Dec batch 4: + Warrior, Ranger, Big spender, Best team for each mode; batch 5: + Warlock squad, Hero skills, 18 heroes; 29 Dec: the last 13 heroes
+ok((await p.$$('.gcard')).length === GC_ALL && (await p.$$('#gcat-duel .gcard')).length === 8 && (await p.$$('#gcat-team .gcard')).length === 13 && (await p.$$('#gcat-events .gcard')).length === 12 && (await p.$$('#gcat-kvk .gcard')).length === 2 && (await p.$$('#gcat-spend .gcard')).length === 6 && (await p.$$('#gcat-squad .gcard')).length === 9 && (await p.$$('#gcat-hero .gcard')).length === 31 && !!(await p.$('#gcat-tips [data-guide="ops-claim"]')) && !(await p.$('[data-guide$="-setup"]')) && !!(await p.$('#gcat-events [data-guide="rally-guide"]')) && !!(await p.$('#gcat-tips [data-guide="blues-hq"]')) && /Other alliance guides/.test(await p.textContent('#gcat-process')) && /PRSM only guide/.test(await p.textContent('#gcat-process')) && /Added by/.test(await p.textContent('#gcat-process')),
   'Guides: Blue’s Clues + both alliances’ guides, sorted into Events / Development / Processes, PRSM’s under Other alliance guides');
 // Blue's AD day guides open from the AD & SB card on their own day (25 Dec: day 1 only so far)
 { const src = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
@@ -537,9 +537,9 @@ ok(/rally Blights together/.test(await p.textContent('#gov .gbody')) && /guides\
 await p.click('[data-gclose]'); await p.waitForTimeout(150);
 ok(await noSide(p), 'Guides fits 320 px');
 // Blue, 28 Dec: a search bar at the top, sections that fold up, and asking for a guide / sharing a tip
-await p.fill('#gq', 'cheese'); await p.waitForTimeout(150);
+await p.fill('#gq', 'undead'); await p.waitForTimeout(150);
 { const r = await p.evaluate(() => ({ vis: [...document.querySelectorAll('.gcard')].filter(x => !x.hidden && x.offsetParent).map(x => x.dataset.guide), secs: [...document.querySelectorAll('details.gcat')].filter(x => !x.hidden).map(x => x.dataset.sec), none: !document.getElementById('gnone').hidden }));
-  ok(r.vis.includes('cheese-trap') && r.vis.length < 10 && !r.none && r.secs.includes('team') && !r.secs.includes('kvk'), 'searching "cheese" leaves only the matching guides and sections: ' + JSON.stringify(r)); }
+  ok(r.vis.includes('undead-siege') && r.vis.length < 10 && !r.none && r.secs.includes('team') && !r.secs.includes('kvk'), 'searching "undead" leaves only the matching guides and sections: ' + JSON.stringify(r)); }
 await p.fill('#gq', 'qqzzxx'); await p.waitForTimeout(150);
 ok(await p.isVisible('#gnone') && !(await p.$$eval('.gcard', xs => xs.some(x => !x.hidden))), 'a search with no match says so');
 await p.fill('#gq', ''); await p.waitForTimeout(150);
@@ -964,7 +964,7 @@ ok(await p.isVisible('[data-ibai]'), 'Prompt for Claude button on reports');
 await p.screenshot({ path: shots + '/b-inbox.png', fullPage: true });
 await p.click('[data-srv="376"]'); await p.waitForTimeout(600); await p.click('[data-lsub="roles"]'); await p.waitForTimeout(300); await p.click('[data-rledit]'); await p.waitForSelector('[data-rlsave]', { timeout: 8000 });
 await p.check('[data-rlwho="diplomat|harvexter"]'); await p.check('[data-rlwho="recruiter|blankie"]');
-await p.fill('#cq', 'farmi'); await p.waitForTimeout(200); await p.check('[data-rlcouncil="farmiwwwa"]');
+await p.fill('#cq', mem.farmiwwwa.n.slice(0, 5)); await p.waitForTimeout(200); await p.check('[data-rlcouncil="farmiwwwa"]');
 await p.screenshot({ path: shots + '/b-roles-edit.png', fullPage: true });
 ok(await noSide(p), 'roles editor fits 320 px');
 await p.click('[data-rlsave]'); await p.waitForTimeout(500);
