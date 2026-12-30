@@ -180,7 +180,7 @@ export async function call(tok: string, method: string, path: string, body?: unk
 }
 export type State = { on?: boolean; langs?: string[]; roles?: Record<string, Record<string, string>>; cats?: Record<string, string>; tree?: Record<string, Record<string, string>>; chans?: Record<string, Record<string, string>>; home?: string; posts?: Record<string, string>; tests?: string[]; forums?: boolean;
   hide?: '' | 'chats' | 'all'; opens?: Record<string, string>; admins?: string[];
-  layout?: number; ids?: Record<string, string>; groups?: Record<string, string>; hq?: boolean; gone?: Record<string, Record<string, string>>; goneCats?: string[]; goneRoles?: string[] };
+  layout?: number; ids?: Record<string, string>; groups?: Record<string, string>; hq?: boolean; help?: boolean; gone?: Record<string, Record<string, string>>; goneCats?: string[]; goneRoles?: string[] };
 export const loadState = async (db: J): Promise<State> => { const { data } = await db.from('app_kv').select('v').eq('k', 'lang376').maybeSingle(); const s: State = (data && data.v) || {}; useLayout(s); return s; };
 export const saveState = async (db: J, s: State) => { const { error } = await db.from('app_kv').upsert({ k: 'lang376', v: s, updated_at: new Date().toISOString() }); if (error) throw new Error('state not saved: ' + error.message); };
 export const allTwins = (s: State) => new Set(Object.values(s.roles || {}).flatMap(o => Object.values(o)));
@@ -245,7 +245,7 @@ const pickerMsg = (s: State) => ({
   content: ['🌐 **Choose your language**', ...(s.langs || []).map(l => CHOOSE[l]).filter(Boolean),
     '', s.hide ? '-# Your chats switch to the language you pick. Pick English any time to switch back' + (s.hq ? '\n\n🛡️ Then tap **Name and alliance** to set your alliance, role and in-game name' : '') : '-# You’ll get the same chats you can see now, in your own language. You can change it here any time'].join('\n'),
   components: [{ type: 1, components: [{ type: 3, custom_id: 'lang_pick', placeholder: '🌐 Language · Язык · Sprache · Langue · Idioma', min_values: 1, max_values: 1,
-    options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }, ...(s.hq ? [nextRow('en')] : [])],
+    options: ['en', ...(s.langs || [])].map(l => ({ label: LANGS[l].name, value: l, emoji: { name: LANGS[l].flag } })) }] }, ...(s.hq ? [{ type: 1, components: [...nextRow('en').components, ...(s.help ? [{ type: 2, style: 2, custom_id: 'help_my', label: 'Help', emoji: { name: '❓' } }] : [])] }] : [])],
   allowed_mentions: { parse: [] },
 });
 
@@ -440,7 +440,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     s.home = String(r.j.id); await saveState(db, s); return { home: s.home };
   }
   if (a === 'post') { // puts the picker in b.ch, and brings every picker already posted up to date. b.hq = with the name and alliance button
-    const ch = clean(b.ch), done: J[] = []; s.posts ||= {}; if (typeof b.hq === 'boolean') { s.hq = b.hq; await saveState(db, s); }
+    const ch = clean(b.ch), done: J[] = []; s.posts ||= {}; if (typeof b.hq === 'boolean') { s.hq = b.hq; await saveState(db, s); } if (typeof b.help === 'boolean') { s.help = b.help; await saveState(db, s); }
     if (ch && !s.posts[ch]) { const r = await call(tok, 'POST', `/channels/${ch}/messages`, pickerMsg(s)); if (!r.ok) throw new Error(`post: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`); s.posts[ch] = String(r.j.id); await saveState(db, s); done.push({ ch, new: true }); }
     for (const c in s.posts) if (c !== ch || !done.length) done.push({ ch: c, status: (await call(tok, 'PATCH', `/channels/${c}/messages/${s.posts[c]}`, pickerMsg(s))).status });
     return { posts: s.posts, done };
