@@ -9,9 +9,10 @@ import { type Ally, allies, allyMenus, findAlly, findBox, findRow, findRows, lea
 import { HOMES, rightsFor } from './move.ts';
 import { small, title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
+import { blackNotice } from './black-text.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
-type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; news?: Record<string, string> };
+type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; blackAl?: boolean; news?: Record<string, string> };
 export type Case = { id: number; kind: string; by_id: string; by_name: string; by_tag: string; lang: string; hit: string; who: string; who_tag: string; who_uid: string | null; note: string; pics: number; at: string; card: string | null; thread: string | null;
   thr: Record<string, { t: string; m?: string; c?: string; u?: string[]; last?: string }>; dm: Record<string, string>; told: string | null; answered: string | null; answered_by: string | null; sorted: string | null; sorted_by: string | null; late: string | null };
 const MOD = (1n << 3n) | (1n << 28n), PL = '1553485742695776256', R45 = '1553483948309614773', MUTED = '1553493093872042107', BABEL = '1345392991413735434';
@@ -150,17 +151,19 @@ export function weekText(w: Week, l: string): string {
 }
 
 // ---------- blacklist ----------
-export type Black = { id: number; uid: string | null; name: string; tag: string; why: string; old: string[]; draft: boolean; at: string; off_at: string | null };
+export type Black = { id: number; uid: string | null; name: string; tag: string; why: string; why_tr?: Record<string, string>; old: string[]; draft: boolean; at: string; off_at: string | null };
 const listed = async (db: J): Promise<Black[]> => (must<Black[]>(await db.from('rep_black').select('*').eq('gid', GID).eq('draft', false).is('off_at', null).order('id').limit(500), 'blacklist'));
+// first the general notice, then the names. `why_tr` holds the reason in the other languages; a reason a mod typed stays as they typed it
 export function blackText(xs: Black[], blocked: string[], l: string): string[] {
-  const out = [`⛔ **${rt(l, 27)}**\n`]; for (const x of [...blocked.map(t => `• 🛡️ **${md(t)}**`), ...xs.map(b => `• ${tagged(b.name, b.tag)}${b.old.length ? ` (${rt(l, 28)} ${b.old.slice(-3).map(md).join(', ')})` : ''}${b.why ? ' · ' + md(b.why) : ''}`)])
+  const why = (b: Black) => (b.why_tr || {})[l] || b.why, day = (b: Black) => Number.isFinite(Date.parse(b.at)) ? ` · <t:${Math.floor(Date.parse(b.at) / 1000)}:D>` : '';
+  const out = [blackNotice(l), `⛔ **${rt(l, 27)}**\n`]; for (const x of [...blocked.map(t => `• 🛡️ **${md(t)}**`), ...xs.map(b => `• ${tagged(b.name, b.tag)}${b.old.length ? ` (${rt(l, 28)} ${b.old.slice(-3).map(md).join(', ')})` : ''}${why(b) ? ' · ' + md(why(b)) : ''}${day(b)}`)])
     if ((out[out.length - 1] + '\n' + x).length > 1900) out.push(x); else out[out.length - 1] += '\n' + x;
   return out;
 }
 export async function blackPage(tok: string, db: J): Promise<J> { // the bot's own list in the blacklist channel of every language. Nothing is posted before the first name is on it
   const r = await loadRep(db), s = await loadState(db), xs = await listed(db), all = { ...(r.black || {}) }; let posts = 0, fail = 0;
   if (!xs.length && !Object.keys(all).length) return { empty: true };
-  const blocked = (await allies(db)).filter(a => a.blocked).map(a => a.tag);
+  const blocked = r.blackAl ? (await allies(db)).filter(a => a.blocked).map(a => a.tag) : []; // blocked alliances only when the mods want them on the public list (off: 376 was voting about APEX on 30 Dec)
   for (const l of langs(s)) { const ch = chanIn(s, l, 'black'); if (!ch) continue; const text = blackText(xs, blocked, l), ids = [...(all[l] || [])];
     for (const [n, content] of text.entries()) { let q = ids[n] ? await call(tok, 'PATCH', `/channels/${ch}/messages/${ids[n]}`, { content, allowed_mentions: none }) : null;
       if (!q || q.status === 404) { q = await call(tok, 'POST', `/channels/${ch}/messages`, { content, allowed_mentions: none, flags: 4096 }); if (q.ok) ids[n] = String(q.j.id); } if (q.ok) posts++; else fail++; }
