@@ -4,17 +4,17 @@
 // People: interactions whose custom_id starts with "rep_". Upkeep: ops starting with "rep". Does nothing until app_kv 'rep376' has on: true.
 // How a plunder report travels: card with the picture in the bot's own thread under mod-reports → the bot forwards it into the thread for its kind (Ellie, 29 Dec: "i just want one thread for caravan plunders, one for covert ops plunders, one for sanc hits")
 // → BabelBot copies it into the same thread in every language and carries the answers across → the bot posts the status under each copy and keeps it up to date (there was a plunder-log for that; Ellie, 29 Dec: gone). General reports go the same way into a thread per player ("there, each player can have their own thread", "make a report and reports log - add the general reports in there"); who sent one only the mods see, in mod-reports.
-import { big, call, DAPI, GID, LANGS, loadState, P, type State } from './lang.ts';
+import { big, call, DAPI, GID, LANGS, loadState, P, saveState, type State } from './lang.ts';
 import { type Ally, allies, allyMenus, findAlly, findBox, findRow, findRows, leadsOf, loadHq, md, note, oneLine, parseNick, people, type Person, person, say, tagKey, typedIn } from './hq.ts';
 import { HOMES, rightsFor } from './move.ts';
-import { small, title } from './layout2.ts';
+import { LAYOUT, small, title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
 import { blackNotice, bn } from './black-text.ts';
 import { repMove } from './black-move.ts';
 import { whereTo } from './quick.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
-type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; bt?: Record<string, Record<string, BlackPost>>; bwait?: boolean; bbusy?: string; news?: Record<string, string> };
+type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; bt?: Record<string, Record<string, BlackPost>>; bwait?: boolean; bbusy?: string; news?: Record<string, string>; ply?: boolean; plyPosts?: Record<string, string> }; // ply: general reports have their own channel now
 type BlackPost = { m: string; h?: string; t?: boolean }; // a blacklisted player's post in one language: its id (the thread under it has the same one), what it says, thread made
 export type Case = { id: number; kind: string; by_id: string; by_name: string; by_tag: string; lang: string; hit: string; who: string; who_tag: string; who_uid: string | null; note: string; pics: number; at: string; card: string | null; thread: string | null;
   thr: Record<string, { t: string; m?: string; c?: string; u?: string[]; last?: string }>; dm: Record<string, string>; told: string | null; answered: string | null; answered_by: string | null; sorted: string | null; sorted_by: string | null; late: string | null };
@@ -26,6 +26,7 @@ const must = <X>(r: { data: X; error: J }, what: string): X => { if (r.error) th
 const loadRep = async (db: J): Promise<Rep> => { const d = must<J>(await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle(), 'rep'); return (d && d.v) || {}; };
 const saveRep = async (db: J, r: Rep) => must(await db.from('app_kv').upsert({ k: 'rep376', v: r, updated_at: new Date().toISOString() }), 'rep not saved');
 const setC = async (db: J, id: number, x: J) => must(await db.from('rep_case').update(x).eq('id', id), 'report not saved');
+const genKey = (r: Rep) => r.ply ? 'ply' : 'rep'; // where the players' threads are
 const langs = (s: State) => ['en', ...(s.langs || [])].filter(l => REP_LANGS.includes(l));
 const chanIn = (s: State, l: string, key: string) => l === 'en' ? (s.ids || {})[key] : ((s.chans || {})[l] || {})[(s.ids || {})[key]];
 const linkTo = (ch: string) => `https://discord.com/channels/${GID}/${ch}`;
@@ -262,7 +263,7 @@ export async function repInteraction(i: J, getTok: () => Promise<string>, db: J,
       const recent = must<J[]>(await db.from('rep_gen').select('id').eq('gid', GID).eq('by_id', uid).gte('at', new Date(Date.now() - 36e5).toISOString()).limit(50), 'reports'); if (recent.length >= HOUR) return rt(l, 15);
       const pics = await fetchPics(fs); if (!pics) return rt(l, 14);
       const g = must<J>(await db.from('rep_gen').insert({ gid: GID, by_id: uid, by_name: myName, who, who_tag: field('tag', 8), what, when_txt: field('when', 80), pics: pics.length }).select('*').single(), 'report');
-      const s = await loadState(db); await general(tok, db, r, s, g, pics); return rt(l, 25, { c: `<#${chanIn(s, l, 'rep')}>` }); });
+      const s = await loadState(db); await general(tok, db, r, s, g, pics); return rt(l, 25, { c: `<#${chanIn(s, l, genKey(r))}>` }); });
   }
   if (id === 'rep_gok') { if (!mod) return reply('Only a mod can do this'); const g = must<J>(await db.from('rep_gen').select('*').eq('gid', GID).eq('id', Number(x) || 0).maybeSingle(), 'report'); if (!g) return reply('That report is gone');
     if (!g.sorted) { g.sorted = new Date().toISOString(); g.sorted_by = myName; must(await db.from('rep_gen').update({ sorted: g.sorted, sorted_by: myName }).eq('id', g.id), 'report'); if (g.thread) later(genSorted(tok, db, r, g)); } const d = genDesk(g); return swap(d.content, d.components); }
@@ -297,12 +298,12 @@ const sameName = async (db: J, g: J): Promise<J[]> => { const k = (q: J) => tagK
 const genText = (g: J) => [`📝 **General report ${g.id}**`, `About ${tagged(g.who, g.who_tag)}`, ...(g.when_txt ? ['When: ' + md(g.when_txt)] : []), '> ' + md(g.what).replace(/\n+/g, '\n> ')].join('\n').slice(0, 1990); // everyone reads this one: never who sent it
 const genDesk = (g: J) => ({ content: [`📝 **General report ${g.id}** about ${tagged(g.who, g.who_tag)}`, `From <@${g.by_id}> (${md(g.by_name)})`, ...(g.sorted ? [`✅ Sorted (${md(g.sorted_by || '')})`] : [])].join('\n'), components: [row(...(g.sorted ? [] : [btn(`rep_gok:${g.id}`, 'Sorted', 3, '✅')]), { type: 2, style: 5, label: 'Open the report', url: linkTo(g.thread) })] });
 const forward = async (tok: string, r: Rep, to: string, id: string) => await call(tok, 'POST', `/channels/${to}/messages`, { message_reference: { type: 1, guild_id: GID, channel_id: r.ch!.box, message_id: id } }); // BabelBot only carries the bot's forwarded posts into the other languages
-const genTags = async (tok: string, r: Rep, g: J, open: boolean) => await call(tok, 'PATCH', `/channels/${g.thread}`, { applied_tags: [(r.tags || {}).gen, open ? '' : (r.tags || {}).gdone].filter(Boolean) });
+const genTags = async (tok: string, r: Rep, g: J, open: boolean) => await call(tok, 'PATCH', `/channels/${g.thread}`, { applied_tags: (r.ply ? [(r.tags || {})[open ? 'popen' : 'pdone']] : [(r.tags || {}).gen, open ? '' : (r.tags || {}).gdone]).filter(Boolean) });
 async function genSorted(tok: string, db: J, r: Rep, g: J) { const m = await send(tok, r.ch!.box, { content: `✅ General report ${g.id} is sorted`, allowed_mentions: none }, []); if (m.ok) await forward(tok, r, g.thread, String(m.j.id)); await genTags(tok, r, g, (await sameName(db, g)).some(q => !q.sorted)); }
 async function general(tok: string, db: J, r: Rep, s: State, g: J, pics: Pic[]) {
   const card = await send(tok, r.ch!.box, { content: genText(g), allowed_mentions: none }, pics); if (!card.ok) throw new Error(`general: ${card.status} ${JSON.stringify(card.j).slice(0, 200)}`);
   g.thread = (await sameName(db, g)).map(q => q.thread).filter(Boolean).pop() || ''; let m = g.thread ? await forward(tok, r, g.thread, String(card.j.id)) : null;
-  if (!m || m.status === 404) { const t = await call(tok, 'POST', `/channels/${chanIn(s, 'en', 'rep')}/threads`, { name: `📝 ${g.who}${g.who_tag ? ` [${g.who_tag}]` : ''}`.slice(0, 100), auto_archive_duration: 10080, applied_tags: [(r.tags || {}).gen].filter(Boolean), message: { content: '↓', allowed_mentions: none } });
+  if (!m || m.status === 404) { const t = await call(tok, 'POST', `/channels/${chanIn(s, 'en', genKey(r))}/threads`, { name: `${r.ply ? '' : '📝 '}${g.who}${g.who_tag ? ` [${g.who_tag}]` : ''}`.slice(0, 100), auto_archive_duration: 10080, applied_tags: [(r.tags || {})[r.ply ? 'popen' : 'gen']].filter(Boolean), message: { content: '↓', allowed_mentions: none } });
     if (!t.ok) throw new Error(`player thread: ${t.status} ${JSON.stringify(t.j).slice(0, 200)}`); g.thread = String(t.j.id); m = await forward(tok, r, g.thread, String(card.j.id)); } else if (m.ok) await genTags(tok, r, g, true);
   if (!m.ok) throw new Error(`general forward: ${m.status} ${JSON.stringify(m.j).slice(0, 200)}`);
   const d = await call(tok, 'POST', `/channels/${r.ch!.desk}/messages`, { ...genDesk(g), allowed_mentions: none }); must(await db.from('rep_gen').update({ card: d.ok ? String(d.j.id) : null, thread: g.thread }).eq('id', g.id), 'report');
@@ -319,6 +320,7 @@ const GONE: Record<string, string> = { log: 'plunder-log', gen: 'general-reports
 const KINDS: Record<string, string> = { sanc: 'Every sanctuary attack report lands here. Leaders, please answer here and reply to the report you mean', cara: 'Every caravan plunder report lands here. Leaders, please answer here and reply to the report you mean', cov: 'Every Covert Ops plunder report lands here. Leaders, please answer here and reply to the report you mean' };
 const TAGS: [string, string, string][] = [['sanc', 'Sanctuary attack', '🔥'], ['cara', 'Caravan plunder', '🐫'], ['cov', 'Covert Ops plunder', '🕵️'], ['gen', 'Player report', '📝'], ['gdone', 'Sorted', '✅']];
 const OLDTAGS = ['Waiting for answer', 'Answered']; // from when every report had its own post
+const must2 = (q: { ok: boolean; status: number; j: J }, what: string) => { if (!q.ok) throw new Error(`${what}: ${q.status} ${JSON.stringify(q.j).slice(0, 300)}`); return q.j; };
 export async function repOp(b: J, tok: string, db: J): Promise<J> {
   const r = await loadRep(db);
   if (b.a === 'repstate') return { rep: r };
@@ -356,6 +358,21 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
     for (const l of langs(s)) { const id = posted[`${l}:rep`], ch = l === 'en' ? id : chanIn(s, l, 'rep'); if (!id || Object.keys(KIND).some(k => !(kt[k] || {})[l])) { out.push('no first post or threads: ' + l); continue; }
       const content = ['👋', ...Object.keys(KIND).map(k => `${KIND[k][0]} <#${kt[k][l]}>`), '', `🚨 <#${r.ch!.page}>`, rt(l, 0)].join('\n'); if (!b.go) { if (l === 'en') out.push(content); continue; } const m = await call(tok, 'PATCH', `/channels/${ch}/messages/${id}`, { content, allowed_mentions: none }); if (!m.ok) out.push(`${l}: ${m.status}`); }
     return { out }; }
+  if (b.a === 'repply') { // the players' own channel. b.step: 'make' = the English forum, only for the bot and mods, so the language copies (op build) and BabelBot's link can be made first · 'place' = under the reports log everywhere · 'open' = everyone in, first posts, and new reports go there (then fit, sync). Only says what it would do unless b.go
+    const s = await loadState(db), ids = s.ids || {}, ch = await call(tok, 'GET', `/guilds/${GID}/channels`), ro = await call(tok, 'GET', `/guilds/${GID}/roles`), me = await call(tok, 'GET', '/users/@me'), out: J[] = []; if (!ch.ok || !ro.ok || !me.ok) throw new Error('can’t read the server');
+    const self = (ro.j as J[]).find(q => q.tags && q.tags.bot_id === String(me.j.id)).id as string, x = LAYOUT.find(q => q.key === 'ply')!, ow = (see: string) => rightsFor(see, '', { P: PL, R: R45, ...(s.groups || {}) }, [], self, BABEL, see ? x.reply : ''), was = (ch.j as J[]).find(q => q.id === ids.ply);
+    if (b.step === 'make') { if (was) return { already: ids.ply }; out.push('new ' + x.icon + title(x.en)); if (!b.go) return { out };
+      const q = must2(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: x.icon + title(x.en), type: 15, parent_id: HOMES.server, topic: `One thread per player, with everything that was reported about them. Want to add something? Tap Bad behaviour or something else in #${title('make-a-report')}\n\nOnly the mods see who sent a report`, permission_overwrites: ow(''), available_tags: [{ name: 'Open', emoji_name: '📝' }, { name: 'Sorted', emoji_name: '✅' }], default_forum_layout: 1 }, 'Player reports'), 'forum');
+      const s1 = await loadState(db); s1.ids = { ...(s1.ids || {}), ply: String(q.id) }; s1.opens = { ...(s1.opens || {}), [String(q.id)]: '' }; await saveState(db, s1); const tg = (n: string) => (q.available_tags as J[]).find(t => t.name === n).id; await saveRep(db, { ...(await loadRep(db)), tags: { ...(r.tags || {}), popen: tg('Open'), pdone: tg('Sorted') } }); return { out, id: q.id }; }
+    if (!was) return { err: 'make it first' };
+    if (b.step === 'place') { const moves: J[] = []; for (const l of langs(s)) { const rep = chanIn(s, l, 'rep'), ply = chanIn(s, l, 'ply'), home = (ch.j as J[]).find(q => q.id === rep), here = (ch.j as J[]).find(q => q.id === ply); if (!home || !here) { out.push('no channel: ' + l); continue; }
+        const kids = (ch.j as J[]).filter(q => q.parent_id === home.parent_id).sort((p, q) => p.position - q.position || (big(p.id) < big(q.id) ? -1 : 1)).map(q => String(q.id)), rest = kids.filter(q => q !== ply), k = rest.indexOf(rep) + 1, want = [...rest.slice(0, k), ply, ...rest.slice(k)]; if (want.join() === kids.join()) continue; out.push(l); moves.push(...want.map((id, position) => ({ id, position }))); }
+      if (b.go && moves.length) must2(await call(tok, 'PATCH', `/guilds/${GID}/channels`, moves), 'order'); return { out }; }
+    if (b.step === 'open') { const miss = langs(s).filter(l => !(ch.j as J[]).some(q => q.id === chanIn(s, l, 'ply'))); if (miss.length) return { err: 'no channel', miss }; if (!b.go) return { would: ow('PR').length, first: `🚨 <#${r.ch!.page}>\n${rt('en', 0)}` };
+      must2(await call(tok, 'PATCH', `/channels/${ids.ply}`, { permission_overwrites: ow('PR') }, 'Player reports'), 'rights'); const s1 = await loadState(db); s1.opens = { ...(s1.opens || {}), [ids.ply]: 'PR' }; await saveState(db, s1); await saveRep(db, { ...(await loadRep(db)), ply: true });
+      for (const l of langs(s)) { if (l === 'en' || (r.plyPosts || {})[l]) continue; const m = await call(tok, 'POST', `/channels/${chanIn(s, l, 'ply')}/messages`, { content: `🚨 <#${r.ch!.page}>\n${rt(l, 0)}`, allowed_mentions: none, flags: 4096 }); if (!m.ok) { out.push([l, m.status]); continue; } const now = await loadRep(db); await saveRep(db, { ...now, plyPosts: { ...(now.plyPosts || {}), [l]: String(m.j.id) } }); } return { out, open: true }; }
+    if (b.step === 'tags') { const f = (ch.j as J[]).find(q => q.id === ids.rep), keep = (f.available_tags as J[]).filter(q => !TAGS.some(t => t[0][0] === 'g' && t[1] === q.name)); out.push(`${f.available_tags.length} → ${keep.length}`); if (b.go && r.ply && keep.length < f.available_tags.length) must2(await call(tok, 'PATCH', `/channels/${ids.rep}`, { available_tags: keep }, 'Player reports'), 'labels'); return { out }; } // the reports log doesn't need the labels for players any more
+    return { err: 'step?' }; }
   if (b.a === 'repblack') return await blackPage(tok, db, { langs: b.langs, ids: b.ids, force: b.force });
   if (b.a === 'repold') { // an old post about a player who isn't on the blacklist becomes a general report, dated when it was written: { who, tag, what, when, by_id, by_name, at, go }. The old posts themselves follow with repmove { gen: its number }
     const g0 = { gid: GID, by_id: String(b.by_id), by_name: String(b.by_name), who: String(b.who), who_tag: String(b.tag || ''), what: String(b.what), when_txt: String(b.when || ''), pics: 0, at: new Date(b.at).toISOString() }; if ((await sameName(db, g0)).length) return { err: 'already there' }; if (!b.go) return { text: genText({ ...g0, id: 0 }) };
@@ -393,10 +410,10 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
       if (k >= 0 && n.ch!.page && kids.includes(n.ch!.page) && want.join() !== kids.join()) { out.push('order'); if (b.go) ok(await call(tok, 'PATCH', `/guilds/${GID}/channels`, want.map((id, position) => ({ id, position }))), 'order'); }
     }
     const forum = (ch.j as J[]).find(q => q.id === (s.ids || {}).rep), fn = '📒' + title('reports-log'); if (forum.name !== fn) { out.push(`${forum.name} → ${fn}`); if (b.go) ok(await call(tok, 'PATCH', `/channels/${forum.id}`, { name: fn }, 'Report bot'), fn); }
-    const old = (forum.available_tags || []) as J[], miss = TAGS.filter(t => !old.some(q => q.name === t[1]));
+    const old = (forum.available_tags || []) as J[], miss = TAGS.filter(t => !(r.ply && t[0][0] === 'g') && !old.some(q => q.name === t[1]));
     if (miss.length) { out.push('labels ' + miss.map(t => t[1]).join(', ')); if (b.go) forum.available_tags = ok(await call(tok, 'PATCH', `/channels/${forum.id}`, { available_tags: [...old, ...miss.map(t => ({ name: t[1], emoji_name: t[2] }))] }, 'Report bot'), 'labels').available_tags; }
-    for (const [k, name] of TAGS) { const q = (forum.available_tags || []).find((z: J) => z.name === name); if (q) n.tags![k] = q.id; }
-    const page: Record<string, [string, J]> = { page: ['page', { content: pageText(0, '🚨', 'Make a report', `Attacked, plundered or treated badly by someone from our server? Tap what happened\n\n- Plunders and attacks need a screenshot, and the leaders of that alliance get a message so they can answer\n- Everything lands in <#${forum.id}>, where everyone can read it\n- For bad behaviour, only the mods see who sent the report`), components: [row(...Object.keys(KIND).map(k => btn('rep_k:' + k, rt('en', KIND[k][1]), 1, KIND[k][0])), btn('rep_g', rt('en', 26), 2, '📝'))] }],
+    for (const [k, name] of TAGS) { if (r.ply && k[0] === 'g') continue; const q = (forum.available_tags || []).find((z: J) => z.name === name); if (q) n.tags![k] = q.id; }
+    const page: Record<string, [string, J]> = { page: ['page', { content: pageText(0, '🚨', 'Make a report', `Attacked, plundered or treated badly by someone from our server? Tap what happened\n\n- Plunders and attacks need a screenshot, and the leaders of that alliance get a message so they can answer\n${r.ply ? `- Attacks and plunders land in <#${forum.id}>, everything else in <#${chanIn(s, 'en', 'ply')}> with one thread per player. Everyone can read both` : `- Everything lands in <#${forum.id}>, where everyone can read it`}\n- For bad behaviour, only the mods see who sent the report`), components: [row(...Object.keys(KIND).map(k => btn('rep_k:' + k, rt('en', KIND[k][1]), 1, KIND[k][0])), btn('rep_g', rt('en', 26), 2, '📝'))] }],
       desk: ['desk', { content: '🔒 **Mod reports**\nEach general report gets a line here with who sent it. Only the mods can see that\n\n🙋 **Help questions**\nWhat people ask with the button in the help channel lands here. Tap Answer and I send it to them in a private message\n\n⛔ **Blacklist**\nAdd or remove players with the button. The list in the blacklist channel updates itself in all 17 languages, and names follow when a player renames', components: [row(btn('rep_bl', 'Manage the blacklist', 1, '⛔'))] }] };
     for (const k in page) { const [c, m] = page[k], body = { ...m, allowed_mentions: none }; if (!n.ch![c]) continue;
       if (n.msgs![k]) { if (b.go) out.push(`${k} page ${(await call(tok, 'PATCH', `/channels/${n.ch![c]}/messages/${n.msgs![k]}`, body)).status}`); continue; }
@@ -412,14 +429,14 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
     return { posted: Object.keys(done).length, out };
   }
   if (b.a === 'repnews') { // a line in announcements in every language about the report page, once. Pings nobody. b.edit = bring the posts that are there up to date
-    const s = await loadState(db), news = { ...(r.news || {}) }, todo = langs(s).filter(l => !!news[l] === !!b.edit), text = (l: string) => `🚨 <#${r.ch!.page}>\n${rt(l, 0)}\n\n📒 <#${chanIn(s, l, 'rep')}>`; if (!b.go) return { todo, sample: text(todo[0] || 'en') };
+    const s = await loadState(db), news = { ...(r.news || {}) }, todo = langs(s).filter(l => !!news[l] === !!b.edit), text = (l: string) => `🚨 <#${r.ch!.page}>\n${rt(l, 0)}\n\n📒 <#${chanIn(s, l, 'rep')}>${r.ply ? `\n📝 <#${chanIn(s, l, 'ply')}>` : ''}`; if (!b.go) return { todo, sample: text(todo[0] || 'en') };
     let fail = ''; for (const l of todo) { const at = `/channels/${chanIn(s, l, 'ann')}/messages`, m = await call(tok, b.edit ? 'PATCH' : 'POST', at + (b.edit ? '/' + news[l] : ''), { content: text(l), allowed_mentions: none, ...(b.edit ? {} : { flags: 4096 }) }); if (!m.ok) fail ||= `${l}: ${m.status}`; else if (!b.edit) { news[l] = String(m.j.id); await saveRep(db, { ...(await loadRep(db)), news }); } } return { sent: todo.length, fail };
   }
   if (b.a === 'repgtest') { const g = must<J>(await db.from('rep_gen').insert({ gid: GID, by_id: String(b.uid), by_name: '376 Helper', who: 'Test player', who_tag: 'TEST', what: 'Only a test of the report bot, please ignore', when_txt: 'Today', pics: 1 }).select('*').single(), 'report'), pics = await fetchPics([{ url: String(b.pic), size: 1, content_type: 'image/png', filename: 'test.png' }]); await general(tok, db, r, await loadState(db), g, pics || []); return { id: g.id, thread: g.thread }; }
   if (b.a === 'repgdrop') { // takes a try away again: its thread in every language, and the mods' line. Only when nothing else is in that thread
     const g = must<J>(await db.from('rep_gen').select('*').eq('gid', GID).eq('id', Number(b.id)).single(), 'report'), s = await loadState(db), th = (await call(tok, 'GET', `/guilds/${GID}/threads/active`)).j.threads as J[], t0 = th.find(q => q.id === g.thread), out: J[] = []; if ((await sameName(db, g)).length > 1) return { err: 'more reports about this player' };
     const del = async (what: string, path: string) => { out.push([what, b.go ? (await call(tok, 'DELETE', path)).status : 'would go']); };
-    if (t0) for (const l of langs(s)) for (const t of th.filter(q => q.parent_id === chanIn(s, l, 'rep') && (q.id === t0.id || String(q.owner_id) === BABEL && q.name === t0.name && born(String(q.id)) >= born(t0.id)))) await del(`${l} ${t.name}`, `/channels/${t.id}`);
+    if (t0) for (const l of langs(s)) for (const t of th.filter(q => [chanIn(s, l, 'rep'), chanIn(s, l, 'ply')].includes(q.parent_id) && (q.id === t0.id || String(q.owner_id) === BABEL && q.name === t0.name && born(String(q.id)) >= born(t0.id)))) await del(`${l} ${t.name}`, `/channels/${t.id}`);
     if (g.card) await del('mods', `/channels/${r.ch!.desk}/messages/${g.card}`); if (b.go) must(await db.from('rep_gen').update({ gid: 'test' }).eq('id', g.id), 'report'); return { out }; }
   throw new Error('unknown op');
 }
