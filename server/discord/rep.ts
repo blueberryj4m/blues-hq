@@ -9,10 +9,11 @@ import { type Ally, allies, allyMenus, findAlly, findBox, findRow, findRows, lea
 import { HOMES, rightsFor } from './move.ts';
 import { small, title } from './layout2.ts';
 import { REP_LANGS, rt } from './rep-text.ts';
-import { blackNotice } from './black-text.ts';
+import { blackNotice, bn } from './black-text.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
-type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; blackAl?: boolean; news?: Record<string, string> };
+type Rep = { on?: boolean; kt?: Record<string, Record<string, string>>; ch?: Record<string, string>; tags?: Record<string, string>; msgs?: Record<string, string>; black?: Record<string, string[]>; bt?: Record<string, Record<string, BlackPost>>; bwait?: boolean; bbusy?: string; news?: Record<string, string> };
+type BlackPost = { m: string; h?: string; t?: boolean }; // a blacklisted player's post in one language: its id (the thread under it has the same one), what it says, thread made
 export type Case = { id: number; kind: string; by_id: string; by_name: string; by_tag: string; lang: string; hit: string; who: string; who_tag: string; who_uid: string | null; note: string; pics: number; at: string; card: string | null; thread: string | null;
   thr: Record<string, { t: string; m?: string; c?: string; u?: string[]; last?: string }>; dm: Record<string, string>; told: string | null; answered: string | null; answered_by: string | null; sorted: string | null; sorted_by: string | null; late: string | null };
 const MOD = (1n << 3n) | (1n << 28n), PL = '1553485742695776256', R45 = '1553483948309614773', MUTED = '1553493093872042107', BABEL = '1345392991413735434';
@@ -153,37 +154,54 @@ export function weekText(w: Week, l: string): string {
 // ---------- blacklist ----------
 export type Black = { id: number; uid: string | null; name: string; tag: string; why: string; why_tr?: Record<string, string>; old: string[]; draft: boolean; at: string; off_at: string | null };
 const listed = async (db: J): Promise<Black[]> => (must<Black[]>(await db.from('rep_black').select('*').eq('gid', GID).eq('draft', false).is('off_at', null).order('id').limit(500), 'blacklist'));
-// first the general notice, then the names. `why_tr` holds the reason in the other languages; a reason a mod typed stays as they typed it
-export function blackText(xs: Black[], blocked: string[], l: string): string[] {
-  const why = (b: Black) => (b.why_tr || {})[l] || b.why, day = (b: Black) => Number.isFinite(Date.parse(b.at)) ? ` · <t:${Math.floor(Date.parse(b.at) / 1000)}:D>` : '';
-  const out = [blackNotice(l), `⛔ **${rt(l, 27)}**\n`]; for (const x of [...blocked.map(t => `• 🛡️ **${md(t)}**`), ...xs.map(b => `• ${tagged(b.name, b.tag)}${b.old.length ? ` (${rt(l, 28)} ${b.old.slice(-3).map(md).join(', ')})` : ''}${why(b) ? ' · ' + md(why(b)) : ''}${day(b)}`)])
-    if ((out[out.length - 1] + '\n' + x).length > 1900) out.push(x); else out[out.length - 1] += '\n' + x;
-  return out;
-}
-export async function blackPage(tok: string, db: J): Promise<J> { // the bot's own list in the blacklist channel of every language. Nothing is posted before the first name is on it
-  const r = await loadRep(db), s = await loadState(db), xs = await listed(db), all = { ...(r.black || {}) }; let posts = 0, fail = 0;
-  if (!xs.length && !Object.keys(all).length) return { empty: true };
-  const blocked = r.blackAl ? (await allies(db)).filter(a => a.blocked).map(a => a.tag) : []; // blocked alliances only when the mods want them on the public list (off: 376 was voting about APEX on 30 Dec)
-  for (const l of langs(s)) { const ch = chanIn(s, l, 'black'); if (!ch) continue; const text = blackText(xs, blocked, l), ids = [...(all[l] || [])];
-    for (const [n, content] of text.entries()) { let q = ids[n] ? await call(tok, 'PATCH', `/channels/${ch}/messages/${ids[n]}`, { content, allowed_mentions: none }) : null;
-      if (!q || q.status === 404) { q = await call(tok, 'POST', `/channels/${ch}/messages`, { content, allowed_mentions: none, flags: 4096 }); if (q.ok) ids[n] = String(q.j.id); } if (q.ok) posts++; else fail++; }
-    for (const id of ids.splice(text.length)) await call(tok, 'DELETE', `/channels/${ch}/messages/${id}`); all[l] = ids; } // only the list's own extra posts
-  const now = await loadRep(db); now.black = all; await saveRep(db, now); return { posts, fail };
+// one post per player with a thread under it for the updates. `why_tr` holds the reason in the other languages; a reason a mod typed stays as they typed it
+const dayOf = (at: string | null) => Number.isFinite(Date.parse(at || '')) ? `<t:${Math.floor(Date.parse(at!) / 1000)}:D>` : '?';
+export const blackCard = (b: Black, l: string): string => { const why = (b.why_tr || {})[l] || b.why;
+  return (b.off_at ? [`✅ ~~${tagged(b.name, b.tag)}~~`, bn(l, 5, { d: dayOf(b.off_at) })] : [`⛔ ${tagged(b.name, b.tag)}`, ...(b.old.length ? [`${rt(l, 28)} ${b.old.slice(-5).map(md).join(', ')}`] : []), ...(why ? [md(why)] : []), bn(l, 0, { d: dayOf(b.at) })]).join('\n').slice(0, 1990); };
+const blackName = (b: Black) => `${b.off_at ? '✅' : '⛔'} ${b.name}`.slice(0, 100);
+const hash = (t: string) => { let h = 5381; for (let n = 0; n < t.length; n++) h = (h * 33 ^ t.charCodeAt(n)) >>> 0; return h.toString(36); };
+// says something in a player's thread, in every language: text(language)
+async function blackSay(tok: string, db: J, b: Black, text: (l: string) => string): Promise<J> { const bt = ((await loadRep(db)).bt || {})[b.id] || {}; let said = 0; const fail: string[] = [];
+  for (const l in bt) { const t = text(l); if (!bt[l].t || !t) continue; const send = () => call(tok, 'POST', `/channels/${bt[l].m}/messages`, { content: t.slice(0, 1990), allowed_mentions: none, flags: 4096 }); let q = await send();
+    if (!q.ok && q.status !== 404) { await call(tok, 'PATCH', `/channels/${bt[l].m}`, { archived: false }); q = await send(); } if (q.ok) said++; else fail.push(`${l}: ${q.status}`); }
+  return { said, fail }; }
+// the bot's own blacklist in every language: the notice, then a post with a thread per player. Only sends what changed; what doesn't fit in one run goes on with the next minute's
+export async function blackPage(tok: string, db: J, o: { langs?: string[]; ids?: number[]; force?: boolean } = {}): Promise<J> {
+  const s = await loadState(db), xs = must<Black[]>(await db.from('rep_black').select('*').eq('gid', GID).eq('draft', false).order('id').limit(500), 'blacklist'); let r = await loadRep(db);
+  if (r.bbusy && Date.now() - Date.parse(r.bbusy) < 15e4) { r.bwait = true; await saveRep(db, r); return { busy: true }; }
+  if (!xs.some(b => !b.off_at) && !r.black && !r.bt) return { empty: true };
+  const keep = async (f: (n: Rep) => void) => { r = await loadRep(db); f(r); await saveRep(db, r); }, end = Date.now() + 1e5, fail: string[] = []; let posts = 0, threads = 0, full = false;
+  await keep(n => { n.bbusy = new Date().toISOString(); n.bwait = false; });
+  try { for (const l of langs(s)) { const ch = chanIn(s, l, 'black'); if (!ch || o.langs && !o.langs.includes(l)) continue;
+    const put = async (id: string | undefined, content: string): Promise<string> => { let q = id ? await call(tok, 'PATCH', `/channels/${ch}/messages/${id}`, { content, allowed_mentions: none }) : null; if (!q || q.status === 404) q = await call(tok, 'POST', `/channels/${ch}/messages`, { content, allowed_mentions: none, flags: 4096 }); if (q.ok) { posts++; return String(q.j.id || id); } fail.push(`${l}: ${q.status}`); return ''; };
+    if (!(r.black || {})[l] || o.force) { const id = await put(((r.black || {})[l] || [])[0], blackNotice(l)); if (id) await keep(n => { (n.black ||= {})[l] = [id, ...(n.black![l] || []).slice(1)]; }); }
+    for (const b of xs) { if (o.ids && !o.ids.includes(Number(b.id))) continue; if (Date.now() > end) { full = true; break; }
+      let p: BlackPost | undefined = { ...(((r.bt || {})[b.id] || {})[l]) } as BlackPost; const had = !!p.m, spare = had ? '' : ((r.black || {})[l] || [])[1]; if (!had && b.off_at) continue; // spare = the old list with all the names: it turns into the first player's post
+      const text = blackCard(b, l), h = hash(text + blackName(b)); if (p.h !== h || o.force) { const id = await put(p.m || spare, text); if (!id) continue; if (had && p.t && id === p.m) { const q = await call(tok, 'PATCH', `/channels/${id}`, { name: blackName(b), archived: false }); if (!q.ok) fail.push(`${l} name: ${q.status}`); } p = { m: id, h, ...(id === p.m && p.t ? { t: true } : {}) };
+        await keep(n => { ((n.bt ||= {})[b.id] ||= {})[l] = p!; if (spare && n.black && n.black[l]) n.black[l] = [n.black[l][0], ...n.black[l].slice(2)]; }); }
+      if (!p.t) { const q = await call(tok, 'POST', `/channels/${ch}/messages/${p.m}/threads`, { name: blackName(b), auto_archive_duration: 10080 }); if (q.ok || q.j && q.j.code === 160004) { threads++; await call(tok, 'POST', `/channels/${p.m}/messages`, { content: `-# ${bn(l, 1)}`, allowed_mentions: none, flags: 4096 }); p = { ...p, t: true }; await keep(n => { n.bt![b.id][l] = p!; }); } else { fail.push(`${l} thread: ${q.status}`); full = true; } }
+    } if (full) break; } }
+  finally { await keep(n => { delete n.bbusy; if (full) n.bwait = true; }); }
+  return { posts, threads, ...(full ? { more: true } : {}), fail: fail.length ? fail : 0 };
 }
 // names from the tracker: rows = [uid, name, tag, might, sanctuary]. Follows blacklisted players by their number
 export async function names(tok: string, db: J, rows: J[][]): Promise<J> {
   const at = new Date().toISOString(), xs = rows.filter(x => /^\d{3,20}$/.test(String(x[0])) && x[1]).map(x => ({ gid: GID, uid: String(x[0]), name: oneLine(x[1], 40), k: tagKey(x[1]), tag: oneLine(x[2] || '', 12), might: Math.round(Number(x[3]) || 0), sanct: Math.round(Number(x[4]) || 0), seen: at }));
+  if (rows.length <= 50) for (const x of xs) if (!x.might) { const q = must<J>(await db.from('rep_city').select('might, sanct').eq('gid', GID).eq('uid', x.uid).maybeSingle(), 'players'); if (q) { x.might = Number(q.might) || 0; x.sanct ||= Number(q.sanct) || 0; } } // a few players looked up one by one: name and alliance only
   for (let n = 0; n < xs.length; n += 1000) must(await db.from('rep_city').upsert(xs.slice(n, n + 1000)), 'players not saved');
-  const by = new Map(xs.map(x => [x.uid, x])), out: string[] = []; const h = await loadHq(db);
+  const by = new Map(xs.map(x => [x.uid, x])), out: string[] = [], news: [Black, J][] = []; const h = await loadHq(db);
   for (const b of await listed(db)) {
     let x = b.uid ? by.get(b.uid) : undefined; const same = b.uid ? [] : xs.filter(y => tagKey(y.name) && tagKey(y.name) === tagKey(b.name)); if (!b.uid && same.length === 1) x = same[0]; if (!x) continue;
     if (x.name === b.name && x.tag === b.tag && b.uid) continue;
     must(await db.from('rep_black').update({ uid: x.uid, name: x.name, tag: x.tag, old: x.name !== b.name && b.uid ? [...b.old, b.name].slice(-10) : b.old }).eq('id', b.id), 'blacklist not saved');
+    if (b.uid) news.push([b, x]);
     if (x.name !== b.name && b.uid) { out.push(`${b.name} → ${x.name}`); await note(tok, h, `⛔ ${md(b.name)} is now called ${md(x.name)}${x.tag ? ` [${md(x.tag)}]` : ''}. The blacklist is updated`); }
     else if (b.uid) { out.push(`${x.name}: ${b.tag || '-'} → ${x.tag || '-'}`); await note(tok, h, `⛔ ${md(x.name)} moved from ${md(b.tag) || 'no alliance'} to ${md(x.tag) || 'no alliance'}`); }
     else out.push(`${x.name}: found on the tracker`);
   }
-  return { players: xs.length, changed: out, page: out.length ? await blackPage(tok, db) : undefined };
+  const page = out.length ? await blackPage(tok, db) : undefined, said: J[] = [];
+  for (const [b, x] of news) said.push(await blackSay(tok, db, b, l => [...(x.name !== b.name ? ['🏷️ ' + bn(l, 2, { a: md(b.name), b: `**${md(x.name)}**` })] : []), ...(x.tag !== b.tag ? ['🛡️ ' + bn(l, 3, { a: md(b.tag) || bn(l, 4), b: `**${md(x.tag) || bn(l, 4)}**` })] : [])].join('\n')));
+  return { players: xs.length, changed: out, page, said };
 }
 
 // ---------- someone taps something ----------
@@ -269,7 +287,7 @@ export async function repInteraction(i: J, getTok: () => Promise<string>, db: J,
     await blackPage(tok, db); await note(tok, await loadHq(db), `⛔ ${md(myName)} put ${tagged(c ? c.name : d.name, c ? c.tag : '')} on the blacklist${d.why ? ' · ' + md(d.why) : ''}`); return `⛔ ${tagged(c ? c.name : d.name, c ? c.tag : '')} is on the blacklist now`; }, true);
   if (id === 'rep_br') { const xs = (await listed(db)).slice(0, 100), rows: J[] = []; if (!xs.length) return swap('Nobody is on the list'); for (let n = 0; n < xs.length; n += 25) rows.push(row({ type: 3, custom_id: `rep_brs:${n}`, placeholder: 'Who comes off the list?', options: xs.slice(n, n + 25).map(b => ({ label: b.name.slice(0, 100), value: String(b.id), description: (b.tag || 'no alliance').slice(0, 100) })) })); return swap('Who comes off the list?', rows); }
   if (id === 'rep_brs') return finish(async () => { const b = (await listed(db)).find(q => String(q.id) === v[0]); if (!b) return 'They’re already off the list';
-    must(await db.from('rep_black').update({ off_at: new Date().toISOString(), off_by: myName }).eq('id', b.id), 'blacklist not saved'); await blackPage(tok, db); await note(tok, await loadHq(db), `✅ ${md(myName)} took ${tagged(b.name, b.tag)} off the blacklist`); return `✅ ${tagged(b.name, b.tag)} is off the blacklist`; }, true);
+    must(await db.from('rep_black').update({ off_at: new Date().toISOString(), off_by: myName }).eq('id', b.id), 'blacklist not saved'); await blackPage(tok, db); await blackSay(tok, db, b, l => '✅ ' + bn(l, 5, { d: dayOf(new Date().toISOString()) })); await note(tok, await loadHq(db), `✅ ${md(myName)} took ${tagged(b.name, b.tag)} off the blacklist`); return `✅ ${tagged(b.name, b.tag)} is off the blacklist`; }, true);
   return reply('Sorry, I don’t know that one');
 }
 // ---------- general reports: one thread per player in the reports log, and a line for the mods with who sent it ----------
@@ -303,7 +321,7 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
   const r = await loadRep(db);
   if (b.a === 'repstate') return { rep: r };
   if (b.a === 'repset') { const n = { ...r, ...b.set }; await saveRep(db, n); return { rep: n }; }
-  if (b.a === 'repdue') return await due(tok, db, !!b.force);
+  if (b.a === 'repdue') { if (r.bwait) return { black: await blackPage(tok, db), ...(await due(tok, db, !!b.force)) }; return await due(tok, db, !!b.force); }
   if (b.a === 'reptest') return { said: await submit(tok, db, r, { kind: String(b.kind || 'cara'), uid: String(b.uid), name: '376 Helper', l: 'en', tag: 'TEST', hit: 'Test player', who: 'Test', whoTag: 'TEST', note: 'Only a test of the report bot, please ignore', files: [{ url: String(b.pic), size: 1, content_type: 'image/png', filename: 'test.png' }], id: Number(b.id) || 900001 }) };
   if (b.a === 'repuntest') { // takes the 🧪 cards out of the bot's thread: tries from before the reports were open
     const m = await call(tok, 'GET', `/channels/${r.ch!.box}/messages?limit=100`), me = await call(tok, 'GET', '/users/@me'); if (!m.ok || !me.ok) throw new Error('log: ' + m.status);
@@ -336,7 +354,8 @@ export async function repOp(b: J, tok: string, db: J): Promise<J> {
     for (const l of langs(s)) { const id = posted[`${l}:rep`], ch = l === 'en' ? id : chanIn(s, l, 'rep'); if (!id || Object.keys(KIND).some(k => !(kt[k] || {})[l])) { out.push('no first post or threads: ' + l); continue; }
       const content = ['👋', ...Object.keys(KIND).map(k => `${KIND[k][0]} <#${kt[k][l]}>`), '', `🚨 <#${r.ch!.page}>`, rt(l, 0)].join('\n'); if (!b.go) { if (l === 'en') out.push(content); continue; } const m = await call(tok, 'PATCH', `/channels/${ch}/messages/${id}`, { content, allowed_mentions: none }); if (!m.ok) out.push(`${l}: ${m.status}`); }
     return { out }; }
-  if (b.a === 'repblack') return await blackPage(tok, db);
+  if (b.a === 'repblack') return await blackPage(tok, db, { langs: b.langs, ids: b.ids, force: b.force });
+  if (b.a === 'repblacksay') { const x = must<Black | null>(await db.from('rep_black').select('*').eq('gid', GID).eq('id', Number(b.id) || 0).maybeSingle(), 'blacklist'); if (!x) return { err: 'no such player' }; return await blackSay(tok, db, x, l => String((b.text || {})[l] || '')); } // an update by hand: text = {en: '…', de: '…'}
   if (b.a === 'repnames') return await names(tok, db, b.rows || []);
   if (b.a === 'repweek') { // b.dry = only the text
     if (!r.on && !b.dry) return { off: true };

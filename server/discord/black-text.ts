@@ -22,3 +22,26 @@ const R: Record<string, string> = {
 const S: Record<string, string[]> = Object.fromEntries(Object.entries(R).map(([l, t]) => [l, t.split('|')]));
 export const blackTexts = S; // for the tests
 export const blackNotice = (l: string): string => { const t = S[l] || S.en; return [`⛔ **${t[0]}**`, '', t[1], '', `**${t[2]}**`, ...t.slice(3, 6).map(x => '• ' + x), '', t[6], '', t[7], '', `**${t[8]}**`].join('\n'); };
+// the player's own post and the updates in its thread: 0 on the list since · 1 what the thread is for · 2 new name · 3 new alliance · 4 no alliance · 5 off the list
+const U: Record<string, string> = {
+  en: 'On the blacklist since {d}|New names, alliance moves and other updates about this player show up here|New name: {a} is now {b}|New alliance: {a} → {b}|no alliance|No longer on the blacklist since {d}',
+  ru: 'В чёрном списке с {d}|Здесь появляются новые имена, смена альянса и другие новости об этом игроке|Новое имя: {a} теперь {b}|Новый альянс: {a} → {b}|без альянса|Больше не в чёрном списке с {d}',
+  de: 'Auf der schwarzen Liste seit {d}|Neue Namen, Allianzwechsel und andere Updates zu diesem Spieler stehen hier|Neuer Name: {a} heißt jetzt {b}|Neue Allianz: {a} → {b}|keine Allianz|Nicht mehr auf der schwarzen Liste seit {d}',
+  fr: 'Sur la liste noire depuis le {d}|Les nouveaux noms, changements d’alliance et autres nouvelles de ce joueur apparaissent ici|Nouveau nom : {a} s’appelle maintenant {b}|Nouvelle alliance : {a} → {b}|sans alliance|N’est plus sur la liste noire depuis le {d}',
+  es: 'En la lista negra desde el {d}|Aquí aparecen los nuevos nombres, cambios de alianza y otras novedades de este jugador|Nuevo nombre: {a} ahora es {b}|Nueva alianza: {a} → {b}|sin alianza|Ya no está en la lista negra desde el {d}',
+  ja: 'ブラックリスト登録日 {d}|名前の変更、同盟の移動など、このプレイヤーの最新情報はここに載ります|名前の変更：{a} → {b}|同盟の移動：{a} → {b}|同盟なし|{d} にブラックリストから外れました',
+  uk: 'У чорному списку з {d}|Тут з’являються нові імена, зміна альянсу та інші новини про цього гравця|Нове ім’я: {a} тепер {b}|Новий альянс: {a} → {b}|без альянсу|Більше не в чорному списку з {d}',
+  pt: 'Na lista negra desde {d}|Os novos nomes, mudanças de aliança e outras novidades deste jogador aparecem aqui|Novo nome: {a} agora é {b}|Nova aliança: {a} → {b}|sem aliança|Já não está na lista negra desde {d}',
+  it: 'Nella lista nera dal {d}|Qui compaiono i nuovi nomi, i cambi di alleanza e le altre novità su questo giocatore|Nuovo nome: {a} ora è {b}|Nuova alleanza: {a} → {b}|nessuna alleanza|Non è più nella lista nera dal {d}',
+  pl: 'Na czarnej liście od {d}|Tu pojawiają się nowe nazwy, zmiany sojuszu i inne wieści o tym graczu|Nowa nazwa: {a} to teraz {b}|Nowy sojusz: {a} → {b}|bez sojuszu|Już nie na czarnej liście od {d}',
+  tr: 'Kara listeye alındı: {d}|Bu oyuncunun yeni isimleri, ittifak değişiklikleri ve diğer haberleri burada görünür|Yeni isim: {a} artık {b}|Yeni ittifak: {a} → {b}|ittifaksız|Kara listeden çıkarıldı: {d}',
+  nl: 'Op de zwarte lijst sinds {d}|Nieuwe namen, wissels van alliantie en ander nieuws over deze speler staan hier|Nieuwe naam: {a} heet nu {b}|Nieuwe alliantie: {a} → {b}|geen alliantie|Niet meer op de zwarte lijst sinds {d}',
+  sv: 'På svarta listan sedan {d}|Nya namn, byten av allians och andra nyheter om spelaren dyker upp här|Nytt namn: {a} heter nu {b}|Ny allians: {a} → {b}|ingen allians|Inte längre på svarta listan sedan {d}',
+  el: 'Στη μαύρη λίστα από {d}|Νέα ονόματα, αλλαγές συμμαχίας και άλλα νέα για αυτόν τον παίκτη εμφανίζονται εδώ|Νέο όνομα: {a} είναι πλέον {b}|Νέα συμμαχία: {a} → {b}|χωρίς συμμαχία|Εκτός μαύρης λίστας από {d}',
+  vi: 'Trong danh sách đen từ {d}|Tên mới, đổi liên minh và tin khác về người chơi này sẽ hiện ở đây|Tên mới: {a} giờ là {b}|Liên minh mới: {a} → {b}|không có liên minh|Không còn trong danh sách đen từ {d}',
+  zh: '{d} 列入黑名单|这位玩家的新名字、更换联盟和其他动态都会发在这里|新名字：{a} 现在叫 {b}|新联盟：{a} → {b}|无联盟|{d} 已移出黑名单',
+  ko: '{d}부터 블랙리스트|이 플레이어의 새 이름, 연맹 이동 등 소식이 여기에 올라와요|새 이름: {a} → {b}|새 연맹: {a} → {b}|연맹 없음|{d}부터 블랙리스트에서 제외됐어요',
+};
+const N: Record<string, string[]> = Object.fromEntries(Object.entries(U).map(([l, t]) => [l, t.split('|')]));
+export const blackNews = N; // for the tests
+export const bn = (l: string, n: number, v: Record<string, string> = {}): string => (N[l] || N.en)[n].replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
