@@ -1,5 +1,5 @@
-// Server 376 after the tidy-up (Ellie's layout, 29 Dec 2026): 15 translated channels in 4 categories, the same set in all 16 languages.
-// Ellie closed the questions channel on 30 Dec: game questions go in general, Discord help in the help channel (help.ts)
+// Server 376 after the tidy-up (Blue's layout, 29 Dec 2026): 15 translated channels in 4 categories, the same set in all 16 languages.
+// Blue closed the questions channel on 30 Dec: game questions go in general, Discord help in the help channel (help.ts)
 // from = the channel that is renamed, so its old messages stay. No 'from' = made new.
 // see / talk / reply = the groups that may read / write / only answer in threads (only for channels whose rights change; the others keep the rights they have).
 export type Chan = { key: string; cat: string; icon: string; en: string; from?: string; forum?: boolean; see?: string; talk?: string; reply?: string };
@@ -7,7 +7,7 @@ export const LAYOUT: Chan[] = [
   { key: 'ann', cat: 'server', icon: '📢', en: 'announcements', from: '1553468158667661323' },
   { key: 'nap', cat: 'server', icon: '☮️', en: 'nap', from: '1575245630065090570' },
   { key: 'rep', cat: 'server', icon: '📒', en: 'reports-log', from: '1580576734594469941', forum: true, see: 'PR', talk: '', reply: 'R' }, // Blankie's sanctuary-and-resource-attacks forum
-  { key: 'ply', cat: 'server', icon: '📝', en: 'player-reports', forum: true, see: 'PR', talk: '', reply: 'R' }, // Ellie, 30 Dec: "player reports should have their own channel with threads". Made by rep.ts (repply)
+  { key: 'ply', cat: 'server', icon: '📝', en: 'player-reports', forum: true, see: 'PR', talk: '', reply: 'R' }, // Blue, 30 Dec: "player reports should have their own channel with threads". Made by rep.ts (repply)
   { key: 'black', cat: 'server', icon: '⛔', en: 'blacklist', from: '1553474956761895034', see: 'PR', talk: '' }, // enemy-list
   { key: 'plan', cat: 'server', icon: '🏰', en: 'kvk-plan', from: '1567685564491235401', see: 'K', talk: 'M' },
   { key: 'guide', cat: 'guides', icon: '📚', en: 'guides', from: '1579964037247148244', forum: true, see: 'P', talk: 'R' }, // Blankie's hero-guides-new forum
@@ -23,10 +23,10 @@ export const LAYOUT: Chan[] = [
 // the groups that open channels. P and R are the roles people have today, the other four are new
 export const GROUPS2: Record<string, string> = { P: 'Player', R: 'R5/R4', F: 'R5', L: 'Leader', K: 'KvK', M: 'KvK leader' };
 export const CATS2 = ['server', 'guides', 'leaders', 'chat'];
-// categories in small caps (Ellie, 29 Dec: "categories in small caps ykwim. the usual discord stuff"). Accents stay; scripts without small caps keep their capitals
+// categories in small caps (Blue, 29 Dec: "categories in small caps ykwim. the usual discord stuff"). Accents stay; scripts without small caps keep their capitals
 const SC: Record<string, string> = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c, i) => [c, [...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'][i]]));
 export const small = (s: string) => s.replace(/đ/gi, 'ᴆ').replace(/ł/gi, 'ᴌ').replace(/ß/g, 'ss').replace(/ı/g, 'i').normalize('NFD').replace(/[A-Z]/gi, c => SC[c.toUpperCase()]).normalize('NFC');
-// channels too, with ・ between the words, like DEN and PRSM (Ellie: "category yes but alswo channel titles")
+// channels too, with ・ between the words, like DEN and PRSM (Blue: "category yes but alswo channel titles")
 export const title = (s: string) => small(s.replace(/-+/g, '・'));
 export const EN_CATS: Record<string, string> = { server: small('SERVER'), guides: small('GUIDES'), leaders: small('LEADERS'), chat: small('CHAT'), mods: small('MODS'), archive: small('ARCHIVE') };
 const row = (names: string, cats: string) => ({ names: Object.fromEntries(names.split('|').map((n, i) => [LAYOUT[i].key, LAYOUT[i].icon + title(n)])) as Record<string, string>, cats: Object.fromEntries(cats.split('|').map((n, i) => [CATS2[i], small(n)])) as Record<string, string> });

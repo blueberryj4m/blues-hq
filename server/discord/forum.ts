@@ -1,4 +1,4 @@
-// Server 376's guides forum (Ellie, 29 Dec 2026: "set them up with category tags like i have in my discord, not with threads called war guides etc.
+// Server 376's guides forum (Blue, 29 Dec 2026: "set them up with category tags like i have in my discord, not with threads called war guides etc.
 // just have them be named properly and have them tagged accordingly", "make sure every language matches too").
 // Every language has a real forum with the same tags and the same guides. BabelBot can only link a forum to a normal channel, so each language's old
 // channel stays behind the scenes as BabelBot's feed, and this file carries new posts and replies between the feed and the forum.

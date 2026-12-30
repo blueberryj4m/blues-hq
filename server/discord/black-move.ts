@@ -1,6 +1,6 @@
-// Server 376's blacklist. Ellie, 30 Dec 2026: "add all the related messages for each blacklisted player to the relevant player thread and get rid of them on the main blacklist channel".
+// Server 376's blacklist. Blue, 30 Dec 2026: "add all the related messages for each blacklisted player to the relevant player thread and get rid of them on the main blacklist channel".
 // Op 'repmove': { id: player, ids: [posts in the main channel], th: [old threads about them], go } copies them into the player's own thread in the order they were written: who, when, the text and the pictures (sent again as files,
-// because Discord drops an upload together with its post). Safe to run again, it goes on where it stopped (app_kv 'bl376'). { check: true } counts text and pictures on both sides. { drop: [ids], go } takes a post off the main channel, only when its copy is there ({ nocopy: [ids] } = Ellie said yes to losing that one).
+// because Discord drops an upload together with its post). Safe to run again, it goes on where it stopped (app_kv 'bl376'). { check: true } counts text and pictures on both sides. { drop: [ids], go } takes a post off the main channel, only when its copy is there ({ nocopy: [ids] } = Blue said yes to losing that one).
 // { from: [[channel, post]] } = posts from other channels. A player who isn't on the blacklist goes to their thread in the reports log instead (rep.ts, { gen: report }).
 // Which posts belong to whom isn't in this public file.
 import { big, call, GID } from './lang.ts';

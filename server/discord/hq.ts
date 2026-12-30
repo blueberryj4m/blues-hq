@@ -1,4 +1,4 @@
-// Server 376's home page (start-here), representatives page and KvK sign-up. Ellie, 29 Dec 2026: "some home page with the select a language and your
+// Server 376's home page (start-here), representatives page and KvK sign-up. Blue, 29 Dec 2026: "some home page with the select a language and your
 // alliance and role and what not and it does all the renaming and all the roles". An R5 + 4 R4s per alliance speak for it; only the R5 swaps them.
 // People: interactions whose custom_id starts with "hq_". Upkeep: ops starting with "hq". Does nothing until app_kv 'hq376' has on: true.
 // A choice on the home page never opens anything by itself: members are let in by their alliance's leaders or a mod, R4s by their R5, R5s by a mod.
@@ -33,7 +33,7 @@ const T: Record<string, string[]> = {
   zh: ['名字和联盟', '选择你的联盟', '不在列表中', '你在{t}是什么职位？', '成员', '你的名字', '游戏内名字', '✅ 已保存！还需要{t}的领袖或管理员批准', '✅ 全部完成，{n}', '我无法修改你的名字，请自己改成 {n}', '联盟标签'],
   ko: ['이름과 연맹', '연맹을 선택하세요', '목록에 없어요', '{t}에서 직책이 뭐예요?', '멤버', '이름', '게임 속 이름', '✅ 저장했어요! {t} 리더나 관리자가 승인해야 해요', '✅ 준비 완료, {n}', '이름을 바꿀 수 없어요. {n}(으)로 바꿔 주세요', '연맹 태그'],
 };
-// the button above the alliance menus that opens a box to type in (Ellie, 30 Dec: "a drop down list? that i can type in at the top?")
+// the button above the alliance menus that opens a box to type in (Blue, 30 Dec: "a drop down list? that i can type in at the top?")
 const FIND: Record<string, string> = { en: 'Type the alliance', ru: 'Ввести альянс', de: 'Allianz eintippen', fr: 'Taper l’alliance', es: 'Escribir la alianza', ja: '同盟を入力', uk: 'Ввести альянс', pt: 'Escrever a aliança', it: 'Scrivi l’alleanza', pl: 'Wpisz sojusz', tr: 'İttifakı yaz', nl: 'Alliantie typen', sv: 'Skriv alliansen', el: 'Γράψε τη συμμαχία', vi: 'Nhập liên minh', zh: '输入联盟', ko: '동맹 입력' };
 export const findLabel = (l: string) => FIND[l] || FIND.en;
 export const say = (l: string, n: number, v: Record<string, string> = {}) => (T[l] || T.en)[n].replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
@@ -72,7 +72,7 @@ const saveHq = async (db: J, h: Hq) => must(await db.from('app_kv').upsert({ k: 
 export const person = async (db: J, id: string): Promise<Person | null> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).eq('discord_id', id).maybeSingle(), 'person');
 export const people = async (db: J): Promise<Person[]> => must<J>(await db.from('hq_people').select('*').eq('gid', GID).limit(5000), 'people') || [];
 export const allies = async (db: J): Promise<Ally[]> => (must<J>(await db.from('hq_ally').select('*').eq('gid', GID).limit(500), 'alliances') || []).sort((x: Ally, y: Ally) => x.rank - y.rank || (x.tag < y.tag ? -1 : 1));
-// A to Z for the lists people pick from (Ellie, 29 Dec), capitals and look-alike letters don't matter, tags that start with a number come last
+// A to Z for the lists people pick from (Blue, 29 Dec), capitals and look-alike letters don't matter, tags that start with a number come last
 export const byTag = (al: Ally[]) => { const k = (a: Ally) => { const t = tagKey(a.tag); return (/^\p{L}/u.test(t) ? '0' : '1') + t; }; return [...al].sort((x, y) => { const p = k(x), q = k(y); return p < q ? -1 : p > q ? 1 : x.rank - y.rank; }); };
 // Discord's menus hold 25 lines and have no search. So: the best ranked 100 in up to 4 menus that keep a letter together, and a search box for all of them
 export function allyMenus(list: Ally[], id: (n: number) => string): J[] {
@@ -132,7 +132,7 @@ export async function hqSync(tok: string, db: J, ids?: string[], dry = false): P
 }
 
 // ---------- nobody knows who they are yet ----------
-// Ellie, 29 Dec: "for anyone unidentified, send them a discord message asking them to confirm and don't let them view any channels". One role closes every channel but
+// Blue, 29 Dec: "for anyone unidentified, send them a discord message asking them to confirm and don't let them view any channels". One role closes every channel but
 // start-here. It goes once a leader or a mod says yes in access-requests (hqSync), or a mod gives them Player. New people get it from 'greet' while lock.on is set
 const HI = '👋 Hi, this is 376 Helper, the bot of the Server 376 Discord for Last Asylum\n\nWe don’t know which alliance you’re in yet, so the channels are hidden for you until you’ve confirmed who you are\n\n1. Open start-here with the button below\n2. Tap **Name and alliance**\n3. Pick your alliance and role, then type your in-game name\n\nOnce a leader from your alliance or a mod says yes, your channels open. If you get stuck, message one of the mods there';
 const setLock = async (db: J, f: (k: Lock) => void): Promise<Lock> => { const h = await loadHq(db), k: Lock = h.lock || {}; f(k); await saveHq(db, { ...h, lock: k }); return k; };
@@ -162,7 +162,7 @@ async function lockOp(b: J, tok: string, db: J): Promise<J> {
     who.push([id, m.j.nick || m.j.user.global_name || m.j.user.username, had.length, bad, sees]); }
   return { role: k.role, shut, fail, who };
 }
-// the public list: a card with a small box per alliance that has someone here, A to Z, then how an R5 picks their R4s (Ellie: "set out a little nicer so its easier to read", "where do ppl allocate their nominated r4s")
+// the public list: a card with a small box per alliance that has someone here, A to Z, then how an R5 picks their R4s (Blue: "set out a little nicer so its easier to read", "where do ppl allocate their nominated r4s")
 export function pageCards(ps: Person[], al: Ally[], lead = ''): J[] {
   const here = byTag(al.filter(a => !a.blocked && ps.some(p => p.ok && p.tag === a.tag))), bossOf = (a: Ally) => ps.find(p => p.discord_id === a.boss);
   const box = (a: Ally) => { const b = bossOf(a), off = b && b.rank !== 'R5' ? ps.find(p => p.ok && p.tag === a.tag && p.rank === 'R5') : undefined, r4 = leadsOf(ps, a).filter(p => p !== off).map(p => md(p.name)); // off: their R5 is here but away, so an R4 stands in (mvDX, 30 Dec)
@@ -172,7 +172,7 @@ export function pageCards(ps: Person[], al: Ally[], lead = ''): J[] {
     out.push({ ...(n ? {} : { title, description }), color, fields }); } return out; };
   const cards = [...part('🛡️ Who speaks for each alliance', '👑 R5\n⭐ R4 in charge, because their R5 is away or isn’t on here\n🛡️ Their R4s, up to 4\n⚔️ In for KvK\n\nA to Z, with the server rank next to the name', 0xC8A27A, here.filter(bossOf)),
     ...part('❔ Nobody in charge yet', 'Ask a mod to put one of you in charge, then you can pick your R4s', 0xE0A030, here.filter(a => !bossOf(a)))];
-  // Ellie, 30 Dec: "i want a spot on reps where it shows what alliances don’t have representation"
+  // Blue, 30 Dec: "i want a spot on reps where it shows what alliances don’t have representation"
   const gone = byTag(al.filter(a => !a.blocked && a.rank < 900 && !ps.some(p => p.ok && p.tag === a.tag))), lines: string[] = []; let at = '';
   for (const a of gone) { const c = [...tagKey(a.tag)][0] || '#', k = /\p{L}/u.test(c) ? c : '0'; const t = `**${md(a.tag)}** #${a.rank}`; if (k === at) lines[lines.length - 1] += ' · ' + t; else lines.push(t); at = k; }
   if (gone.length) cards.push({ title: `🚫 Not represented yet (${gone.length})`, description: `These alliances have nobody on this Discord. Know someone there? Invite them\n\n${lines.join('\n')}`.slice(0, 4000), color: 0xB4483C, fields: [] });
@@ -327,12 +327,12 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'hqsync') return h.on || b.dry ? await hqSync(tok, db, b.ids, !!b.dry) : { off: true };
   if (b.a === 'hqpage') return await hqPage(tok, db);
   if (b.a === 'hqlock') return await lockOp(b, tok, db); // {ids} closes everything but start-here for them · {dm} asks them to confirm · {undo, ids} · a dry run without go
-  if (b.a === 'hqcards') { // requests that were answered but still show their buttons (Ellie, 30 Dec: the button goes away once someone accepts): the card says how it ended instead. b.of = { card: person } writes a card again after something changed
+  if (b.a === 'hqcards') { // requests that were answered but still show their buttons (Blue, 30 Dec: the button goes away once someone accepts): the card says how it ended instead. b.of = { card: person } writes a card again after something changed
     const r = await call(tok, 'GET', `/channels/${h.req}/messages?limit=100`); if (!r.ok) throw new Error('requests: ' + r.status); const ps = await people(db), out: J[] = [];
     for (const m of r.j as J[]) { const c = (m.components || []).flatMap((q: J) => q.components || []).find((q: J) => String(q.custom_id).startsWith('hq_ok:')), of = (b.of || {})[m.id] || (c && c.custom_id.slice(6)); if (!of) continue; const p = ps.find(q => q.discord_id === of); if (p && p.ptag && p.card === m.id) continue;
       const text = p && p.ok ? inNow(p) : 'This one is already answered', q = b.go ? await call(tok, 'PATCH', `/channels/${h.req}/messages/${m.id}`, { content: text, components: [], allowed_mentions: none }) : null; out.push([m.id, text, q && q.status]); }
     return { out }; }
-  if (b.a === 'hqput') { // puts people in by hand after Ellie's yes, the same way a mod's yes does. b.list = [[discord_id, tag, 'M' | 'R4' | 'R5', name]]. An R5 takes over their alliance. A dry run without go
+  if (b.a === 'hqput') { // puts people in by hand after Blue's yes, the same way a mod's yes does. b.list = [[discord_id, tag, 'M' | 'R4' | 'R5', name]]. An R5 takes over their alliance. A dry run without go
     const out: J[] = [], ids: string[] = [], names: [string, string][] = [];
     for (const [id, tag, rank, name] of b.list as string[][]) { const al = await allies(db), a = al.find(q => q.tag === tag), m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`), ps = await people(db), was = ps.find(p => p.discord_id === id);
       if (!a || a.blocked || !m.ok || !RANK[rank]) { out.push([id, name, 'left alone']); continue; }
@@ -366,7 +366,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
         for (const u of v.j.users as J[]) { const p = ps.find(q => q.discord_id === u.id); votes.push([an.answer_id, u.username, p ? p.name : '', p ? p.tag : '', al.some(a => a.boss === u.id) ? 'voice' : 'extra']); } }
       out.push({ id: m.id, by: m.author.username, at: m.timestamp, q: m.poll.question.text, answers: m.poll.answers.map((q: J) => [q.answer_id, q.poll_media.text]), ends: m.poll.expiry, done: !!(m.poll.results || {}).is_finalized, votes }); }
     return { polls: out }; }
-  if (b.a === 'hqleads') { // reads only: can every leader on our list open every leader chat, in English and in their own language, and does nobody else see one? (Ellie, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats")
+  if (b.a === 'hqleads') { // reads only: can every leader on our list open every leader chat, in English and in their own language, and does nobody else see one? (Blue, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats")
     const s = await loadState(db), ps = (await people(db)).filter(p => p.ok), al = Object.fromEntries((await allies(db)).map(a => [a.tag, a])), pk = must<J[]>(await db.from('lang_pick').select('discord_id, lang').eq('gid', GID).limit(5000), 'languages') || [];
     const [r, ro, ch] = [await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`), await call(tok, 'GET', `/guilds/${GID}/roles`), await call(tok, 'GET', `/guilds/${GID}/channels`)]; if (!r.ok || !ro.ok || !ch.ok) throw new Error(`leads: ${r.status}/${ro.status}/${ch.status}`);
     const perms: Record<string, bigint> = Object.fromEntries((ro.j as J[]).map(q => [q.id, big(q.permissions)])), ids = s.ids || {}, chans = ch.j as J[];
@@ -388,7 +388,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     const adm = new Set((ro.j as J[]).filter(q => big(q.permissions) & 8n).map(q => q.id)), list = (r.j as J[]).filter(m => !m.user.bot).map(m => { const p = ps.find(q => q.discord_id === m.user.id), nick = m.nick || m.user.global_name || m.user.username, read = parseNick(nick);
       return { id: m.user.id, nick, shown: m.user.global_name || '', user: m.user.username, tag: p ? p.tag : null, rank: p ? p.rank : null, name: p ? p.name : null, ok: !!(p && p.ok), admin: (m.roles as string[]).some(q => adm.has(q)), roles: (m.roles as string[]).filter(q => ['1553485742695776256', '1553483948309614773', h.lock && h.lock.role].includes(q)).length, fits: !!(p && read && tagKey(read.tag) === tagKey(p.tag) && read.rank === p.rank) }; });
     return { total: list.length, odd: list.filter(x => !x.fits || !x.ok || !x.tag) }; }
-  if (b.a === 'hqnick') { // everyone who is let in gets the same name format (Ellie, 30 Dec: "Change everyone's nicknames to match the format"): [DEN - R4] Name, or [DEN] Name for members, from our list. b.skip = ids left alone, b.fix = { id: name } where our list has the name wrong. The old names are kept in app_kv 'hq376_nicks'. A dry run without go
+  if (b.a === 'hqnick') { // everyone who is let in gets the same name format (Blue, 30 Dec: "Change everyone's nicknames to match the format"): [DEN - R4] Name, or [DEN] Name for members, from our list. b.skip = ids left alone, b.fix = { id: name } where our list has the name wrong. The old names are kept in app_kv 'hq376_nicks'. A dry run without go
     const ps = await people(db), r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status); const out: J[] = [], t0 = Date.now(); let more = false;
     const d = must<J>(await db.from('app_kv').select('v').eq('k', 'hq376_nicks').maybeSingle(), 'nicks'), old: Record<string, string> = (d && d.v) || {}, todo: [string, string, string][] = [];
     for (const p of ps) { const m = (r.j as J[]).find(q => q.user.id === p.discord_id); if (!m || !p.ok || !p.tag || (b.skip || []).includes(p.discord_id)) continue; const name = (b.fix || {})[p.discord_id] || p.name;
@@ -397,7 +397,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     must(await db.from('app_kv').upsert({ k: 'hq376_nicks', v: { ...Object.fromEntries(todo.map(x => [x[0], x[1]])), ...old }, updated_at: new Date().toISOString() }), 'nicks not saved');
     for (const [id, was, nick] of todo) { if (Date.now() - t0 > 80e3) { more = true; break; } out.push([was, nick, await rename(tok, id, nick)]); }
     return { done: out.filter(x => x[2]).length, failed: out.filter(x => !x[2]), more }; }
-  if (b.a === 'hqwait') { // reads only: everyone who isn't let in yet, and which player on the tracker they look like (Ellie, 29 Dec: "go through who still needs access and see if it matches up with any players and accept if all good"). hqput lets them in
+  if (b.a === 'hqwait') { // reads only: everyone who isn't let in yet, and which player on the tracker they look like (Blue, 29 Dec: "go through who still needs access and see if it matches up with any players and accept if all good"). hqput lets them in
     const ps = await people(db), al = await allies(db), r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status); const out: J[] = [];
     for (const m of r.j as J[]) { const p = ps.find(q => q.discord_id === m.user.id); if (m.user.bot || (p && p.ok && !p.ptag)) continue; const roles = (m.roles || []).map(String), nick = String(m.nick || m.user.global_name || m.user.username), read = parseNick(nick);
       const said = p && p.ptag ? { tag: p.ptag, rank: p.prank, name: p.name } : null, tries = [...new Set([said ? said.name : '', read ? read.name : '', nick, m.user.global_name || '', m.user.username].map(tagKey).filter(k => k.length >= 3))];
@@ -414,7 +414,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     const q = await call(tok, 'PATCH', `/guilds/${GID}/members/@me`, { avatar }); return { status: q.status, avatar: q.ok ? q.j.avatar : q.j, account: q.ok ? q.j.user && q.j.user.avatar : null }; }
   if (b.a === 'hqnote') { // a line for the mods in mods-log, pings nobody. b.id changes one of our own posts there instead
     const m = { content: String(b.text || '').slice(0, 2000), allowed_mentions: none, flags: 4 }, r = b.id ? await call(tok, 'PATCH', `/channels/${h.log}/messages/${b.id}`, m) : await call(tok, 'POST', `/channels/${h.log}/messages`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
-  if (b.a === 'hqsay') { // one message from the bot that Ellie asked for: { ch, text, reply?: a message it answers, id?: one of our own to change, go }. Only the person it answers is pinged
+  if (b.a === 'hqsay') { // one message from the bot that Blue asked for: { ch, text, reply?: a message it answers, id?: one of our own to change, go }. Only the person it answers is pinged
     const to = b.reply ? await call(tok, 'GET', `/channels/${b.ch}/messages/${b.reply}`) : null; if (to && !to.ok) return { err: to.status }; if (!b.go) return { to: to && [to.j.author.username, String(to.j.content).slice(0, 80)], text: String(b.text) };
     const m = { content: String(b.text).slice(0, 2000), flags: 4, allowed_mentions: { parse: [], replied_user: !!b.reply && !b.id }, ...(b.reply && !b.id ? { message_reference: { message_id: String(b.reply) } } : {}) }, r = await call(tok, b.id ? 'PATCH' : 'POST', `/channels/${b.ch}/messages${b.id ? '/' + b.id : ''}`, m); return { ok: r.ok, id: r.j && r.j.id, err: r.ok ? undefined : r.j }; }
   if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }, b.fix = { discord_id: [tag, rank, name] } for names that can't be read. Says what it would do unless b.save

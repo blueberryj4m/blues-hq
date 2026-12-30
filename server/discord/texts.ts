@@ -57,7 +57,7 @@ export function announcement(l: string, ids: Record<string, string>, home: strin
 }
 export const HOME_INTRO = 'Welcome to Server 376. Pick your language, alliance and role, type your in-game name, and we’ll set up the rest';
 export const archiveNote = (to: string) => `📦 This chat is archived so you can still read it. The new place is ${to}`;
-// The guides forum took over 5 old channels: each gets a thread that lists its guides (Ellie, 29 Dec: "all forums should have threads for each channel they swallowed").
+// The guides forum took over 5 old channels: each gets a thread that lists its guides (Blue, 29 Dec: "all forums should have threads for each channel they swallowed").
 // per language: the 5 names in the order of SWALLOWED, the line above the list, the line for the old channel
 export const SWALLOWED: { key: string; icon: string; tag: string; old?: string; from: string[]; also?: string[] }[] = [
   { key: 'general', icon: '📚', tag: 'Getting started', old: '1553474129212997667', from: ['1553474129212997667'] },

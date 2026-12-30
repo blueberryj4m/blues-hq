@@ -1,4 +1,4 @@
-// Server 376's help channel (Ellie, 30 Dec 2026: "can there maybe be a channel where people can ask u permissions questions/ help?"): buttons with the common questions,
+// Server 376's help channel (Blue, 30 Dec 2026: "can there maybe be a channel where people can ask u permissions questions/ help?"): buttons with the common questions,
 // answered by the bot from what it knows about the person who taps, in their language, and "Ask a mod" for the rest. A mod answers from the card in mod-reports and the bot passes it on in a private message.
 import { big, call, GID, LANGS, loadState, type State } from './lang.ts';
 import { allies, loadHq, md, nextLabel, nickFor, oneLine, people, person } from './hq.ts';

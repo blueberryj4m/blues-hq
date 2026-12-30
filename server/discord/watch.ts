@@ -1,6 +1,6 @@
-// Server 376: the daily look at the whole Discord. Ellie, 30 Dec 2026: "every refresh alongside w checking things, you can check that everything is updated on the disc,
+// Server 376: the daily look at the whole Discord. Blue, 30 Dec 2026: "every refresh alongside w checking things, you can check that everything is updated on the disc,
 // like if new channels were added or ppl etc. make sure permissions are okay all that jazz". Op 'watch' only reads and says what is different since the last save;
-// {save: true} makes today the new "last time", {fine: [...]} = lines of 'odd' that are meant to be so. Fixing is done with the other ops, or by Ellie.
+// {save: true} makes today the new "last time", {fine: [...]} = lines of 'odd' that are meant to be so. Fixing is done with the other ops, or by Blue.
 import { allTwins, big, call, effective, GID, GROUPS, isOurs, loadState, P } from './lang.ts';
 import { loadHq, people } from './hq.ts';
 import { HOMES } from './move.ts';
@@ -27,7 +27,7 @@ export async function watchOp(b: J, tok: string, db: J): Promise<J> {
   // who can see it: @everyone, or the roles that open it. Admins always can
   const opens = (c: J) => effective([], c.permission_overwrites || [], perms) & P.VIEW ? ['@everyone'] : ro.filter(r => r.id !== GID && !isAdm(r.id) && !twins.has(r.id) && !(r.tags && r.tags.bot_id) && effective([r.id], c.permission_overwrites || [], perms) & P.VIEW).map(r => r.name);
   const byName = (c: J) => (c.permission_overwrites as J[] || []).filter(o => o.type === 1 && big(o.allow) & P.VIEW && !me.some(m => m.user.id === o.id && m.user.bot)).map(o => n(o.id));
-  // the rooms whose rights Ellie decided: nobody else may see or write there
+  // the rooms whose rights Blue decided: nobody else may see or write there
   const odd: string[] = [], ids = s.ids || {}, group = Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.name]));
   const room = (id: string, label: string, see: string) => { const c = ch.find(x => x.id === id); if (!c) { odd.push(`${label}: the channel is gone`); return; } const ok = [...see].map(k => names[(GROUPS[k] || {}).id] || group[k]);
     for (const x of opens(c)) if (!ok.includes(x)) odd.push(`${label}: ${x} can see it`); for (const x of byName(c)) odd.push(`${label}: ${x} can see it by name`);

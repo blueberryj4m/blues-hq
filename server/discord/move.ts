@@ -1,4 +1,4 @@
-// The Server 376 tidy-up of 29 Dec 2026 (Ellie: "i dont want any info gone. put all the chats ... under an archived english category").
+// The Server 376 tidy-up of 29 Dec 2026 (Blue: "i dont want any info gone. put all the chats ... under an archived english category").
 // Every step says what it would do; it only does it with go: true, and every step is safe to run again.
 import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
 import { hqOp, loadHq } from './hq.ts';
@@ -129,7 +129,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       const hid = (p.hid || []).filter((x: string) => !off(x)), named = (p.named || []).filter((x: string) => !off(x)); if (hid.length === (p.hid || []).length && named.length === (p.named || []).length) continue; cleaned++; if (go) { const r = await db.from('lang_pick').update({ hid, named }).eq('gid', GID).eq('discord_id', p.discord_id); if (r.error) throw new Error(r.error.message); } }
     return { out, todo, cleaned };
   }
-  if (a === 'mvread') { // nobody types in the archive any more (Ellie, 29 Dec: "don't let anyone type on the archived chats"). Who can read what stays as it is. Admins can't be stopped, Discord always lets them
+  if (a === 'mvread') { // nobody types in the archive any more (Blue, 29 Dec: "don't let anyone type on the archived chats"). Who can read what stays as it is. Admins can't be stopped, Discord always lets them
     const w = await read(), out: string[] = [], fail: string[] = [];
     for (const c of w.ch) { if (c.id !== HOMES.archive && c.parent_id !== HOMES.archive) continue; const ow = c.permission_overwrites as Ow[], n = readOnly(ow, w.bots); if (rows(n) === rows(ow)) continue;
       const who = ow.filter(x => !w.bots.includes(x.id) && big(x.allow) & TALK).length; out.push(`${c.name}${who ? `: ${who} could write by a rule of their own` : ''}`); if (go) { const r = await call(tok, 'PATCH', `/channels/${c.id}`, { permission_overwrites: n }, 'Archive is read only'); if (!r.ok) fail.push(`${c.name}: ${r.status}`); } }
@@ -173,7 +173,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       if (forum && a === 'mvintro') await call(tok, 'PATCH', `/channels/${r.j.id}`, { flags: 2 }); }
     await put(db, 'mv376', { ...(await loadMv(db)), posted }); return { sent: n, fail, left: jobs.filter(j => !posted[j.k]).length };
   }
-  if (a === 'mvask') { // the questions channel closed (Ellie, 30 Dec: "general questions abt the game they can ask in the general chat"): our own posts that still point at it now point at general. Edits only, pings nobody
+  if (a === 'mvask') { // the questions channel closed (Blue, 30 Dec: "general questions abt the game they can ask in the general chat"): our own posts that still point at it now point at general. Edits only, pings nobody
     const old = String(b.old), id = ids(), copy = (b.copies || {}) as Record<string, string>, posted = m.posted || {}, out: J[] = [];
     const jobs = [...['en', ...(s.langs || [])].map(l => ({ k: 'say:' + l, l, ch: l === 'en' ? id.ann : ((s.chans || {})[l] || {})[id.ann] })), ...Object.entries(ARCHIVE).filter(x => x[1] === 'gen').map(([x]) => ({ k: 'arch:' + x, l: 'en', ch: x }))];
     for (const j of jobs) { if (left() < 5e3) { out.push(['more']); break; } if (!posted[j.k]) continue; const at = `/channels/${j.ch}/messages/${posted[j.k]}`, r = await call(tok, 'GET', at), from = `<#${j.l === 'en' ? old : copy[j.l]}>`; if (!r.ok) { out.push([j.k, r.status]); continue; }
@@ -182,7 +182,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       out.push([j.k, go ? (await call(tok, 'PATCH', at, { content: text, allowed_mentions: { parse: [] } })).status : text.split('\n').find(q => q.includes(`<#${gen}>`))]); }
     return { out };
   }
-  if (a === 'mvcaps') { // the English channel names in small caps, words apart with ・ (Ellie: "category yes but alswo channel titles"). The language copies follow with 'fit'. b.skip = ids to leave alone
+  if (a === 'mvcaps') { // the English channel names in small caps, words apart with ・ (Blue: "category yes but alswo channel titles"). The language copies follow with 'fit'. b.skip = ids to leave alone
     const w = await read(), flags = /^\p{RI}\p{RI}/u, cat = Object.fromEntries(w.ch.filter(c => c.type === 4).map(c => [c.id, c.name])), skip = (b.skip || []) as string[], out: string[] = []; let more = 0, fail = '';
     for (const c of w.ch) { if (c.type === 4 || skip.includes(c.id) || flags.test(cat[c.parent_id] || '')) continue; const n = title(c.name); if (n === c.name) continue;
       if (go && left() < 8e3) { more++; continue; }

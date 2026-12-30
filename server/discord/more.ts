@@ -1,4 +1,4 @@
-// The 9 languages from Ellie's old server that Server 376 didn't have yet. Discord stops at 500 channels and a full language takes 37,
+// The 9 languages from Blue's old server that Server 376 didn't have yet. Discord stops at 500 channels and a full language takes 37,
 // so these get the 14 main chats only; everything else stays in English for the people who pick them.
 export const MAIN = ['1553468158667661323', '1553473012555055155', '1565794525820100668', '1575245630065090570', '1577160477845233846', // news
   '1553474129212997667', '1553474240978747412', '1577707686957551736', '1579553658952097953', // game

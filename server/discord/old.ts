@@ -1,6 +1,6 @@
-// Server 376: copies older messages into the language channels (Ellie, 25 Dec 2026: "can u make it so every language channel
+// Server 376: copies older messages into the language channels (Blue, 25 Dec 2026: "can u make it so every language channel
 // has all the messages prev too", then "maybe only do the last 7 days"; guides in full: "recreate the guides in their language").
-// Steps: 'oldread' saves the messages in lang_old, a page in Ellie's own Chrome translates them (langJob), 'oldpost' posts them.
+// Steps: 'oldread' saves the messages in lang_old, a page in Blue's own Chrome translates them (langJob), 'oldpost' posts them.
 // Hand-written guide translations (lang_old_tr by = 'hand') are never overwritten by the automatic ones.
 import { big, call, CHANS, FORUMS, GID, KEEP, LANGS, loadState } from './lang.ts';
 // deno-lint-ignore no-explicit-any

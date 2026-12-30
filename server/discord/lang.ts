@@ -70,13 +70,13 @@ export let CHANS: [string, Record<string, string>][] = [
   ['1578804044775039057', { ru: 'праздничное-веселье', de: 'festlicher-spaß', fr: 'fêtes-pour-tous', es: 'diversión-festiva', ja: 'お祭り広場', uk: 'святкові-веселощі', pt: 'diversão-festiva' }],
   ['1582405634530349148', { ru: 'топ-10', de: 'top-10', fr: 'top-10', es: 'top-10', ja: 'トップ10', uk: 'топ-10', pt: 'top-10' }],
 ];
-// forums, copied only once Ellie says so (op 'build' with forums:true). Tested 25 Dec 2026: BabelBot can't copy a forum into a forum, but a forum
+// forums, copied only once Blue says so (op 'build' with forums:true). Tested 25 Dec 2026: BabelBot can't copy a forum into a forum, but a forum
 // into a normal channel works both ways, each post becoming a thread. Leaders can write in the threads but not start posts, same as in the originals.
 export let FORUMS: [string, Record<string, string>][] = [
   ['1579950321453633576', { ru: 'форум-r4-r5', de: 'r4-r5-forum', fr: 'forum-r4-r5', es: 'foro-r4-r5', ja: 'r4-r5フォーラム', uk: 'форум-r4-r5', pt: 'fórum-r4-r5' }],
   ['1579859380034216048', { ru: 'стратегия-квк', de: 'kvk-strategie', fr: 'stratégie-kvk', es: 'estrategia-kvk', ja: 'kvk戦略', uk: 'стратегія-квк', pt: 'estratégia-kvk' }],
 ];
-// the same categories as the originals (Ellie, 25 Dec 2026: "make sure you replicate the categories too"), in the order they stand on the server
+// the same categories as the originals (Blue, 25 Dec 2026: "make sure you replicate the categories too"), in the order they stand on the server
 export let CATS: { key: string; names: Record<string, string>; ch: string[] }[] = [
   { key: 'news', names: { ru: '1️⃣ Объявления сервера', de: '1️⃣ Server-Ankündigungen', fr: '1️⃣ Annonces du serveur', es: '1️⃣ Anuncios del servidor', ja: '1️⃣ サーバーのお知らせ', uk: '1️⃣ Оголошення сервера', pt: '1️⃣ Anúncios do servidor' },
     ch: ['1553468158667661323', '1553473012555055155', '1565794525820100668', '1575245630065090570', '1577160477845233846'] },
@@ -277,7 +277,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     const self = roles.find(r => r.tags && r.tags.bot_id === String(me.j.id)), babel = roles.find(r => r.tags && r.tags.bot_id === '1345392991413735434');
     if (!self || !babel) throw new Error('bot role missing: ' + (!self ? 'ours' : 'BabelBot'));
     // Discord only shows a bot the channels it can open, and ours stays out of the private ones.
-    // Their settings are read once from Ellie's own view and kept in app_kv 'lang_orig' (op 'orig').
+    // Their settings are read once from Blue's own view and kept in app_kv 'lang_orig' (op 'orig').
     const { data: od } = await db.from('app_kv').select('v').eq('k', 'lang_orig').maybeSingle();
     const origs = ((od && od.v && od.v.rows) || []) as J[], seen = ch.j as J[];
     const orig = (id: string) => seen.find(c => c.id === id) || origs.find(c => c.id === id);
@@ -325,7 +325,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       out.push([c!.name, o.id, m.ok ? m.j.nick || m.j.user.global_name || m.j.user.username : 'left', `+${big(o.allow)} -${big(o.deny)}`, e & P.VIEW ? 'role too' : 'NAME ONLY', groupsOf(have).join('')].join(' | ')); } }
     return { out };
   }
-  if (a === 'myrole') { // the bot's own role carries the account's name: b.name renames it here (Ellie, 29 Dec: "i don’t want blue’s HQ in the 376 server")
+  if (a === 'myrole') { // the bot's own role carries the account's name: b.name renames it here (Blue, 29 Dec: "i don’t want blue’s HQ in the 376 server")
     const ro = await call(tok, 'GET', `/guilds/${GID}/roles`), me = await call(tok, 'GET', '/users/@me'), r = (ro.j as J[]).find(x => x.tags && x.tags.bot_id === me.j.id); if (!r) throw new Error('no role');
     if (!b.name) return { id: r.id, name: r.name, hoist: r.hoist }; const q = await call(tok, 'PATCH', `/guilds/${GID}/roles/${r.id}`, { name: String(b.name).slice(0, 100) }, 'New name'); return { ok: q.ok, status: q.status, name: q.j && q.j.name, err: q.ok ? '' : JSON.stringify(q.j).slice(0, 200) };
   }
@@ -446,7 +446,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     return { posts: s.posts, done };
   }
   if (a === 'hide') { // b.mode: 'chats' | 'all' | '' (off), b.skip = chats to leave visible. Only sets the rule; 'sync' then applies it, or undoes it
-    // the leader chats stay visible in English next to the copy (Ellie, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats"): the polls and most links are there
+    // the leader chats stay visible in English next to the copy (Blue, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats"): the polls and most links are there
     const stay = [...(b.skip || []), ...['r5', 'vote', 'lead', 'note', 'kvk'].map(k => (s.ids || {})[k]).filter(Boolean)];
     const mode = String(b.mode || '') as State['hide']; if (!['', 'chats', 'all'].includes(mode!)) throw new Error('mode?');
     if (mode) {
