@@ -112,7 +112,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       n.roles[l] = Object.fromEntries(Object.entries(ro).filter(([k]) => k in GROUPS2)); n.goneRoles.push(...Object.entries(ro).filter(([k]) => !(k in GROUPS2)).map(x => x[1])); }
     const w = await read(), perms = Object.fromEntries(w.roles.map(r => [r.id, big(r.permissions)])), g: Record<string, string> = { P: PL, R: R45, ...m.groups };
     n.opens = Object.fromEntries((Object.values(id) as string[]).map(x => [x, Object.keys(g).filter(k => effective([g[k]], w.ch.find(c => c.id === x).permission_overwrites, perms) & P.VIEW).join('')]));
-    n.opens![id.vote] = ''; // English stays visible there: that's where the real poll is
+    for (const k of ['r5', 'vote', 'lead', 'note', 'kvk']) n.opens![id[k]] = ''; // the leader chats stay visible in English too: the real polls and most links are there
     if (go) await saveState(db, n);
     return { opens: Object.fromEntries(Object.entries(id).map(([k, x]) => [k, n.opens![x]])), kept: Object.values(n.chans).reduce((x: number, y: J) => x + Object.keys(y).length, 0), gone: Object.values(n.gone).reduce((x: number, y: J) => x + Object.keys(y).length, 0), goneCats: n.goneCats.length, goneRoles: n.goneRoles.length };
   }

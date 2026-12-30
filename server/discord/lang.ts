@@ -446,6 +446,8 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     return { posts: s.posts, done };
   }
   if (a === 'hide') { // b.mode: 'chats' | 'all' | '' (off), b.skip = chats to leave visible. Only sets the rule; 'sync' then applies it, or undoes it
+    // the leader chats stay visible in English next to the copy (Ellie, 30 Dec: "make sure everyone who needs access, has it", "all the relevant access chats"): the polls and most links are there
+    const stay = [...(b.skip || []), ...['r5', 'vote', 'lead', 'note', 'kvk'].map(k => (s.ids || {})[k]).filter(Boolean)];
     const mode = String(b.mode || '') as State['hide']; if (!['', 'chats', 'all'].includes(mode!)) throw new Error('mode?');
     if (mode) {
       const w = await live(), opens: Record<string, string> = {}, bad: string[] = [];
@@ -453,7 +455,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       for (const [id] of listOf(s)) {
         const c = w.chans.find(x => x.id === id); if (!c) { bad.push(id + ' can’t be opened by the bot'); continue; }
         // where the bot isn’t allowed Manage Permissions, Discord refuses: that chat stays visible in English
-        if ((b.skip || []).includes(id) || !(effective((m.j.roles || []).map(String), c.permission_overwrites, w.perms) & MPERMS)) { opens[id] = ''; continue; }
+        if (stay.includes(id) || !(effective((m.j.roles || []).map(String), c.permission_overwrites, w.perms) & MPERMS)) { opens[id] = ''; continue; }
         opens[id] = Object.keys(GROUPS).filter(g => effective([GROUPS[g].id], c.permission_overwrites, w.perms) & P.VIEW).join('');
         for (const l of s.langs || []) if (listOf(s, l).some(x => x[0] === id) && !w.chans.some(x => x.id === ((s.chans || {})[l] || {})[id])) bad.push(`${c.name} has no ${l} copy`);
       }
