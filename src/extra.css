@@ -425,3 +425,16 @@ details.gcat>summary::before{content:none}
 .plpt .small{display:block;font-size:.72rem}
 .ckdd{color:var(--ok)}
 .qhr{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;align-items:center}.qhr select{min-width:6.5em}
+/* squads over time: last seen, what went up, might graph (p4.js) */
+.hr .hon{display:block;color:var(--may)}
+.sqseen{margin:0 0 8px}
+ul.plain.osq,ul.plain.upl{padding:0;margin:8px 0 0;list-style:none}ul.plain.osq li{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr);gap:10px;align-items:baseline;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}.osq li b{text-align:right}.osq li .muted{text-align:right;font-size:13px}
+ul.plain.upl li{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.upl li b{font-size:15px}.upv{text-align:right;color:var(--soft)}.upv > span{display:inline-block;margin-left:12px}.upl sup{font-size:10px}
+.mgr{margin:0 0 10px}.mgr b{font-size:20px}
+.mg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;height:130px;padding:6px 8px 6px 0;touch-action:pan-y;cursor:crosshair}
+.mg:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:8px}
+.mgy{position:relative;width:44px}.mgy span{position:absolute;right:0;transform:translateY(-50%);font-size:12px;color:var(--soft)}
+.mgp{position:relative}.mgp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mgp .gl{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.mgp polygon{fill:var(--srv);opacity:.1}.mgp polyline{fill:none;stroke:var(--srv);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mgc{position:absolute;top:0;bottom:0;width:1px;background:var(--soft)}.mgd{position:absolute;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:var(--srv);border:2px solid var(--card)}
+.mgx{display:flex;justify-content:space-between;padding:2px 8px 0 52px}.mgt{margin-top:8px}.mgt td{padding:4px 0}
