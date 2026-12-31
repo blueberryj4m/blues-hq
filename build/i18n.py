@@ -1,5 +1,5 @@
-# Makes site/i18n/<lang>.js (the ru/es/ja/fr/pt words for Blue's HQ) from src/i18n.tsv.
-# src/i18n.tsv: one line per English key: key<TAB>ru<TAB>es<TAB>ja<TAB>fr<TAB>pt. Keys use {n} for numbers, {d} for days, {m} for months
+# Makes site/i18n/<lang>.js (the ru/es/ja/fr/pt/zh words for Blue's HQ) from src/i18n.tsv.
+# src/i18n.tsv: one line per English key: key<TAB>ru<TAB>es<TAB>ja<TAB>fr<TAB>pt<TAB>zh. Keys use {n} for numbers, {d} for days, {m} for months
 # and {s} for a name; translations put them back as {n0} {n1} …, {d0} …, {m0} … (any order) and {s}. See src/p6.js.
 # Leave a cell empty to keep that line in English. Run: python3 build/i18n.py
 import json, os, re, sys

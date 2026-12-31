@@ -17,4 +17,4 @@ The alliance app for DEN (376) and PRSM (402): notices, today’s plan, events, 
 - `site`: what GitHub Pages serves (`index.html`, `data.js` and `site/` files). Rebuilt on each daily update, history not kept.
 
 Logins and PINs are never stored in this repository.
-- Languages (English, Русский, Español, 日本語): the words live in `src/i18n.tsv` (English key, then ru, es, ja). Run `python3 build/i18n.py` after editing it to make `site/i18n.js`, which the app loads only for members who pick another language. Game names (Alliance Duel, Raven, event names) stay in English on purpose.
+- Languages (English, Русский, Español, 日本語, Français, Português, 中文): the words live in `src/i18n.tsv` (English key, then ru, es, ja, fr, pt, zh). Run `python3 build/i18n.py` after editing it to make `site/i18n/<lang>.js`, which the app loads only for members who pick another language. Game names (Alliance Duel, Raven, event names) stay in English on purpose.

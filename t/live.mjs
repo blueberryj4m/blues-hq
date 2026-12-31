@@ -1442,8 +1442,8 @@ await p.waitForFunction(() => !!window.I18N, null, { timeout: 8000 }); await p.w
 await tabTo(p, 'today'); ok(/今日のチェックリスト/.test(await txt(p)) && await noSide(p), 'Japanese Today shows and fits');
 await p.screenshot({ path: shots + '/ja-today.png', fullPage: true });
 await tabTo(p, 'events'); ok(await noSide(p), 'Japanese events fits 320 px');
-// French and Portuguese (Blue, 21 Dec: "also add french and portuguese to the app")
-for (const [L, today, ev, head, name] of [['fr', 'Journée', 'Agenda', /Checklist du jour/, 'French'], ['pt', 'Hoje', 'Eventos', /Checklist de hoje/, 'Portuguese']]) {
+// French and Portuguese (Blue, 21 Dec: "also add french and portuguese to the app"); Chinese (Blue, 31 Dec: "yes add chinese", asked for by a 402 member)
+for (const [L, today, ev, head, name] of [['fr', 'Journée', 'Agenda', /Checklist du jour/, 'French'], ['pt', 'Hoje', 'Eventos', /Checklist de hoje/, 'Portuguese'], ['zh', '今天', '活动', /今天的清单/, 'Chinese']]) {
   await tabTo(p, 'me'); await Promise.all([p.waitForNavigation(), p.click(`.langs [data-lang="${L}"]`)]);
   await p.waitForFunction(l => !!(window.I18N && window.I18N[l]), L, { timeout: 8000 }); await p.waitForTimeout(400);
   const nav = await p.textContent('#nav');

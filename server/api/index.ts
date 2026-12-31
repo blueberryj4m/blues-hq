@@ -749,7 +749,7 @@ async function handle(b: Record<string, unknown>, ip: string) {
     case 'prefs': {
       const p = (b.prefs && typeof b.prefs === 'object' ? b.prefs : {}) as Record<string, unknown>, keep: Record<string, unknown> = { ...me.prefs };
       if (typeof p.avatar === 'string') keep.avatar = clean(p.avatar, 20);
-      if (typeof p.lang === 'string' && /^(en|ru|es|fr|pt|ja)$/.test(p.lang)) keep.lang = p.lang;
+      if (typeof p.lang === 'string' && /^(en|ru|es|fr|pt|ja|zh)$/.test(p.lang)) keep.lang = p.lang;
       if (Array.isArray(p.tips)) keep.tips = p.tips.map(x => clean(x, 30)).slice(0, 100);
       if (Array.isArray(p.seen)) keep.seen = p.seen.map(x => clean(x, 30)).slice(0, 50);
       // which squad is their main one, per alliance (SouthernBay, 21 Dec: "My main squad is actually my squad 2"); the daily build reads it

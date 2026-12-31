@@ -1,9 +1,9 @@
-// ---------- Languages: English, Русский, Español, 日本語 ----------
+// ---------- Languages: English, Русский, Español, Français, Português, 日本語, 中文 ----------
 // The app is written in English. After each render, the words on screen are swapped for the member's language from I18N
 // (site files i18n/<lang>.js, made by build/i18n.py from src/i18n.tsv; loaded only when the language isn't English). Numbers, days and months are matched as placeholders: {n}, {d}, {m} in the
 // keys; translations put them back as {n0} {n1} …, {d0} …, {m0} … in any order. Names, posts and squad tips stay as written.
 // Game names (Alliance Duel, Survival Battle, Raven …) stay in English on purpose: members know them from the game.
-const LANGS = [['en', 'English'], ['ru', 'Русский'], ['es', 'Español'], ['fr', 'Français'], ['pt', 'Português'], ['ja', '日本語']];
+const LANGS = [['en', 'English'], ['ru', 'Русский'], ['es', 'Español'], ['fr', 'Français'], ['pt', 'Português'], ['ja', '日本語'], ['zh', '中文']];
 const I18N_DAYS = { Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6, Mon: 7, Tue: 8, Wed: 9, Thu: 10, Fri: 11, Sat: 12, Sun: 13 };
 const I18N_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const I18N_WORDS = {
@@ -12,6 +12,8 @@ const I18N_WORDS = {
   fr: { d: ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], m: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'] },
   // Brazilian Portuguese (21 Dec, Blue asked for Portuguese)
   pt: { d: ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'], m: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] },
+  // Simplified Chinese (31 Dec, Blue: "yes add chinese", asked for by a 402 member)
+  zh: { d: ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日', '周一', '周二', '周三', '周四', '周五', '周六', '周日'], m: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'] },
   ja: { d: ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日', '月', '火', '水', '木', '金', '土', '日'], m: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'] }
 };
 const I18N_RX = new RegExp(`\\b(${Object.keys(I18N_DAYS).join('|')}|${I18N_MONTHS.join('|')})\\b|\\d[\\d,.:]*`, 'g');
@@ -23,7 +25,7 @@ function i18nKey(s) {
 // lines built around a name or another line: translate the frame, keep the name
 const I18N_FRAMES = [[/^Not done: (.+)$/, 'Not done: {s}', 1], [/^Add (.+) to my calendar$/, 'Add {s} to my calendar', 1], [/^Hi (.+)$/, 'Hi {s}', 0], [/^Logged in as (.+)$/, 'Logged in as {s}', 0],
   [/^📰 server news · (.+)$/, '📰 server news · {s}', 0], [/^📣 (.+) · leader$/, '📣 {s} · leader', 0], [/^Subs: (.+)$/, 'Subs: {s}', 0], [/^🏅 Top points: (.+)$/, '🏅 Top points: {s}', 0]];
-const lang = () => { const d = typeof DEV !== 'undefined' && DEV && DEV.lang; if (d) return d; const n = (navigator.language || '').slice(0, 2).toLowerCase(); return ['ru', 'es', 'fr', 'pt', 'ja'].includes(n) ? n : 'en'; };
+const lang = () => { const d = typeof DEV !== 'undefined' && DEV && DEV.lang; if (d) return d; const n = (navigator.language || '').slice(0, 2).toLowerCase(); return ['ru', 'es', 'fr', 'pt', 'ja', 'zh'].includes(n) ? n : 'en'; };
 function tr(s, L) {
   const D = (window.I18N || {})[L]; if (!D || !s) return null;
   const lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0], { key, n, d, m } = i18nKey(s);
@@ -34,7 +36,7 @@ function tr(s, L) {
   }
   const W = I18N_WORDS[L] || { d: [], m: [] };
   v = v.replace(/\{n(\d)\}/g, (_, i) => n[+i] ?? '').replace(/\{d(\d)\}/g, (_, i) => W.d[d[+i]] ?? '').replace(/\{m(\d)\}/g, (_, i) => W.m[m[+i]] ?? '');
-  if (/^[A-Z]/.test(s.trim()) && L !== 'ja') v = v.charAt(0).toUpperCase() + v.slice(1);
+  if (/^[A-Z]/.test(s.trim()) && L !== 'ja' && L !== 'zh') v = v.charAt(0).toUpperCase() + v.slice(1);
   return lead + v + tail;
 }
 const I18N_ATTRS = ['placeholder', 'aria-label', 'title'];

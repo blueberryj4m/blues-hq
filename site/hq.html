@@ -256,7 +256,7 @@ const huntOn = c => (HUNT_ON[c.srv] || []).includes(c.k) && dow(c.k) === 2;
 const TRI_ON = { '376': ['2026-12-21', '2027-01-03'] };
 const triOn = (sv, k) => { const r = TRI_ON[sv]; return !!r && k >= r[0] && k <= r[1]; };
 // Dwarven Mine (Blue, 29 Dec: "402 has dwarven mine rn"): server dates [first, last]. With no last day yet it shows only on the day she saw it
-const DWARF_ON = { '402': ['2026-12-29', ''] };
+const DWARF_ON = { '402': ['2026-12-29', '2027-01-03'] };   // Blue, 31 Dec 03:51 UTC: "dwarven mine ends in 3 days 22 hrs" = the Mon 4 Jan reset
 const dwarfOn = (sv, k) => { const r = DWARF_ON[sv]; return !!r && k >= r[0] && (r[1] ? k <= r[1] : k === r[0]); };
 // Strange Bazaar (Blue, Tue 29 Dec: "376 has strange bazaar", "for 5 days 22hes", so its last day is Sun 3 Jan). PRSM's ended at the 27/28 Dec reset
 const BAZAAR_ON = { '376': ['2026-12-29', '2027-01-03'] };
