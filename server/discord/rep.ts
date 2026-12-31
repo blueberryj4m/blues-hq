@@ -36,7 +36,7 @@ const tagged = (name: string, tag: string) => `**${md(name)}**${tag ? ` [${md(ta
 
 // ---------- pictures: Discord's link to an upload stops working after a while, so the bot sends the file again ----------
 type Pic = { name: string; type: string; data: Blob };
-async function fetchPics(list: J[]): Promise<Pic[] | null> {
+export async function fetchPics(list: J[]): Promise<Pic[] | null> {
   const out: Pic[] = [];
   for (const [n, a] of list.entries()) {
     if (Number(a.size) > SIZE || !/^https:\/\/(cdn|media)\.discordapp\.(com|net)\//.test(String(a.url))) return null;
@@ -45,11 +45,13 @@ async function fetchPics(list: J[]): Promise<Pic[] | null> {
   }
   return out;
 }
-async function send(tok: string, ch: string, body: J, pics: Pic[]): Promise<{ ok: boolean; status: number; j: J }> {
-  if (!pics.length) return await call(tok, 'POST', `/channels/${ch}/messages`, body);
+// thread = the name of a new post in forum ch, with this as its first message
+export async function send(tok: string, ch: string, body: J, pics: Pic[], thread = ''): Promise<{ ok: boolean; status: number; j: J }> {
+  const path = `/channels/${ch}/${thread ? 'threads' : 'messages'}`, wrap = (m: J) => thread ? { name: thread.slice(0, 100), message: m } : m;
+  if (!pics.length) return await call(tok, 'POST', path, wrap(body));
   for (let t = 0; ; t++) {
-    const f = new FormData(); f.set('payload_json', JSON.stringify({ ...body, attachments: pics.map((p, id) => ({ id, filename: p.name })) })); pics.forEach((p, n) => f.set(`files[${n}]`, new Blob([p.data], { type: p.type }), p.name));
-    const r = await fetch(`${DAPI}/channels/${ch}/messages`, { method: 'POST', headers: { authorization: 'Bot ' + tok }, body: f }), j = await r.json().catch(() => null);
+    const f = new FormData(); f.set('payload_json', JSON.stringify(wrap({ ...body, attachments: pics.map((p, id) => ({ id, filename: p.name })) }))); pics.forEach((p, n) => f.set(`files[${n}]`, new Blob([p.data], { type: p.type }), p.name));
+    const r = await fetch(DAPI + path, { method: 'POST', headers: { authorization: 'Bot ' + tok }, body: f }), j = await r.json().catch(() => null);
     if ((r.status === 429 || r.status >= 500) && t < 4) { await new Promise(k => setTimeout(k, Math.min(20e3, ((j && j.retry_after) || t + 1) * 1000 + 100))); continue; }
     return { ok: r.ok, status: r.status, j };
   }

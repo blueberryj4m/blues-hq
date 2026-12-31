@@ -93,7 +93,7 @@ export let CATS: { key: string; names: Record<string, string>; ch: string[] }[] 
   { key: 'old', names: { ru: 'Архив', de: 'Archiv', fr: 'Archives', es: 'Archivo', ja: 'アーカイブ', uk: 'Архів', pt: 'Arquivo' }, ch: ['1582405634530349148'] },
 ];
 const CHOOSE: Record<string, string> = { ru: 'Выбери свой язык', de: 'Wähle deine Sprache', fr: 'Choisis ta langue', es: 'Elige tu idioma', ja: '言語を選んでください', uk: 'Обери свою мову', pt: 'Escolhe o teu idioma' };
-const THREADS: Record<string, string> = { ru: '💬 Каждый пост из форума {c} появляется здесь отдельной веткой. Нажми на значок веток вверху канала, чтобы их увидеть', de: '💬 Jeder Beitrag aus dem Forum {c} erscheint hier als Thread. Tippe oben im Kanal auf das Thread-Symbol, um sie zu sehen',
+export const THREADS: Record<string, string> = { ru: '💬 Каждый пост из форума {c} появляется здесь отдельной веткой. Нажми на значок веток вверху канала, чтобы их увидеть', de: '💬 Jeder Beitrag aus dem Forum {c} erscheint hier als Thread. Tippe oben im Kanal auf das Thread-Symbol, um sie zu sehen',
   fr: '💬 Chaque post du forum {c} apparaît ici sous forme de fil. Touche l’icône des fils en haut du salon pour les voir', es: '💬 Cada publicación del foro {c} aparece aquí como un hilo. Toca el icono de hilos arriba en el canal para verlos',
   ja: '💬 フォーラム {c} の投稿は、ここではスレッドとして表示されます。チャンネル上部のスレッドアイコンをタップすると見られます', uk: '💬 Кожен допис із форуму {c} з’являється тут окремою гілкою. Натисни на значок гілок угорі каналу, щоб їх побачити',
   pt: '💬 Cada publicação do fórum {c} aparece aqui como uma thread. Toca no ícone das threads no topo do canal para as veres',
@@ -122,8 +122,16 @@ export function useLayout(s: State) {
 // guides and notes: the copies only get new posts, so with hide = 'chats' these stay visible in English
 export const KEEP = ['1553474129212997667', '1567685564491235401', '1577707686957551736', '1578950502131957851', '1579553658952097953', '1582858937684983951'];
 
+// a poll as text (Blue, 31 Dec: "make it so that the question and answers are typed in the post too when a poll is posted"), brought in as a forward: BabelBot only carries the bot's forwarded posts over
+export const pollText = (m: J): string => [`📊 **${String((m.poll.question || {}).text || '').replace(/\*/g, '').trim()}**`, ...((m.poll.answers || []) as J[]).map(a => { const q = a.poll_media || {}; return `• ${q.emoji && !q.emoji.id && q.emoji.name ? q.emoji.name + ' ' : ''}${q.text || ''}`.trimEnd(); })].join('\n');
+async function typePoll(tok: string, db: J, to: string, content: string): Promise<boolean> {
+  const q = await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle(), box = q.data && q.data.v && q.data.v.ch && q.data.v.ch.box; if (!box) return false; // the mods' thread where the bot writes first
+  const d = await call(tok, 'POST', `/channels/${box}/messages`, { content, flags: 4100, allowed_mentions: { parse: [] } }); if (!d.ok) return false;
+  const f = await call(tok, 'POST', `/channels/${to}/messages`, { message_reference: { type: 1, guild_id: GID, channel_id: box, message_id: String(d.j.id) }, flags: 4096 }); await call(tok, 'DELETE', `/channels/${box}/messages/${d.j.id}`); return f.ok;
+}
+
 // ---------- permissions ----------
-type Ow = { id: string; type: number; allow: string; deny: string };
+export type Ow = { id: string; type: number; allow: string; deny: string };
 export type Role = { id: string; name: string; permissions: string; position: number; managed?: boolean; tags?: J };
 export const big = (x: unknown) => BigInt(String(x ?? '0'));
 // what someone holding exactly these roles can do in a channel
@@ -487,13 +495,18 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     }
     return { problems, out };
   }
+  if (a === 'polltext') { // polls that were there before: b.ids in chat b.ch, all in one post under them
+    const got: J[] = []; for (const id of (b.ids || []) as string[]) { const r = await call(tok, 'GET', `/channels/${b.ch}/messages/${id}`); if (!r.ok || !r.j.poll) return { err: id }; got.push(r.j); }
+    const text = [String(b.head || ''), ...got.map(m => `${pollText(m)}\nhttps://discord.com/channels/${GID}/${b.ch}/${m.id}`)].filter(Boolean).join('\n\n'); if (!got.length || text.length > 2000) return { err: 'length', n: text.length };
+    return b.go ? { ok: await typePoll(tok, db, String(b.ch), text) } : { text };
+  }
   if (a === 'pings') { // BabelBot's copies don't ping, so people who no longer see the English message would miss it. We repeat the ping under the copy.
     if (!s.on || !s.hide) return { off: true };
     const [ch, th, st, pk] = [await call(tok, 'GET', `/guilds/${GID}/channels`), await call(tok, 'GET', `/guilds/${GID}/threads/active`), await db.from('app_kv').select('v').eq('k', 'lang_ping').maybeSingle(), await db.from('lang_pick').select('discord_id, lang, hid').eq('gid', GID).neq('lang', 'en').limit(1000)];
     if (!ch.ok || !th.ok || st.error || pk.error) throw new Error(`pings: ${ch.status}/${th.status}`);
     const last: Record<string, string> = (st.data && st.data.v && st.data.v.last) || {}, first = !st.data, threads = th.j.threads as J[], picks = (pk.data || []) as Pick[];
     const src = listOf(s).map(c => c[0]).filter(id => !(s.hide === 'chats' && KEEP.includes(id)));
-    const polls: J[] = [], todo: { m: J; id: string; thread: boolean }[] = [], tags: { m: J; id: string; thread: boolean; refs: Ref[] }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
+    const polls: { m: J; ch: string }[] = [], todo: { m: J; id: string; thread: boolean }[] = [], tags: { m: J; id: string; thread: boolean; refs: Ref[] }[] = [], next: Record<string, string> = {}; // only what still exists stays on the list
     const links = linksIn(s, threads);
     for (const c of [...(ch.j as J[]).filter(c => src.includes(c.id) && c.type !== 15).map(c => ({ c, id: c.id, thread: false })), ...threads.filter(t => src.includes(t.parent_id)).map(c => ({ c, id: c.parent_id, thread: true }))]) {
       const top = String(c.c.last_message_id || '0'); if (first) { next[c.c.id] = top; continue; }
@@ -502,7 +515,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
       const r = await call(tok, 'GET', `/channels/${c.c.id}/messages?after=${from}&limit=100`);
       if (!r.ok) { next[c.c.id] = from; continue; }
       next[c.c.id] = (r.j as J[]).reduce((x, m) => big(m.id) > big(x) ? m.id : x, top);
-      if (s.layout === 2 && c.c.id === (s.ids || {}).vote) polls.push(...(r.j as J[]).filter(m => m.poll));
+      polls.push(...(r.j as J[]).filter(m => m.poll).map(m => ({ m, ch: String(c.c.id) })));
       for (const m of r.j as J[]) if (!m.webhook_id && !(m.author && m.author.bot) && (m.mention_everyone || (m.mention_roles || []).length || (m.mentions || []).length)) todo.push({ m, id: c.id, thread: c.thread });
       // a link to a chat only opens for people who have that chat: everyone else gets the link to their own (Blue, 30 Dec: "when someone tags a chat, it tags that chat in their language")
       for (const m of r.j as J[]) if (m.webhook_id || !(m.author && m.author.bot)) { const refs = links(m, c.id); if (refs.length) tags.push({ m, id: c.id, thread: c.thread, refs }); }
@@ -512,9 +525,10 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     // forum: BabelBot's thread is the one under the copy that got a message right after this one
     const nearTo = (m: J, to: string) => { const gap = (t: J) => Number((big(t.last_message_id) >> 22n) - (big(m.id) >> 22n)); return threads.filter(t => t.parent_id === to && t.last_message_id && gap(t) >= 0 && gap(t) < 60e3).sort((x, y) => gap(x) - gap(y))[0]; };
     let sent = 0, fail = 0;
-    const vote = s.layout === 2 ? (s.ids || {}).vote : ''; // BabelBot can't share a poll: every language gets a line with the link to the real one
-    for (const m of polls) for (const l of s.langs || []) { const to = ((s.chans || {})[l] || {})[vote!]; if (!to) continue;
-      const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: `🗳️ ${intro(l, 'poll', s.ids!)}\n> ${String((m.poll.question || {}).text || '').slice(0, 300)}\nhttps://discord.com/channels/${GID}/${vote}/${m.id}`, allowed_mentions: { parse: [] } }); if (r.ok) sent++; else fail++; }
+    const vote = s.layout === 2 ? (s.ids || {}).vote : ''; // BabelBot can't share a poll: its question and answers are typed under it, which BabelBot does translate, and votes gets a line with the link to the real one in every language
+    if (s.layout === 2) for (const { m, ch: at } of polls.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) { const typed = await typePoll(tok, db, at, pollText(m)); if (typed) sent++; else fail++; if (at !== vote) continue;
+      for (const l of s.langs || []) { const to = ((s.chans || {})[l] || {})[vote!]; if (!to) continue;
+        const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: `🗳️ ${intro(l, 'poll', s.ids!)}${typed ? '' : '\n> ' + String((m.poll.question || {}).text || '').slice(0, 300)}\nhttps://discord.com/channels/${GID}/${vote}/${m.id}`, allowed_mentions: { parse: [] } }); if (r.ok) sent++; else fail++; } }
     for (const { m, id, thread } of todo.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) for (const l of s.langs || []) {
       const people = picks.filter(p => p.lang === l && (p.hid || []).includes(id)); if (!people.length) continue;
       const to = (s.chans || {})[l][id], open = (s.opens || {})[id] || '';

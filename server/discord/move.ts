@@ -15,7 +15,7 @@ export const HOMES: Record<string, string> = { server: '1553468158667661322', gu
 export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide', '1577707686957551736': 'guide', '1579553658952097953': 'guide', '1580194513396301884': 'guide', '1553474240978747412': 'gen', '1575256210876276746': 'gen',
   '1582858712656257045': 'lead', '1583197595466211379': 'lead', '1583197716421414952': 'vote', '1579950321453633576': 'lead', '1565794525820100668': 'ann', '1553506760042741861': 'home', '1564514042779795546': 'rep', '1565415253938929785': 'rep', '1570834728163090593': 'rep',
   '1580487410549129306': 'black', '1553473012555055155': 'gen', '1553521902721703946': 'gen', '1553475330776244305': 'fun', '1566597866963734528': 'fun', '1566601825166036992': 'fun', '1578804044775039057': 'fun', '1582405634530349148': 'lead',
-  '1570848402714009683': 'rep', '1570849271870390412': 'rep', '1570866481980514335': 'rep' };
+  '1570848402714009683': 'rep', '1570849271870390412': 'rep', '1570866481980514335': 'rep', '1582858937684983951': 'note' };
 // new English channels that aren't translated
 const EXTRA: Record<string, { name: string; cat: string; topic: string }> = {
   page: { name: '🛡️' + title('representatives'), cat: 'server', topic: 'Who speaks for each alliance' }, req: { name: '🙋' + title('access-requests'), cat: 'leaders', topic: 'New people waiting for a yes from their alliance' }, log: { name: '' + title('mods-log'), cat: 'mods', topic: 'What the bot changed, for mods only' } };

@@ -15,7 +15,7 @@ export const LAYOUT: Chan[] = [
   { key: 'r5', cat: 'leaders', icon: '👑', en: 'r5-chat', see: 'F', talk: 'F' },
   { key: 'vote', cat: 'leaders', icon: '🗳️', en: 'votes-and-announcements', from: '1564384973673463959', see: 'F', talk: 'F' },
   { key: 'lead', cat: 'leaders', icon: '🛡️', en: 'leaders-chat', see: 'L', talk: 'L' },
-  { key: 'note', cat: 'leaders', icon: '📌', en: 'leaders-notices', from: '1582858937684983951', see: 'L', talk: 'F' },
+  { key: 'note', cat: 'leaders', icon: '📌', en: 'leaders-notices', forum: true, see: 'L', talk: 'F' }, // a forum since 31 Dec (toforum.ts): R5s post, the R4s they picked read
   { key: 'kvk', cat: 'leaders', icon: '⚔️', en: 'kvk-discussions', from: '1579859380034216048', forum: true, see: 'M', talk: 'M' },
   { key: 'apex', cat: 'leaders', icon: '🕊️', en: 'apex-mediation', see: 'F', talk: 'F' }, // Blue, 30 Dec: "all languages pls. only for r5s, nominated r4s plus" one guest, who is added by name. Made by hqapex
   { key: 'gen', cat: 'chat', icon: '🌐', en: 'general', from: '1553475274539012196' },

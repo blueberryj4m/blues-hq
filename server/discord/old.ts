@@ -198,7 +198,7 @@ export async function oldOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'olderr') { // BabelBot's "Translation failed" notes under our own bot's posts in the English channels (they say nothing about the guide itself). Dry run without b.go; repeat while "more"
     const t0 = Date.now(), th = await call(tok, 'GET', `/guilds/${GID}/threads/active`), me = await call(tok, 'GET', '/users/@me'); if (!th.ok || !me.ok) throw new Error('threads: ' + th.status);
-    const parents = (b.ch as string[]) || Object.values(s.ids || {}), forums = new Set([(s.ids || {}).guide, (s.ids || {}).rep, (s.ids || {}).kvk]), out: J[] = []; let found = 0, gone = 0, fail = '', more = false;
+    const parents = (b.ch as string[]) || Object.values(s.ids || {}), forums = new Set([(s.ids || {}).guide, (s.ids || {}).rep, (s.ids || {}).kvk, (s.ids || {}).note, (s.ids || {}).ply]), out: J[] = []; let found = 0, gone = 0, fail = '', more = false;
     for (const x of [...(th.j.threads as J[]).filter(t => parents.includes(t.parent_id)).map(t => ({ id: String(t.id), n: t.name })), ...parents.filter(p => !forums.has(p)).map(p => ({ id: p, n: 'channel' }))]) {
       if (Date.now() - t0 > 80e3) { more = true; break; }
       const bad: string[] = [], other: string[] = []; for (let before = '', k = 0; k < 5; k++) { const r = await call(tok, 'GET', `/channels/${x.id}/messages?limit=100${before ? '&before=' + before : ''}`); if (!r.ok) { fail ||= `${x.n}: ${r.status}`; break; }

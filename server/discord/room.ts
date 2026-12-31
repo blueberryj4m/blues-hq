@@ -4,6 +4,7 @@
 import { call, GID, LANGS, loadState, saveState, type State } from './lang.ts';
 import { HOMES, rightsFor } from './move.ts';
 import { LAYOUT, title } from './layout2.ts';
+import { toForum } from './toforum.ts';
 type J = any;
 const PL = '1553485742695776256', R45 = '1553483948309614773', BABEL_ROLE = (ro: J[]) => String((ro.find(q => q.tags && q.tags.bot_id === '1345392991413735434') || {}).id || '');
 export const chanOf = (s: State, l: string, key: string): string => { const id = (s.ids || {})[key]; return l === 'en' ? id || '' : ((s.chans || {})[l] || {})[id] || ''; };
@@ -25,6 +26,7 @@ export async function roomOp(b: J, tok: string, db: J): Promise<J> {
     if (was) return { already: was.id }; if (!b.go) return { would: x.icon + title(x.en) };
     const r = await call(tok, 'POST', `/guilds/${GID}/channels`, { name: x.icon + title(x.en), type: x.forum ? 15 : 0, parent_id: HOMES[x.cat], ...(b.topic ? { topic: String(b.topic).slice(0, 1000) } : {}), permission_overwrites: ow('', '') }, 'New chat'); if (!r.ok) throw new Error(`make: ${r.status} ${JSON.stringify(r.j).slice(0, 300)}`);
     await note(String(r.j.id), ''); return { id: r.j.id }; }
+  if (/^(forum|copy|swap)$/.test(b.step)) return await toForum(b, tok, db, x, { ch: ch.j, roles: ro.j, ow: (see, talk, old = []) => rightsFor(see, talk, { P: PL, R: R45, ...(s.groups || {}) }, old, self, babel, see ? x.reply : '') });
   if (!was) return { err: 'make it first' };
   if (b.step === 'open') { const miss = langs.filter(l => !(ch.j as J[]).some(q => q.id === chanOf(s, l, x.key))); if (miss.length) return { err: 'no copy', miss }; const rows = [...ow(x.see!, x.talk!), ...(was.permission_overwrites as J[]).filter(q => q.type === 1)]; if (!b.go) return { would: rows };
     const r = await call(tok, 'PATCH', `/channels/${was.id}`, { permission_overwrites: rows }, 'New chat'); if (!r.ok) throw new Error('open: ' + r.status); await note(was.id, [...new Set([...x.see!, ...x.talk!])].join('')); return { open: true }; }
