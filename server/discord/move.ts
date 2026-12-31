@@ -2,7 +2,7 @@
 // Every step says what it would do; it only does it with go: true, and every step is safe to run again.
 import { allTwins, BABEL_ALLOW, big, call, effective, GID, isOurs, loadState, P, saveState, SELF_ALLOW } from './lang.ts';
 import { hqOp, loadHq } from './hq.ts';
-import { CATS2, EN_CATS, GROUPS2, LAYOUT, title } from './layout2.ts';
+import { CATS2, EN_CATS, GROUPS2, LAYOUT, small, title } from './layout2.ts';
 import { announcement, archiveNote, askLine, HOME_INTRO, INDEX, intro, INTROS, SWALLOWED } from './texts.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
@@ -135,6 +135,14 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
       const who = ow.filter(x => !w.bots.includes(x.id) && big(x.allow) & TALK).length; out.push(`${c.name}${who ? `: ${who} could write by a rule of their own` : ''}`); if (go) { const r = await call(tok, 'PATCH', `/channels/${c.id}`, { permission_overwrites: n }, 'Archive is read only'); if (!r.ok) fail.push(`${c.name}: ${r.status}`); } }
     return { out, fail };
   }
+  if (a === 'mvcat') { // a new English category right under SERVER (Blue, 31 Dec: "put reports in their own category"). First run makes it, for b.name; its id goes into HOMES. After that it brings in the chats of LAYOUT with that cat, and b.ids. Nobody's rights change; the languages follow with 'cats'
+    const w = await read(), key = String(b.key || ''), home = HOMES[key], cats = w.ch.filter(c => c.type === 4);
+    if (!home) { const name = small(String(b.name || '')), was = cats.find(c => c.name === name); if (!name) return { err: 'which name?' }; if (was) return { already: was.id }; const body = { name, type: 4, position: (cats.find(c => c.id === HOMES.server) || { position: 0 }).position, permission_overwrites: rightsFor('PR', '', { P: PL, R: R45 }, [], w.self, w.babel) }; if (!go) return { would: body };
+      return { id: must(await call(tok, 'POST', `/guilds/${GID}/channels`, body, 'New category'), 'category').id }; }
+    if (!cats.some(c => c.id === home)) return { err: 'no such category' }; const id = ids(), out: string[] = [];
+    for (const x of [...LAYOUT.filter(c => c.cat === key).map(c => (s.ids || {})[c.key] || id[c.key]), ...(b.ids || []).map(String)]) { const c = w.ch.find(q => q.id === x); if (!c) { out.push('missing ' + x); continue; } if (c.parent_id === home) continue; out.push(c.name); if (!go) continue;
+      const n = must(await call(tok, 'PATCH', `/channels/${x}`, { parent_id: home }, 'New category'), c.name); if (rows(n.permission_overwrites) !== rows(c.permission_overwrites)) out.push('RIGHTS CHANGED: ' + c.name); }
+    return { out }; }
   if (a === 'mvpos') { // the order of everything: the English categories first, the languages below, ARCHIVE last
     const w = await read(), id = ids(), made = m.made || {}, order: J[] = [], at = (x: string | undefined, position: number) => { if (x && w.ch.some(c => c.id === x)) order.push({ id: x, position }); };
     CATS2.forEach((k, n) => at(HOMES[k], n)); w.ch.filter(c => c.type === 4 && !Object.values(HOMES).includes(c.id) && !/^\p{RI}\p{RI}/u.test(c.name)).forEach((c, n) => at(c.id, 10 + n)); at(HOMES.mods, 30); at(HOMES.archive, 900);
