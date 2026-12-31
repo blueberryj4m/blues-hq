@@ -74,7 +74,7 @@ function ltMount(st, L) {
   const ctxFor = key => ({
     root: el(key),
     get slice() { return st.ROOT[key]; },
-    change: fn => ltChange(st, fn),
+    change: (fn, join) => ltChange(st, fn, join),
     toast: (t, ok) => ltToast(st, t, ok),
     active: () => ltWanted() && SET.srv === st.s && ltPart() === key,
     all: () => st.ROOT,
@@ -211,8 +211,8 @@ function ltMerge(base, mine, theirs) {
   const r = base && mine && theirs ? ltM3(c(base), c(mine), c(theirs), 0) : null;
   return r && r.v ? Object.assign(r.v, { updated: theirs.updated }) : null;
 }
-function ltChange(st, fn) {
-  st.undo.push(JSON.stringify(st.ROOT)); if (st.undo.length > 40) st.undo.shift();
+function ltChange(st, fn, join) { // join: belongs to the change just made (the plan going into Games & results), so one Undo takes back both
+  if (!join || !st.undo.length) { st.undo.push(JSON.stringify(st.ROOT)); if (st.undo.length > 40) st.undo.shift(); }
   fn(); st.n++; st.dirty = true; st.msg = ''; ltDraft(st);
   st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltQueue(st);
 }
@@ -261,16 +261,18 @@ async function ltEliPics(st) {
   try {
     const day = today(), games = ((st.ROOT.eli || {}).games || []).filter(g => g && g.id && typeof g.date === 'string' && g.date >= day && Object.values(g.pos || {}).some(a => Array.isArray(a) && a.some(Boolean)));
     if (!games.length) return;
-    if (!st.eliSigs) st.eliSigs = (await api('elisigs', { srv: st.s })).sigs || {};
+    if (!st.eliSigs) { const r = await api('elisigs', { srv: st.s }); st.eliSigs = r.sigs || {}; st.eliTimes = r.times || {}; }
     for (const g of games) {
       const c = await st.m.eli.sheet(g).catch(() => null); if (!c || !c.blob) continue;
-      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.sig)), sig = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-      if (st.eliSigs[g.id] === sig) continue;
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.sig)), hex = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+      const had = st.eliSigs[g.id], tm = st.eliTimes[g.id], moved = tm !== undefined && tm !== (g.time || ''); // same people, new time: the post names the time, so it goes up again
+      if ((had === hex || String(had).startsWith(hex + '@')) && !moved) continue;
+      const sig = had === hex && moved ? hex + '@' + (g.time || '') : hex;
       const bmp = await createImageBitmap(c.blob), cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; cv.getContext('2d').drawImage(bmp, 0, 0);
       const jb = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)); if (!jb) continue;
       const img = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = no; fr.readAsDataURL(jb); });
       await api('elipic', { srv: st.s, gid: g.id, sig, img, kind: 'image/jpeg' });
-      st.eliSigs[g.id] = sig;
+      st.eliSigs[g.id] = sig; st.eliTimes[g.id] = g.time || '';
     }
   } catch (e) { console.warn('Elixir plan picture', e); }
   finally { st.eliRun = false; }
@@ -321,12 +323,15 @@ function ltBar() {
     ? `<div class="hbar"><span>${esc(st.msg || (st.saving ? 'Saving for everyone…' : 'Saving for everyone in a few seconds…'))}</span>${!st.saving && st.undo.length ? '<button class="hb alt" data-lt="undo">Undo</button>' : ''}${st.saving ? '' : '<button class="hb" data-lt="save">Save now</button>'}</div>`
     : st.msg ? `<div class="hbar"><span class="${st.ok ? 'ok' : ''}">${esc(st.msg)}</span></div>` : '';
 }
+// Undo on locked Elixir times: the week's times (pings, jobs, Discord alerts) go back too
+const ltLocks = R => Object.fromEntries(Object.entries((R.opt || {}).weeks || {}).filter(([k]) => k >= today()).map(([k, w]) => [k, (w.tlock && w.tlock.pair) || null]));
+function ltRelock(a, b) { for (const W of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[W] || null) !== JSON.stringify(b[W] || null)) document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair: b[W] || null } })); }
 function ltClick(e) {
   const b = e.target.closest('[data-lt]'); if (!b) return;
   const st = LT[SET.srv], a = b.dataset.lt; if (!st) return;
   if (a === 'retry') { st.err = ''; ltShow(); }
   else if (a === 'save') { clearTimeout(st.timer); ltSave(st); }
-  else if (a === 'undo') { const s = st.undo.pop(); if (s) { st.ROOT = ltLink(JSON.parse(s)); ltBind(st); st.n++; st.dirty = true; ltDraft(st); st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltQueue(st); } }
+  else if (a === 'undo') { const s = st.undo.pop(); if (s) { const was = ltLocks(st.ROOT); st.ROOT = ltLink(JSON.parse(s)); ltRelock(was, ltLocks(st.ROOT)); ltBind(st); st.n++; st.dirty = true; ltDraft(st); st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltQueue(st); } }
 }
 // Elixir has two parts: the games (team sheets, results, no-shows) and the team builder (the old optimizer)
 function ltEsubBar() {

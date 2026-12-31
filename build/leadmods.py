@@ -58,13 +58,79 @@ if 'PICKW' not in m2: sys.exit('STOP: PRSM tool code is not the newer copy')
 # Inside Blue's HQ there's no Claude to read screenshots (leaders paste or type names), and the optimizer is Elixir's team builder
 TLOCK_CARD = r'''function tlockCard(P) {
   const L = wR(W).tlock;
-  if (L) return `<section class="card"><div class="eyebrow">Step 2 · Wednesday 17:00</div><h2>Final teams for ${TT[L.pair[0]]} + ${TT[L.pair[1]]}</h2><p class="note">Times locked ${fAt(L.at)} server time. The poll is closed now: anyone signed up in game for one of these times counts as main, unless they voted sub. Add sign-up changes since the times were posted under Sign-ups, tap Regenerate, then Lock in below for the team list and positions to post at Thursday reset.</p><div class="row"><button class="btn alt sm" data-oa="tunlock">Unlock the times</button></div></section>`;
+  if (L) return `<section class="card"><div class="eyebrow">Step 2 · Wednesday 17:00</div><h2>Final ${L.pair.length > 1 ? 'teams' : 'team'} for ${pTxt(L.pair)}</h2><p class="note">Times locked ${fAt(L.at)} server time. The poll is closed now: anyone signed up in game for ${L.pair.length > 1 ? 'one of these times' : 'this time'} counts as main, unless they voted sub. Add sign-up changes since the times were posted under Sign-ups, tap Regenerate, then Lock in below for the team list and positions to post at Thursday reset.</p>${P && tmOpen ? timesBlock(P) + '<p class="note">This changes the app’s pings and Friday’s Discord alerts straight away. If the times are already posted, let everyone know.</p>' : ''}<div class="row">${P ? `<button class="btn sm" data-oa="tmopen" aria-expanded="${tmOpen}">${tmOpen ? 'Done' : '✏️ Change teams or times'}</button>` : ''}<button class="btn alt sm" data-oa="tunlock">Unlock the times</button></div></section>`;
   const pr = P ? P.pair : null;
-  return `<section class="card"><div class="eyebrow">Step 1 · Wednesday reset</div><h2>Pick the 2 times</h2><p class="note">${pr ? `This plan picks ${TT[pr[0]]} + ${TT[pr[1]]}. To use another pair, tap Use under All three pairs. ` : 'Generate the plan first. '}Locking the times saves them for the app and Discord, closes the poll, and moves this to step 2 for the 17:00 final teams.</p>${pr ? `<div class="row"><button class="btn sm" data-oa="tlock">🔒 Lock these times (${TT[pr[0]]} + ${TT[pr[1]]})</button></div>` : ''}</section>`;
+  return `<section class="card"><div class="eyebrow">Step 1 · Wednesday reset</div><h2>Pick the teams and times</h2><p class="note">${pr ? `This plan picks ${pTxt(pr)}. Change it here, or tap Use under All three ${a2(P) ? 'pairs' : 'times'}. ` : 'Generate the plan and it picks the best times. Not enough people for two teams? Tap 1 team. '}Locking the times saves them for the app and Discord, closes the poll, and moves this to step 2 for the 17:00 final teams.</p>${timesBlock(P)}${pr ? `<div class="row" style="margin-top:12px"><button class="btn sm" data-oa="tlock">🔒 Lock ${a2(P) ? 'these times' : 'this time'} (${pTxt(pr)})</button></div>` : ''}</section>`;
 }
 '''
 TLOCK_ACT = r'''  else if (a === 'tlock') { const P0 = wR(W).plan; if (P0) { const pair = P0.pair.slice(); view = 'plan'; ss.set('opt-view', view); change(() => { const w = wW(W); w.tlock = { pair, at: Date.now() }; w.force = pair; w.plan = build(W, pair); }); try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair } })); } catch (e) {} } }
   else if (a === 'tunlock') { change(() => { delete wW(W).tlock; }); try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair: null } })); } catch (e) {} }
+'''
+TEAMS_JS = r'''// ---------- which teams play, and when ----------
+const TM = P => P.B && P.B.s ? ['A', 'B'] : ['A'], a2 = P => TM(P).length > 1; // the teams in a plan: two, or only Team A
+const pTxt = pr => pr.map(s => TT[s]).join(' + ');
+let tmOpen = false;
+// Team A and Team B trade times: everyone stays with their time, only the letters change (spots set by hand too)
+function flipPlan(P) {
+  const Q = JSON.parse(JSON.stringify(P)), was = P.pair.join(), pr = P.pair.slice().reverse();
+  Q.pair = pr; [Q.A, Q.B] = [Q.B, Q.A]; for (const f of ['pos', 'why', 'hand']) if (Q[f]) Q[f] = { A: Q[f].B, B: Q[f].A };
+  if (Q.hand) for (const t of ['A', 'B']) if (!Q.hand[t]) delete Q.hand[t];
+  for (const a of Q.alt) if (a.pair.join() === was) { a.pair = pr.slice(); [a.mA, a.mB] = [a.mB, a.mA]; }
+  if (Q.best.join() === was) Q.best = pr.slice();
+  Q.pins = (Q.pins || []).map(([id, t, r]) => [id, t === 'A' ? 'B' : 'A', r]);
+  return Q;
+}
+// spots a leader set by hand stay when that time still has exactly the same people
+function keepHand(P0, P) {
+  const same = (x, y) => x.slice().sort().join() === y.slice().sort().join(), lost = [];
+  for (const t0 of P0 && P0.hand ? TM(P0).filter(t => P0.hand[t]) : []) {
+    const t = TM(P).find(t => P[t].s === P0[t0].s); if (!t) continue;
+    if (same(P[t].m, P0[t0].m) && same(P[t].sb, P0[t0].sb)) { P.pos[t] = JSON.parse(JSON.stringify(P0.pos[t0])); P.why[t] = Object.assign({}, P0.why[t0]); P.hand = Object.assign({}, P.hand, { [t]: true }); }
+    else lost.push(t);
+  }
+  return lost;
+}
+// pair = [Team A's time, Team B's time], or [the one time]. Locked times change along with it, for the app and Discord
+function setTimes(pair) {
+  const P0 = wR(W).plan, lk = !!wR(W).tlock; if (!P0) return;
+  if (pair.join() === P0.pair.join()) return;
+  let lost = [];
+  change(() => {
+    const w = wW(W); if (pair.length < 2) { w.one = true; if (a2(P0)) w.two = P0.pair.slice(); } else delete w.one;
+    w.force = pair.slice(); if (w.tlock) w.tlock = { pair: pair.slice(), at: now() };
+    if (pair.length > 1 && pair.slice().reverse().join() === P0.pair.join()) w.plan = flipPlan(P0);
+    else { const P = build(W, pair.slice()); lost = keepHand(P0, P); w.plan = P; }
+  });
+  if (lk) lockEvt(pair);
+  const P = wR(W).plan;
+  flash = [a2(P) ? `✓ Team A plays at ${TT[P.A.s]}, Team B at ${TT[P.B.s]}.` : `✓ One team this week, at ${TT[P.A.s]}.`, flash,
+    lost.length ? `Different people are in Team ${lost.join(' and ')} now, so the spots you set there are the tool’s pick again.` : '',
+    lk ? 'The app’s pings and Friday’s Discord alerts use this too.' : ''].filter(Boolean).join(' ');
+  render();
+}
+function lockEvt(pair) { try { document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair } })); } catch (e) {} }
+function setTeams(n) {
+  const w0 = wR(W), P0 = w0.plan;
+  if (!P0) { change(() => { const w = wW(W); delete w.force; if (n < 2) w.one = true; else delete w.one; }); return; }
+  if (TM(P0).length === n) return;
+  const top = l => l.reduce((b, r) => better(r, b, .25) ? r : b).pair, score = prs => { const all = cands(W); return prs.map(pr => solve(W, pr, all)); };
+  SC.clear();
+  if (n < 2) setTimes(top(score((w0.tlock ? P0.pair : SL.map(s => s[0])).map(s => [s])))); // times already posted: one of those two
+  else setTimes((w0.two || []).includes(P0.A.s) ? w0.two.slice() : top(score(PAIRS.filter(pr => pr.includes(P0.A.s)))));
+}
+function setTime(t, s) {
+  const P = wR(W).plan; if (!P || P[t].s === s) return;
+  if (!a2(P)) return setTimes([s]);
+  const o = P[t === 'A' ? 'B' : 'A'].s; // the other team's time: they trade
+  setTimes(s === o ? P.pair.slice().reverse() : t === 'A' ? [s, o] : [o, s]);
+}
+function timesBlock(P) {
+  const n = P ? TM(P).length : wR(W).one ? 1 : 2, btn = (oa, v, s, on, l, al) => `<button class="tg${on ? ' on' : ''}" data-oa="${oa}" data-v="${v}"${s ? ` data-s="${s}"` : ''} aria-pressed="${on}"${al ? ` aria-label="${al}"` : ''}>${l}</button>`;
+  return `<div class="lbl">Teams this week</div><div class="otg">${btn('tnum', 2, '', n === 2, '2 teams')}${btn('tnum', 1, '', n === 1, '1 team')}</div>
+${P ? TM(P).map(t => `<div class="lbl">Team ${t} plays at</div><div class="otg">${SL.map(([s, l]) => btn('tset', t, s, P[t].s === s, l, `Team ${t} at ${l}`)).join('')}</div>`).join('') : ''}
+${P && a2(P) ? '<p class="note">Pick the other team’s time and the two teams trade times.</p>' : ''}`;
+}
+
 '''
 PATCH = [
     ("Add screenshots of who's online (the alliance member list). Claude reads the names and matches them to your players.",
@@ -291,6 +357,87 @@ PATCH += [
     # results saved stopped with "told is not defined" (Update now, Generate). The team builder gets its own copy.
     ("const hasRes = g => ",
      "const told = (g, id) => (g.ex || []).includes(id); // the same as Elixir's (🙋 told us)\nconst hasRes = g => "),
+    # 28 Dec: the size of a team (these two were typed straight into site/lead.js at first; kept here so a rebuild doesn't lose them)
+    ("const caps = () => ({ m: num(O.cfg.cap) || 0, s: num(O.cfg.subCap) || 0 });",
+     "const caps = () => ({ m: num(O.cfg.cap) || 20, s: num(O.cfg.subCap) || 10 }); // Blue confirmed 28 Dec: 20 a team plus 10 subs"),
+    ("The team size limit isn’t confirmed yet, so there’s no cap unless you set one. Extra mains", "Each team has 20 main spots and 10 sub spots. Extra mains"),
+    ('value="${esc(O.cfg.cap ?? \'\')}" placeholder="no limit"', 'value="${esc(O.cfg.cap ?? \'\')}" placeholder="20"'),
+    ('value="${esc(O.cfg.subCap ?? \'\')}" placeholder="no limit"', 'value="${esc(O.cfg.subCap ?? \'\')}" placeholder="10"'),
+    # 31 Dec, a PRSM leader: "the app auto makes team A 0900 and team B 1800 and i dont know how to change that". Leaders pick how
+    # many teams play (2 or 1) and which time each one gets, also once the times are locked. A plan's pair is [Team A's time, Team B's time]
+    # in any order, or [the one time] with an empty Team B (s: '').
+    ("// ---------- the plan ----------\n", TEAMS_JS + "// ---------- the plan ----------\n"),
+    ("Bm: mA + mB ? Math.abs(mA - mB) / (mA + mB) : 0, Bc: Math.abs(T.A.m.length - T.B.m.length),",
+     "Bm: pair.length > 1 && mA + mB ? Math.abs(mA - mB) / (mA + mB) : 0, Bc: pair.length > 1 ? Math.abs(T.A.m.length - T.B.m.length) : 0,"),
+    ("  const all = cands(k), res = PAIRS.map(pr => solve(k, pr, all));\n",
+     "  const one = force ? force.length < 2 : !!wR(k).one, set = pr => pr.slice().sort().join();\n"
+     "  const all = cands(k), res = (one ? SL.map(([s]) => [s]) : PAIRS).map(pr => solve(k, pr, all));\n"),
+    ("  const pick = force ? res.find(r => r.pair.join() === force.join()) || best : best;\n"
+     "  const T = pick.T, ids = l => l.map(c => c.id);\n"
+     "  const A = { s: pick.pair[0], m: ids(T.A.m), sb: ids(T.A.s) }, Bt = { s: pick.pair[1], m: ids(T.B.m), sb: ids(T.B.s) };\n"
+     "  const pA = posFor(A.m, A.sb), pB = posFor(Bt.m, Bt.sb);\n",
+     "  const pick = force ? res.find(r => set(r.pair) === set(force)) || best : best;\n"
+     "  const rev = !!force && force.length > 1 && force[0] > force[1], pair = rev ? pick.pair.slice().reverse() : pick.pair, prOf = r => r === pick ? pair : r.pair; // rev: Team A plays the later time\n"
+     "  const T = rev ? { A: pick.T.B, B: pick.T.A } : pick.T, ids = l => l.map(c => c.id);\n"
+     "  const A = { s: pair[0], m: ids(T.A.m), sb: ids(T.A.s) }, Bt = { s: pair[1] || '', m: ids(T.B.m), sb: ids(T.B.s) };\n"
+     "  const pA = posFor(A.m, A.sb), pB = Bt.s ? posFor(Bt.m, Bt.sb) : { pos: {}, why: {} };\n"),
+    ("    at: now(), sig: sigOf(k), pair: pick.pair, forced: !!force && best !== pick, best: best.pair,",
+     "    at: now(), sig: sigOf(k), pair, forced: !!force && best !== pick, best: prOf(best),"),
+    ("    alt: res.map(r => ({ pair: r.pair, n: r.n,", "    alt: res.map(r => ({ pair: prOf(r), n: r.n,"),
+    ("Bm: +r.Bm.toFixed(3), mA: r.mA, mB: r.mB,", "Bm: +r.Bm.toFixed(3), mA: rev && r === pick ? r.mB : r.mA, mB: rev && r === pick ? r.mA : r.mB,"),
+    # texts
+    ("  const L = ['ELIXIR TEAMS', fDay(k), ''];\n  for (const t of ['A', 'B']) {", "  const L = [TM(P).length > 1 ? 'ELIXIR TEAMS' : 'ELIXIR TEAM', fDay(k), ''];\n  for (const t of TM(P)) {"),
+    ("  const L = ['How Elixir times and teams are picked',\n    '- We play 2 of the 3 times (9:00, 18:00, 23:00 server time) and pick the 2 that get the most people actually playing.',\n",
+     "  const one = !!P && TM(P).length < 2;\n  const L = ['How Elixir times and teams are picked',\n"
+     "    one ? '- This week we play 1 of the 3 times (9:00, 18:00, 23:00 server time) and pick the one that gets the most people actually playing.' : '- We play 2 of the 3 times (9:00, 18:00, 23:00 server time) and pick the 2 that get the most people actually playing.',\n"),
+    ("    '- Everyone plays once. If you can make both times, you go wherever keeps the two teams even.',\n",
+     "    ...(one ? [] : ['- Everyone plays once. If you can make both times, you go wherever keeps the two teams even.']),\n"),
+    ("    '- After attendance we split Might evenly so both teams have a real shot. Rank only breaks ties.',\n",
+     "    ...(one ? [] : ['- After attendance we split Might evenly so both teams have a real shot. Rank only breaks ties.']),\n"),
+    ("  if (P) L.push('', `This week: ${TT[P.A.s]} (Team A) and ${TT[P.B.s]} (Team B), ",
+     "  if (P) L.push('', `This week: ${one ? `one team at ${TT[P.A.s]}` : `${TT[P.A.s]} (Team A) and ${TT[P.B.s]} (Team B)`}, "),
+    ("`${TT[P.A.s]} Team A + ${TT[P.B.s]} Team B${P.forced ? ' (picked by you)' : ''}`, '', 'Why these times'];",
+     "`${TM(P).map(t => `${TT[P[t].s]} Team ${t}`).join(' + ')}${P.forced ? ' (picked by you)' : ''}`, '', TM(P).length > 1 ? 'Why these times' : 'Why this time'];"),
+    ("L.push(`- ${TT[a.pair[0]]} + ${TT[a.pair[1]]}: ${a.n} in", "L.push(`- ${pTxt(a.pair)}: ${a.n} in"),
+    ("  if (P.forced) L.push(`- The tool’s pick was ${TT[P.best[0]]} + ${TT[P.best[1]]}.`);\n", "  if (P.forced) L.push(`- The tool’s pick was ${pTxt(P.best)}.`);\n"),
+    ("if (r && Math.abs(r.P1 - ch.P1) <= .25) L.push(`- ${TT[r.pair[0]]} + ${TT[r.pair[1]]} was level", "if (r && a2(P) && Math.abs(r.P1 - ch.P1) <= .25) L.push(`- ${pTxt(r.pair)} was level"),
+    ("  L.push('', 'Team split', `- Might:", "  if (!a2(P)) L.push('', `Might ${fM(mA)}, average reliability ${ra(P.A.m)}`);\n  else L.push('', 'Team split', `- Might:"),
+    ("`, ${a.left.length} only signed up for the other time`", "`, ${a.left.length} only signed up for ${a2(P) ? 'the other time' : 'other times'}`"),
+    ("  if (team) { if (!P) return { bad: raw, why: 'Generate a plan first so Team A and B have times' }; ",
+     "  if (team) { if (!P) return { bad: raw, why: 'Generate a plan first so Team A and B have times' }; if (!P[team].s) return { bad: raw, why: 'There’s only one team this week' }; "),
+    ("(w.plan ? `planned ${TT[w.plan.pair[0]]} + ${TT[w.plan.pair[1]]}` : 'sign-ups only')", "(w.plan ? `planned ${pTxt(w.plan.pair)}` : 'sign-ups only')"),
+    ("Plan: ${TT[w.plan.pair[0]]} + ${TT[w.plan.pair[1]]}${L ?", "Plan: ${pTxt(w.plan.pair)}${L ?"),
+    ("    `- Teams are set ${DN[dow(add(k, -2))]} 08:00 server time.`];", "    `- Teams are set ${DN[dow(add(k, -2))]} 17:00 server time.`];"),
+    # the plan page
+    ("<td>${TT[a.pair[0]]} + ${TT[a.pair[1]]}${a.pair.join() === P.best.join()", "<td>${pTxt(a.pair)}${a.pair.join() === P.best.join()"),
+    ("<td class=\"n\">${a.mA + a.mB ? Math.round(a.mA / (a.mA + a.mB) * 100) + '/' + Math.round(a.mB / (a.mA + a.mB) * 100) : '–'}</td>",
+     "<td class=\"n\">${!a2(P) ? fM(a.mA) : a.mA + a.mB ? Math.round(a.mA / (a.mA + a.mB) * 100) + '/' + Math.round(a.mB / (a.mA + a.mB) * 100) : '–'}</td>"),
+    ("<h2 class=\"obig\">${TT[P.A.s]} <span>+</span> ${TT[P.B.s]}</h2>", "<h2 class=\"obig\">${TM(P).map(t => TT[P[t].s]).join(' <span>+</span> ')}</h2>"),
+    ("`Picked by you (the tool’s pick was ${TT[P.best[0]]} + ${TT[P.best[1]]}). `", "`Picked by you (the tool’s pick was ${pTxt(P.best)}). `"),
+    ("expected to show. Might ${Math.round(mA / tot * 100)}/${Math.round(mB / tot * 100)}.</p>", "expected to show. ${a2(P) ? `Might ${Math.round(mA / tot * 100)}/${Math.round(mB / tot * 100)}` : 'One team this week'}.</p>"),
+    ("<h2>All three pairs</h2>", "<h2>${a2(P) ? 'All three pairs' : 'All three times'}</h2>"),
+    ("<th class=\"n\">Might A/B</th>", "<th class=\"n\">${a2(P) ? 'Might A/B' : 'Might'}</th>"),
+    (" Ties go to the more even Might split, then rank.</p>", "${a2(P) ? ' Ties go to the more even Might split, then rank.' : ''}</p>"),
+    ("<div class=\"oteams\">${teamCard(P, 'A')}${teamCard(P, 'B')}</div>", "<div class=\"oteams\">${TM(P).map(t => teamCard(P, t)).join('')}</div>"),
+    ("Whenever you make or change the plan, both teams go into Games & results by themselves, with times, subs and positions, and the roster is kept in the archive.",
+     "Whenever you make or change the plan, it goes into Games & results by itself, with times, subs and positions, and the roster is kept in the archive."),
+    ("<p class=\"note\">Why this pair and split beat the others.</p>", "<p class=\"note\">Why this pick beat the others.</p>"),
+    (".map(s => TT[s]).join('')} (no team this week)`", ".map(s => TT[s]).join(' or ')} (no team this week)`"),
+    ("<div class=\"otg ow\">${['A', 'B'].flatMap(t => ['main', 'sub']", "<div class=\"otg ow\">${TM(P).flatMap(t => ['main', 'sub']"),
+    # into Games & results: with one team, Team B's game goes away again if it's still just what this plan wrote
+    ("let autoBusy = false;\nconst change = fn => { ctx.change(fn); if (!autoBusy) autoLock(); };\n",
+     "let autoBusy = false;\nconst change = fn => { ctx.change(fn, autoBusy); if (!autoBusy) autoLock(); }; // autoBusy: part of the change just made, so one Undo takes back both\n"),
+    ("todo = ['A', 'B'].filter(t => { const g = games().find(x => x.date === W && x.team === t); return !(g && (g.res",
+     "todo = ['A', 'B'].filter(t => { const g = games().find(x => x.date === W && x.team === t); if (!P[t].s) return !!g && !g.res && !(g.pl || []).length && asLocked(g, L0, t); return !(g && (g.res"),
+    ("const kept = [], hand = []; let n = 0;\n", "const kept = [], hand = [], gone = []; let n = 0;\n"),
+    ("      const T = P[t]; let g = E.games.find(x => x.date === W && x.team === t);\n",
+     "      const T = P[t]; let g = E.games.find(x => x.date === W && x.team === t);\n"
+     "      if (!T.s) { if (g) { if (g.res || g.pl.length) { kept.push(t); keep(t); } else if (auto && !asLocked(g, L0, t)) { hand.push(t); keep(t); } else { E.games.splice(E.games.indexOf(g), 1); gone.push(t); } } continue; } // not playing this week\n"),
+    ("    hand.length ? `Team ${hand.join(' and ')} was changed",
+     "    gone.length ? `Team ${gone.join(' and ')} is taken out of Games & results.` : '',\n    hand.length ? `Team ${hand.join(' and ')} was changed"),
+    ("  else if (a === 'force') { const pr = v.split(','); change(",
+     "  else if (a === 'tnum') setTeams(+v);\n  else if (a === 'tset') setTime(v, b.dataset.s);\n  else if (a === 'tmopen') { tmOpen = !tmOpen; render(); }\n"
+     "  else if (a === 'force' && wR(W).tlock) setTimes(v.split(','));\n  else if (a === 'force') { const pr = v.split(','); change("),
 ]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
@@ -303,6 +450,8 @@ css = ''.join(scoped(p, b) for p, b in r1)
 if len(r1) == len(r2):
     css += ''.join(scoped(p2, b2, True) for (p1, b1), (p2, b2) in zip(r1, r2) if (p1, b1) != (p2, b2))
 else: sys.exit('STOP: the two pages\' styles no longer line up')
+# the app's own .tg (a list of tick boxes in extra.css) made these buttons a grid, so their words sat at the top
+css += '#opt .tg{display:inline-flex;align-items:center;justify-content:center}'
 js = f'''// Made by build/leadmods.py from the leadership pages (site/lead-376.html, site/lead-402.html). Do not edit here.
 // The leaders' Caravan, Elixir and Elixir team builder, run inside Blue's HQ (src/p7.js mounts them).
 window.BHQ_LEAD = (() => {{

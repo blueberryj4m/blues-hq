@@ -1203,6 +1203,20 @@ ok(await noSide(p), 'team builder fits 320 px');
   await p.click('#ltool #opt [data-oa="lock"]'); await p.waitForTimeout(400);
   const c = await gs();
   ok(c.length === 2 && c[0].n !== hn && !/isn’t in Games & results yet/.test(await p.locator('#ltool #opt').innerText()), '…and 🔒 Lock in again replaces it with the plan');
+  // 31 Dec, a PRSM leader: "the app auto makes team A 0900 and team B 1800 and i dont know how to change that": leaders pick each team's time, or one team
+  const wkE = () => { const w = ((DB.docs['376'].week || {}).v || {}).w || {}, d = new Date(W + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 4); return ((w[d.toISOString().slice(0, 10)] || {}).eli || []).join(); };
+  const wk0 = wkE(), pl = () => p.evaluate(W => { const w = window.__LT['376'].ROOT.opt.weeks[W], P = w.plan; return { pair: P.pair, A: JSON.stringify([P.A.m, P.A.sb, P.pos.A]), B: JSON.stringify([P.B.m, P.B.sb, P.pos.B]), lk: (w.tlock || {}).pair || null }; }, W);
+  const tap = async s => { await p.click('#ltool #opt ' + s); await p.waitForTimeout(400); }, tset = (t, s) => `[data-oa="tset"][data-v="${t}"][data-s="${s}"]`;
+  const e0 = await pl(); await tap(tset('A', e0.pair[1])); const e1 = await pl(), g1 = await gs();
+  ok(e1.pair.join() === e0.pair.slice().reverse().join() && e1.A === e0.B && e1.B === e0.A && g1.find(g => g.t === 'A').time === e0.pair[1] + ':00' && g1.find(g => g.t === 'B').time === e0.pair[0] + ':00', 'Team A can have the later time: the teams trade, spots and all, also in Games & results: ' + JSON.stringify(g1));
+  await tap('[data-oa="tlock"]'); const e2 = await pl();
+  ok(e2.lk.join() === e1.pair.join() && e2.pair.join() === e1.pair.join() && wkE() === e0.pair.join(), 'locking keeps which team plays when, and the week has both times: ' + wkE());
+  await tap('[data-oa="tmopen"]'); await tap('[data-oa="tnum"][data-v="1"]'); const e3 = await pl(), g3 = await gs(), t3 = await p.locator('#ltool #opt').innerText();
+  ok(e3.pair.length === 1 && e0.pair.includes(e3.pair[0]) && e3.lk.join() === e3.pair.join() && wkE() === e3.pair[0] && g3.length === 1 && g3[0].t === 'A' && g3[0].time === e3.pair[0] + ':00' && !/undefined|NaN/.test(t3) && await p.locator('#ltool #oteam-B').count() === 0, 'one team, after the times are locked: Team B is gone from Games & results and the week has one time: ' + JSON.stringify([e3.pair, g3, wkE()]));
+  await p.screenshot({ path: shots + '/b-lead-one-team.png', fullPage: true }); ok(await noSide(p), 'the team picker fits 320 px');
+  if (await p.isVisible('[data-lt="undo"]')) { await p.click('[data-lt="undo"]'); await p.waitForTimeout(500); const e4 = await pl(), g4 = await gs(); ok(e4.pair.join() === e1.pair.join() && g4.length === 2 && wkE() === e0.pair.join(), 'one Undo brings Team B and both times back: ' + JSON.stringify([e4.pair, g4, wkE()])); }
+  else { await tap('[data-oa="tnum"][data-v="2"]'); const e4 = await pl(); ok(e4.pair.join() === e1.pair.join() && (await gs()).length === 2, '2 teams goes back to the pair before'); }
+  await p.evaluate(([W, eli]) => document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair: eli ? eli.split(',') : null } })), [W, wk0]); await p.waitForTimeout(300);
   await p.evaluate(W => { const R = window.__LT['376'].ROOT; R.eli.games = R.eli.games.filter(g => g.date !== W).concat(window.__eliKeep); const O = window.__LT['376'].ROOT.opt; if (window.__wKeep) O.weeks[W] = window.__wKeep; else delete O.weeks[W]; }, W);
 }
 // someone else saved in between. Blue, 25 Dec ("the update now button is not working"): a clash keeps both leaders' changes
