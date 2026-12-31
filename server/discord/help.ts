@@ -35,6 +35,13 @@ export async function askMods(tok: string, db: J, desk: string, q: { uid: string
   if (!m.ok) throw new Error('question: ' + m.status); (asks[q.uid] ||= []).push(now); await save(db, { ...(await load(db)), asks }); return ht(q.l, 23);
 }
 
+// a mod's answer goes to the person who asked, as a private message, and under their question. With closed messages the question stays open
+async function sendAnswer(tok: string, db: J, at: string, was: string, q: { uid: string; l: string; by: string; text: string }): Promise<boolean> {
+  const h = await load(db), asked = was.split('\n').filter(x => x.startsWith('> ')).join('\n').slice(0, 400), d = await call(tok, 'POST', '/users/@me/channels', { recipient_id: q.uid });
+  const m = d.ok ? await call(tok, 'POST', `/channels/${d.j.id}/messages`, { content: `💬 **${ht(q.l, 25)}** (Server 376)\n${asked}\n\n${q.text}`.slice(0, 2000), components: h.ch ? [row({ type: 2, style: 5, label: '❓ Help', url: `https://discord.com/channels/${GID}/${h.ch}` })] : [], allowed_mentions: none }) : d;
+  const line = m.ok ? `💬 ${md(oneLine(q.by, 40))} answered: ${q.text.replace(/\n+/g, ' ').slice(0, 700)}` : `⚠️ I couldn’t send the answer from ${md(oneLine(q.by, 40))}, their private messages are closed. Please answer them in a chat they can see`;
+  await call(tok, 'PATCH', at, { content: `${was.slice(0, 1100)}\n${line}`.slice(0, 2000), allowed_mentions: none, ...(m.ok ? { components: [] } : {}) }); return m.ok;
+}
 export async function helpInteraction(i: J, getTok: () => Promise<string>, db: J, later: (p: Promise<unknown>) => void): Promise<J> {
   const uid = String((i.member && i.member.user && i.member.user.id) || ''), [id, x = '', y = ''] = String((i.data && i.data.custom_id) || '').split(':');
   const reply = (content: string, components: J[] = []) => ({ type: 4, data: { content, flags: 64, components, allowed_mentions: none } });
@@ -53,10 +60,7 @@ export async function helpInteraction(i: J, getTok: () => Promise<string>, db: J
   if (id === 'help_q') { const k = Number(x), l = HELP_LANGS.includes(y) ? y : await mine; if (!(k >= 1 && k <= 8)) return reply('Sorry, I don’t know that one'); return reply(await answerFor(db, uid, k, l), [askRow(l)]); }
   if (id === 'help_am') { const l = HELP_LANGS.includes(x) ? x : 'en', text = typed(800); if (text.length < 2) return reply(ht(l, 22)); const { data } = await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle(); return reply(await askMods(await getTok(), db, String(data.v.ch.desk), { uid, name: myName, l, text })); }
   if (id === 'help_sm') { if (!mod) return reply('Only a mod can answer this one'); const text = typed(1500), was = String(i.message && i.message.content || ''), l = HELP_LANGS.includes(y) ? y : 'en'; if (text.length < 2) return reply('The answer was empty, nothing was sent');
-    const own = async () => { const tok = await getTok(), h = await load(db), asked = was.split('\n').filter(q => q.startsWith('> ')).join('\n').slice(0, 400), at = `/channels/${i.channel_id || i.message.channel_id}/messages/${i.message.id}`;
-      const d = await call(tok, 'POST', '/users/@me/channels', { recipient_id: x }), m = d.ok ? await call(tok, 'POST', `/channels/${d.j.id}/messages`, { content: `💬 **${ht(l, 25)}** (Server 376)\n${asked}\n\n${text}`.slice(0, 2000), components: h.ch ? [row({ type: 2, style: 5, label: '❓ Help', url: `https://discord.com/channels/${GID}/${h.ch}` })] : [], allowed_mentions: none }) : d;
-      const line = m.ok ? `💬 ${md(oneLine(myName, 40))} answered: ${text.replace(/\n+/g, ' ').slice(0, 700)}` : `⚠️ I couldn’t send the answer from ${md(oneLine(myName, 40))}, their private messages are closed. Please answer them in a chat they can see`;
-      await call(tok, 'PATCH', at, { content: `${was.slice(0, 1100)}\n${line}`.slice(0, 2000), allowed_mentions: none, ...(m.ok ? { components: [] } : {}) }); };
+    const own = async () => { await sendAnswer(await getTok(), db, `/channels/${i.channel_id || i.message.channel_id}/messages/${i.message.id}`, was, { uid: x, l, by: myName, text }); };
     later(own().catch(e => console.error(e))); return { type: 6 }; }
   return reply('Sorry, I don’t know that one');
 }
@@ -71,6 +75,9 @@ export async function helpOp(b: J, tok: string, db: J): Promise<J> {
   if (b.a === 'helptry') return { text: await answerFor(db, String(b.uid), Number(b.k), String(b.l || 'en')) }; // reads only: what this person would get
   if (b.a === 'helpask') { const { data } = await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle(); return { said: await askMods(tok, db, String(data.v.ch.desk), { uid: String(b.uid), name: '376 Helper', l: String(b.l || 'en'), text: String(b.text) }) }; } // a try of the mods' card
   if (b.a === 'helpdrop') { const { data } = await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle(), at = `/channels/${data.v.ch.desk}/messages/${b.id}`, m = ok(await call(tok, 'GET', at), 'card'), me = ok(await call(tok, 'GET', '/users/@me'), 'me'); if (m.author.id !== me.id || !String(m.content).startsWith('🙋 **Help question**')) return { err: 'not one of ours' }; return { text: m.content, gone: b.go ? (await call(tok, 'DELETE', at)).status : 'would go' }; } // takes a try away again
+  if (b.a === 'helpans') { // Blue's answer to one question card in the mods' chat: { id, text, go }. Only a card that's still open
+    const { data } = await db.from('app_kv').select('v').eq('k', 'rep376').maybeSingle(), at = `/channels/${data.v.ch.desk}/messages/${b.id}`, m = ok(await call(tok, 'GET', at), 'card'), an = (m.components || []).flatMap((q: J) => q.components || []).map((q: J) => String(q.custom_id || '')).find((q: string) => q.startsWith('help_an:')); if (!an) return { err: 'no open question', content: String(m.content).slice(0, 300) };
+    const [, uid, l] = an.split(':'); if (!b.go) return { uid, l, content: m.content }; return { sent: await sendAnswer(tok, db, at, String(m.content), { uid, l: HELP_LANGS.includes(l) ? l : 'en', by: 'BlueberryJam', text: String(b.text).slice(0, 1500) }) }; }
   if (b.a === 'helpmake') { // the channel and its page. Only mods see it until b.open. Safe to run again, and it brings the page up to date
     const s = await loadState(db), ch = ok(await call(tok, 'GET', `/guilds/${GID}/channels`), 'channels') as J[], ro = ok(await call(tok, 'GET', `/guilds/${GID}/roles`), 'roles') as J[], me = ok(await call(tok, 'GET', '/users/@me'), 'me'), self = ro.find(q => q.tags && q.tags.bot_id === String(me.id)).id as string, out: string[] = [], n: Help = { ...h }, open = !!(b.open || h.open);
     const body = { name: '❓' + title('help'), topic: 'Only for help with this Discord. Questions about the game go in general', permission_overwrites: rightsFor(open ? 'PR' : '', '', { P: PL, R: R45, ...(s.groups || {}) }, [], self, BABEL).filter(q => q.id !== BABEL) }, was = ch.find(q => q.id === n.ch);
