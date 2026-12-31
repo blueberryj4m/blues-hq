@@ -2,7 +2,8 @@
 // Blue closed the questions channel on 30 Dec: game questions go in general, Discord help in the help channel (help.ts)
 // from = the channel that is renamed, so its old messages stay. No 'from' = made new.
 // see / talk / reply = the groups that may read / write / only answer in threads (only for channels whose rights change; the others keep the rights they have).
-export type Chan = { key: string; cat: string; icon: string; en: string; from?: string; forum?: boolean; see?: string; talk?: string; reply?: string };
+// polls = the real polls are in the English one, so that stays open next to the copy, and each copy gets a line with the link.
+export type Chan = { key: string; cat: string; icon: string; en: string; from?: string; forum?: boolean; see?: string; talk?: string; reply?: string; polls?: boolean };
 export const LAYOUT: Chan[] = [
   { key: 'ann', cat: 'server', icon: '📢', en: 'announcements', from: '1553468158667661323' },
   { key: 'nap', cat: 'server', icon: '☮️', en: 'nap', from: '1575245630065090570' },
@@ -13,7 +14,8 @@ export const LAYOUT: Chan[] = [
   { key: 'guide', cat: 'guides', icon: '📚', en: 'guides', from: '1579964037247148244', forum: true, see: 'P', talk: 'R' }, // Blankie's hero-guides-new forum
   { key: 'past', cat: 'guides', icon: '📜', en: 'historic-strategies', from: '1578950502131957851' },
   { key: 'r5', cat: 'leaders', icon: '👑', en: 'r5-chat', see: 'F', talk: 'F' },
-  { key: 'vote', cat: 'leaders', icon: '🗳️', en: 'votes-and-announcements', from: '1564384973673463959', see: 'F', talk: 'F' },
+  { key: 'vote', cat: 'leaders', icon: '🗳️', en: 'votes-and-announcements', from: '1564384973673463959', see: 'F', talk: 'F', polls: true },
+  { key: 'vote2', cat: 'leaders', icon: '📊', en: 'polls-with-apex', see: 'F', talk: 'F', polls: true }, // Blue, 31 Dec: "create a new poll channel with apex. don't let them in that one" (= votes). Their R5 is added by name
   { key: 'lead', cat: 'leaders', icon: '🛡️', en: 'leaders-chat', see: 'L', talk: 'L' },
   { key: 'note', cat: 'leaders', icon: '📌', en: 'leaders-notices', forum: true, see: 'L', talk: 'F' }, // a forum since 31 Dec (toforum.ts): R5s post, the R4s they picked read
   { key: 'kvk', cat: 'leaders', icon: '⚔️', en: 'kvk-discussions', from: '1579859380034216048', forum: true, see: 'M', talk: 'M' },
@@ -33,20 +35,20 @@ export const EN_CATS: Record<string, string> = { server: small('SERVER'), guides
 const row = (names: string, cats: string) => ({ names: Object.fromEntries(names.split('|').map((n, i) => [LAYOUT[i].key, LAYOUT[i].icon + title(n)])) as Record<string, string>, cats: Object.fromEntries(cats.split('|').map((n, i) => [CATS2[i], small(n)])) as Record<string, string> });
 // channel names in the order of LAYOUT, then the 4 categories
 export const NAMES2: Record<string, { names: Record<string, string>; cats: Record<string, string> }> = {
-  ru: row('объявления|перемирие|журнал-жалоб|жалобы-на-игроков|чёрный-список|план-квк|гайды|прошлые-стратегии|чат-r5|голоса-и-объявления|чат-лидеров|итоги-для-лидеров|обсуждение-квк|переговоры-apex|общий-чат|веселье', 'СЕРВЕР|ГАЙДЫ|ЛИДЕРЫ|ОБЩЕНИЕ'),
-  de: row('ankündigungen|nap|meldungs-log|spieler-meldungen|schwarze-liste|kvk-plan|guides|frühere-strategien|r5-chat|abstimmungen-und-ankündigungen|anführer-chat|anführer-infos|kvk-besprechung|apex-vermittlung|allgemein|spaß', 'SERVER|GUIDES|ANFÜHRER|CHAT'),
-  fr: row('annonces|nap|journal-des-signalements|signalements-de-joueurs|liste-noire|plan-kvk|guides|anciennes-stratégies|chat-r5|votes-et-annonces|chat-des-chefs|infos-des-chefs|discussions-kvk|médiation-apex|général|détente', 'SERVEUR|GUIDES|CHEFS|DISCUSSION'),
-  es: row('anuncios|nap|registro-de-reportes|reportes-de-jugadores|lista-negra|plan-kvk|guías|estrategias-pasadas|chat-r5|votos-y-anuncios|chat-de-líderes|avisos-de-líderes|debates-kvk|mediación-apex|general|diversión', 'SERVIDOR|GUÍAS|LÍDERES|CHAT'),
-  ja: row('お知らせ|nap|通報ログ|プレイヤー通報|ブラックリスト|kvk作戦|ガイド|過去の戦略|r5チャット|投票とお知らせ|リーダーチャット|リーダー向けお知らせ|kvk話し合い|apex調停|総合チャット|お楽しみ', 'サーバー|ガイド|リーダー|チャット'),
-  uk: row('оголошення|перемир’я|журнал-скарг|скарги-на-гравців|чорний-список|план-квк|гайди|минулі-стратегії|чат-r5|голоси-й-оголошення|чат-лідерів|підсумки-для-лідерів|обговорення-квк|перемовини-apex|загальний-чат|розваги', 'СЕРВЕР|ГАЙДИ|ЛІДЕРИ|СПІЛКУВАННЯ'),
-  pt: row('anúncios|nap|registo-de-denúncias|denúncias-de-jogadores|lista-negra|plano-kvk|guias|estratégias-antigas|chat-r5|votos-e-anúncios|chat-dos-líderes|avisos-dos-líderes|debates-kvk|mediação-apex|geral|diversão', 'SERVIDOR|GUIAS|LÍDERES|CHAT'),
-  it: row('annunci|nap|registro-segnalazioni|segnalazioni-giocatori|lista-nera|piano-kvk|guide|strategie-passate|chat-r5|voti-e-annunci|chat-dei-leader|avvisi-dei-leader|discussioni-kvk|mediazione-apex|generale|divertimento', 'SERVER|GUIDE|LEADER|CHAT'),
-  pl: row('ogłoszenia|nap|dziennik-zgłoszeń|zgłoszenia-graczy|czarna-lista|plan-kvk|poradniki|dawne-strategie|czat-r5|głosowania-i-ogłoszenia|czat-liderów|informacje-dla-liderów|dyskusje-kvk|mediacja-apex|ogólny|zabawa', 'SERWER|PORADNIKI|LIDERZY|CZAT'),
-  tr: row('duyurular|nap|şikayet-kayıtları|oyuncu-şikayetleri|kara-liste|kvk-planı|rehberler|geçmiş-stratejiler|r5-sohbeti|oylamalar-ve-duyurular|lider-sohbeti|lider-duyuruları|kvk-tartışmaları|apex-arabuluculuk|genel|eğlence', 'SUNUCU|REHBERLER|LİDERLER|SOHBET'),
-  nl: row('aankondigingen|nap|meldingen-log|spelersmeldingen|zwarte-lijst|kvk-plan|gidsen|eerdere-strategieën|r5-chat|stemmingen-en-aankondigingen|leiderschat|leidersberichten|kvk-overleg|apex-bemiddeling|algemeen|plezier', 'SERVER|GIDSEN|LEIDERS|CHAT'),
-  sv: row('meddelanden|nap|rapportlogg|spelarrapporter|svarta-listan|kvk-plan|guider|tidigare-strategier|r5-chatt|omröstningar-och-meddelanden|ledarchatt|ledarinfo|kvk-diskussioner|apex-medling|allmänt|skoj', 'SERVER|GUIDER|LEDARE|CHATT'),
-  el: row('ανακοινώσεις|nap|αρχείο-αναφορών|αναφορές-παικτών|μαύρη-λίστα|σχέδιο-kvk|οδηγοί|παλιές-στρατηγικές|συζήτηση-r5|ψηφοφορίες-και-ανακοινώσεις|συζήτηση-αρχηγών|ενημερώσεις-αρχηγών|συζητήσεις-kvk|διαμεσολάβηση-apex|γενικά|διασκέδαση', 'SERVER|ΟΔΗΓΟΙ|ΑΡΧΗΓΟΙ|ΣΥΖΗΤΗΣΗ'),
-  vi: row('thông-báo|nap|nhật-ký-báo-cáo|báo-cáo-người-chơi|danh-sách-đen|kế-hoạch-kvk|hướng-dẫn|chiến-lược-cũ|trò-chuyện-r5|bình-chọn-và-thông-báo|trò-chuyện-lãnh-đạo|thông-báo-lãnh-đạo|thảo-luận-kvk|hòa-giải-apex|chung|giải-trí', 'MÁY CHỦ|HƯỚNG DẪN|LÃNH ĐẠO|TRÒ CHUYỆN'),
-  zh: row('公告|nap|举报记录|玩家举报|黑名单|kvk计划|攻略|往期策略|r5聊天|投票与公告|领袖聊天|领袖通知|kvk讨论|apex调解|综合聊天|娱乐', '服务器|攻略|领袖|聊天'),
-  ko: row('공지|nap|신고-기록|플레이어-신고|블랙리스트|kvk-계획|가이드|지난-전략|r5-채팅|투표와-공지|리더-채팅|리더-공지|kvk-토론|apex-중재|일반|재미', '서버|가이드|리더|채팅'),
+  ru: row('объявления|перемирие|журнал-жалоб|жалобы-на-игроков|чёрный-список|план-квк|гайды|прошлые-стратегии|чат-r5|голоса-и-объявления|голосования-с-apex|чат-лидеров|итоги-для-лидеров|обсуждение-квк|переговоры-apex|общий-чат|веселье', 'СЕРВЕР|ГАЙДЫ|ЛИДЕРЫ|ОБЩЕНИЕ'),
+  de: row('ankündigungen|nap|meldungs-log|spieler-meldungen|schwarze-liste|kvk-plan|guides|frühere-strategien|r5-chat|abstimmungen-und-ankündigungen|abstimmungen-mit-apex|anführer-chat|anführer-infos|kvk-besprechung|apex-vermittlung|allgemein|spaß', 'SERVER|GUIDES|ANFÜHRER|CHAT'),
+  fr: row('annonces|nap|journal-des-signalements|signalements-de-joueurs|liste-noire|plan-kvk|guides|anciennes-stratégies|chat-r5|votes-et-annonces|votes-avec-apex|chat-des-chefs|infos-des-chefs|discussions-kvk|médiation-apex|général|détente', 'SERVEUR|GUIDES|CHEFS|DISCUSSION'),
+  es: row('anuncios|nap|registro-de-reportes|reportes-de-jugadores|lista-negra|plan-kvk|guías|estrategias-pasadas|chat-r5|votos-y-anuncios|votaciones-con-apex|chat-de-líderes|avisos-de-líderes|debates-kvk|mediación-apex|general|diversión', 'SERVIDOR|GUÍAS|LÍDERES|CHAT'),
+  ja: row('お知らせ|nap|通報ログ|プレイヤー通報|ブラックリスト|kvk作戦|ガイド|過去の戦略|r5チャット|投票とお知らせ|apexとの投票|リーダーチャット|リーダー向けお知らせ|kvk話し合い|apex調停|総合チャット|お楽しみ', 'サーバー|ガイド|リーダー|チャット'),
+  uk: row('оголошення|перемир’я|журнал-скарг|скарги-на-гравців|чорний-список|план-квк|гайди|минулі-стратегії|чат-r5|голоси-й-оголошення|голосування-з-apex|чат-лідерів|підсумки-для-лідерів|обговорення-квк|перемовини-apex|загальний-чат|розваги', 'СЕРВЕР|ГАЙДИ|ЛІДЕРИ|СПІЛКУВАННЯ'),
+  pt: row('anúncios|nap|registo-de-denúncias|denúncias-de-jogadores|lista-negra|plano-kvk|guias|estratégias-antigas|chat-r5|votos-e-anúncios|votações-com-apex|chat-dos-líderes|avisos-dos-líderes|debates-kvk|mediação-apex|geral|diversão', 'SERVIDOR|GUIAS|LÍDERES|CHAT'),
+  it: row('annunci|nap|registro-segnalazioni|segnalazioni-giocatori|lista-nera|piano-kvk|guide|strategie-passate|chat-r5|voti-e-annunci|votazioni-con-apex|chat-dei-leader|avvisi-dei-leader|discussioni-kvk|mediazione-apex|generale|divertimento', 'SERVER|GUIDE|LEADER|CHAT'),
+  pl: row('ogłoszenia|nap|dziennik-zgłoszeń|zgłoszenia-graczy|czarna-lista|plan-kvk|poradniki|dawne-strategie|czat-r5|głosowania-i-ogłoszenia|głosowania-z-apex|czat-liderów|informacje-dla-liderów|dyskusje-kvk|mediacja-apex|ogólny|zabawa', 'SERWER|PORADNIKI|LIDERZY|CZAT'),
+  tr: row('duyurular|nap|şikayet-kayıtları|oyuncu-şikayetleri|kara-liste|kvk-planı|rehberler|geçmiş-stratejiler|r5-sohbeti|oylamalar-ve-duyurular|apex-ile-oylamalar|lider-sohbeti|lider-duyuruları|kvk-tartışmaları|apex-arabuluculuk|genel|eğlence', 'SUNUCU|REHBERLER|LİDERLER|SOHBET'),
+  nl: row('aankondigingen|nap|meldingen-log|spelersmeldingen|zwarte-lijst|kvk-plan|gidsen|eerdere-strategieën|r5-chat|stemmingen-en-aankondigingen|stemmingen-met-apex|leiderschat|leidersberichten|kvk-overleg|apex-bemiddeling|algemeen|plezier', 'SERVER|GIDSEN|LEIDERS|CHAT'),
+  sv: row('meddelanden|nap|rapportlogg|spelarrapporter|svarta-listan|kvk-plan|guider|tidigare-strategier|r5-chatt|omröstningar-och-meddelanden|omröstningar-med-apex|ledarchatt|ledarinfo|kvk-diskussioner|apex-medling|allmänt|skoj', 'SERVER|GUIDER|LEDARE|CHATT'),
+  el: row('ανακοινώσεις|nap|αρχείο-αναφορών|αναφορές-παικτών|μαύρη-λίστα|σχέδιο-kvk|οδηγοί|παλιές-στρατηγικές|συζήτηση-r5|ψηφοφορίες-και-ανακοινώσεις|ψηφοφορίες-με-apex|συζήτηση-αρχηγών|ενημερώσεις-αρχηγών|συζητήσεις-kvk|διαμεσολάβηση-apex|γενικά|διασκέδαση', 'SERVER|ΟΔΗΓΟΙ|ΑΡΧΗΓΟΙ|ΣΥΖΗΤΗΣΗ'),
+  vi: row('thông-báo|nap|nhật-ký-báo-cáo|báo-cáo-người-chơi|danh-sách-đen|kế-hoạch-kvk|hướng-dẫn|chiến-lược-cũ|trò-chuyện-r5|bình-chọn-và-thông-báo|bình-chọn-với-apex|trò-chuyện-lãnh-đạo|thông-báo-lãnh-đạo|thảo-luận-kvk|hòa-giải-apex|chung|giải-trí', 'MÁY CHỦ|HƯỚNG DẪN|LÃNH ĐẠO|TRÒ CHUYỆN'),
+  zh: row('公告|nap|举报记录|玩家举报|黑名单|kvk计划|攻略|往期策略|r5聊天|投票与公告|与apex的投票|领袖聊天|领袖通知|kvk讨论|apex调解|综合聊天|娱乐', '服务器|攻略|领袖|聊天'),
+  ko: row('공지|nap|신고-기록|플레이어-신고|블랙리스트|kvk-계획|가이드|지난-전략|r5-채팅|투표와-공지|apex와-함께하는-투표|리더-채팅|리더-공지|kvk-토론|apex-중재|일반|재미', '서버|가이드|리더|채팅'),
 };

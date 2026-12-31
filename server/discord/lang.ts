@@ -122,6 +122,8 @@ export function useLayout(s: State) {
 // guides and notes: the copies only get new posts, so with hide = 'chats' these stay visible in English
 export const KEEP = ['1553474129212997667', '1567685564491235401', '1577707686957551736', '1578950502131957851', '1579553658952097953', '1582858937684983951'];
 
+// the chats where the real polls are: English stays open there next to the copy
+const pollChats = (s: State): string[] => s.layout === 2 ? LAYOUT.filter(c => c.polls && (s.ids || {})[c.key]).map(c => (s.ids || {})[c.key]) : [];
 // a poll as text (Blue, 31 Dec: "make it so that the question and answers are typed in the post too when a poll is posted"), brought in as a forward: BabelBot only carries the bot's forwarded posts over
 export const pollText = (m: J): string => [`📊 **${String((m.poll.question || {}).text || '').replace(/\*/g, '').trim()}**`, ...((m.poll.answers || []) as J[]).map(a => { const q = a.poll_media || {}; return `• ${q.emoji && !q.emoji.id && q.emoji.name ? q.emoji.name + ' ' : ''}${q.text || ''}`.trimEnd(); })].join('\n');
 async function typePoll(tok: string, db: J, to: string, content: string): Promise<boolean> {
@@ -455,7 +457,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   }
   if (a === 'hide') { // b.mode: 'chats' | 'all' | '' (off), b.skip = chats to leave visible. Only sets the rule; 'sync' then applies it, or undoes it
     // only votes stays visible in English next to the copy: the real polls are there. The other leader chats show the copy alone (Blue, 30 Dec: "yes hide the english ones, as long as they can see their versions")
-    const stay = [...(b.skip || []), (s.ids || {}).vote].filter(Boolean);
+    const stay = [...(b.skip || []), ...pollChats(s)];
     const mode = String(b.mode || '') as State['hide']; if (!['', 'chats', 'all'].includes(mode!)) throw new Error('mode?');
     if (mode) {
       const w = await live(), opens: Record<string, string> = {}, bad: string[] = [];
@@ -525,10 +527,10 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     // forum: BabelBot's thread is the one under the copy that got a message right after this one
     const nearTo = (m: J, to: string) => { const gap = (t: J) => Number((big(t.last_message_id) >> 22n) - (big(m.id) >> 22n)); return threads.filter(t => t.parent_id === to && t.last_message_id && gap(t) >= 0 && gap(t) < 60e3).sort((x, y) => gap(x) - gap(y))[0]; };
     let sent = 0, fail = 0;
-    const vote = s.layout === 2 ? (s.ids || {}).vote : ''; // BabelBot can't share a poll: its question and answers are typed under it, which BabelBot does translate, and votes gets a line with the link to the real one in every language
-    if (s.layout === 2) for (const { m, ch: at } of polls.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) { const typed = await typePoll(tok, db, at, pollText(m)); if (typed) sent++; else fail++; if (at !== vote) continue;
-      for (const l of s.langs || []) { const to = ((s.chans || {})[l] || {})[vote!]; if (!to) continue;
-        const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: `🗳️ ${intro(l, 'poll', s.ids!)}${typed ? '' : '\n> ' + String((m.poll.question || {}).text || '').slice(0, 300)}\nhttps://discord.com/channels/${GID}/${vote}/${m.id}`, allowed_mentions: { parse: [] } }); if (r.ok) sent++; else fail++; } }
+    const real = pollChats(s); // BabelBot can't share a poll: its question and answers are typed under it, which BabelBot does translate, and the poll chats get a line with the link to the real one in every language
+    if (s.layout === 2) for (const { m, ch: at } of polls.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) { const typed = await typePoll(tok, db, at, pollText(m)); if (typed) sent++; else fail++; if (!real.includes(at)) continue;
+      for (const l of s.langs || []) { const to = ((s.chans || {})[l] || {})[at]; if (!to) continue;
+        const r = await call(tok, 'POST', `/channels/${to}/messages`, { content: `🗳️ ${intro(l, 'poll', s.ids!)}${typed ? '' : '\n> ' + String((m.poll.question || {}).text || '').slice(0, 300)}\nhttps://discord.com/channels/${GID}/${at}/${m.id}`, allowed_mentions: { parse: [] } }); if (r.ok) sent++; else fail++; } }
     for (const { m, id, thread } of todo.sort((x, y) => big(x.m.id) < big(y.m.id) ? -1 : 1)) for (const l of s.langs || []) {
       const people = picks.filter(p => p.lang === l && (p.hid || []).includes(id)); if (!people.length) continue;
       const to = (s.chans || {})[l][id], open = (s.opens || {})[id] || '';
