@@ -2,7 +2,7 @@
 // alliance and role and what not and it does all the renaming and all the roles". An R5 + 4 R4s per alliance speak for it; only the R5 swaps them.
 // People: interactions whose custom_id starts with "hq_". Upkeep: ops starting with "hq". Does nothing until app_kv 'hq376' has on: true.
 // A choice on the home page never opens anything by itself: members are let in by their alliance's leaders or a mod, R4s by their R5, R5s by a mod.
-import { big, call, effective, GID, langOp, LANGS, loadState, P as BIT } from './lang.ts';
+import { big, call, effective, GID, langOp, LANGS, loadState, P as BIT, THREAD_ONLY } from './lang.ts';
 import { whereTo } from './quick.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
@@ -382,7 +382,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
       if (w.includes('F')) n.F++; if (w.includes('L')) n.L++;
       for (const [name, id, see, talk] of RULE) for (const [l, x] of [['en', id], ...(lang !== 'en' && ((s.chans || {})[lang] || {})[id] ? [[lang, s.chans![lang][id]]] : [])] as [string, string][]) { const v = may(m, x), sees = !!(v & BIT.VIEW);
         if (l === 'en' && ![ids.vote, ids.vote2].includes(id) && lang !== 'en' && ((s.chans || {})[lang] || {})[id]) { if (sees) extra.push(`${who}: sees en ${name} as well`); continue; } // only their own language's one (Blue, 30 Dec: "hide the english ones, as long as they can see their versions"). Votes stays in English too, the polls are there
-        if (w.includes(see)) { if (!sees) miss.push(`${who}: no ${l} ${name}`); else if (!(v & BIT.HIST)) miss.push(`${who}: no old messages in ${l} ${name}`); else if (talk && w.includes(talk) && !(v & BIT.SEND)) miss.push(`${who}: can’t write in ${l} ${name}`); }
+        if (w.includes(see)) { if (!sees) miss.push(`${who}: no ${l} ${name}`); else if (!(v & BIT.HIST)) miss.push(`${who}: no old messages in ${l} ${name}`); else if (talk && w.includes(talk) && !(v & (l !== 'en' && THREAD_ONLY.some(k => ids[k] === id) ? 1n << 38n : BIT.SEND))) miss.push(`${who}: can’t write in ${l} ${name}`); }
         else if (sees) extra.push(`${who}: sees ${l} ${name}`); }
       if (/[FLM]/.test(w)) out.push(`${who} | ${lang} | ${w.includes('F') ? 'votes' : ''}`); }
     return { n, miss, extra, out, noVoice: Object.values(al).filter(a => !a.boss && !a.blocked && ps.some(p => p.tag === a.tag && p.lead)).map(a => a.tag) }; }

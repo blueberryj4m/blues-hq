@@ -1,7 +1,7 @@
 // Server 376: a new translated chat, from the empty channel to its first posts (op 'room'). The chat itself is a line in layout2.ts.
 // Order: make → lang ops build, cats, fit → BabelBot's link in its dashboard → open → fit, sync → guest, say.
 // deno-lint-ignore-file no-explicit-any
-import { call, GID, LANGS, loadState, saveState, type State } from './lang.ts';
+import { call, GID, inThreads, LANGS, loadState, saveState, type State, THREAD_ONLY } from './lang.ts';
 import { HOMES, rightsFor } from './move.ts';
 import { LAYOUT, title } from './layout2.ts';
 import { toForum } from './toforum.ts';
@@ -43,7 +43,7 @@ export async function roomOp(b: J, tok: string, db: J): Promise<J> {
     const f = await call(tok, 'POST', `/channels/${at}/messages`, { message_reference: { type: 1, guild_id: GID, channel_id: String(b.box), message_id: String(d.j.id) } }); await call(tok, 'DELETE', `/channels/${b.box}/messages/${d.j.id}`); return { ok: f.ok, status: f.status, to: at, id: f.j && f.j.id }; }
   if (b.step === 'guest') { // one person by name, in one language, with the same rights as everyone who may write there. b.off takes it away again
     const id = chanOf(s, String(b.l || 'en'), x.key), uid = String(b.uid || ''); if (!LANGS[String(b.l || 'en')] || !id || !/^\d{15,25}$/.test(uid)) return { err: 'who, and which language?' };
-    const m = await call(tok, 'GET', `/guilds/${GID}/members/${uid}`); if (!m.ok) return { err: 'not on this server' }; const who = m.j.nick || m.j.user.global_name || m.j.user.username, allow = ow(x.see!, x.talk!).find(q => q.id === (s.groups || {})[x.talk![0]])!.allow; if (!b.go) return { who, id, allow };
+    const m = await call(tok, 'GET', `/guilds/${GID}/members/${uid}`); if (!m.ok) return { err: 'not on this server' }; const who = m.j.nick || m.j.user.global_name || m.j.user.username, full = ow(x.see!, x.talk!).find(q => q.id === (s.groups || {})[x.talk![0]])!.allow, allow = String(b.l && b.l !== 'en' && THREAD_ONLY.includes(x.key) ? inThreads(BigInt(full)) : full); if (!b.go) return { who, id, allow };
     const r = await call(tok, b.off ? 'DELETE' : 'PUT', `/channels/${id}/permissions/${uid}`, b.off ? undefined : { type: 1, allow, deny: '0' }, 'New chat'); return { who, id, ok: r.ok, status: r.status }; }
   return { err: 'step?' };
 }

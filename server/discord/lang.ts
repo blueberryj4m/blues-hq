@@ -159,6 +159,10 @@ export function copyOverwrites(orig: Ow[], perms: Record<string, bigint>, lr: Re
   put(babel, BABEL_ALLOW, 0n);
   return out;
 }
+// A forum's copies are normal chats. BabelBot shows every forum post there as a thread, and answers go both ways, but a post that starts in a copy never reaches the English forum (tried on 31 Dec). So in the copies of these forums people only write inside the threads
+export const THREAD_ONLY = ['note', 'prop'];
+export const inThreads = (allow: bigint) => allow & ~(P.SEND | P.PUBTHR | P.PRIVTHR);
+export const forCopy = (s: State, c: J): Ow[] => THREAD_ONLY.some(k => (s.ids || {})[k] === c.id) ? (c.permission_overwrites as Ow[]).map(o => ({ ...o, allow: String(inThreads(big(o.allow))) })) : c.permission_overwrites;
 export const groupsOf = (roles: string[]) => Object.keys(GROUPS).filter(g => roles.includes(GROUPS[g].id));
 export const twinsFor = (roles: string[], lr: Record<string, string>) => groupsOf(roles).map(g => lr[g]).filter(Boolean);
 // every mix of the four roles: can they see and write in the copy exactly as in the original?
@@ -343,8 +347,8 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
   if (a === 'plan') { // dry run: reads only
     const w = await live(), lr: Record<string, string> = Object.fromEntries(Object.keys(GROUPS).map(g => [g, 'x' + g])), out: J[] = [];
     for (const [id] of [...CHANS, ...FORUMS]) { const c = w.orig(id); if (!c) { out.push({ id, missing: true }); continue; }
-      const cp = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel);
-      out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g])).join(''), bad: checkCopy(c.permission_overwrites, cp, w.perms, lr) }); }
+      const cp = copyOverwrites(forCopy(s, c), w.perms, lr, w.self, w.babel);
+      out.push({ id, name: c.name, type: c.type, sees: Object.keys(GROUPS).filter(g => cp.some(o => o.id === lr[g])).join(''), bad: checkCopy(forCopy(s, c), cp, w.perms, lr) }); }
     const has = (r: string) => Object.entries(P).filter(([, v]) => ((w.perms[r] | w.perms[GID]) & v) === v).map(([k]) => k).join(' ');
     return { total: w.chans.length, roles: w.roles.length, ours: has(w.self), babel: has(w.babel), out };
   }
@@ -367,7 +371,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         if (cm[id] && w.chans.some(c => c.id === cm[id])) continue;
         if (left() < 8000) return { done: false, made };
         const c = w.orig(id); if (!c) throw new Error('original gone: ' + id);
-        const ow = copyOverwrites(c.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(c.permission_overwrites, ow, w.perms, lr);
+        const ow = copyOverwrites(forCopy(s, c), w.perms, lr, w.self, w.babel), bad = checkCopy(forCopy(s, c), ow, w.perms, lr);
         if (bad.length) throw new Error(`${c.name}: ${bad.join('; ')}`);
         cm[id] = must(await call(tok, 'POST', `/guilds/${GID}/channels`, { name: names[l], type: 0, parent_id: ((s.tree || {})[l] || {})[(CATS.find(x => x.ch.includes(id)) || CATS[0]).key] || s.cats[l], position: k, topic: `= #${c.name}`, rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: ow }, 'Language channels'), names[l]).id;
         await saveState(db, s); made.push(l + ' ' + c.name);
@@ -415,7 +419,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
         const sees = Object.keys(GROUPS).filter(g => lr[g] && c.ch.some(id => { const o = w.orig(id); return o && (effective([GROUPS[g].id], o.permission_overwrites, w.perms) & P.VIEW); })).map(g => lr[g]);
         await fix(x, { name: `${LANGS[l].flag} ${c.names[l]}`, permission_overwrites: [{ id: GID, type: 0, allow: '0', deny: String(P.VIEW) }, ...sees.map(id => ({ id, type: 0, allow: String(P.VIEW), deny: '0' })), { id: w.self, type: 0, allow: String(SELF_ALLOW), deny: '0' }, { id: w.babel, type: 0, allow: String(BABEL_ALLOW), deny: '0' }] }, `${l} ${c.key}`); }
       for (const [id, names] of listOf(s, l)) { const x = w.chans.find(y => y.id === cm[id]), o = w.orig(id); if (!x || !o) continue;
-        const ow = copyOverwrites(o.permission_overwrites, w.perms, lr, w.self, w.babel), bad = checkCopy(o.permission_overwrites, ow, w.perms, lr); if (bad.length) throw new Error(`${l} ${o.name}: ${bad.join('; ')}`);
+        const ow = copyOverwrites(forCopy(s, o), w.perms, lr, w.self, w.babel), bad = checkCopy(forCopy(s, o), ow, w.perms, lr); if (bad.length) throw new Error(`${l} ${o.name}: ${bad.join('; ')}`);
         const cat = tr[(CATS.find(c => c.ch.includes(id)) || CATS[0]).key]; await fix(x, { name: names[l], ...(x.type === 15 ? {} : { topic: `= #${o.name}` }), permission_overwrites: [...ow, ...(x.permission_overwrites as Ow[]).filter(q => q.type === 1)], ...(cat ? { parent_id: cat } : {}) }, `${l} ${o.name}`); } }
     return { done: !left, left, changed: out };
   }
@@ -424,7 +428,7 @@ export async function langOp(b: J, tok: string, db: J): Promise<J> {
     for (const l of s.langs || []) for (const [id] of listOf(s, l)) {
       const o = w.orig(id), c = w.chans.find(x => x.id === ((s.chans || {})[l] || {})[id]); n++;
       if (!o || !c) { out.push(`${l} ${id} missing`); continue; }
-      for (const x of checkCopy(o.permission_overwrites, c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
+      for (const x of checkCopy(forCopy(s, o), c.permission_overwrites, w.perms, (s.roles || {})[l])) out.push(`${l} ${o.name}: ${x}`);
     }
     let cats = 0;
     for (const l of s.langs || []) for (const c of CATS) { const t = ((s.tree || {})[l] || {})[c.key], x = w.chans.find(y => y.id === t); if (!t) continue; cats++; if (!x) { out.push(`${l} ${c.key} category missing`); continue; }

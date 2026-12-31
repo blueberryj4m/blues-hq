@@ -1,8 +1,8 @@
 // Server 376: everyone can follow what is being voted on, without a vote of their own (Blue, 31 Dec: "can everyone have read only access to the polls channels", and yes to a live results chat).
-// Discord lets everyone who can open a poll vote in it. So the real polls stay with the leaders, and poll-results gets one post per poll in every language, kept up to date every minute (cron res376-tick).
+// Discord lets everyone who can open a poll vote in it. So the real polls stay with the leaders, and poll-results gets one post per poll of main-polls in every language, kept up to date every minute (cron res376-tick).
 // Question and answers in the other languages come from BabelBot's copy of the typed-out poll (typePoll in lang.ts), or from op restr. Until then they are in English. Never pings.
 // deno-lint-ignore-file no-explicit-any
-import { call, GID, loadState, pollChats } from './lang.ts';
+import { call, loadState } from './lang.ts';
 type J = any;
 type Tr = { q: string; a: string[] };
 type One = { ch: string; q: string; a: [number, string][]; ends: number; done?: boolean; posts: Record<string, string>; hash: Record<string, string>; tr: Record<string, Tr> };
@@ -54,10 +54,15 @@ export async function resOp(b: J, tok: string, db: J): Promise<J> {
   if (!en || s.layout !== 2) return { off: true };
   const t0 = Date.now(); if (st.busy && t0 - st.busy < 80e3) return { busy: true };
   const langs = ['en', ...(s.langs || [])], room = (l: string, ch: string) => l === 'en' ? ch : ((s.chans || {})[l] || {})[ch], seen: Record<string, J> = {}, out = { fresh: 0, posted: 0, changed: 0, gone: 0, fail: [] as string[], left: false };
-  for (const ch of pollChats(s)) { const r = await call(tok, 'GET', `/channels/${ch}/messages?limit=50`); if (!r.ok) { out.fail.push(`${ch}: ${r.status}`); continue; }
+  // only main-polls (Blue, 31 Dec: "i want the poll results to be only for the main poll"). Posts about polls from another chat are taken away again
+  const from = [(s.ids || {}).vote2].filter(Boolean) as string[], off = Object.entries(st.list).filter(([, p]) => !from.includes(p.ch)); let away = 0;
+  if (off.length && b.go !== false) { for (const l of langs) { const to = room(l, en), mine = off.map(([, p]) => p.posts[l]).filter(Boolean); if (!to || !mine.length) continue;
+      const r = await call(tok, mine.length > 1 ? 'POST' : 'DELETE', `/channels/${to}/messages/${mine.length > 1 ? 'bulk-delete' : mine[0]}`, mine.length > 1 ? { messages: mine } : undefined); if (!r.ok && r.status !== 404) { out.fail.push(`${l} away: ${r.status}`); continue; } for (const [, p] of off) if (p.posts[l]) { delete p.posts[l]; away++; } }
+    for (const [id, p] of off) if (!Object.keys(p.posts).length) delete st.list[id]; await save(); if (away) return { away, fail: out.fail }; }
+  for (const ch of from) { const r = await call(tok, 'GET', `/channels/${ch}/messages?limit=50`); if (!r.ok) { out.fail.push(`${ch}: ${r.status}`); continue; }
     for (const m of (r.j as J[]).filter(q => q.poll).reverse()) { seen[m.id] = m; const ends = Date.parse(m.poll.expiry || '') || 0; if (st.list[m.id] || !ends || ends < t0) continue; // only what is open now, or was when we first saw it
       out.fresh++; if (b.go !== false) st.list[m.id] = { ch, q: plain((m.poll.question || {}).text), a: (m.poll.answers as J[]).map(a => [a.answer_id, answer(a)]), ends, posts: {}, hash: {}, tr: {} }; } }
-  const open = Object.entries(st.list).filter(([, p]) => !p.done).sort(([x], [y]) => BigInt(x) < BigInt(y) ? -1 : 1);
+  const open = Object.entries(st.list).filter(([, p]) => !p.done && from.includes(p.ch)).sort(([x], [y]) => BigInt(x) < BigInt(y) ? -1 : 1);
   if (b.go === false) return { fresh: out.fresh, open: open.length }; if (!open.length) return out;
   st.busy = t0; await save();
   try { for (const [id, p] of open) {
