@@ -10,7 +10,7 @@ type Ow = { id: string; type: number; allow: string; deny: string };
 const PL = '1553485742695776256', R45 = '1553483948309614773', MUTED = '1553493093872042107';
 const TALK = P.SEND | P.PUBTHR | P.PRIVTHR | P.SENDTHR;
 // the English categories that are kept, under their new names
-export const HOMES: Record<string, string> = { server: '1553468158667661322', guides: '1553473987844251748', leaders: '1553468158667661326', chat: '1553475233485299862', mods: '1570843642019709060', archive: '1564390484279955526' };
+export const HOMES: Record<string, string> = { server: '1553468158667661322', reports: '1587998946419023952', guides: '1553473987844251748', leaders: '1553468158667661326', chat: '1553475233485299862', mods: '1570843642019709060', archive: '1564390484279955526' };
 // what goes to the archive, and the channel (key in layout2, or home / page) that takes over
 export const ARCHIVE: Record<string, string> = { '1553474129212997667': 'guide', '1577707686957551736': 'guide', '1579553658952097953': 'guide', '1580194513396301884': 'guide', '1553474240978747412': 'gen', '1575256210876276746': 'gen',
   '1582858712656257045': 'lead', '1583197595466211379': 'lead', '1583197716421414952': 'vote', '1579950321453633576': 'lead', '1565794525820100668': 'ann', '1553506760042741861': 'home', '1564514042779795546': 'rep', '1565415253938929785': 'rep', '1570834728163090593': 'rep',
@@ -146,7 +146,7 @@ export async function mvOp(b: J, tok: string, db: J): Promise<J> {
   if (a === 'mvpos') { // the order of everything: the English categories first, the languages below, ARCHIVE last
     const w = await read(), id = ids(), made = m.made || {}, order: J[] = [], at = (x: string | undefined, position: number) => { if (x && w.ch.some(c => c.id === x)) order.push({ id: x, position }); };
     CATS2.forEach((k, n) => at(HOMES[k], n)); w.ch.filter(c => c.type === 4 && !Object.values(HOMES).includes(c.id) && !/^\p{RI}\p{RI}/u.test(c.name)).forEach((c, n) => at(c.id, 10 + n)); at(HOMES.mods, 30); at(HOMES.archive, 900);
-    [s.home, ...LAYOUT.filter(c => c.cat === 'server').map(c => id[c.key]), made.page].forEach((x, n) => at(x, n)); for (const k of ['guides', 'leaders', 'chat']) [...LAYOUT.filter(c => c.cat === k).map(c => id[c.key]), k === 'leaders' ? made.req : ''].forEach((x, n) => at(x, n));
+    [s.home, ...LAYOUT.filter(c => c.cat === 'server').map(c => id[c.key]), made.page].forEach((x, n) => at(x, n)); for (const k of CATS2.slice(1)) [...LAYOUT.filter(c => c.cat === k).map(c => id[c.key]), k === 'leaders' ? made.req : ''].forEach((x, n) => at(x, n));
     for (const l of s.langs || []) LAYOUT.forEach((c, n) => at(((s.chans || {})[l] || {})[id[c.key]], n)); at(made.log, 5);
     if (go) must(await call(tok, 'PATCH', `/guilds/${GID}/channels`, order, 'Tidy-up'), 'order'); return { order: order.length };
   }
