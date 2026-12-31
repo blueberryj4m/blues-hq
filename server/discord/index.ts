@@ -13,6 +13,7 @@ import { helpInteraction, helpOp } from './help.ts';
 import { gfOp } from './forum.ts';
 import { quick } from './quick.ts';
 import { roomOp } from './room.ts';
+import { resOp } from './polls.ts';
 import { watchOp } from './watch.ts';
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -255,7 +256,7 @@ Deno.serve(async req => {
     const { data } = await db.from('app_kv').select('v').eq('k', 'lang_secret').maybeSingle();
     const want = data && typeof data.v === 'string' ? data.v : '', got = req.headers.get('x-lang-secret') || '';
     if (want.length < 32 || u8ToHex(await sha(got)) !== u8ToHex(await sha(want))) return new Response('no', { status: 401 });
-    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (/^old/.test(b.a) ? oldOp : /^hq/.test(b.a) ? hqOp : /^mv/.test(b.a) ? mvOp : /^rep/.test(b.a) ? repOp : /^gf/.test(b.a) ? gfOp : /^help/.test(b.a) ? helpOp : b.a === 'room' ? roomOp : b.a === 'watch' ? watchOp : langOp)(b, tok, db)); }
+    try { const b = await req.json(), tok = (await cfg(true)).tok || ''; return Response.json(await (/^old/.test(b.a) ? oldOp : /^hq/.test(b.a) ? hqOp : /^mv/.test(b.a) ? mvOp : /^rep/.test(b.a) ? repOp : /^gf/.test(b.a) ? gfOp : /^help/.test(b.a) ? helpOp : /^res/.test(b.a) ? resOp : b.a === 'room' ? roomOp : b.a === 'watch' ? watchOp : langOp)(b, tok, db)); }
     catch (e) { console.error(e); return Response.json({ err: String((e as Error).message || e) }, { status: 500 }); }
   }
   const origin = req.headers.get('origin') || '';

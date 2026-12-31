@@ -28,6 +28,10 @@ export async function roomOp(b: J, tok: string, db: J): Promise<J> {
     await note(String(r.j.id), ''); return { id: r.j.id }; }
   if (/^(forum|copy|swap)$/.test(b.step)) return await toForum(b, tok, db, x, { ch: ch.j, roles: ro.j, ow: (see, talk, old = []) => rightsFor(see, talk, { P: PL, R: R45, ...(s.groups || {}) }, old, self, babel, see ? x.reply : '') });
   if (!was) return { err: 'make it first' };
+  if (b.step === 'place') { // right under the chat before it in the layout, in every language. The same position puts the newer one second
+    const same = LAYOUT.filter(c => c.cat === x.cat), prev = same.slice(0, same.indexOf(x)).reverse(), all = ch.j as J[], rows: J[] = [], at = (l: string, k: string) => all.find(q => q.id === (l === 'en' ? (s.ids || {})[k] : chanOf(s, l, k)));
+    for (const l of langs) { const me = at(l, x.key), up = prev.map(c => at(l, c.key)).find(Boolean); if (me && up && me.position !== up.position) rows.push({ id: me.id, position: up.position }); }
+    if (!b.go || !rows.length) return { would: rows }; const r = await call(tok, 'PATCH', `/guilds/${GID}/channels`, rows, 'Order'); return { ok: r.ok, status: r.status, n: rows.length }; }
   if (b.step === 'name') { const name = x.icon + title(x.en); if (!b.go) return { was: was.name, name }; const r = await call(tok, 'PATCH', `/channels/${was.id}`, { name }, 'New name'); if (!r.ok) throw new Error('name: ' + r.status); return { was: was.name, name: r.j.name }; } // the copies follow with fit
   if (b.step === 'open') { const miss = langs.filter(l => !(ch.j as J[]).some(q => q.id === chanOf(s, l, x.key))); if (miss.length) return { err: 'no copy', miss }; const rows = [...ow(x.see!, x.talk!), ...(was.permission_overwrites as J[]).filter(q => q.type === 1)]; if (!b.go) return { would: rows };
     const r = await call(tok, 'PATCH', `/channels/${was.id}`, { permission_overwrites: rows }, 'New chat'); if (!r.ok) throw new Error('open: ' + r.status); await note(was.id, x.polls ? '' : [...new Set([...x.see!, ...x.talk!])].join('')); return { open: true }; }

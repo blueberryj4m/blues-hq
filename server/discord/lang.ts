@@ -123,7 +123,7 @@ export function useLayout(s: State) {
 export const KEEP = ['1553474129212997667', '1567685564491235401', '1577707686957551736', '1578950502131957851', '1579553658952097953', '1582858937684983951'];
 
 // the chats where the real polls are: English stays open there next to the copy
-const pollChats = (s: State): string[] => s.layout === 2 ? LAYOUT.filter(c => c.polls && (s.ids || {})[c.key]).map(c => (s.ids || {})[c.key]) : [];
+export const pollChats = (s: State): string[] => s.layout === 2 ? LAYOUT.filter(c => c.polls && (s.ids || {})[c.key]).map(c => (s.ids || {})[c.key]) : [];
 // a poll as text (Blue, 31 Dec: "make it so that the question and answers are typed in the post too when a poll is posted"), brought in as a forward: BabelBot only carries the bot's forwarded posts over
 export const pollText = (m: J): string => [`📊 **${String((m.poll.question || {}).text || '').replace(/\*/g, '').trim()}**`, ...((m.poll.answers || []) as J[]).map(a => { const q = a.poll_media || {}; return `• ${q.emoji && !q.emoji.id && q.emoji.name ? q.emoji.name + ' ' : ''}${q.text || ''}`.trimEnd(); })].join('\n');
 async function typePoll(tok: string, db: J, to: string, content: string): Promise<boolean> {

@@ -381,7 +381,7 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
       if ((m.roles as string[]).some(q => (perms[q] || 0n) & 8n)) { n.admins++; continue; }
       if (w.includes('F')) n.F++; if (w.includes('L')) n.L++;
       for (const [name, id, see, talk] of RULE) for (const [l, x] of [['en', id], ...(lang !== 'en' && ((s.chans || {})[lang] || {})[id] ? [[lang, s.chans![lang][id]]] : [])] as [string, string][]) { const v = may(m, x), sees = !!(v & BIT.VIEW);
-        if (l === 'en' && !name.startsWith('votes') && lang !== 'en' && ((s.chans || {})[lang] || {})[id]) { if (sees) extra.push(`${who}: sees en ${name} as well`); continue; } // only their own language's one (Blue, 30 Dec: "hide the english ones, as long as they can see their versions"). Votes stays in English too, the polls are there
+        if (l === 'en' && ![ids.vote, ids.vote2].includes(id) && lang !== 'en' && ((s.chans || {})[lang] || {})[id]) { if (sees) extra.push(`${who}: sees en ${name} as well`); continue; } // only their own language's one (Blue, 30 Dec: "hide the english ones, as long as they can see their versions"). Votes stays in English too, the polls are there
         if (w.includes(see)) { if (!sees) miss.push(`${who}: no ${l} ${name}`); else if (!(v & BIT.HIST)) miss.push(`${who}: no old messages in ${l} ${name}`); else if (talk && w.includes(talk) && !(v & BIT.SEND)) miss.push(`${who}: can’t write in ${l} ${name}`); }
         else if (sees) extra.push(`${who}: sees ${l} ${name}`); }
       if (/[FLM]/.test(w)) out.push(`${who} | ${lang} | ${w.includes('F') ? 'votes' : ''}`); }
