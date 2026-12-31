@@ -172,10 +172,10 @@
   },
   {
    "id": "account",
-   "text": "## 🙂 ᴍᴇ: ʟᴀɴɢᴜᴀɢᴇ, ᴘɪᴄᴛᴜʀᴇ, ᴘɪɴ ᴀɴᴅ ᴛɪᴍᴇ ᴏꜰꜰ\n-# 👤 Me → 🙂 Your account\n1️⃣ Change the app’s language\n2️⃣ If yours isn’t there, tap **Ask for it** and Blue gets a message\n3️⃣ Pick your picture\n4️⃣ Change your username or PIN to something you’ll remember\n5️⃣ **My time off:** add the days you’re away, so leaders know you’re not inactive\n- PINs are 6 to 12 numbers\n- Forgot your PIN: ask Blue or the Recruiter for a new one\n- Only leaders can see your time off",
+   "text": "## 🙂 ᴍᴇ: ʟᴀɴɢᴜᴀɢᴇ, ᴘɪᴄᴛᴜʀᴇ, ᴘɪɴ ᴀɴᴅ ᴛɪᴍᴇ ᴏꜰꜰ\n-# 👤 Me → 🙂 Your account\n1️⃣ Change the app’s language\n2️⃣ If yours isn’t there, tap **Ask for it** and Blue gets a message\n3️⃣ Pick your picture\n4️⃣ Change your username or PIN to something you’ll remember\n5️⃣ **My time off:** add the days you’re away, so leaders know you’re not inactive\n- **Languages:** English, Русский, Español, Français, Português, 日本語 and 中文. It follows your phone’s language until you pick one\n- PINs are 6 to 12 numbers\n- Forgot your PIN: ask Blue or the Recruiter for a new one\n- Only leaders can see your time off",
    "pic": "site/howto/376/account.webp",
    "alt": "Blue’s HQ: Me: language, picture, PIN and time off",
-   "sum": "185bb3b79748"
+   "sum": "4e10a63e670a"
   },
   {
    "id": "fixes",

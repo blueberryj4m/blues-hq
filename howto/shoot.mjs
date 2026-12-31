@@ -59,7 +59,7 @@ for (const s of which === 'both' ? ['376', '402'] : [which]) {
   const L = LOOK[s], D = await startDemo({ out: path.join(tmp, 'd' + s), t0: L.t0 }), out = path.join(SITE, 'howto', ...(lead ? ['lead'] : []), s);
   fs.mkdirSync(out, { recursive: true });
   // another day (t0) is another made-up app: for cards that aren't on in the main one
-  const phone = async ({ t0, who = 0, ...o }) => { const X = t0 ? await startDemo({ out: path.join(tmp, 'd' + s + t0), t0 }) : D, p = await openPhone(X, { h: lead ? 8000 : 4800, fontDir: FONTS, ...o }); p.setDefaultTimeout(5000); await login(p, X, lead ? LEAD[s][who] : USER[s]); return p; };
+  const phone = async ({ t0, who = 0, ...o }) => { const X = t0 ? await startDemo({ out: path.join(tmp, 'd' + s + t0), t0 }) : D, p = await openPhone(X, { h: 8000, fontDir: FONTS, ...o }); p.setDefaultTimeout(5000); await login(p, X, lead ? LEAD[s][who] : USER[s]); return p; };
   const main = await phone({}), draw = await openPhone(D, { w: W + 2 * M, h: 900, fontDir: FONTS });
   for (const P of (lead ? leadPages : pages)(L.al)) {
     if (!P.pic || (want && !want.includes(P.id))) continue;
