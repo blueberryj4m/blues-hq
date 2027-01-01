@@ -141,7 +141,7 @@ function seed({ DB, mem }, today, t0) {
     const pick = (event, list) => list.forEach(([choice, a, b]) => U.slice(a, b).forEach(u => DB.picks.push({ srv: s, u, event, choice })));
     const ck = 'ch' + today.replace(/-/g, ''); pick(ck, [['c1', 0, 9], ['c2', 9, 14], ['off', 14, 18], ['no', 18, 20]]); pick('siege', [['in', 0, 24], ['no', 24, 27]]); pick('royal', [['in', 2, 21], ['no', 21, 23]]); pick('crystal', [['s1', 0, 8], ['s2', 8, 15], ['no', 15, 17]]);
     pick('walls' + today.replace(/-/g, ''), [['y', 0, 17]]); pick('reinf' + today.replace(/-/g, ''), [['y', 5, 7]]); pick('pandemic', [['L9d', 0, 6], ['L7', 6, 17]]);
-    [['n-kw', 1], ['dccheck', 0], ['tech', 3]].forEach(([task, i]) => DB.duty.push({ srv: s, day: today, task, u: L[i], username: L[i], who: mem[L[i]].n, state: 'done', helping: false }));
+    [['n-kw', 1], ['mail', 0], ['tech', 3]].forEach(([task, i]) => DB.duty.push({ srv: s, day: today, task, u: L[i], username: L[i], who: mem[L[i]].n, state: 'done', helping: false }));
     if (s === '376') DB.bot.links = [];
     DB.bot.links.push({ id: '10000000000000' + s, srv: s, u: U[33], typed: `[${s === '376' ? 'DEN' : 'PRSM'}] ${mem[U[33]].n}`, dname: 'sunnyside.up', st: 'pending', at: ago(0.3) }, ...[4, 9, 12].map(i => ({ id: '20000000000' + s + i, srv: s, u: U[i], typed: mem[U[i]].n, dname: mem[U[i]].n.toLowerCase() + '.plays', st: 'ok', at: ago(40 + i) })));
   }
