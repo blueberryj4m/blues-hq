@@ -7,7 +7,7 @@
   "guide",
   "info"
  ],
- "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ᴇᴠᴇʀʏ ᴅᴀʏ**\n- ⭐ {{l-tab|The Leaders tab}}\n- 🗓️ {{l-week|This week: fill it in on Monday}}\n- ✅ {{l-jobs|Today: the job list}}\n- 📋 {{l-job|Today: do a job}}\n- 👀 {{l-preview|Today: see what’s next}}\n- 📣 {{l-posts|Posts}}\n- 📮 {{l-mail|Mailbox}}\n- 🗞️ {{l-recaps|Recaps}}\n**ᴄᴀʀᴀᴠᴀɴ ᴀɴᴅ ᴇʟɪxɪʀ**\n- 🐪 {{l-coachman|Caravan: today’s coachman}}\n- 🎲 {{l-caravan|Caravan: plan the week}}\n- 🖼️ {{l-carpic|Caravan: the picture to post}}\n- 🧪 {{l-signups|Elixir: sign-ups and votes}}\n- ✨ {{l-plan|Elixir: pick the times}}\n- 🧩 {{l-teams|Elixir: teams and the team sheet}}\n- 🏅 {{l-games|Elixir: results and no-shows}}\n**ᴇᴠᴇɴᴛꜱ**\n- 🙋 {{l-coming|Who’s coming}}\n- 🏆 {{l-levels|Set the event levels}}\n- ✏️ {{l-schedule|Change the event schedule}}\n**ᴍᴇᴍʙᴇʀꜱ**\n- 🤝 {{l-help|Needs help}}\n- 📈 {{l-activity|Activity}}\n- 🏰 {{l-kvk|KvK attendance}}\n- 📋 {{l-roster|Roster and stats}}\n- 🏖️ {{l-away|Time off}}\n- 🧭 {{l-roles|Roles}}\n- 🔑 {{l-logins|Logins}}\n**ᴇᴠᴇʀʏᴛʜɪɴɢ ᴇʟꜱᴇ**\n- 📝 {{l-notice|Post to Notices}}\n- 🏛️ {{l-tech|Alliance tech}}\n- 💾 {{l-save|Saving and undo}}",
+ "contents": "## 🧭 ᴄᴏɴᴛᴇɴᴛꜱ\n**ᴇᴠᴇʀʏ ᴅᴀʏ**\n- ⭐ {{l-tab|The Leaders tab}}\n- 🗓️ {{l-week|This week: fill it in on Monday}}\n- ✅ {{l-jobs|Today: the job list}}\n- 📋 {{l-job|Today: do a job}}\n- 👀 {{l-preview|Today: see what’s next}}\n- 📣 {{l-posts|Posts}}\n- 📮 {{l-mail|Mailbox}}\n- 🗞️ {{l-recaps|Recaps}}\n**ᴄᴀʀᴀᴠᴀɴ ᴀɴᴅ ᴇʟɪxɪʀ**\n- 🐪 {{l-coachman|Caravan: today’s coachman}}\n- 🎲 {{l-caravan|Caravan: plan the week}}\n- 🖼️ {{l-carpic|Caravan: the picture to post}}\n- 🧪 {{l-signups|Elixir: sign-ups and votes}}\n- ✨ {{l-plan|Elixir: pick the teams and times}}\n- 🧩 {{l-teams|Elixir: teams and the team sheet}}\n- 🏅 {{l-games|Elixir: results and no-shows}}\n**ᴇᴠᴇɴᴛꜱ**\n- 🙋 {{l-coming|Who’s coming}}\n- 🏆 {{l-levels|Set the event levels}}\n- ✏️ {{l-schedule|Change the event schedule}}\n**ᴍᴇᴍʙᴇʀꜱ**\n- 🤝 {{l-help|Needs help}}\n- 📈 {{l-activity|Activity}}\n- 🏰 {{l-kvk|KvK attendance}}\n- 📋 {{l-roster|Roster and stats}}\n- 🏖️ {{l-away|Time off}}\n- 🧭 {{l-roles|Roles}}\n- 🔑 {{l-logins|Logins}}\n**ᴇᴠᴇʀʏᴛʜɪɴɢ ᴇʟꜱᴇ**\n- 📝 {{l-notice|Post to Notices}}\n- 🏛️ {{l-tech|Alliance tech}}\n- 💾 {{l-save|Saving and undo}}",
  "msgs": [
   {
    "id": "l-tab",
@@ -18,10 +18,10 @@
   },
   {
    "id": "l-week",
-   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our AD and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Who takes the Royal City, once you know. Attacking or defending is only decided at the Saturday reset, so come back and pick it then\n3️⃣ The two Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card. Until you add an opponent, they leave it out\n- The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder\n- If something’s missing, the card turns into a reminder and lists what it needs",
+   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our AD and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Who takes the Royal City, once you know. Attacking or defending is only decided at the Saturday reset, so come back and pick it then\n3️⃣ The Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card. Until you add an opponent, they leave it out\n- The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder\n- If something’s missing, the card turns into a reminder and lists what it needs",
    "pic": "site/howto/lead/376/l-week.webp",
    "alt": "Blue’s HQ: This week: fill it in on Monday",
-   "sum": "1237299ddc0e"
+   "sum": "d0ad9f6746f8"
   },
   {
    "id": "l-jobs",
@@ -95,17 +95,17 @@
   },
   {
    "id": "l-plan",
-   "text": "## ✨ ᴇʟɪxɪʀ: ᴘɪᴄᴋ ᴛʜᴇ ᴛɪᴍᴇꜱ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder → Plan\n1️⃣ Tap **Generate plan**. It picks the two times that get the most people who really turn up\n2️⃣ You can see how the three pairs compare. Tap **Use** to pick another one\n3️⃣ Tap **Lock these times** at Wednesday reset. That saves them for the app and the posts and closes the poll\n4️⃣ To move someone, tap **I need to make an adjustment**. You can type it, like “Move Clover to 18:00 sub”\n- Before 17:00 on Wednesday, add any late sign-ups and tap **Regenerate** for the final teams\n- **Players** has everyone’s reliability, history and favourite spots, which it uses to build the teams\n- Open **Team size** and put in 20 main and 10 sub, so nobody gets a spot the game won’t give them",
+   "text": "## ✨ ᴇʟɪxɪʀ: ᴘɪᴄᴋ ᴛʜᴇ ᴛᴇᴀᴍꜱ ᴀɴᴅ ᴛɪᴍᴇꜱ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder → Plan\n1️⃣ Tap **Generate plan**. It picks the two times that get the most people who really turn up\n2️⃣ Not enough people for two teams? Tap **1 team**\n3️⃣ Choose which time each team plays. If you pick the other team’s time, the two teams trade\n4️⃣ Tap **Lock these times** at Wednesday reset. That saves them for the app and the posts and closes the poll\n5️⃣ You can see how the three pairs compare. Tap **Use** to pick another one\n6️⃣ To move someone, tap **I need to make an adjustment**. You can type it, like “Move Clover to 18:00 sub”\n- Before 17:00 on Wednesday, add any late sign-ups and tap **Regenerate** for the final teams\n- Times already locked? Tap **✏️ Change teams or times** at the top. The app’s pings, the Discord alerts and the team plan pictures follow the change, so just let everyone know\n- **Players** has everyone’s reliability, history and favourite spots, which it uses to build the teams\n- **Team size** is 20 main and 10 sub, the same as in game",
    "pic": "site/howto/lead/376/l-plan.webp",
-   "alt": "Blue’s HQ: Elixir: pick the times",
-   "sum": "75f824a1d35c"
+   "alt": "Blue’s HQ: Elixir: pick the teams and times",
+   "sum": "d49c6112bb2a"
   },
   {
    "id": "l-teams",
-   "text": "## 🧩 ᴇʟɪxɪʀ: ᴛᴇᴀᴍꜱ ᴀɴᴅ ᴛʜᴇ ᴛᴇᴀᴍ ꜱʜᴇᴇᴛ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder → Plan\n1️⃣ Everyone’s spot for the first 10 minutes, then after\n2️⃣ Tap **Change spots**, then tap two names to swap them\n3️⃣ The subs. If someone’s missing, they fill in\n4️⃣ The team sheet is ready to copy into Discord or save for a notice\n- Mains without a spot hold buildings, so they’re listed too\n- Under the sheet there’s a Discord post and an in-game notice to copy\n- **Mail roster** further down splits the list into mails that fit the game’s limit\n- Both teams go into **🧪 Games & results** by themselves",
+   "text": "## 🧩 ᴇʟɪxɪʀ: ᴛᴇᴀᴍꜱ ᴀɴᴅ ᴛʜᴇ ᴛᴇᴀᴍ ꜱʜᴇᴇᴛ\n-# ⭐ Leaders → 🧪 Elixir → ✨ Team builder → Plan\n1️⃣ Everyone’s spot for the first 10 minutes, then after\n2️⃣ Tap **Change spots**, then tap two names to swap them\n3️⃣ The subs. If someone’s missing, they fill in\n4️⃣ The team sheet is ready to copy into Discord or save for a notice\n- Mains without a spot hold buildings, so they’re listed too\n- Under the sheet there’s a Discord post and an in-game notice to copy\n- **Mail roster** further down splits the list into mails that fit the game’s limit\n- The teams go into **🧪 Games & results** by themselves",
    "pic": "site/howto/lead/376/l-teams.webp",
    "alt": "Blue’s HQ: Elixir: teams and the team sheet",
-   "sum": "28afe158bbfb"
+   "sum": "156b6c08327b"
   },
   {
    "id": "l-games",

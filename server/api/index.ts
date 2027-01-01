@@ -953,8 +953,8 @@ async function handle(b: Record<string, unknown>, ip: string) {
     // thread in ɴᴏᴛɪᴄᴇꜱ). A leader's phone draws each upcoming game's team sheet after a save and sends it here; the tick posts it.
     case 'elisigs': {
       if (String(b.srv) !== srv || !me.srvs.includes(srv) || !isLead(me)) throw new Fail(403, 'Only leaders can do this.');
-      const { data } = await db.from('eli_pics').select('gid, sig').eq('srv', srv).gte('day', sDay(Date.now() - 864e5));
-      return { sigs: Object.fromEntries((data || []).map(r => [r.gid, r.sig])) };
+      const { data } = await db.from('eli_pics').select('gid, sig, time').eq('srv', srv).gte('day', sDay(Date.now() - 864e5));
+      return { sigs: Object.fromEntries((data || []).map(r => [r.gid, r.sig])), times: Object.fromEntries((data || []).map(r => [r.gid, r.time || ''])) };
     }
     case 'elipic': {
       if (String(b.srv) !== srv || !me.srvs.includes(srv) || !isLead(me)) throw new Fail(403, 'Only leaders can do this.');
@@ -1114,7 +1114,17 @@ async function eliPicSync(now: number) {
   if (!hs.length) return 0;
   const { data: rows } = await db.from('eli_pics').select('srv, gid, sig, at, posted_sig, msg, th, err_at').gte('day', sDay(now));
   let n = 0;
+  // a game that's gone from the leaders' record (one team this week): its picture comes down too, and goes back up if the game comes back
+  const { data: recs } = (rows || []).length ? await db.from('docs').select('srv, updated_at, games:v->eli->games').eq('k', 'lead').in('srv', [...new Set((rows || []).map(r => r.srv))]) : { data: [] };
+  const goneG = (r: J) => { const d = ((recs || []) as J[]).find(x => x.srv === r.srv); return !!d && Array.isArray(d.games) && !d.games.some((g: J) => g && g.id === r.gid) ? d : null; };
   for (const r of rows || []) {
+    const gd = goneG(r);
+    if (gd) {
+      const h = hs.find(x => x.srv === r.srv); if (!h || !r.msg || !r.th || now - Date.parse(gd.updated_at) < ELI_WAIT) continue;
+      const del = await fetch(`${h.url}/messages/${r.msg}?thread_id=${r.th}`, { method: 'DELETE' }); await del.body?.cancel();
+      if (!del.ok && del.status !== 404) { console.error('eliPicSync take down', r.srv, del.status); continue; }
+      await db.from('eli_pics').update({ posted_sig: null, msg: null, th: null }).eq('srv', r.srv).eq('gid', r.gid); continue;
+    }
     if (r.sig === r.posted_sig || now - Date.parse(r.at) < ELI_WAIT || (r.err_at && now - Date.parse(r.err_at) < 3 * 3600e3)) continue;
     const h = hs.find(x => x.srv === r.srv), th = h ? String((h.topics || [])[0] || '') : '';
     if (!h || !/^\d{15,22}$/.test(th)) continue;
@@ -1324,7 +1334,8 @@ function eliAlerts(srv: string, k: string, C: DcCtx): Item[] {
     const h = Number(t), g = (((C.lead.eli || {}).games || []) as J[]).find(x => x.date === k && String(x.time || '').startsWith(t)), ids = new Set<string>();
     if (g) for (const id of [...(g.su || []).map((x: J) => x.id), ...Object.values(g.pos || {}).flat()] as string[]) if (id) ids.add(id);
     const tags = [...ids].map(id => playerUser(C, id)).map(u => u && C.dcid.get(u)).filter(Boolean) as string[];
-    for (const m of [60, 10]) out.push({ key: `dc-${srv}-${k}-eli${m}-${t}`, at: atS(k, h) - m * 60e3, topic: '', srvs: [srv], title: `🧪 Elixir Scramble Team ${i ? 'B' : 'A'} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '',
+    const team = times.length < 2 ? '' : ` Team ${g && /^[A-Z]$/.test(String(g.team || '')) ? g.team : i ? 'B' : 'A'}`; // leaders choose which team gets which time, or only one team (31 Dec)
+    for (const m of [60, 10]) out.push({ key: `dc-${srv}-${k}-eli${m}-${t}`, at: atS(k, h) - m * 60e3, topic: '', srvs: [srv], title: `🧪 Elixir Scramble${team} in ${m === 60 ? '1 hour' : '10 minutes'}`, body: '',
       dc: { ch: 'ann', b: [`Starts at ${t}:00 server time. ${m === 60 ? 'Read your team plan and check your spot in Blue’s HQ.' : 'See you there.'}`, ...(tags.length ? [tags.map(x => `<@${x}>`).join(' ')] : []), ...(m === 60 ? ['{{G:elixirplan:Elixir team plan:}}'] : [])], k, srv } });
   });
   return out;

@@ -334,9 +334,9 @@ function planDay(srv, k, X) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Vote in the time poll and register in game', '- The two times are decided at reset, so register before then');
   }
   if (d === 3) {
-    R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The 2 game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
     post('eli3', 0.05, 'ann', '🧪 Elixir Scramble: last day to sign up', [`The time poll is closed. This week’s times: ${v('eli', '…')} (server time).`, 'To change your availability or sign up for one of these times, do it before 17:00, when teams are finalised.', G('elixir')], { auto: false, role: 'goddess' });
-    task('reset', 'elitimes', 'goddess', '🧪', 'Pick the two Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the two times. Post them on Discord and notices.', { eli: 1, dc: 'eli3' });
+    task('reset', 'elitimes', 'goddess', '🧪', 'Pick the Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the times. Not enough people for two teams? Tap 1 team there. You can also choose which time Team A and Team B get. Post the times on Discord and notices.', { eli: 1, dc: 'eli3' });
     notice('elitimes', 'goddess', 'Elixir Scramble times', { t: '🧪 Elixir Scramble times', lead: `This week’s times: ${v('eli', '…')} (server time) 🩵`, secs: [['Changes', ['To change your availability or sign up for one of these times, do it before 17:00 today', 'Teams are finalised at 17:00']]], end: planEng('elitimes', k) });
     R.mailE.push('', 'Elixir Scramble teams are set! Teams and plans go up at reset. If you need a change before then, message our Goddess and we’ll do our best to fit you in');
     // Blue, 24 Dec: the team plan thread is tagged "in any posts that mention it" (📘 Guide links → Elixir team plan)
@@ -833,12 +833,24 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 { const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() + panCard() : mode === 'week' ? undeadPop() : '') + E0(mode); }
 // Elixir team builder step 1 (🔒 Lock these times, site/lead.js via build/leadmods.py) saves the times here, so the leaders' jobs,
 // the Friday 1 hour / 10 minute Discord alerts and members' Elixir lines all use them.
+// One at a time, on the newest copy: leaders can tap a few times in a row (31 Dec: which team plays when can be changed after locking).
+let eliLockQ = Promise.resolve();
 document.addEventListener('bhq-elixir-lock', e => {
-  const { W, pair } = (e && e.detail) || {}; if (!W || !isLead()) return;
-  const wd = weekDoc(), m = planMon(W), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {};
-  const x = v.w[m] = v.w[m] || {};
-  if (pair && pair.length) x.eli = pair.slice().sort(); else delete x.eli;
-  planPut('week', v, wd.rev).then(() => { plMsg = pair ? `✓ Elixir times ${eliTxt(x.eli)} saved for the app and Discord.` : '✓ Elixir times cleared.'; }).catch(err => { plMsg = (err && err.message) || 'Couldn’t save the Elixir times. Set them in 🗓️ This week.'; });
+  const { W, pair } = (e && e.detail) || {}, srv = SET.srv; if (!W || !isLead()) return;
+  const save = async again => {
+    const wd = weekDoc(srv), m = planMon(W), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {};
+    const x = v.w[m] = v.w[m] || {}, want = pair && pair.length ? pair.slice().sort() : null;
+    if (JSON.stringify(x.eli || null) === JSON.stringify(want)) return x.eli;
+    if (want) x.eli = want; else delete x.eli;
+    try { const r = await api('put', { srv, k: 'week', v, rev: wd.rev }), f = FS[srv]; if (f) { f.docs = f.docs || {}; f.docs.week = { v, rev: r.rev }; } return x.eli; }
+    catch (err) {
+      if (again || !/someone else/i.test((err && err.message) || '')) throw err;
+      const d = await api('doc', { srv, k: 'week' }), f = FS[srv]; if (!d || !d.v || !f) throw err;
+      f.docs = f.docs || {}; f.docs.week = { v: d.v, rev: d.rev }; return save(true);
+    }
+  };
+  eliLockQ = eliLockQ.then(() => save()).then(eli => { plMsg = pair ? `✓ Elixir times ${eliTxt(eli)} saved for the app and Discord.` : '✓ Elixir times cleared.'; })
+    .catch(err => { plMsg = (err && err.message) || 'Couldn’t save the Elixir times. Set them in 🗓️ This week.'; if (LT[srv]) ltToast(LT[srv], 'The teams are saved here, but the times didn’t reach the pings and Discord. Set them in 🗓️ This week.'); });
 });
 // job names for 📜 Duty history (p3.js): the schedule's jobs over the last week
 const PLAB = {};
