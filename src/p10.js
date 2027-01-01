@@ -299,7 +299,8 @@ function planDay(srv, k, X) {
     if (kw) {
       R.dc.push(KW + `⚔️ KvK today: we’re {{kside}}${opt('kvs', ` against server ${v('kvs', '')}`)}.`, KW + '🏰 How to earn points during KvK: see the notice. On our server, only mud tile attacks are allowed while KvK is on.', KW + G('kvk'));
       R.mail.push('- KvK today: we’re {{kside}}', '- How to earn points during KvK: see notices');
-      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `Today is ${X.kvs ? `the battle against §S${X.kvs}§` : 'KvK battle day'} and we’re ${v('kside', '✏️ attacking or defending')} 🩵\n\nKvK starts at 12:00 server time and goes until one kingdom wins`, secs: [
+      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `Today is ${X.kvs ? `the battle against §S${X.kvs}§` : 'KvK battle day'} and we’re ${v('kside', '✏️ attacking or defending')} 🩵\n\nKvK starts at 12:00 server time`, secs: [
+        // Blue, 1 Jan: "royal city scramble and kvk- don’t say how long they run for", so only the start time
         // Blue, 26 Dec: "take out the points stopped at reset / 00:05 relocation - that whole bit. just say kvk starts at 12:00 and goes until one
         // kingdom wins", "take out follow the kvk plan (bc sometimes there isn’t one)", and her screenshot of the game's Points Acquisition list
         // (most points first; no numbers, her "no one needs the stats" rule)
