@@ -20,7 +20,8 @@ const PLAN_GK = { ad: 'Alliance Duel guide', caravan: 'Alliance caravan guide', 
 const OOC_HOW = ['Collect Cursed Potions in the cursed zone. The nearer the Royal City, the more you get', 'Priority: Runic Idols, then Beast Bones, then Healing Kits', 'Bring Bones and Idols home early. Attacks can take them, but the potions you’ve earned are safe', 'Low power: shield in the Outskirts. Mid power: move in for Bones and Idols. High power: gather early, plunder late', 'Never attack our own server. ✏️ Add which servers are fair game'];
 const OOC_R = 'rounds on Saturday at 00:10 and 12:30 server time (30 minutes each, your best round counts)';
 // servers with Raven epigraphs (Blue, 22 Dec: "376 has epigraphs woo", "yes dens can have it"): their Monday duel posts mention UR epigraph shards
-const EPI_SRV = ['376'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
+// 402 too since Blue, 1 Jan 2027 02:12 UTC: "402 just unlocked epigraphs"
+const EPI_SRV = ['376', '402'], EPI_TXT = 'UR epigraph shards score 1,125 points each today';
 const PLAN_GAPP = { dwarf: 'dwarven-mine', bazaar: 'strange-bazaar', elixir: 'elixir-signup', canyon: 'canyon', crystal: 'crystal', hunt: 'hunt', pandemic: 'pandemic', ooc: 'origin-of-the-curse', kw: 'kingdom-war-points', kvk: 'kvk-battle-day', celia: 'celia', royal: 'royal-city', undead: 'undead-siege', raid: 'duel-day-6-sat', shop: 'shops', caravan: 'caravans', thief: 'one-hero-rally' };
 // the guide for a link key on day k (the Alliance Duel one changes with the day). Blue, 28 Dec: "if it’s on the app it should be on the discord":
 // posts link the guide's own post in the alliance's Discord guides forum (docs gth, from the guide poster), else its picture on the site
@@ -481,7 +482,7 @@ function planDay(srv, k, X) {
   out.mail.eod = R.mailE;
   // ---- leaders' jobs (Blue's weekday list) ----
   task('reset', 'mail', 'leader', '📮', 'Post the daily mail', 'Post it at reset. It’s ready below (split into parts of up to 1,000 characters).', { mail: 'reset' });
-  if (d !== 1) task('reset', 'dccheck', 'leader', '🤖', 'Check the Discord posts went out', 'The automatic posts are listed below with a ✅ once they’ve gone.', { dccheck: 1 });
+  // 'dccheck' (Check the Discord posts went out) taken off the job list: Blue, 1 Jan 2027: "also get rid of the check discord posts tasks"
   task('reset', 'tech', 'shapeshifter', '🏛️', 'Check alliance tech and update the app', 'Check what’s being researched and update Leaders → 🏛️ Tech.');
   task('eod', 'eodmail', 'manager', '🌇', 'Post the end-of-day mail', 'Post it at 17:00. It’s ready below.', { mail: 'eod' });
   task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');

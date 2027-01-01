@@ -798,7 +798,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(!!ob && ob.posts.find(p => p.id === 'reset').b.join('\n').includes('{{ooc}}• 🌋 {{T:ooc:Origin of the Curse}} rounds') && ob.tasks.some(t => t.id === 'oocres' && (t.need || []).includes('ooc')), 'the build marks Origin of the Curse lines for the server to keep only in no-KvK weeks');
   let e6 = null, e2 = null;
   try { e6 = ctx.__P('376', '2026-12-28', {}); e2 = ctx.__P('402', '2026-12-28', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
-  ok(!!e6 && e6.notices.find(n => n.id === 'ad').text.includes('UR epigraph shards score 1,125') && e6.mail.reset.some(l => /epigraph/.test(l)) && !!e2 && !JSON.stringify(e2).includes('epigraph'), 'DEN’s Monday posts mention UR epigraph shards (PRSM’s don’t)');
+  ok(!!e6 && e6.notices.find(n => n.id === 'ad').text.includes('UR epigraph shards score 1,125') && e6.mail.reset.some(l => /epigraph/.test(l)) && !!e2 && e2.notices.find(n => n.id === 'ad').text.includes('UR epigraph shards score 1,125'), 'DEN’s and PRSM’s Monday posts mention UR epigraph shards (402 has them since 1 Jan)');
   // Blue, 22 Dec: "the kingdom war notice is shit. i had a rlly good one before", "also the elixir poll. it was perfectly set up before", "put paragraph spaces between the notices too"
   let NL = [], mon = null;
   try { for (const sv of ['376', '402']) for (const k of ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']) for (const X of [{ kvs: '401', ado: '405' }, { ph: 1 }, { nokvk: true, ado: '405' }]) NL.push(...ctx.__P(sv, k, X).notices); mon = ctx.__P('402', '2026-12-28', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
