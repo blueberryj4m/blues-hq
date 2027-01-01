@@ -2999,7 +2999,7 @@ function ltMount(st, L) {
   const ctxFor = key => ({
     root: el(key),
     get slice() { return st.ROOT[key]; },
-    change: fn => ltChange(st, fn),
+    change: (fn, join) => ltChange(st, fn, join),
     toast: (t, ok) => ltToast(st, t, ok),
     active: () => ltWanted() && SET.srv === st.s && ltPart() === key,
     all: () => st.ROOT,
@@ -3136,8 +3136,8 @@ function ltMerge(base, mine, theirs) {
   const r = base && mine && theirs ? ltM3(c(base), c(mine), c(theirs), 0) : null;
   return r && r.v ? Object.assign(r.v, { updated: theirs.updated }) : null;
 }
-function ltChange(st, fn) {
-  st.undo.push(JSON.stringify(st.ROOT)); if (st.undo.length > 40) st.undo.shift();
+function ltChange(st, fn, join) { // join: belongs to the change just made (the plan going into Games & results), so one Undo takes back both
+  if (!join || !st.undo.length) { st.undo.push(JSON.stringify(st.ROOT)); if (st.undo.length > 40) st.undo.shift(); }
   fn(); st.n++; st.dirty = true; st.msg = ''; ltDraft(st);
   st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltQueue(st);
 }
@@ -3186,16 +3186,18 @@ async function ltEliPics(st) {
   try {
     const day = today(), games = ((st.ROOT.eli || {}).games || []).filter(g => g && g.id && typeof g.date === 'string' && g.date >= day && Object.values(g.pos || {}).some(a => Array.isArray(a) && a.some(Boolean)));
     if (!games.length) return;
-    if (!st.eliSigs) st.eliSigs = (await api('elisigs', { srv: st.s })).sigs || {};
+    if (!st.eliSigs) { const r = await api('elisigs', { srv: st.s }); st.eliSigs = r.sigs || {}; st.eliTimes = r.times || {}; }
     for (const g of games) {
       const c = await st.m.eli.sheet(g).catch(() => null); if (!c || !c.blob) continue;
-      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.sig)), sig = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-      if (st.eliSigs[g.id] === sig) continue;
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.sig)), hex = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+      const had = st.eliSigs[g.id], tm = st.eliTimes[g.id], moved = tm !== undefined && tm !== (g.time || ''); // same people, new time: the post names the time, so it goes up again
+      if ((had === hex || String(had).startsWith(hex + '@')) && !moved) continue;
+      const sig = had === hex && moved ? hex + '@' + (g.time || '') : hex;
       const bmp = await createImageBitmap(c.blob), cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; cv.getContext('2d').drawImage(bmp, 0, 0);
       const jb = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)); if (!jb) continue;
       const img = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = no; fr.readAsDataURL(jb); });
       await api('elipic', { srv: st.s, gid: g.id, sig, img, kind: 'image/jpeg' });
-      st.eliSigs[g.id] = sig;
+      st.eliSigs[g.id] = sig; st.eliTimes[g.id] = g.time || '';
     }
   } catch (e) { console.warn('Elixir plan picture', e); }
   finally { st.eliRun = false; }
@@ -3246,12 +3248,15 @@ function ltBar() {
     ? `<div class="hbar"><span>${esc(st.msg || (st.saving ? 'Saving for everyone…' : 'Saving for everyone in a few seconds…'))}</span>${!st.saving && st.undo.length ? '<button class="hb alt" data-lt="undo">Undo</button>' : ''}${st.saving ? '' : '<button class="hb" data-lt="save">Save now</button>'}</div>`
     : st.msg ? `<div class="hbar"><span class="${st.ok ? 'ok' : ''}">${esc(st.msg)}</span></div>` : '';
 }
+// Undo on locked Elixir times: the week's times (pings, jobs, Discord alerts) go back too
+const ltLocks = R => Object.fromEntries(Object.entries((R.opt || {}).weeks || {}).filter(([k]) => k >= today()).map(([k, w]) => [k, (w.tlock && w.tlock.pair) || null]));
+function ltRelock(a, b) { for (const W of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[W] || null) !== JSON.stringify(b[W] || null)) document.dispatchEvent(new CustomEvent('bhq-elixir-lock', { detail: { W, pair: b[W] || null } })); }
 function ltClick(e) {
   const b = e.target.closest('[data-lt]'); if (!b) return;
   const st = LT[SET.srv], a = b.dataset.lt; if (!st) return;
   if (a === 'retry') { st.err = ''; ltShow(); }
   else if (a === 'save') { clearTimeout(st.timer); ltSave(st); }
-  else if (a === 'undo') { const s = st.undo.pop(); if (s) { st.ROOT = ltLink(JSON.parse(s)); ltBind(st); st.n++; st.dirty = true; ltDraft(st); st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltQueue(st); } }
+  else if (a === 'undo') { const s = st.undo.pop(); if (s) { const was = ltLocks(st.ROOT); st.ROOT = ltLink(JSON.parse(s)); ltRelock(was, ltLocks(st.ROOT)); ltBind(st); st.n++; st.dirty = true; ltDraft(st); st.stale = new Set(['car', 'eli', 'opt']); ltRedraw(st); ltQueue(st); } }
 }
 // Elixir has two parts: the games (team sheets, results, no-shows) and the team builder (the old optimizer)
 function ltEsubBar() {
@@ -4311,9 +4316,9 @@ function planDay(srv, k, X) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Vote in the time poll and register in game', '- The two times are decided at reset, so register before then');
   }
   if (d === 3) {
-    R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The 2 game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
     post('eli3', 0.05, 'ann', '🧪 Elixir Scramble: last day to sign up', [`The time poll is closed. This week’s times: ${v('eli', '…')} (server time).`, 'To change your availability or sign up for one of these times, do it before 17:00, when teams are finalised.', G('elixir')], { auto: false, role: 'goddess' });
-    task('reset', 'elitimes', 'goddess', '🧪', 'Pick the two Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the two times. Post them on Discord and notices.', { eli: 1, dc: 'eli3' });
+    task('reset', 'elitimes', 'goddess', '🧪', 'Pick the Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the times. Not enough people for two teams? Tap 1 team there. You can also choose which time Team A and Team B get. Post the times on Discord and notices.', { eli: 1, dc: 'eli3' });
     notice('elitimes', 'goddess', 'Elixir Scramble times', { t: '🧪 Elixir Scramble times', lead: `This week’s times: ${v('eli', '…')} (server time) 🩵`, secs: [['Changes', ['To change your availability or sign up for one of these times, do it before 17:00 today', 'Teams are finalised at 17:00']]], end: planEng('elitimes', k) });
     R.mailE.push('', 'Elixir Scramble teams are set! Teams and plans go up at reset. If you need a change before then, message our Goddess and we’ll do our best to fit you in');
     // Blue, 24 Dec: the team plan thread is tagged "in any posts that mention it" (📘 Guide links → Elixir team plan)
@@ -4810,12 +4815,24 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 { const E0 = evCard; evCard = mode => (mode === 'today' ? undeadCard() + panCard() : mode === 'week' ? undeadPop() : '') + E0(mode); }
 // Elixir team builder step 1 (🔒 Lock these times, site/lead.js via build/leadmods.py) saves the times here, so the leaders' jobs,
 // the Friday 1 hour / 10 minute Discord alerts and members' Elixir lines all use them.
+// One at a time, on the newest copy: leaders can tap a few times in a row (31 Dec: which team plays when can be changed after locking).
+let eliLockQ = Promise.resolve();
 document.addEventListener('bhq-elixir-lock', e => {
-  const { W, pair } = (e && e.detail) || {}; if (!W || !isLead()) return;
-  const wd = weekDoc(), m = planMon(W), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {};
-  const x = v.w[m] = v.w[m] || {};
-  if (pair && pair.length) x.eli = pair.slice().sort(); else delete x.eli;
-  planPut('week', v, wd.rev).then(() => { plMsg = pair ? `✓ Elixir times ${eliTxt(x.eli)} saved for the app and Discord.` : '✓ Elixir times cleared.'; }).catch(err => { plMsg = (err && err.message) || 'Couldn’t save the Elixir times. Set them in 🗓️ This week.'; });
+  const { W, pair } = (e && e.detail) || {}, srv = SET.srv; if (!W || !isLead()) return;
+  const save = async again => {
+    const wd = weekDoc(srv), m = planMon(W), v = JSON.parse(JSON.stringify(wd.v)); v.w = v.w || {};
+    const x = v.w[m] = v.w[m] || {}, want = pair && pair.length ? pair.slice().sort() : null;
+    if (JSON.stringify(x.eli || null) === JSON.stringify(want)) return x.eli;
+    if (want) x.eli = want; else delete x.eli;
+    try { const r = await api('put', { srv, k: 'week', v, rev: wd.rev }), f = FS[srv]; if (f) { f.docs = f.docs || {}; f.docs.week = { v, rev: r.rev }; } return x.eli; }
+    catch (err) {
+      if (again || !/someone else/i.test((err && err.message) || '')) throw err;
+      const d = await api('doc', { srv, k: 'week' }), f = FS[srv]; if (!d || !d.v || !f) throw err;
+      f.docs = f.docs || {}; f.docs.week = { v: d.v, rev: d.rev }; return save(true);
+    }
+  };
+  eliLockQ = eliLockQ.then(() => save()).then(eli => { plMsg = pair ? `✓ Elixir times ${eliTxt(eli)} saved for the app and Discord.` : '✓ Elixir times cleared.'; })
+    .catch(err => { plMsg = (err && err.message) || 'Couldn’t save the Elixir times. Set them in 🗓️ This week.'; if (LT[srv]) ltToast(LT[srv], 'The teams are saved here, but the times didn’t reach the pings and Discord. Set them in 🗓️ This week.'); });
 });
 // job names for 📜 Duty history (p3.js): the schedule's jobs over the last week
 const PLAB = {};
