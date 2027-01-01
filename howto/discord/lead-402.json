@@ -18,17 +18,17 @@
   },
   {
    "id": "l-week",
-   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our AD and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Attacking or defending on Saturday, and who takes the Royal City, once you know\n3️⃣ The two Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card. Until you add an opponent, they leave it out\n- The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder\n- If something’s missing, the card turns into a reminder and lists what it needs",
+   "text": "## 🗓️ ᴛʜɪꜱ ᴡᴇᴇᴋ: ꜰɪʟʟ ɪᴛ ɪɴ ᴏɴ ᴍᴏɴᴅᴀʏ\n-# ⭐ Leaders → 🗓️ This week → Edit\n1️⃣ Our AD and Kingdom War opponents. Tick **No KvK this week** when it’s Origin of the Curse\n2️⃣ Who takes the Royal City, once you know. Attacking or defending is only decided at the Saturday reset, so come back and pick it then\n3️⃣ The two Elixir times. They fill in by themselves if you lock them in the Team builder\n4️⃣ Add a poll and the mails and Discord posts mention it until it closes\n5️⃣ Tap **Save**\n- Every notice, mail and Discord post uses this card. Until you add an opponent, they leave it out\n- The KvK opponent also goes in everyone’s **My day**, so they know which server to plunder\n- If something’s missing, the card turns into a reminder and lists what it needs",
    "pic": "site/howto/lead/402/l-week.webp",
    "alt": "Blue’s HQ: This week: fill it in on Monday",
-   "sum": "17b613a6cc04"
+   "sum": "c11ab9170b32"
   },
   {
    "id": "l-jobs",
    "text": "## ✅ ᴛᴏᴅᴀʏ: ᴛʜᴇ ᴊᴏʙ ʟɪꜱᴛ\n-# ⭐ Leaders → ✅ Today\n1️⃣ How many of today’s jobs are done\n2️⃣ See what’s planned for the next day\n3️⃣ Whose job it is\n4️⃣ The ones with a coloured border are yours\n5️⃣ **At reset** is for 00:00 and **End of day** is for 17:00\n- The list also goes in **ʟᴇᴀᴅᴇʀ・ᴛᴀꜱᴋꜱ** on Discord at reset\n- Anyone can pick up a job. If you do someone else’s it shows as you helping, never as them falling behind\n- When someone’s on leave, their jobs pass to the Shapeshifter, or to Blue\n- Some jobs, like sharing the KvK strategy, stay on the list the next day if they aren’t ticked\n- **🤖 Already automatic** at the bottom lists what you never need to post",
    "pic": "site/howto/lead/402/l-jobs.webp",
    "alt": "Blue’s HQ: Today: the job list",
-   "sum": "19243a8b5621"
+   "sum": "237b3ef27715"
   },
   {
    "id": "l-job",
@@ -49,7 +49,7 @@
    "text": "## 📣 ᴘᴏꜱᴛꜱ\n-# ⭐ Leaders → 📣 Posts\n1️⃣ The post you need right now, already open\n2️⃣ Copy it, or post it to Discord from here\n3️⃣ Tick it when it’s up, so nobody posts it twice\n4️⃣ What the other leaders are posting today\n- These are the same jobs as in **✅ Today**, just the posts, so a tick shows in both\n- Automatic Discord posts aren’t in here because nobody needs to send them. The Daily Mail at reset and End of Day at 17:00 go in **ᴅᴀɪʟʏ・ᴍᴀɪʟ**, and event alerts go in announcements",
    "pic": "site/howto/lead/402/l-posts.webp",
    "alt": "Blue’s HQ: Posts",
-   "sum": "530df25217da"
+   "sum": "e64fb981d663"
   },
   {
    "id": "l-mail",
