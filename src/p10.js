@@ -298,9 +298,12 @@ function planDay(srv, k, X) {
     R.dc.push('🛡️ Bubble up and set timers. Blue’s HQ → Today → My timers has 🛡️ shield timers.', G('raid'));
     R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)');
     if (kw) {
-      R.dc.push(KW + `⚔️ KvK today: we’re {{kside}}${opt('kvs', ` against server ${v('kvs', '')}`)}.`, KW + '🏰 How to earn points during KvK: see the notice. On our server, only mud tile attacks are allowed while KvK is on.', KW + G('kvk'));
-      R.mail.push('- KvK today: we’re {{kside}}', '- How to earn points during KvK: see notices');
-      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `Today is ${X.kvs ? `the battle against §S${X.kvs}§` : 'KvK battle day'} and we’re ${v('kside', '✏️ attacking or defending')} 🩵\n\nKvK starts at 12:00 server time and goes until one kingdom wins`, secs: [
+      // Blue, 1 Jan: "we don’t know if we’re attacking or defending til saturday reset", so the side is its own bit and the line still goes out without it
+      R.dc.push(KW + `⚔️ KvK today{{?kside}}: we’re {{kside}}{{/}}${opt('kvs', ` against server ${v('kvs', '')}`)}.`, KW + '🏰 How to earn points during KvK: see the notice. On our server, only mud tile attacks are allowed while KvK is on.', KW + G('kvk'));
+      R.mail.push('- KvK today{{?kside}}: we’re {{kside}}{{/}}', '- How to earn points during KvK: see notices');
+      task('reset', 'kvkside', 'godofwar', '⚔️', 'Pick whether we’re attacking or defending in KvK', 'It’s decided at the Saturday reset. Once you can see it in game, pick it in 🗓️ This week first, then the KvK notice and the mail say it. Not picked = the mail leaves it out.', { need: ['kw'] });
+      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `Today is ${X.kvs ? `the battle against §S${X.kvs}§` : 'KvK battle day'} and we’re ${v('kside', '✏️ attacking or defending')} 🩵\n\nKvK starts at 12:00 server time`, secs: [
+        // Blue, 1 Jan: "royal city scramble and kvk- don’t say how long they run for", so only the start time
         // Blue, 26 Dec: "take out the points stopped at reset / 00:05 relocation - that whole bit. just say kvk starts at 12:00 and goes until one
         // kingdom wins", "take out follow the kvk plan (bc sometimes there isn’t one)", and her screenshot of the game's Points Acquisition list
         // (most points first; no numbers, her "no one needs the stats" rule)
@@ -509,7 +512,6 @@ function planDay(srv, k, X) {
     task('reset', 'kvkwhy', 'godofwar', '⚔️', 'Post the KvK notice', 'Post the KvK notice below in game (and on Discord if you like).', { dc: 'kvkwhy', need: ['kw'], copy: [
       { k: 'n', l: 'In-game notice', text: ['⚔ KvK starts Saturday at 12:00 server time 🩵', '', ...kvkWhy.map(x => x.replace(/^\n/, '')).flatMap((x, n) => n ? ['', x] : [x])].join('\n') }] });
   }
-  if (d === 5 && kw) task('eod', 'kvkside', 'godofwar', '⚔️', 'Pick whether we’re attacking or defending in KvK', 'Once you know if we’re attacking or defending on Saturday, pick it in 🗓️ This week. The Saturday reset post, mail and KvK notice then say it. Not picked = they leave it out.', { need: ['kw'] });
   if (d === 5 && kw) task('eod', 'kvkstrat', 'godofwar', '🗺️', 'Share the KvK strategy', 'When it’s ready, share the KvK strategy through notices, mail and the KvK channel on Discord. God of War or Diplomat.', { post: 1, carry: 2, need: ['kw'] });
   if (d === 6 && kw) task('eod', 'kvkres', 'leader', '🏆', 'Announce the KvK result', 'Win or lose, post the result and thank everyone on Discord and in a mail (separate from the end-of-day mail).', { need: ['kw'], copy: [
     { k: 'dcwin', l: 'Discord if we won', text: '🏆 KvK result: we won{{?kvs}} against server {{kvs}}{{/}}!\nThank you all for every point, rally and plunder this week.' },
@@ -688,14 +690,14 @@ ${sbK ? `<label>${dow(k) === 0 ? 'Today’s' : 'Tomorrow’s'} blight event (Sun
 ${plMsg ? `<p class="small err">${esc(plMsg)}</p>` : ''}<div class="chips" style="margin-top:8px"><button class="btn sm" data-plwsave>Save</button><button class="btn alt sm" data-plwk>Close</button></div></section>`;
 }
 // 🗓️ This week sits at the top of the Leaders tab (Blue, 22 Dec: "it’s super important that we update that on mondays so our notices are correct").
-// It is loud while something the posts need is missing: the AD opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Fri–Sat).
+// It is loud while something the posts need is missing: the AD opponent and KvK (Mon–Sat), Elixir times (Wed–Fri), attacking or defending (Sat: it’s only known from the Saturday reset; Blue, 1 Jan).
 function weekNeeds(srv = SET.srv, k = today()) {
   const W = planWeek(srv, k), d = dow(k), miss = [];
   if (d === 0) { const N = planWeek(srv, add(k, 1)); if (!N.nokvk && !N.kvs) miss.push('KvK opponent (or tick No KvK)'); return miss; } // Blue, 27 Dec: known on Sunday
   if (!W.ado) miss.push('AD opponent');
   if (!W.nokvk && !W.kvs) miss.push('KvK opponent (or tick No KvK)');
   if (d >= 3 && d <= 5 && !(W.eli && W.eli.length)) miss.push('Elixir times');
-  if (d >= 5 && !W.nokvk && !W.side) miss.push('KvK: attacking or defending');
+  if (d === 6 && !W.nokvk && !W.side) miss.push('KvK: attacking or defending');
   return miss;
 }
 function weekBanner() {
