@@ -326,12 +326,12 @@ function planDay(srv, k, X) {
   if (d === 1) {
     R.dc.push('🧪 Elixir Scramble registration is open! The in-game time poll is open for 48 hours, so vote for the times you can make 🩵', G('elixir'));
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Registration is open', '- The time poll is open in game for 48 hours. Vote for the times you can make');
-    notice('eli1', 'goddess', 'How to sign up for Elixir Scramble', { t: '🧪 Elixir Scramble sign-ups are open', lead: `For ${planDd(add(k, 4))} 🩵`, secs: [['How to sign up', ['Events › Elixir Scramble › Select Participants › Request to Battle', 'Tick every time you can make: 09:00, 18:00 or 23:00 (server time)', 'Vote in the in-game poll too. The poll alone doesn’t sign you up']], ['When', ['The two times with the most interest are picked at Wednesday’s reset, so sign up before then', 'Teams are finalised on Wednesday at 17:00']], ['Remember', ['Only people who signed up can play', 'Matchmaking uses your Might even if you don’t show, so only sign up if you’ll be there']]], end: planEng('eli1', k) }, { pic: 'the Elixir sign-up guide picture' });
+    notice('eli1', 'goddess', 'How to sign up for Elixir Scramble', { t: '🧪 Elixir Scramble sign-ups are open', lead: `For ${planDd(add(k, 4))} 🩵`, secs: [['How to sign up', ['Events › Elixir Scramble › Select Participants › Request to Battle', 'Tick every time you can make: 09:00, 18:00 or 23:00 (server time)', 'Vote in the in-game poll too. The poll alone doesn’t sign you up']], ['When', ['The times with the most interest are picked at Wednesday’s reset, so sign up before then', 'Teams are finalised on Wednesday at 17:00']], ['Remember', ['Only people who signed up can play', 'Matchmaking uses your Might even if you don’t show, so only sign up if you’ll be there']]], end: planEng('eli1', k) }, { pic: 'the Elixir sign-up guide picture' });
     task('reset', 'elipoll', 'goddess', '🗳️', 'Make the Elixir time poll in game', 'Poll settings: Multiple choice, Public (not anonymous), open for 48 hours.', { copy: [{ k: 'poll', l: 'In-game poll', text: PLAN_ELIPOLL }] });
   }
   if (d === 2) {
-    R.dc.push('🧪 Elixir Scramble: vote in the time poll and register in game. The two times are decided at Wednesday’s reset, so register before then.', G('elixir'));
-    R.mail.push('', 'ELIXIR SCRAMBLE', '- Vote in the time poll and register in game', '- The two times are decided at reset, so register before then');
+    R.dc.push('🧪 Elixir Scramble: vote in the time poll and register in game. The times are decided at Wednesday’s reset, so register before then.', G('elixir'));
+    R.mail.push('', 'ELIXIR SCRAMBLE', '- Vote in the time poll and register in game', '- The times are decided at reset, so register before then');
   }
   if (d === 3) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
