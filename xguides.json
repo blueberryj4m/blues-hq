@@ -1,0 +1,287 @@
+{
+ "updated": "2026-12-22",
+ "about": "Blue’s HQ External guides: image guides and guide websites only (Blue, 22 Dec). Image guides are in the Last Asylum: Plague Discord, #player-guide; the app says what to search for.",
+ "groups": [
+  {
+   "k": "events",
+   "e": "🏆",
+   "n": "Events",
+   "items": [
+    {
+     "k": "image",
+     "t": "Alliance Caravan: how the new caravan works",
+     "by": "Lilith",
+     "why": "One picture that explains the new alliance caravan.",
+     "find": "New Alliance Caravan Guide"
+    },
+    {
+     "k": "image",
+     "t": "Cheese Thief: how to hit the traps",
+     "by": "FANG",
+     "why": "Trap order and tips for more Cheese Thief damage.",
+     "find": "Cheese Trap Guide",
+     "ev": [
+      "Cheese Thief"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Crystal Cluster Valley: what to focus on",
+     "by": "Morgana",
+     "why": "What to spend your time on in Crystal Cluster Valley.",
+     "find": "Crystal Cluster Valley",
+     "ev": [
+      "Crystal Cluster"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Dwarven Mine: getting to floor 100",
+     "by": "FANG",
+     "why": "How free and low-spend players reach floor 100.",
+     "find": "Dwarven Mine Floor 100",
+     "ev": [
+      "Dwarven Mine"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Elixir Scramble: how it works",
+     "by": "Linde2000 (S163)",
+     "why": "The Elixir Scramble rules and plan in one picture.",
+     "find": "Elixir Scramble guide",
+     "ev": [
+      "Elixir Scramble"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Thief Hunt: what to buy in the exchange shop",
+     "by": "aoife (Noobiversity)",
+     "why": "Best buys for Thief Coins, and the limits to check.",
+     "find": "Thief Hunt Exchange Shop",
+     "ev": [
+      "Thief Hunt"
+     ]
+    },
+    {
+     "k": "image",
+     "t": "Alliance Duel and Survival Battle: the weekly plan",
+     "by": "Lothaer",
+     "why": "What to do each day of the week for both events.",
+     "find": "Weekly Survival Battle"
+    },
+    {
+     "k": "image",
+     "t": "Alliance Duel: day-by-day schedule",
+     "by": "BigDetroit",
+     "why": "Each Duel day’s theme and what scores points.",
+     "find": "AD schedule"
+    }
+   ]
+  },
+  {
+   "k": "process",
+   "e": "⚡",
+   "n": "Processes",
+   "items": [
+    {
+     "k": "image",
+     "t": "Kingdom roles and buffs explained",
+     "by": "aoife (Noobiversity)",
+     "why": "What each kingdom role gives, and why to get appointed before you upgrade.",
+     "find": "Kingdom Roles & Buffs 101"
+    },
+    {
+     "k": "image",
+     "t": "Free shields: where to get them",
+     "by": "INSANE",
+     "why": "Every way to get a shield without paying.",
+     "find": "Free shields guide"
+    },
+    {
+     "k": "image",
+     "t": "Resources: how free players should spend them",
+     "by": "aoife (Noobiversity)",
+     "why": "What to save, what to spend, and when.",
+     "find": "F2P Resource Management"
+    },
+    {
+     "k": "web",
+     "t": "Minister speed-buff calculator",
+     "by": "Slys",
+     "why": "Works out how long a minister buff saves you before you apply.",
+     "url": "https://speedbuff.netlify.app/"
+    }
+   ]
+  },
+  {
+   "k": "kvk",
+   "e": "🎖️",
+   "n": "KvK",
+   "items": [
+    {
+     "k": "image",
+     "t": "KvK for small and mid players",
+     "by": "Lilith",
+     "why": "How smaller accounts still help and stay safe in KvK.",
+     "find": "KvK guide"
+    },
+    {
+     "k": "web",
+     "t": "Kingship and war codex",
+     "by": "VÆTHREN",
+     "why": "Website on kingship, factions, Fire Crystal War and furnace defence.",
+     "url": "https://ashen-axiom-field-watch-web.pages.dev/codex"
+    }
+   ]
+  },
+  {
+   "k": "dev",
+   "e": "✅",
+   "n": "Development",
+   "items": [
+    {
+     "k": "image",
+     "t": "New account: what to do first",
+     "by": "FANG",
+     "why": "The order to build and spend on a fresh account.",
+     "find": "What I’d do on a new account"
+    },
+    {
+     "k": "image",
+     "t": "Beginner’s guide",
+     "by": "TheMissMerc",
+     "why": "The basics for new players in one picture.",
+     "find": "Beginners guide"
+    },
+    {
+     "k": "image",
+     "t": "How to grow faster",
+     "by": "NiwSelims",
+     "why": "A full plan for growing your account.",
+     "find": "Master grow guide"
+    },
+    {
+     "k": "image",
+     "t": "Research: what to research first",
+     "by": "aoife (Noobiversity)",
+     "why": "Research order, best first.",
+     "find": "Research Priority"
+    },
+    {
+     "k": "image",
+     "t": "Sanctuary upgrades, level by level",
+     "by": "KrrissGaming (S125)",
+     "why": "What each Sanctuary level needs, up to 30.",
+     "find": "Sanctuary Upgrade Guide"
+    },
+    {
+     "k": "image",
+     "t": "Epigraphs: how to manage them",
+     "by": "Geo",
+     "why": "How to use and keep your epigraphs.",
+     "find": "Epigraph Management"
+    },
+    {
+     "k": "image",
+     "t": "Lord Statues explained",
+     "by": "HottChoklit (K34)",
+     "why": "What Lord Statues do and which to upgrade.",
+     "find": "Lord Statues"
+    },
+    {
+     "k": "image",
+     "t": "Frozen Era (Season 2): complete guide",
+     "by": "bubbeat",
+     "why": "Everything about Season 2 in one picture.",
+     "find": "Frozen Era Complete Guide"
+    },
+    {
+     "k": "image",
+     "t": "Frozen Era: Charcoal and Iron roadmap",
+     "by": "Kylene and Mia (S39)",
+     "why": "How to keep Charcoal and Iron coming in Season 2.",
+     "find": "Charcoal & Iron"
+    },
+    {
+     "k": "web",
+     "t": "Frozen Era guide",
+     "by": "Sentro (burnfire2)",
+     "why": "Website guide to Season 2.",
+     "url": "https://burnfire2.com/guides/frozen-era"
+    },
+    {
+     "k": "web",
+     "t": "Last Asylum Tracker",
+     "by": "Harris",
+     "why": "Look up any player’s might, growth and buildings.",
+     "url": "https://lastasylumtracker.com"
+    },
+    {
+     "k": "web",
+     "t": "Building upgrade calculator",
+     "by": "화수",
+     "why": "Adds up what your next building levels cost.",
+     "url": "https://riamanet.github.io/last-asylum-calculator/"
+    }
+   ]
+  },
+  {
+   "k": "squad",
+   "e": "🥊",
+   "n": "Squad Development",
+   "items": [
+    {
+     "k": "image",
+     "t": "Hero skills: which to level first",
+     "by": "aoife (Noobiversity)",
+     "why": "Which hero skills to put badges into first.",
+     "find": "Hero Skills 101"
+    },
+    {
+     "k": "image",
+     "t": "Hero skills: the cost after level 30",
+     "by": "aoife (Noobiversity)",
+     "why": "Why levels 30 to 40 cost so many more badges.",
+     "find": "Hero Skills 102"
+    },
+    {
+     "k": "image",
+     "t": "Awakening or Exclusive Weapon first?",
+     "by": "FANG",
+     "why": "Which hero upgrade to do first.",
+     "find": "Awakening vs Exclusive Weapon"
+    },
+    {
+     "k": "image",
+     "t": "Hero Awakening explained",
+     "by": "HottChoklit (K34)",
+     "why": "What you get at awakening levels 1, 20, 30 and 40.",
+     "find": "Hero Awakening Explained"
+    },
+    {
+     "k": "image",
+     "t": "Switching to a Ranger squad",
+     "by": "ABolishe$",
+     "why": "When and how to move to Rangers.",
+     "find": "Ranger Pivot"
+    },
+    {
+     "k": "image",
+     "t": "Gear Workshop basics",
+     "by": "aoife (Noobiversity)",
+     "why": "How hero gear upgrades work.",
+     "find": "Gear Workshop 101"
+    },
+    {
+     "k": "image",
+     "t": "Relics guide",
+     "by": "Jen-Jen (S39)",
+     "why": "What relics do and which to build.",
+     "find": "Relic guide"
+    }
+   ]
+  }
+ ]
+}
