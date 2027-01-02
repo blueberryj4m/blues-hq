@@ -4105,7 +4105,8 @@ function mailParts(lines) {
   }
   if (cur.length) parts.push(cur);
   const n = parts.length;
-  return parts.map((p, i) => (n > 1 ? `(${i + 1}/${n})\n` : '') + p.join('\n').replace(/^\n+/, '')); // the (1/2) sits on its own line
+  // Blue, 2 Jan: "maybe put the 1/2 at the end of the msg, not the start": the (1/2) is the last line, after a blank one
+  return parts.map((p, i) => p.join('\n').replace(/^\n+|\n+$/g, '') + (n > 1 ? `\n\n(${i + 1}/${n})` : ''));
 }
 // Christmas Day, 25 Dec server time (Blue, 25 Dec 2026: "make the discord auto messages for today christmas themed as well. make alllll the
 // messages today christmas themed"): festive emoji in place of 🩵, a Christmas title on the daily and end-of-day posts, a greeting in both
