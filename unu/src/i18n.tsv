@@ -1,0 +1,649 @@
+key	ru	es	ja
+Log in	Войти	Entrar	ログイン
+Use the username and PIN from your in-game message. What you see depends on who you are: your account, your caravan days, your Elixir spot and today’s plan.	Введите имя пользователя и PIN из сообщения в игре. Что вы увидите, зависит от вас: ваш аккаунт, ваши дни каравана, ваше место в Elixir и план на сегодня.	Usa el usuario y el PIN de tu mensaje del juego. Lo que ves depende de quién eres: tu cuenta, tus días de caravana, tu puesto en Elixir y el plan de hoy.	ゲーム内メッセージのユーザー名とPINを入力してください。表示される内容はあなた専用です：アカウント、キャラバンの日、Elixirの担当、今日のプラン。
+Username	Имя пользователя	Usuario	ユーザー名
+Keep me logged in on this device	Оставаться в системе на этом устройстве	Mantener la sesión en este dispositivo	この端末でログインしたままにする
+Sections	Разделы	Secciones	セクション
+DEN · server {n}	DEN · сервер {n0}	DEN · servidor {n0}	DEN · サーバー{n0}
+might	мощь	poder	戦力
+🕒 Server	🕒 Сервер	🕒 Servidor	🕒 サーバー
+It opens like an app and keeps you logged in. Notifications will need it too. In Chrome, tap	Открывается как приложение, и вы остаётесь в системе. Это нужно и для уведомлений. В Chrome нажмите	Se abre como una app y mantiene tu sesión. Las notificaciones también lo necesitan. En Chrome, toca	アプリのように開き、ログインしたままになります。通知にも必要です。Chromeで
+, then	, затем	, luego	をタップし、
+Add to Home screen	Добавить на главный экран	Añadir a pantalla de inicio	ホーム画面に追加
+or	или	o	または
+Install app	Установить приложение	Instalar app	アプリをインストール
+Not now	Не сейчас	Ahora no	今はしない
+No urgent notices right now.	Срочных объявлений сейчас нет.	No hay avisos urgentes ahora.	今は緊急のお知らせはありません。
+Your squad	Ваш отряд	Tu escuadrón	あなたの部隊
+🧀 Cheese Thief this week	🧀 Cheese Thief на этой неделе	🧀 Cheese Thief esta semana	🧀 今週のCheese Thief
+{d}, {d}, {d}	{d0}, {d1}, {d2}	{d0}, {d1}, {d2}	{d0}、{d1}、{d2}
+Which one will you join? {n}st starts {n} {n}nd {n}	В каком будете участвовать? {n0}-й начинается в {n1}, {n2}-й в {n3}	¿En cuál participarás? El {n0}.º empieza a las {n1}, el {n2}.º a las {n3}	どちらに参加しますか？{n0}回目は{n1}開始、{n2}回目は{n3}開始
+🧀 {n}st	🧀 {n0}-й	🧀 {n0}.º	🧀 {n0}回目
+🧀 {n}nd	🧀 {n0}-й	🧀 {n0}.º	🧀 {n0}回目
+Both	Оба	Ambos	両方
+Not this week	Не на этой неделе	Esta semana no	今週は参加しない
+Alliance Duel · {d}	Alliance Duel · {d0}	Alliance Duel · {d0}	Alliance Duel · {d0}
+Falcon Quests, Raven items, stamina and gathering score today.	Сегодня очки дают Falcon Quests, предметы Raven, выносливость и сбор ресурсов.	Hoy puntúan las Falcon Quests, los objetos de Raven, la estamina y la recolección.	今日はFalcon Quests、Ravenアイテム、スタミナ、採集がポイントになります。
+Cash in stacked Falcon Quests	Сдайте накопленные Falcon Quests	Cobra las Falcon Quests acumuladas	ためておいたFalcon Questsを受け取る
+Today’s full plan	Полный план на сегодня	Plan completo de hoy	今日のプラン全体
+Updated {d} {n} {m} {n} server · tracker data from {d} {n} {m}. It updates itself after each daily reset.	Обновлено: {d0} {n0} {m0} {n1} по серверу · данные трекера за {d1} {n2} {m1}. Обновляется само после каждого ежедневного сброса.	Actualizado: {d0} {n0} {m0} {n1} servidor · datos del tracker del {d1} {n2} {m1}. Se actualiza solo tras cada reinicio diario.	更新：{m0}{n0}日({d0}) {n1} サーバー時間 · トラッカーのデータ：{m1}{n2}日({d1})。毎日のリセット後に自動で更新されます。
+Notices	Новости	Avisos	お知らせ
+Today	Сегодня	Hoy	今日
+Events	События	Eventos	イベント
+Guides	Гайды	Guías	ガイド
+Alliance	Альянс	Alianza	同盟
+Me	Я	Yo	マイページ
+Skip	Пропустить	Saltar	スキップ
+Next	Далее	Siguiente	次へ
+Help and tour	Помощь и обзор	Ayuda y recorrido	ヘルプとツアー
+Showing server time. Switch to UTC	Показано время сервера. Переключить на UTC	Mostrando la hora del servidor. Cambiar a UTC	サーバー時間を表示中。UTCに切り替え
+📣 Notices first	📣 Сначала объявления	📣 Primero, los avisos	📣 まずはお知らせ
+Each time you open the app, Notices shows anything urgent, what’s just for you today, and what starts soon.	Каждый раз при открытии приложения раздел «Объявления» показывает всё срочное, что важно именно вам сегодня и что скоро начнётся.	Cada vez que abres la app, Avisos muestra lo urgente, lo que es solo para ti hoy y lo que empieza pronto.	アプリを開くたびに、お知らせに緊急のこと、今日のあなた向けの内容、まもなく始まるものが表示されます。
+Back	Назад	Atrás	戻る
+☀️ Today	☀️ Сегодня	☀️ Hoy	☀️ 今日
+The duel plan, when each speedup round is next, minister timing, prep for tomorrow and a short checklist. Tap ⓘ on a checklist line for a tip.	План дуэли, когда следующий раунд ускорений, время министра, подготовка к завтра и короткий чек-лист. Нажмите ⓘ у пункта чек-листа, чтобы увидеть совет.	El plan del duelo, cuándo es la próxima ronda de aceleradores, el momento del ministro, la preparación para mañana y una lista corta. Toca ⓘ en una línea de la lista para ver un consejo.	デュエルのプラン、次のスピードアップラウンド、大臣のタイミング、明日の準備、短いチェックリスト。チェックリストのⓘをタップするとヒントが見られます。
+📅 Events	📅 События	📅 Eventos	📅 イベント
+The whole week, your caravan days, and 📅 buttons that add reminders to your phone’s calendar.	Вся неделя, ваши дни каравана и кнопки 📅, которые добавляют напоминания в календарь телефона.	Toda la semana, tus días de caravana y botones 📅 que añaden recordatorios al calendario de tu teléfono.	1週間の予定、あなたのキャラバンの日、スマホのカレンダーに通知を追加する📅ボタン。
+🛡️ Alliance	🛡️ Альянс	🛡️ Alianza	🛡️ 同盟
+The caravan, Elixir teams, and who does what in leadership.	Караван, команды Elixir и кто чем занимается в руководстве.	La caravana, los equipos de Elixir y quién hace qué en el liderazgo.	キャラバン、Elixirのチーム、幹部の役割分担。
+👤 Me	👤 Я	👤 Yo	👤 マイページ
+Your account, main squad and tips. Times show in server time; tap 🕒 at the top to switch to your own time.	Ваш аккаунт, основной отряд и советы. Время показано по серверу; нажмите 🕒 вверху, чтобы переключиться на своё время.	Tu cuenta, tu escuadrón principal y consejos. Las horas se muestran en hora del servidor; toca 🕒 arriba para cambiar a tu hora.	あなたのアカウント、メイン部隊、ヒント。時間はサーバー時間で表示されます。上の🕒をタップすると自分の時間に切り替わります。
+📮 Mailbox and alerts	📮 Почта и уведомления	📮 Buzón y alertas	📮 メールボックスと通知
+❓ Need help?	❓ Нужна помощь?	❓ ¿Necesitas ayuda?	❓ 困ったときは
+Tap ? at the top any time to see this again. Have fun, and see you in the duel!	Нажмите ? вверху в любой момент, чтобы увидеть это снова. Удачи, увидимся в дуэли!	Toca ? arriba cuando quieras para volver a verlo. ¡Diviértete y nos vemos en el duelo!	いつでも上の?をタップすると、もう一度見られます。楽しんで、デュエルで会いましょう！
+What’s new	Что нового	Novedades	新着情報
+Live	Запуск	Lanzamiento	公開
+· {d} {n} {m}	· {d0} {n0} {m0}	· {d0} {n0} {m0}	· {m0}{n0}日({d0})
+Log in once and stay logged in	Вход один раз — и вы остаётесь в системе	Entra una vez y sigue conectado	一度ログインすればそのまま使える
+Server news, plus ROGUE for DEN	Новости сервера и ROGUE для DEN	Noticias del servidor y ROGUE para DEN	サーバーニュースとDEN向けのROGUE
+Pick your Cheese Thief	Выберите свой Cheese Thief	Elige tu Cheese Thief	Cheese Thiefを選ぶ
+Mailbox: ideas, help, Safe House, guides	Почта: идеи, помощь, Safe House, гайды	Buzón: ideas, ayuda, Safe House, guías	メールボックス：アイデア、ヘルプ、Safe House、ガイド
+Phone notifications you choose	Уведомления на телефон по вашему выбору	Notificaciones que tú eliges	選べるスマホ通知
+Change your username, PIN and picture	Смена имени пользователя, PIN и картинки	Cambia tu usuario, PIN e imagen	ユーザー名・PIN・アイコンの変更
+Phase {n}	Этап {n0}	Fase {n0}	フェーズ{n0}
+Notices open first	Сначала открываются объявления	Los avisos se abren primero	最初にお知らせが開く
+Every speedup round with hours to the next one	Каждый раунд ускорений и часы до следующего	Cada ronda de aceleradores con las horas hasta la siguiente	各スピードアップラウンドと次までの時間
+Minister timing helper	Помощник по времени министра	Ayuda para el momento del ministro	大臣タイミングのヘルパー
+Prep for tomorrow	Подготовка к завтра	Preparación para mañana	明日の準備
+Short daily checklist with tips	Короткий ежедневный чек-лист с советами	Lista diaria corta con consejos	ヒント付きの短い毎日のチェックリスト
+Calendar reminders	Напоминания в календаре	Recordatorios en el calendario	カレンダー通知
+Who does what in leadership	Кто чем занимается в руководстве	Quién hace qué en el liderazgo	幹部の役割分担
+This tour	Этот обзор	Este recorrido	このツアー
+Let’s go	Поехали	Vamos	はじめよう
+server time	время сервера	hora del servidor	サーバー時間
+🔬 Research	🔬 Исследования	🔬 Investigación	🔬 研究
+SB now · Raven next at {n}	SB сейчас · Raven следующий в {n0}	SB ahora · Raven a las {n0}	SB開催中 · 次のRavenは{n0}
+until reset	до сброса	hasta el reinicio	リセットまで
+⏳ Speedup rounds	⏳ Раунды ускорений	⏳ Rondas de aceleradores	⏳ スピードアップラウンド
+Survival Battle, every {n} h	Survival Battle, каждые {n0} ч	Survival Battle, cada {n0} h	Survival Battle、{n0}時間ごと
+Research	Исследования	Investigación	研究
+now	сейчас	ahora	開催中
+· ends {n}	· до {n0}	· termina {n0}	· {n0}まで
+Time research to finish inside the round, then collect it.	Рассчитайте исследование так, чтобы оно завершилось внутри раунда, затем заберите его.	Haz que la investigación termine dentro de la ronda y luego recógela.	研究がラウンド中に終わるよう調整し、終わったら受け取りましょう。
+✨ duel	✨ дуэль	✨ duelo	✨ デュエル
+in {n}h	через {n0} ч	en {n0} h	{n0}時間後
+Heroes	Герои	Héroes	英雄
+Building	Строительство	Construcción	建設
+{d} {n} ·	{d0} {n0} ·	{d0} {n0} ·	{d0} {n0} ·
+Training	Обучение	Entrenamiento	訓練
+Plan ahead: start things so they finish inside the right round. Tap ⓘ for how. ✨ = it scores in the Alliance Duel too.	Планируйте заранее: запускайте так, чтобы всё завершилось в нужном раунде. Нажмите ⓘ, чтобы узнать как. ✨ = это также даёт очки в Alliance Duel.	Planifica: empieza las cosas para que terminen dentro de la ronda correcta. Toca ⓘ para ver cómo. ✨ = también puntúa en el Alliance Duel.	先を見て計画：正しいラウンド中に終わるように始めましょう。方法はⓘをタップ。✨ = Alliance Duelでもポイントになります。
+{d} (server) · AD day {n} · 🪙 Thief Week	{d0} (сервер) · день AD {n0} · 🪙 Thief Week	{d0} (servidor) · día de AD {n0} · 🪙 Thief Week	{d0}（サーバー）· AD {n0}日目 · 🪙 Thief Week
+SB rotation day {n}	День ротации SB {n0}	Día de rotación de SB {n0}	SBローテーション{n0}日目
+Speedups today	Ускорения сегодня	Aceleradores hoy	今日のスピードアップ
+Construction speedups	Ускорения строительства	Aceleradores de construcción	建設スピードアップ
+Don’t use them. Save them for {d}.	Не используйте их. Сохраните на день «{d0}».	No los uses. Guárdalos para el {d0}.	使わないでください。{d0}まで取っておきましょう。
+NO	НЕТ	NO	ダメ
+Research speedups	Ускорения исследований	Aceleradores de investigación	研究スピードアップ
+Training speedups	Ускорения обучения	Aceleradores de entrenamiento	訓練スピードアップ
+Healing speedups	Ускорения лечения	Aceleradores de curación	治療スピードアップ
+Duel list	Список дуэли	Lista del duelo	デュエルのやること
+Use Raven Essence and Raven Fruit	Используйте Raven Essence и Raven Fruit	Usa Raven Essence y Raven Fruit	Raven EssenceとRaven Fruitを使う
+Spend stamina (in the Raven round it also gives +{n} SB points each)	Тратьте выносливость (в раунде Raven она также даёт +{n0} очков SB за каждую)	Gasta estamina (en la ronda de Raven también da +{n0} puntos de SB cada una)	スタミナを使う（Ravenラウンド中はそれぞれ+{n0} SBポイント）
+Keep gathering squads out, timed to come back just before reset	Держите отряды на сборе, чтобы они вернулись прямо перед сбросом	Mantén escuadrones recolectando, para que vuelvan justo antes del reinicio	採集部隊を出し続け、リセット直前に戻るようにする
+What scores today	Что даёт очки сегодня	Qué puntúa hoy	今日ポイントになるもの
+Action	Действие	Acción	アクション
+Base points	Базовые очки	Puntos base	基本ポイント
+Complete a Falcon Quest	Выполнить Falcon Quest	Completar una Falcon Quest	Falcon Questを1回完了
+Use {n} Raven Essence	Использовать {n0} Raven Essence	Usar {n0} Raven Essence	Raven Essenceを{n0}個使う
+Use {n} stamina	Использовать {n0} выносливости	Usar {n0} de estamina	スタミナを{n0}使う
+Gather {n} grain / {n} timber / {n} herbs	Собрать {n0} зерна / {n1} древесины / {n2} трав	Recolectar {n0} grano / {n1} madera / {n2} hierbas	穀物{n0} / 木材{n1} / 薬草{n2}を採集
+Use {n} Raven Fruit	Использовать {n0} Raven Fruit	Usar {n0} Raven Fruit	Raven Fruitを{n0}個使う
+Use {n} antitoxin	Использовать {n0} антитоксина	Usar {n0} de antitoxina	抗毒素を{n0}使う
+Base points, before your own AD research.	Базовые очки, без учёта вашего исследования AD.	Puntos base, antes de tu propia investigación de AD.	基本ポイント（あなたのAD研究の効果は含みません）。
+Save for later (don’t use today)	Отложите на потом (не используйте сегодня)	Guarda para después (no lo uses hoy)	後に取っておく（今日は使わない）
+{d} (Territory Development)	{d0} (Territory Development)	{d0} (Territory Development)	{d0}（Territory Development）
+: Finished builds (leave the hammer untapped), Construction speedups, UR covert ops and UR caravans, Survivor recruits	: готовые постройки (не нажимайте молоток), ускорения строительства, UR тайные операции и UR караваны, вербовка выживших	: construcciones terminadas (no toques el martillo), aceleradores de construcción, operaciones encubiertas UR y caravanas UR, reclutas de supervivientes	：完成した建設（ハンマーはタップしない）、建設スピードアップ、URコバートオプスとURキャラバン、生存者の募集
+{d} (Tech Research)	{d0} (Tech Research)	{d0} (Tech Research)	{d0}（Tech Research）
+: Raven gear chests, Study Scrolls, Research speedups, Finished research (tech might)	: сундуки снаряжения Raven, Study Scrolls, ускорения исследований, готовые исследования (мощь техник)	: cofres de equipo de Raven, Study Scrolls, aceleradores de investigación, investigación terminada (poder tecnológico)	：Raven装備チェスト、Study Scrolls、研究スピードアップ、完了した研究（技術戦力）
+{d} (Enhance Heroes)	{d0} (Enhance Heroes)	{d0} (Enhance Heroes)	{d0}（Enhance Heroes）
+: Hero shards (UR / SSR / SR), Recruit tickets, Skill badges, Antitoxin	: осколки героев (UR / SSR / SR), билеты найма, значки навыков, антитоксин	: fragmentos de héroe (UR / SSR / SR), boletos de reclutamiento, insignias de habilidad, antitoxina	：英雄のかけら（UR / SSR / SR）、募集チケット、スキルバッジ、抗毒素
+{d} (War Preparation)	{d0} (War Preparation)	{d0} (War Preparation)	{d0}（War Preparation）
+: Training speedups, Soldiers in training (let them finish)	: ускорения обучения, войска в обучении (дайте им завершиться)	: aceleradores de entrenamiento, soldados en entrenamiento (déjalos terminar)	：訓練スピードアップ、訓練中の兵士（完了させる）
+{d} (Raid Enemy)	{d0} (Raid Enemy)	{d0} (Raid Enemy)	{d0}（Raid Enemy）
+: Healing speedups	: ускорения лечения	: aceleradores de curación	：治療スピードアップ
+🌙 Prep for tomorrow	🌙 Подготовка к завтра	🌙 Preparación para mañana	🌙 明日の準備
+{d}: Territory Development	{d0}: Territory Development	{d0}: Territory Development	{d0}：Territory Development
+Territory Development: hold your finished builds (don’t tap the hammer) so they’re ready to collect.	Territory Development: придержите готовые постройки (не нажимайте молоток), чтобы забрать их потом.	Territory Development: guarda tus construcciones terminadas (no toques el martillo) para recogerlas luego.	Territory Development：完成した建設はハンマーをタップせず、受け取れる状態で保っておきましょう。
+Double-dip rounds tomorrow: Build Territory {n} Build Territory {n}	Двойные раунды завтра: Build Territory {n0} Build Territory {n1}	Rondas dobles mañana: Build Territory {n0} Build Territory {n1}	明日のダブル得点ラウンド：Build Territory {n0} Build Territory {n1}
+👑 Minister timing	👑 Время министра	👑 Momento del ministro	👑 大臣のタイミング
+Today’s pick:	Выбор на сегодня:	Elección de hoy:	今日のおすすめ：
+People in the queue ahead of you	Людей в очереди перед вами	Personas en la cola delante de ti	あなたより前に並んでいる人数
+Each person holds it for {n} minutes, so your wait is about	Каждый держит пост {n0} минут, так что ждать около	Cada uno lo tiene {n0} minutos, así que tu espera es de unos	1人{n0}分ずつなので、待ち時間は約
+{n} min	{n0} мин	{n0} min	{n0}分
+No matching round left today. Apply when you’re ready to start.	Подходящих раундов сегодня не осталось. Подавайте заявку, когда будете готовы начать.	No quedan rondas que encajen hoy. Solicítalo cuando estés listo para empezar.	今日は合うラウンドが残っていません。始める準備ができたら申請しましょう。
+The title only boosts what you start while you hold it, so start your builds, research or training the moment you get it.	Титул ускоряет только то, что вы начинаете, пока он у вас, поэтому запускайте строительство, исследования или обучение сразу, как получите его.	El título solo acelera lo que empiezas mientras lo tienes, así que empieza tus construcciones, investigación o entrenamiento en cuanto lo recibas.	称号は保持中に始めたものにしか効かないので、受け取ったらすぐに建設・研究・訓練を始めましょう。
+⏱️ My timers	⏱️ Мои таймеры	⏱️ Mis temporizadores	⏱️ マイタイマー
+No timers running. Add one so you never miss a claim, a plunder or your minister turn.	Таймеров нет. Добавьте, чтобы не пропустить сбор, грабёж или свою очередь министра.	No hay temporizadores. Añade uno para no perderte un cobro, un saqueo o tu turno de ministro.	タイマーはありません。受け取り・略奪・大臣の順番を逃さないよう追加しましょう。
+🎁 Claim	🎁 Сбор	🎁 Cobrar	🎁 受け取り
+🤝 Help	🤝 Помощь	🤝 Ayudar	🤝 支援
+💰 Plunder	💰 Грабёж	💰 Saquear	💰 略奪
+👑 Minister	👑 Министр	👑 Ministro	👑 大臣
+⏱️ Other	⏱️ Другое	⏱️ Otro	⏱️ その他
+Pick one to add a timer. Your phone gets a ping when it’s time.	Выберите тип, чтобы добавить таймер. Телефон пришлёт напоминание, когда придёт время.	Elige uno para añadir un temporizador. Tu teléfono te avisará cuando sea la hora.	種類を選んでタイマーを追加。時間になるとスマホに通知が届きます。
+Pings need notifications on. Turn them on in 👤 Me → 🔔 Notifications.	Для напоминаний нужны уведомления. Включите их в 👤 Я → 🔔 Уведомления.	Los avisos necesitan las notificaciones. Actívalas en 👤 Yo → 🔔 Notificaciones.	通知をオンにする必要があります。👤 マイページ → 🔔 通知 でオンにしてください。
+✅ Today’s checklist	✅ Чек-лист на сегодня	✅ Lista de hoy	✅ 今日のチェックリスト
+{n} of {n} done	{n0} из {n1} готово	{n0} de {n1} hecho	{n1}件中{n0}件完了
+Hit the Demon Blight all {n} times	Атакуйте Demon Blight все {n0} раз	Ataca a Demon Blight las {n0} veces	Demon Blightを{n0}回すべて攻撃
+Sign up for Elixir Scramble (Request to Battle) and vote in the poll	Запишитесь на Elixir Scramble (Request to Battle) и проголосуйте в опросе	Apúntate a Elixir Scramble (Request to Battle) y vota en la encuesta	Elixir Scrambleに申し込み（Request to Battle）、投票もする
+Start of the day	Начало дня	Inicio del día	1日の始め
+Collect daily rewards	Заберите ежедневные награды	Recoge las recompensas diarias	デイリー報酬を受け取る
+Arena: {n} battles	Арена: {n0} боёв	Arena: {n0} combates	アリーナ：{n0}戦
+Set Cheese Thief	Настройте Cheese Thief	Configura Cheese Thief	Cheese Thiefを設定
+Check today’s events and set timers	Проверьте сегодняшние события и поставьте таймеры	Revisa los eventos de hoy y pon temporizadores	今日のイベントを確認してタイマーをセット
+Organise minister titles and set timers	Договоритесь о титулах министров и поставьте таймеры	Organiza los títulos de ministro y pon temporizadores	大臣の称号を調整してタイマーをセット
+At set times	В определённое время	A horas fijas	決まった時間に
+Check Survival Battle (every {n} h)	Проверяйте Survival Battle (каждые {n0} ч)	Revisa Survival Battle (cada {n0} h)	Survival Battleを確認（{n0}時間ごと）
+Rally in the Raven round for alliance gift points, and spend stamina	Ралли в раунде Raven ради очков подарков альянса и тратьте выносливость	Haz rallies en la ronda de Raven por puntos de regalo de alianza y gasta estamina	Ravenラウンドで集結して同盟ギフトポイントを稼ぎ、スタミナを使う
+Collect tech upgrades in the research round	Забирайте улучшения техник в раунде исследований	Recoge las mejoras de tecnología en la ronda de investigación	研究ラウンドで技術アップグレードを受け取る
+Promote troops in {n} × {n} h batches in the Train Soldiers round	Повышайте войска партиями {n0} × {n1} ч в раунде Train Soldiers	Asciende tropas en tandas de {n0} × {n1} h en la ronda Train Soldiers	Train Soldiersラウンドで{n0}×{n1}時間ずつ兵士を昇格
+Jump on the alliance caravan	Присоединяйтесь к каравану альянса	Únete a la caravana de la alianza	同盟キャラバンに参加
+Any time today	В любое время сегодня	En cualquier momento hoy	今日いつでも
+Complete daily quests	Выполните ежедневные задания	Completa las misiones diarias	デイリークエストを完了
+Send out {n} caravans (first pair)	Отправьте {n0} каравана (первая пара)	Envía {n0} caravanas (primer par)	キャラバンを{n0}台出す（1組目）
+Send out {n} more caravans (second pair)	Отправьте ещё {n0} каравана (вторая пара)	Envía {n0} caravanas más (segundo par)	キャラバンをさらに{n0}台出す（2組目）
+Send out covert ops and set timers	Отправьте тайные операции и поставьте таймеры	Envía operaciones encubiertas y pon temporizadores	コバートオプスを出してタイマーをセット
+Check allies’ covert ops: pick the best red-flag ones, timer {n} min before so you can help	Проверьте тайные операции союзников: выберите лучшие с красным флагом, таймер за {n0} мин, чтобы помочь	Revisa las operaciones encubiertas de tus aliados: elige las mejores con bandera roja y pon un temporizador {n0} min antes para ayudar	同盟のコバートオプスを確認：赤旗の良いものを選び、支援できるよう{n0}分前にタイマー
+Find the enemy kingdom’s good covert ops that are nearly done: set a timer and favourite them	Найдите хорошие тайные операции вражеского королевства, которые почти готовы: поставьте таймер и добавьте в избранное	Busca las buenas operaciones encubiertas del reino enemigo que estén casi listas: pon un temporizador y márcalas como favoritas	敵王国の良いコバートオプスで完了間近のものを探し、タイマーをセットしてお気に入りに
+Plunder {n} caravans	Ограбьте {n0} каравана	Saquea {n0} caravanas	キャラバンを{n0}回略奪
+Hit the Demon Blight {n} times	Атакуйте Demon Blight {n0} раз	Ataca a Demon Blight {n0} veces	Demon Blightを{n0}回攻撃
+Keep the construction queue going, ready to collect on {d} (construction day)	Держите очередь строительства занятой, чтобы забрать в день «{d0}» (день строительства)	Mantén la cola de construcción activa para recoger el {d0} (día de construcción)	建設キューを動かし続け、{d0}（建設の日）に受け取れるように
+Attempt explorer camp levels	Пройдите уровни лагеря исследователя	Intenta niveles del campamento explorador	探検キャンプのステージに挑戦
+Complete expedition levels (on the days they’re open)	Пройдите уровни экспедиции (в дни, когда она открыта)	Completa niveles de expedición (los días que esté abierta)	遠征ステージをクリア（開いている日）
+Dismantle gear	Разберите снаряжение	Desmonta equipo	装備を分解
+Donate to alliance tech (daily)	Пожертвуйте в технологии альянса (ежедневно)	Dona a la tecnología de la alianza (diario)	同盟技術に寄付（毎日）
+Check the shops	Проверьте магазины	Revisa las tiendas	ショップを確認
+Collect alliance gifts	Заберите подарки альянса	Recoge los regalos de alianza	同盟ギフトを受け取る
+Check mail	Проверьте почту	Revisa el correo	メールを確認
+Collect chests and diamonds from the bag	Заберите сундуки и алмазы из сумки	Recoge cofres y diamantes de la bolsa	バッグのチェストとダイヤを受け取る
+Plunder a non-alliance sanctuary for resources	Ограбьте святилище вне альянса ради ресурсов	Saquea un santuario fuera de la alianza para conseguir recursos	同盟外の聖域を略奪して資源を得る
+Before you log off	Перед выходом из игры	Antes de desconectarte	ログアウトする前に
+Train low-level troops to finish right as tomorrow’s Train Soldiers round starts	Обучите войска низкого уровня, чтобы они завершились ровно к началу завтрашнего раунда Train Soldiers	Entrena tropas de nivel bajo para que terminen justo al empezar la ronda Train Soldiers de mañana	明日のTrain Soldiersラウンド開始にちょうど終わるよう低レベル兵士を訓練
+Send troops gathering before you go offline	Отправьте войска на сбор, прежде чем выйти	Envía tropas a recolectar antes de desconectarte	オフラインになる前に部隊を採集に出す
+Always show tips	Всегда показывать советы	Mostrar siempre los consejos	ヒントを常に表示
+Ticks are saved on this phone and clear at reset.	Отметки сохраняются на этом телефоне и сбрасываются при сбросе.	Las marcas se guardan en este teléfono y se borran en el reinicio.	チェックはこのスマホに保存され、リセットで消えます。
+Survival Battle today	Survival Battle сегодня	Survival Battle hoy	今日のSurvival Battle
+rotation day {n}	день ротации {n0}	día de rotación {n0}	ローテーション{n0}日目
+NOW	СЕЙЧАС	AHORA	開催中
+✨ Gold = double dip: it scores in the duel and SB at the same time.	✨ Золото = двойная выгода: очки сразу в дуэли и в SB.	✨ Dorado = doble beneficio: puntúa en el duelo y en SB a la vez.	✨ 金色 = 一石二鳥：デュエルとSBの両方でポイントになります。
+How to plan for it	Как подготовиться	Cómo planificarlo	計画の立て方
+Tip	Совет	Consejo	ヒント
+Do half near the start of the day and half near the end. When Triangular Arena is on instead, it’s {n} challenges a day.	Половину в начале дня, половину ближе к концу. Когда вместо неё идёт Triangular Arena, это {n0} боёв в день.	Haz la mitad al principio del día y la otra mitad al final. Cuando toca Triangular Arena, son {n0} desafíos al día.	1日の始めに半分、終わり頃に半分。代わりにTriangular Arenaの日は1日{n0}回です。
+Ask for help	Попросить помощи	Pedir ayuda	助けを求める
+Set it the day after it runs.	Настройте на следующий день после события.	Configúralo el día después de que se juegue.	開催の翌日に設定しましょう。
+no timed events today	сегодня нет событий по времени	hoy no hay eventos con horario	今日は時間指定のイベントなし
+Today’s pick: Minister of Construction (or Chief of Affairs)	Выбор на сегодня: Minister of Construction (или Chief of Affairs)	Elección de hoy: Minister of Construction (o Chief of Affairs)	今日のおすすめ：Minister of Construction（またはChief of Affairs）
+{n} Heroes · {n} Territory · {n} Soldiers · {n} Research · {n} Raven · {n} Heroes	{n0} Герои · {n1} Территория · {n2} Войска · {n3} Исследования · {n4} Raven · {n5} Герои	{n0} Héroes · {n1} Territorio · {n2} Soldados · {n3} Investigación · {n4} Raven · {n5} Héroes	{n0} 英雄 · {n1} 領地 · {n2} 兵士 · {n3} 研究 · {n4} Raven · {n5} 英雄
+coachman picked {n}	кучер выбран {n0}	cochero elegido {n0}	御者決定 {n0}
+about {n} h each, in a quiet slot	около {n0} ч каждый, в спокойное время	unas {n0} h cada uno, en un hueco tranquilo	各約{n0}時間、空いている時間帯に
+the next quiet {n} h slot	следующее спокойное окно {n0} ч	el próximo hueco tranquilo de {n0} h	次の空き{n0}時間枠
+Set timers so you can claim on time.	Поставьте таймеры, чтобы забрать вовремя.	Pon temporizadores para cobrar a tiempo.	時間通りに受け取れるようタイマーをセット。
+Plunders on our KvK opponent’s server count for KvK points.	Грабежи на сервере нашего противника в KvK дают очки KvK.	Los saqueos en el servidor de nuestro rival de KvK suman puntos de KvK.	KvK対戦相手のサーバーでの略奪はKvKポイントになります。
+Daily alliance tech donations help everyone’s research.	Ежедневные пожертвования в технологии альянса помогают исследованиям всех.	Las donaciones diarias a la tecnología de alianza ayudan a la investigación de todos.	毎日の同盟技術への寄付はみんなの研究の助けになります。
+tomorrow’s round starts {n}	завтрашний раунд начинается в {n0}	la ronda de mañana empieza a las {n0}	明日のラウンドは{n0}開始
+📷 Read a screenshot	📷 Прочитать скриншот	📷 Leer una captura	📷 スクショを読み取る
+Time left	Осталось времени	Tiempo restante	残り時間
+Note (optional)	Заметка (необязательно)	Nota (opcional)	メモ（任意）
+🔔 Ping me	🔔 Напомнить	🔔 Avísame	🔔 通知する
+when it ends	когда закончится	cuando termine	終了時
+{n} min before	за {n0} мин	{n0} min antes	{n0}分前
+no ping	без напоминания	sin aviso	通知なし
+Add timer	Добавить таймер	Añadir temporizador	タイマーを追加
+Cancel	Отмена	Cancelar	キャンセル
+e.g. {n} or {n}d {n}h	напр. {n0} или {n1}д {n2}ч	p. ej. {n0} o {n1}d {n2}h	例：{n0} または {n1}d {n2}h
+e.g. UR op	напр. UR операция	p. ej. operación UR	例：URオプス
+👑 Minister: my turn	👑 Министр: моя очередь	👑 Ministro: mi turno	👑 大臣：自分の番
+Each minister holds the post for {n} minutes, so your turn is in about	Каждый министр держит пост {n0} минут, так что ваша очередь примерно через	Cada ministro lo tiene {n0} minutos, así que tu turno llega en unos	大臣は1人{n0}分ずつなので、あなたの番は約
+. To get pinged before a speedup round instead, use ⏰ in 👑 Minister timing.	. Чтобы получить напоминание перед раундом ускорений, используйте ⏰ в 👑 Время министра.	. Para recibir un aviso antes de una ronda de aceleradores, usa ⏰ en 👑 Momento del ministro.	後です。スピードアップラウンド前に通知が欲しい場合は、👑 大臣のタイミングの⏰を使ってください。
+What’s it for?	Для чего?	¿Para qué es?	何のタイマー？
+e.g. Shield ends	напр. заканчивается щит	p. ej. termina el escudo	例：シールド終了
+DEN events	События DEN	Eventos de DEN	DENのイベント
+server {n} · server time	сервер {n0} · время сервера	servidor {n0} · hora del servidor	サーバー{n0} · サーバー時間
+This week	Эта неделя	Esta semana	今週
+Next week	След. неделя	La próxima semana	来週
+🪙 Thief Week · {n} {m} – {n} {m} · ✨ = duel double-dip round	🪙 Thief Week · {n0} {m0} – {n1} {m1} · ✨ = раунд двойной выгоды для дуэли	🪙 Thief Week · {n0} {m0} – {n1} {m1} · ✨ = ronda de doble beneficio del duelo	🪙 Thief Week · {m0}{n0}日 – {m1}{n1}日 · ✨ = デュエル二重取りラウンド
+🌅 Daily reset {n}	🌅 Ежедневный сброс {n0}	🌅 Reinicio diario {n0}	🌅 デイリーリセット {n0}
+👹 Demon Blight · {n} attacks, not Sundays	👹 Demon Blight · {n0} атак, кроме воскресенья	👹 Demon Blight · {n0} ataques, no los domingos	👹 Demon Blight · {n0}回攻撃、日曜以外
+🐪 Coachman picked {n}	🐪 Кучер выбран {n0}	🐪 Cochero elegido {n0}	🐪 御者決定 {n0}
+{n} {m} · Prep day	{n0} {m0} · День подготовки	{n0} {m0} · Día de preparación	{m0}{n0}日 · 準備日
+👻 Shadow Blight or Wandering Phantom · whichever is on	👻 Shadow Blight или Wandering Phantom · что идёт	👻 Shadow Blight o Wandering Phantom · el que esté activo	👻 Shadow BlightまたはWandering Phantom · 開催中の方
+🛠️ Gear upgrade event	🛠️ Событие улучшения снаряжения	🛠️ Evento de mejora de equipo	🛠️ 装備強化イベント
+slot {n} of {n}	слот {n0} из {n1}	franja {n0} de {n1}	{n1}枠中{n0}枠目
+📘 Guide	📘 Гайд	📘 Guía	📘 ガイド
+🐪 Caravan coachman picked	🐪 Кучер каравана выбран	🐪 Cochero de la caravana elegido	🐪 キャラバンの御者決定
+⚔️ SB: 🏛️ Build · ⚔️ Train · 🔬 Tech · 🐦 Raven · ⭐ Heroes · 🏛️ Build	⚔️ SB: 🏛️ Стройка · ⚔️ Обучение · 🔬 Техн. · 🐦 Raven · ⭐ Герои · 🏛️ Стройка	⚔️ SB: 🏛️ Construir · ⚔️ Entrenar · 🔬 Tecno · 🐦 Raven · ⭐ Héroes · 🏛️ Construir	⚔️ SB: 🏛️ 建設 · ⚔️ 訓練 · 🔬 技術 · 🐦 Raven · ⭐ 英雄 · 🏛️ 建設
+{n} {m} · Enhance Raven · today	{n0} {m0} · Enhance Raven · сегодня	{n0} {m0} · Enhance Raven · hoy	{m0}{n0}日 · Enhance Raven · 今日
+🧪 Elixir Scramble sign-ups · open	🧪 Запись на Elixir Scramble · открыта	🧪 Inscripciones de Elixir Scramble · abiertas	🧪 Elixir Scramble申込 · 受付中
+⚔️ SB: ⭐ Heroes✨ · 🏛️ Build · ⚔️ Train · 🔬 Tech · 🐦 Raven✨ · ⭐ Heroes✨	⚔️ SB: ⭐ Герои✨ · 🏛️ Стройка · ⚔️ Обучение · 🔬 Техн. · 🐦 Raven✨ · ⭐ Герои✨	⚔️ SB: ⭐ Héroes✨ · 🏛️ Construir · ⚔️ Entrenar · 🔬 Tecno · 🐦 Raven✨ · ⭐ Héroes✨	⚔️ SB: ⭐ 英雄✨ · 🏛️ 建設 · ⚔️ 訓練 · 🔬 技術 · 🐦 Raven✨ · ⭐ 英雄✨
+{n} {m} · Territory Development	{n0} {m0} · Territory Development	{n0} {m0} · Territory Development	{m0}{n0}日 · Territory Development
+🏜️ Canyon Conquest · sign-ups	🏜️ Canyon Conquest · запись	🏜️ Canyon Conquest · inscripciones	🏜️ Canyon Conquest · 申込
+once a month	раз в месяц	una vez al mes	月1回
+⚔️ SB: 🏛️ Build✨ · ⚔️ Train · 🔬 Tech · 🐦 Raven · ⭐ Heroes · 🏛️ Build✨	⚔️ SB: 🏛️ Стройка✨ · ⚔️ Обучение · 🔬 Техн. · 🐦 Raven · ⭐ Герои · 🏛️ Стройка✨	⚔️ SB: 🏛️ Construir✨ · ⚔️ Entrenar · 🔬 Tecno · 🐦 Raven · ⭐ Héroes · 🏛️ Construir✨	⚔️ SB: 🏛️ 建設✨ · ⚔️ 訓練 · 🔬 技術 · 🐦 Raven · ⭐ 英雄 · 🏛️ 建設✨
+{n} {m} · Tech Research	{n0} {m0} · Tech Research	{n0} {m0} · Tech Research	{m0}{n0}日 · Tech Research
+🏜️ Canyon Conquest · round {n} of {n}	🏜️ Canyon Conquest · раунд {n0} из {n1}	🏜️ Canyon Conquest · ronda {n0} de {n1}	🏜️ Canyon Conquest · 第{n0}ラウンド（全{n1}）
+🧪 Elixir Scramble sign-ups · last day, teams set at {n}	🧪 Запись на Elixir Scramble · последний день, команды в {n0}	🧪 Inscripciones de Elixir Scramble · último día, equipos a las {n0}	🧪 Elixir Scramble申込 · 最終日、{n0}にチーム決定
+⚔️ SB: ⚔️ Train · 🔬 Tech✨ · 🐦 Raven · ⭐ Heroes · 🏛️ Build · ⚔️ Train	⚔️ SB: ⚔️ Обучение · 🔬 Техн.✨ · 🐦 Raven · ⭐ Герои · 🏛️ Стройка · ⚔️ Обучение	⚔️ SB: ⚔️ Entrenar · 🔬 Tecno✨ · 🐦 Raven · ⭐ Héroes · 🏛️ Construir · ⚔️ Entrenar	⚔️ SB: ⚔️ 訓練 · 🔬 技術✨ · 🐦 Raven · ⭐ 英雄 · 🏛️ 建設 · ⚔️ 訓練
+{n} {m} · Enhance Heroes	{n0} {m0} · Enhance Heroes	{n0} {m0} · Enhance Heroes	{m0}{n0}日 · Enhance Heroes
+⚔️ SB: 🔬 Tech · 🐦 Raven · ⭐ Heroes✨ · 🏛️ Build · ⚔️ Train · 🔬 Tech	⚔️ SB: 🔬 Техн. · 🐦 Raven · ⭐ Герои✨ · 🏛️ Стройка · ⚔️ Обучение · 🔬 Техн.	⚔️ SB: 🔬 Tecno · 🐦 Raven · ⭐ Héroes✨ · 🏛️ Construir · ⚔️ Entrenar · 🔬 Tecno	⚔️ SB: 🔬 技術 · 🐦 Raven · ⭐ 英雄✨ · 🏛️ 建設 · ⚔️ 訓練 · 🔬 技術
+{n} {m} · War Preparation	{n0} {m0} · War Preparation	{n0} {m0} · War Preparation	{m0}{n0}日 · War Preparation
+🧪 Elixir Scramble · two of {n} {n} {n}	🧪 Elixir Scramble · два из {n0} {n1} {n2}	🧪 Elixir Scramble · dos de {n0} {n1} {n2}	🧪 Elixir Scramble · {n0} {n1} {n2}のうち2回
+⚔️ SB: 🐦 Raven · ⭐ Heroes · 🏛️ Build✨ · ⚔️ Train✨ · 🔬 Tech✨ · 🐦 Raven	⚔️ SB: 🐦 Raven · ⭐ Герои · 🏛️ Стройка✨ · ⚔️ Обучение✨ · 🔬 Техн.✨ · 🐦 Raven	⚔️ SB: 🐦 Raven · ⭐ Héroes · 🏛️ Construir✨ · ⚔️ Entrenar✨ · 🔬 Tecno✨ · 🐦 Raven	⚔️ SB: 🐦 Raven · ⭐ 英雄 · 🏛️ 建設✨ · ⚔️ 訓練✨ · 🔬 技術✨ · 🐦 Raven
+{n} {m} · Raid Enemy	{n0} {m0} · Raid Enemy	{n0} {m0} · Raid Enemy	{m0}{n0}日 · Raid Enemy
+💥 Raid · all day	💥 Рейд · весь день	💥 Raid · todo el día	💥 レイド · 終日
+⚔️ KvK battle	⚔️ Битва KvK	⚔️ Batalla de KvK	⚔️ KvKバトル
+⚔️ SB: ⭐ Heroes · 🏛️ Build · ⚔️ Train · 🔬 Tech · 🐦 Raven · ⭐ Heroes	⚔️ SB: ⭐ Герои · 🏛️ Стройка · ⚔️ Обучение · 🔬 Техн. · 🐦 Raven · ⭐ Герои	⚔️ SB: ⭐ Héroes · 🏛️ Construir · ⚔️ Entrenar · 🔬 Tecno · 🐦 Raven · ⭐ Héroes	⚔️ SB: ⭐ 英雄 · 🏛️ 建設 · ⚔️ 訓練 · 🔬 技術 · 🐦 Raven · ⭐ 英雄
+{n} guides	Гайдов: {n0}	{n0} guías	ガイド{n0}件
+On today	Сегодня	Hoy	今日開催
+🧪 Elixir Scramble: how to sign up	🧪 Elixir Scramble: как записаться	🧪 Elixir Scramble: cómo inscribirse	🧪 Elixir Scramble：申込方法
+🧪 Elixir Scramble: team plan	🧪 Elixir Scramble: план команды	🧪 Elixir Scramble: plan del equipo	🧪 Elixir Scramble：チームプラン
+All guides	Все гайды	Todas las guías	すべてのガイド
+🏜️ Canyon Conquest: how to sign up	🏜️ Canyon Conquest: как записаться	🏜️ Canyon Conquest: cómo inscribirse	🏜️ Canyon Conquest：申込方法
+⛏️ Alliance Excavation etiquette	⛏️ Alliance Excavation: правила	⛏️ Alliance Excavation: normas	⛏️ Alliance Excavationのマナー
+💪 Boost your might	💪 Как поднять мощь	💪 Sube tu poder	💪 戦力を上げよう
+🪜 Ladder troop training	🪜 Лестничное обучение войск	🪜 Entrenamiento de tropas en escalera	🪜 段階式の兵士訓練
+members	участников	miembros	メンバー
+alliance might	мощь альянса	poder de la alianza	同盟戦力
+duel opponent	соперник в дуэли	rival del duelo	デュエルの相手
+KvK this week	KvK на этой неделе	KvK esta semana	今週のKvK
+Full caravan history and the Elixir record book:	Полная история каравана и книга рекордов Elixir:	Historial completo de la caravana y libro de récords de Elixir:	キャラバンの全履歴とElixirの記録帳：
+DEN Leadership page	Страница руководства DEN	Página de liderazgo de DEN	DEN幹部ページ
+🐪 Caravan	🐪 Караван	🐪 Caravana	🐪 キャラバン
+coachman picked {n} server	кучер выбран {n0} по серверу	cochero elegido {n0} servidor	御者決定 {n0} サーバー時間
+This week isn’t planned yet.	Эта неделя ещё не спланирована.	Esta semana aún no está planificada.	今週はまだ計画されていません。
+last game · {d} {n} {m}	последняя игра · {d0} {n0} {m0}	última partida · {d0} {n0} {m0}	前回 · {m0}{n0}日({d0})
+Team A	Команда A	Equipo A	チームA
+no sign-ups	никто не записался	sin inscritos	申込なし
+Team B	Команда B	Equipo B	チームB
+{n} signed up	записалось: {n0}	{n0} inscritos	{n0}人申込
+⏱️ First {n} mins	⏱️ Первые {n0} мин	⏱️ Primeros {n0} min	⏱️ 最初の{n0}分
+⚗️ Alchemy {n}	⚗️ Alchemy {n0}	⚗️ Alchemy {n0}	⚗️ Alchemy {n0}
+⛺ Healing Tents {n} & {n}	⛺ Healing Tents {n0} и {n1}	⛺ Healing Tents {n0} y {n1}	⛺ Healing Tents {n0}と{n1}
+💥 Enemy Hitters	💥 Атакующие врага	💥 Atacantes enemigos	💥 敵への攻撃役
+🏰 After {n} mins	🏰 После {n0} мин	🏰 Después de {n0} min	🏰 {n0}分以降
+Everyone not on a spot: stay on your buildings and secure as many as you can.	Все, кто не на точке: оставайтесь на своих зданиях и удерживайте как можно больше.	Todos los que no estén en un puesto: quedaos en vuestros edificios y asegurad todos los que podáis.	担当のない人は自分の建物に留まり、できるだけ多く確保しましょう。
+🧭 Who does what	🧭 Кто чем занимается	🧭 Quién hace qué	🧭 役割分担
+Leader (R{n})	Лидер (R{n0})	Líder (R{n0})	リーダー（R{n0}）
+Runs the alliance.	Руководит альянсом.	Dirige la alianza.	同盟を率いる。
+not picked yet	ещё не выбран	aún sin elegir	未定
+Main contact for other alliances	Главный контакт для других альянсов	Contacto principal con otras alianzas	他同盟との主な窓口
+Tracks plunders and attacks, and follows up	Следит за грабежами и атаками и разбирается с ними	Controla saqueos y ataques y les da seguimiento	略奪や攻撃を記録し、対応する
+Keeps up with server news and politics	Следит за новостями и политикой сервера	Está al día de las noticias y la política del servidor	サーバーのニュースや情勢を把握する
+Leads city talks with the God of War	Ведёт переговоры о городах вместе с God of War	Lidera las negociaciones de ciudades con el God of War	God of Warと都市交渉を担当
+Keeps the list of peace deals and truces current	Ведёт актуальный список мирных договоров и перемирий	Mantiene al día la lista de acuerdos de paz y treguas	和平協定と休戦のリストを最新に保つ
+A friendly face in kingdom chat	Дружелюбное лицо в чате королевства	Una cara amable en el chat del reino	王国チャットの親しみやすい顔
+Accepts applications and welcomes each new member	Принимает заявки и приветствует каждого новичка	Acepta solicitudes y da la bienvenida a cada nuevo miembro	加入申請を受け付け、新メンバーを歓迎する
+Makes sure everyone is on Discord	Следит, чтобы все были в Discord	Se asegura de que todos estén en Discord	全員がDiscordに入っているか確認する
+Adjusts ranks based on activity	Меняет ранги по активности	Ajusta los rangos según la actividad	活動に応じてランクを調整する
+Sends new members their app login	Отправляет новичкам логин от приложения	Envía a los nuevos su acceso a la app	新メンバーにアプリのログインを送る
+Runs alliance events: Cheese Thief, Hunt Battle, Undead Siege and the caravan	Проводит события альянса: Cheese Thief, Hunt Battle, Undead Siege и караван	Dirige los eventos de alianza: Cheese Thief, Hunt Battle, Undead Siege y la caravana	同盟イベントを運営：Cheese Thief、Hunt Battle、Undead Siege、キャラバン
+Keeps an eye on solo events	Присматривает за одиночными событиями	Vigila los eventos individuales	ソロイベントにも目を配る
+Tracks who joins events	Отмечает, кто участвует в событиях	Registra quién participa en los eventos	イベント参加者を記録する
+Plans reminders with the Manager	Планирует напоминания вместе с Manager	Planifica recordatorios con el Manager	Managerと通知を計画する
+Sets Cheese Thief the day after it runs	Настраивает Cheese Thief на следующий день после события	Configura Cheese Thief el día después de que se juegue	Cheese Thiefを開催翌日に設定する
+Runs Canyon Conquest and Elixir Scramble teams	Собирает команды Canyon Conquest и Elixir Scramble	Organiza los equipos de Canyon Conquest y Elixir Scramble	Canyon ConquestとElixir Scrambleのチームを運営
+Gets the alliance ready for KvK	Готовит альянс к KvK	Prepara a la alianza para KvK	同盟のKvK準備を進める
+Leads city talks with the Diplomat	Ведёт переговоры о городах вместе с Diplomat	Lidera las negociaciones de ciudades con el Diplomat	Diplomatと都市交渉を担当
+Helps members with their squads	Помогает участникам с отрядами	Ayuda a los miembros con sus escuadrones	メンバーの部隊づくりを手伝う
+R{n} deputy	Заместитель R{n0}	Adjunto del R{n0}	R{n0}の副官
+Helps set and watch alliance tech	Помогает настраивать технологии альянса и следит за ними	Ayuda a fijar y vigilar la tecnología de alianza	同盟技術の設定と管理を手伝う
+Watches donations	Следит за пожертвованиями	Vigila las donaciones	寄付を見守る
+Encourages daily rallies	Поддерживает ежедневные ралли	Anima a hacer rallies cada día	毎日の集結を呼びかける
+Covers any role when needed	Подменяет любую роль при необходимости	Cubre cualquier puesto cuando hace falta	必要なときはどの役割も代行する
+Sends notices and reminders	Публикует объявления и напоминания	Envía avisos y recordatorios	お知らせと通知を送る
+Posts duel, Kingdom War and event reminders in mail and Discord	Публикует напоминания о дуэли, Kingdom War и событиях в почте и Discord	Publica recordatorios del duelo, Kingdom War y eventos en el correo y Discord	デュエル、Kingdom War、イベントの通知をメールとDiscordに投稿
+Uses the posts library so wording stays the same	Использует библиотеку постов, чтобы формулировки были одинаковыми	Usa la biblioteca de publicaciones para que el texto sea siempre igual	投稿ライブラリを使い、文面を統一する
+Watches rallies and kindly helps anyone stuck	Следит за ралли и мягко помогает тем, у кого не получается	Vigila los rallies y ayuda con amabilidad a quien se atasque	集結を見守り、困っている人を優しく手助けする
+Squad advice with the God of War	Советы по отрядам вместе с God of War	Consejos de escuadrón con el God of War	God of Warと部隊のアドバイス
+Coaches players	Тренирует игроков	Entrena a los jugadores	プレイヤーを指導する
+Sets Alliance Duel point goals	Ставит цели по очкам Alliance Duel	Fija objetivos de puntos del Alliance Duel	Alliance Duelのポイント目標を設定する
+Celebrates wins with the Guide	Отмечает победы вместе с Guide	Celebra los logros con el Guide	Guideと一緒に活躍を称える
+Checks who needs help each week	Каждую неделю проверяет, кому нужна помощь	Revisa cada semana quién necesita ayuda	毎週、助けが必要な人を確認する
+Answers questions in chat	Отвечает на вопросы в чате	Responde preguntas en el chat	チャットで質問に答える
+Adds guides to Discord and notices	Добавляет гайды в Discord и объявления	Añade guías a Discord y a los avisos	ガイドをDiscordとお知らせに追加する
+Clears old notices	Убирает старые объявления	Borra los avisos antiguos	古いお知らせを整理する
+Shout-outs for alliance and player wins	Отмечает успехи альянса и игроков	Menciones a los logros de la alianza y de los jugadores	同盟とプレイヤーの活躍を紹介する
+Reviews submitted guides	Проверяет присланные гайды	Revisa las guías enviadas	投稿されたガイドを確認する
+Leaders without a set role yet.	Лидеры, у которых пока нет роли.	Líderes que aún no tienen un puesto.	まだ役割が決まっていない幹部。
+Helps with decisions	Помогает принимать решения	Ayuda a tomar decisiones	意思決定を手伝う
+Supports wherever needed	Помогает там, где нужно	Apoya donde haga falta	必要なところをサポートする
+Picks up open jobs	Берёт свободные задачи	Se encarga de las tareas libres	空いている仕事を引き受ける
+Tap a role to see what they look after. Ask them first for anything in their area.	Нажмите на роль, чтобы увидеть, за что они отвечают. По вопросам их области обращайтесь сначала к ним.	Toca un puesto para ver de qué se encarga. Para cualquier cosa de su área, pregúntales primero.	役割をタップすると担当内容が見られます。その分野のことはまず担当者に聞きましょう。
+Vanna’s guides and tools for DEN.	Гайды и инструменты Vanna для DEN.	Guías y herramientas de Vanna para DEN.	VannaによるDEN向けのガイドとツール。
+Open Vanna’s Vault	Открыть Vanna’s Vault	Abrir Vanna’s Vault	Vanna’s Vaultを開く
+Tip on Ko-fi	Поддержать на Ko-fi	Propina en Ko-fi	Ko-fiでチップ
+last {n} days	за {n0} дн.	últimos {n0} días	過去{n0}日
+of {n} by might	из {n0} по мощи	de {n0} por poder	戦力順（{n0}人中）
+activity this week	активность на этой неделе	actividad esta semana	今週の活動
+kills	убийства	bajas	撃破数
+tech donated, last day	пожертвовано в технологии, за день	tecnología donada, último día	技術寄付（前日）
+Main squad	Основной отряд	Escuadrón principal	メイン部隊
+{n}M · troops {n}/{n}	{n0}M · войска {n1}/{n2}	{n0}M · tropas {n1}/{n2}	{n0}M · 兵士 {n1}/{n2}
+lv {n} · {n}★	ур. {n0} · {n1}★	nv. {n0} · {n1}★	Lv{n0} · {n1}★
+T{n} × {n} · other squads {n} {n}M, {n} {n}M	T{n0} × {n1} · другие отряды {n2} {n3}M, {n4} {n5}M	T{n0} × {n1} · otros escuadrones {n2} {n3}M, {n4} {n5}M	T{n0} × {n1} · 他の部隊 {n2} {n3}M、{n4} {n5}M
+Hero level cap {n} ({n} × Sanctuary). From the tracker’s last look at your account.	Предел уровня героев {n0} ({n1} × Sanctuary). По последней проверке вашего аккаунта трекером.	Nivel máximo de héroe {n0} ({n1} × Sanctuary). Según la última consulta del tracker a tu cuenta.	英雄レベル上限{n0}（{n1} × Sanctuary）。トラッカーが最後に確認した時点のデータです。
+⚔️ Open my Battle Builder	⚔️ Открыть мой Battle Builder	⚔️ Abrir mi Battle Builder	⚔️ 自分のBattle Builderを開く
+Open it on this phone and your heroes’ levels and stars fill in by themselves. Skills, gear, Raven and epigraphs: add those yourself.	Откройте его на этом телефоне, и уровни и звёзды героев заполнятся сами. Навыки, снаряжение, Raven и эпиграфы добавьте сами.	Ábrelo en este teléfono y los niveles y estrellas de tus héroes se rellenan solos. Habilidades, equipo, Raven y epígrafes: añádelos tú.	このスマホで開くと、英雄のレベルと星が自動で入ります。スキル、装備、Raven、エピグラフは自分で追加してください。
+💡 Tips for you	💡 Советы для вас	💡 Consejos para ti	💡 あなたへのヒント
+not yet	ещё нет	todavía no	まだ
+next day	следующий день	próximo día	次の日
+turns so far	ходов пока	turnos hasta ahora	これまでの回数
+no-shows	неявки	ausencias	欠席
+Coachmen rotate fairly: fewest turns first. Can’t make your day? Tell a leader before it’s picked.	Кучера чередуются честно: сначала те, у кого меньше ходов. Не можете в свой день? Скажите лидеру до выбора.	Los cocheros rotan de forma justa: primero quien tiene menos turnos. ¿No puedes ese día? Avisa a un líder antes de que se elija.	御者は公平に交代します（回数の少ない人から）。自分の日に無理なら、決定前に幹部に伝えてください。
+{d} {n} {m} · Team B	{d0} {n0} {m0} · Команда B	{d0} {n0} {m0} · Equipo B	{m0}{n0}日({d0}) · チームB
+💥 Enemy Hitters · then 🏰 Elixir Castle	💥 Атакующие врага · затем 🏰 Elixir Castle	💥 Atacantes enemigos · luego 🏰 Elixir Castle	💥 敵への攻撃役 · その後 🏰 Elixir Castle
+after {n} mins	после {n0} мин	después de {n0} min	{n0}分以降
+You scored {n} points	Вы набрали {n0} очков	Conseguiste {n0} puntos	{n0}ポイント獲得
+On your buildings: secure as many as you can	На своих зданиях: удерживайте как можно больше	En tus edificios: asegura todos los que puedas	自分の建物で：できるだけ多く確保
+📮 Mailbox	📮 Почта	📮 Buzón	📮 メールボックス
+💡 Idea or feedback	💡 Идея или отзыв	💡 Idea o comentario	💡 アイデア・感想
+🙋 Ask for help	🙋 Попросить помощи	🙋 Pedir ayuda	🙋 助けを求める
+📘 Send in a guide	📘 Прислать гайд	📘 Enviar una guía	📘 ガイドを投稿
+Subject	Тема	Asunto	件名
+Message	Сообщение	Mensaje	メッセージ
+Send	Отправить	Enviar	送信
+🔔 Notifications	🔔 Уведомления	🔔 Notificaciones	🔔 通知
+Get a ping for the things you pick:	Получайте напоминания о том, что выберете:	Recibe un aviso de lo que elijas:	選んだ項目について通知が届きます：
+📣 New announcements	📣 Новые объявления	📣 Nuevos anuncios	📣 新しいお知らせ
+⚔️ Alliance Duel plan after reset	⚔️ План Alliance Duel после сброса	⚔️ Plan del Alliance Duel tras el reinicio	⚔️ リセット後のAlliance Duelプラン
+🐪 Your caravan day	🐪 Ваш день каравана	🐪 Tu día de caravana	🐪 あなたのキャラバンの日
+🧀 Your Cheese Thief	🧀 Ваш Cheese Thief	🧀 Tu Cheese Thief	🧀 あなたのCheese Thief
+🧪 Your Elixir Scramble game	🧪 Ваша игра Elixir Scramble	🧪 Tu partida de Elixir Scramble	🧪 あなたのElixir Scramble
+📅 Every event, {n} min before	📅 Каждое событие, за {n0} мин	📅 Cada evento, {n0} min antes	📅 全イベント、{n0}分前
+🌅 {n} min before reset	🌅 За {n0} мин до сброса	🌅 {n0} min antes del reinicio	🌅 リセット{n0}分前
+Turn on notifications	Включить уведомления	Activar notificaciones	通知をオンにする
+🙂 Your account	🙂 Ваш аккаунт	🙂 Tu cuenta	🙂 あなたのアカウント
+Your picture	Ваша картинка	Tu imagen	あなたのアイコン
+None	Нет	Ninguna	なし
+Change your username	Сменить имя пользователя	Cambiar tu usuario	ユーザー名を変更
+New username	Новое имя пользователя	Nuevo usuario	新しいユーザー名
+Save username	Сохранить имя	Guardar usuario	ユーザー名を保存
+Change your PIN	Сменить PIN	Cambiar tu PIN	PINを変更
+Current PIN	Текущий PIN	PIN actual	現在のPIN
+New PIN ({n} to {n} numbers)	Новый PIN (от {n0} до {n1} цифр)	Nuevo PIN (de {n0} a {n1} números)	新しいPIN（{n0}〜{n1}桁）
+Save PIN	Сохранить PIN	Guardar PIN	PINを保存
+Logged in as	Вы вошли как	Sesión iniciada como	ログイン中：
+Log out	Выйти	Cerrar sesión	ログアウト
+⭐ Heroes	⭐ Герои	⭐ Héroes	⭐ 英雄
+SB now · Territory next at {n}	SB сейчас · Territory следующий в {n0}	SB ahora · Territory a las {n0}	SB開催中 · 次のTerritoryは{n0}
+Do your hero upgrades in the round.	Делайте улучшения героев в этом раунде.	Haz las mejoras de héroes en la ronda.	英雄の強化はこのラウンド中に。
+Construction, UR covert ops, UR caravans and survivors score today.	Сегодня очки дают строительство, UR тайные операции, UR караваны и выжившие.	Hoy puntúan la construcción, las operaciones encubiertas UR, las caravanas UR y los supervivientes.	今日は建設、URコバートオプス、URキャラバン、生存者がポイントになります。
+Tap all your held hammers	Нажмите все отложенные молотки	Toca todos tus martillos guardados	取っておいたハンマーをすべてタップ
+SB now · Heroes next at {n}	SB сейчас · Heroes следующий в {n0}	SB ahora · Heroes a las {n0}	SB開催中 · 次のHeroesは{n0}
+Rally and spend your stamina in the round.	Ралли и тратьте выносливость в этом раунде.	Haz rallies y gasta estamina en la ronda.	このラウンド中に集結してスタミナを使いましょう。
+Best day for them. Use them in Build Territory ({n} or {n}) so they count twice.	Лучший день для них. Используйте их в Build Territory ({n0} или {n1}), чтобы они засчитались дважды.	El mejor día para ellos. Úsalos en Build Territory ({n0} o {n1}) para que cuenten doble.	使うならこの日。Build Territory（{n0}または{n1}）中に使うと2倍カウントされます。
+YES	ДА	SÍ	OK
+Use construction speedups (inside a Build Territory round they count twice)	Используйте ускорения строительства (в раунде Build Territory они считаются дважды)	Usa aceleradores de construcción (dentro de una ronda Build Territory cuentan doble)	建設スピードアップを使う（Build Territoryラウンド中は2倍）
+Run UR covert ops	Проводите UR тайные операции	Haz operaciones encubiertas UR	URコバートオプスを実行
+Dispatch UR caravans	Отправляйте UR караваны	Envía caravanas UR	URキャラバンを出す
+Recruit survivors	Вербуйте выживших	Recluta supervivientes	生存者を募集
+Dispatch a UR caravan	Отправить UR караван	Enviar una caravana UR	URキャラバンを1台出す
+Run a UR covert op	Провести UR тайную операцию	Hacer una operación encubierta UR	URコバートオプスを1回実行
+Recruit a survivor	Завербовать выжившего	Reclutar un superviviente	生存者を1人募集
+{n}-min construction speedup	{n0}-мин ускорение строительства	Acelerador de construcción de {n0} min	{n0}分の建設スピードアップ
++{n} building might	+{n0} мощи зданий	+{n0} de poder de edificio	建物戦力+{n0}
+: Falcon Quests, Raven gear chests, Study Scrolls, Research speedups, Finished research (tech might)	: Falcon Quests, сундуки снаряжения Raven, Study Scrolls, ускорения исследований, готовые исследования (мощь техник)	: Falcon Quests, cofres de equipo de Raven, Study Scrolls, aceleradores de investigación, investigación terminada (poder tecnológico)	：Falcon Quests、Raven装備チェスト、Study Scrolls、研究スピードアップ、完了した研究（技術戦力）
+{d} (Enhance Raven)	{d0} (Enhance Raven)	{d0} (Enhance Raven)	{d0}（Enhance Raven）
+: Raven Essence and Raven Fruit, Stamina	: Raven Essence и Raven Fruit, выносливость	: Raven Essence y Raven Fruit, estamina	：Raven EssenceとRaven Fruit、スタミナ
+{d}: Tech Research	{d0}: Tech Research	{d0}: Tech Research	{d0}：Tech Research
+Tech Research: time big research to finish after reset, and save your Raven gear chests, Study Scrolls and Falcon Quests.	Tech Research: рассчитайте большое исследование так, чтобы оно завершилось после сброса, и сохраните сундуки снаряжения Raven, Study Scrolls и Falcon Quests.	Tech Research: haz que una investigación grande termine después del reinicio y guarda tus cofres de equipo de Raven, Study Scrolls y Falcon Quests.	Tech Research：大きな研究はリセット後に終わるよう調整し、Raven装備チェスト、Study Scrolls、Falcon Questsを取っておきましょう。
+Double-dip rounds tomorrow: Technology Research {n}	Раунды двойной выгоды завтра: Technology Research {n0}	Rondas dobles mañana: Technology Research {n0}	明日のダブル得点ラウンド：Technology Research {n0}
+, for construction speed.	, для скорости строительства.	, para velocidad de construcción.	（建設速度アップ）。
+Build Territory round {n} apply at	Раунд Build Territory {n0}: подать заявку в	Ronda Build Territory {n0}: solicita a las	Build Territoryラウンド{n0}：申請時刻
+⏰ Remind me	⏰ Напомнить	⏰ Avísame	⏰ 通知する
+Build Territory round {d} {n} apply at	Раунд Build Territory {d0} {n0}: подать заявку в	Ronda Build Territory {d0} {n0}: solicita a las	Build Territoryラウンド {d0} {n0}：申請時刻
+in {n}d {n}h	через {n0}д {n1}ч	en {n0}d {n1}h	{n0}日{n1}時間後
+Sign up for Canyon Conquest, everyone who signs up gets rewards	Запишитесь на Canyon Conquest, награды получат все записавшиеся	Inscríbete en Canyon Conquest, todos los inscritos reciben recompensas	Canyon Conquestに申し込む（申し込んだ全員に報酬）
+Set Undead Siege	Настройте Undead Siege	Configura Undead Siege	Undead Siegeを設定
+Add a timer	Добавить таймер	Añadir un temporizador	タイマーを追加
+{n} {m} · Enhance Raven	{n0} {m0} · Enhance Raven	{n0} {m0} · Enhance Raven	{m0}{n0}日 · Enhance Raven
+{n} {m} · Territory Development · today	{n0} {m0} · Territory Development · сегодня	{n0} {m0} · Territory Development · hoy	{m0}{n0}日 · Territory Development · 今日
+⏰ Starting soon	⏰ Скоро начнётся	⏰ Empieza pronto	⏰ まもなく開始
+🏛️ Territory	🏛️ Территория	🏛️ Territorio	🏛️ 領地
+SB now · Soldiers next at {n}	SB сейчас · Soldiers следующий в {n0}	SB ahora · Soldiers a las {n0}	SB開催中 · 次のSoldiersは{n0}
+Have upgrades finish inside the round, or hold finished builds and tap them then.	Пусть улучшения завершатся внутри раунда, или придержите готовые постройки и нажмите их тогда.	Haz que las mejoras terminen dentro de la ronda, o guarda construcciones terminadas y tócalas entonces.	強化がラウンド中に終わるようにするか、完成した建設を取っておいてその時にタップ。
+Build Territory round {n}	Раунд Build Territory {n0}	Ronda Build Territory {n0}	Build Territoryラウンド{n0}
+apply now	подавайте сейчас	solicita ya	今すぐ申請
+(the round has started or is too close)	(раунд уже начался или слишком близко)	(la ronda ya empezó o está demasiado cerca)	（ラウンドが始まったか、直前すぎます）
+{d}, {d}	{d0}, {d1}	{d0}, {d1}	{d0}、{d1}
+Raven gear chests, Falcon Quests, Study Scrolls and research score today.	Сегодня очки дают сундуки снаряжения Raven, Falcon Quests, Study Scrolls и исследования.	Hoy puntúan los cofres de equipo de Raven, Falcon Quests, Study Scrolls y la investigación.	今日はRaven装備チェスト、Falcon Quests、Study Scrolls、研究がポイントになります。
+Best day for them. Use them in Technology Research ({n}) so they count twice.	Лучший день для них. Используйте их в Technology Research ({n0}), чтобы они засчитались дважды.	El mejor día para ellos. Úsalos en Technology Research ({n0}) para que cuenten doble.	使うならこの日。Technology Research（{n0}）中に使うと2倍カウントされます。
+Open saved Raven gear chests	Откройте сохранённые сундуки снаряжения Raven	Abre los cofres de equipo de Raven guardados	取っておいたRaven装備チェストを開ける
+Spend Study Scrolls on AD research	Потратьте Study Scrolls на исследования AD	Gasta Study Scrolls en investigación de AD	Study ScrollsをAD研究に使う
+Use research speedups (inside a Technology Research round they count twice)	Используйте ускорения исследований (в раунде Technology Research они считаются дважды)	Usa aceleradores de investigación (dentro de una ronda Technology Research cuentan doble)	研究スピードアップを使う（Technology Researchラウンド中は2倍）
+Open a Lv.{n} Raven gear chest	Открыть сундук снаряжения Raven ур. {n0}	Abrir un cofre de equipo de Raven nv. {n0}	Lv.{n0}のRaven装備チェストを開ける
+Open a Lv.{n} chest	Открыть сундук ур. {n0}	Abrir un cofre nv. {n0}	Lv.{n0}のチェストを開ける
+Use {n} Study Scroll	Использовать {n0} Study Scroll	Usar {n0} Study Scroll	Study Scrollを{n0}個使う
+{n}-min research speedup	{n0}-мин ускорение исследований	Acelerador de investigación de {n0} min	{n0}分の研究スピードアップ
++{n} tech might	+{n0} мощи техник	+{n0} de poder tecnológico	技術戦力+{n0}
+: Finished builds (leave the hammer untapped), Construction speedups, Training speedups, Soldiers in training (let them finish)	: готовые постройки (не нажимайте молоток), ускорения строительства, ускорения обучения, войска в обучении (дайте им завершиться)	: construcciones terminadas (no toques el martillo), aceleradores de construcción, aceleradores de entrenamiento, soldados en entrenamiento (déjalos terminar)	：完成した建設（ハンマーはタップしない）、建設スピードアップ、訓練スピードアップ、訓練中の兵士（完了させる）
+: UR covert ops and UR caravans, Healing speedups	: UR тайные операции и UR караваны, ускорения лечения	: operaciones encubiertas UR y caravanas UR, aceleradores de curación	：URコバートオプスとURキャラバン、治療スピードアップ
+: Survivor recruits	: вербовка выживших	: reclutas de supervivientes	：生存者の募集
+{d}: Enhance Heroes	{d0}: Enhance Heroes	{d0}: Enhance Heroes	{d0}：Enhance Heroes
+Enhance Heroes: save your hero shards, recruit tickets and skill badges.	Enhance Heroes: сохраните осколки героев, билеты найма и значки навыков.	Enhance Heroes: guarda tus fragmentos de héroe, boletos de reclutamiento e insignias de habilidad.	Enhance Heroes：英雄のかけら、募集チケット、スキルバッジを取っておきましょう。
+Double-dip rounds tomorrow: Enhance Heroes {n}	Раунды двойной выгоды завтра: Enhance Heroes {n0}	Rondas dobles mañana: Enhance Heroes {n0}	明日のダブル得点ラウンド：Enhance Heroes {n0}
+, for research speed.	, для скорости исследований.	, para velocidad de investigación.	（研究速度アップ）。
+Technology Research round {d} {n} apply at	Раунд Technology Research {d0} {n0}: подать заявку в	Ronda Technology Research {d0} {n0}: solicita a las	Technology Researchラウンド {d0} {n0}：申請時刻
+Upgraded your squad or gear? Press Edit Squad in Canyon Conquest	Улучшили отряд или снаряжение? Нажмите Edit Squad в Canyon Conquest	¿Mejoraste tu escuadrón o equipo? Pulsa Edit Squad en Canyon Conquest	部隊や装備を強化したら、Canyon ConquestでEdit Squadを押す
+Last day for Elixir sign-ups. Teams are set at {n} then message me or management	Последний день записи на Elixir. Команды формируются в {n0}, потом напишите мне или руководству	Último día para inscribirse en Elixir. Los equipos se fijan a las {n0}; después escríbeme a mí o a la dirección	Elixir申込の最終日。チームは{n0}に決定、その後は私か幹部に連絡を
+Vote in the KvK poll	Проголосуйте в опросе KvK	Vota en la encuesta de KvK	KvKの投票をする
+{n} {m} · Tech Research · today	{n0} {m0} · Tech Research · сегодня	{n0} {m0} · Tech Research · hoy	{m0}{n0}日 · Tech Research · 今日
+⚔️ Soldiers	⚔️ Войска	⚔️ Soldados	⚔️ 兵士
+SB now · Research next at {n}	SB сейчас · Research следующий в {n0}	SB ahora · Research a las {n0}	SB開催中 · 次のResearchは{n0}
+Start training so it finishes inside the round. Promote in {n} × {n} h batches.	Начните обучение так, чтобы оно завершилось внутри раунда. Повышайте партиями {n0} × {n1} ч.	Empieza el entrenamiento para que termine dentro de la ronda. Asciende en tandas de {n0} × {n1} h.	ラウンド中に終わるよう訓練を開始。昇格は{n0}×{n1}時間ずつ。
+Hero shards and recruiting score today.	Сегодня очки дают осколки героев и найм.	Hoy puntúan los fragmentos de héroe y el reclutamiento.	今日は英雄のかけらと募集がポイントになります。
+Use hero shards (main squad first)	Используйте осколки героев (сначала основной отряд)	Usa fragmentos de héroe (primero el escuadrón principal)	英雄のかけらを使う（メイン部隊から）
+Open recruit tickets (inside the Enhance Heroes round each one also gives +{n} SB points)	Откройте билеты найма (в раунде Enhance Heroes каждый также даёт +{n0} очков SB)	Abre boletos de reclutamiento (en la ronda Enhance Heroes cada uno da también +{n0} puntos de SB)	募集チケットを使う（Enhance Heroesラウンド中は1枚ごとに+{n0} SBポイント）
+Use skill badges	Используйте значки навыков	Usa insignias de habilidad	スキルバッジを使う
+Level heroes with antitoxin	Повышайте уровень героев антитоксином	Sube de nivel a los héroes con antitoxina	抗毒素で英雄をレベルアップ
+Use {n} UR hero shard	Использовать {n0} UR осколок героя	Usar {n0} fragmento de héroe UR	UR英雄のかけらを{n0}個使う
+Use {n} SSR hero shard	Использовать {n0} SSR осколок героя	Usar {n0} fragmento de héroe SSR	SSR英雄のかけらを{n0}個使う
+Recruit heroes once	Нанять героев один раз	Reclutar héroes una vez	英雄を1回募集
+Use {n} SR hero shard	Использовать {n0} SR осколок героя	Usar {n0} fragmento de héroe SR	SR英雄のかけらを{n0}個使う
+Use {n} skill badge	Использовать {n0} значок навыка	Usar {n0} insignia de habilidad	スキルバッジを{n0}個使う
+: Falcon Quests, Finished builds (leave the hammer untapped), Construction speedups, Research speedups, Finished research (tech might), Training speedups, Soldiers in training (let them finish)	: Falcon Quests, готовые постройки (не нажимайте молоток), ускорения строительства, ускорения исследований, готовые исследования (мощь техник), ускорения обучения, войска в обучении (дайте им завершиться)	: Falcon Quests, construcciones terminadas (no toques el martillo), aceleradores de construcción, aceleradores de investigación, investigación terminada (poder tecnológico), aceleradores de entrenamiento, soldados en entrenamiento (déjalos terminar)	：Falcon Quests、完成した建設（ハンマーはタップしない）、建設スピードアップ、研究スピードアップ、完了した研究（技術戦力）、訓練スピードアップ、訓練中の兵士（完了させる）
+: Raven gear chests, Study Scrolls	: сундуки снаряжения Raven, Study Scrolls	: cofres de equipo de Raven, Study Scrolls	：Raven装備チェスト、Study Scrolls
+{d}: War Preparation	{d0}: War Preparation	{d0}: War Preparation	{d0}：War Preparation
+War Preparation: start training that finishes after reset, and stack your Falcon Quests.	War Preparation: начните обучение, которое завершится после сброса, и копите Falcon Quests.	War Preparation: empieza un entrenamiento que termine después del reinicio y acumula tus Falcon Quests.	War Preparation：リセット後に終わる訓練を始め、Falcon Questsをためておきましょう。
+Double-dip rounds tomorrow: Train Soldiers {n} · Build Territory {n} · Technology Research {n}	Раунды двойной выгоды завтра: Train Soldiers {n0} · Build Territory {n1} · Technology Research {n2}	Rondas dobles mañana: Train Soldiers {n0} · Build Territory {n1} · Technology Research {n2}	明日のダブル得点ラウンド：Train Soldiers {n0} · Build Territory {n1} · Technology Research {n2}
+, for start the training that will pop on {d}.	, чтобы начать обучение, которое завершится в день «{d0}».	, para empezar el entrenamiento que terminará el {d0}.	（{d0}に完了する訓練を始めるため）。
+Hero day: once your hero upgrades are done, press Edit Squad in Canyon Conquest	День героев: когда закончите улучшать героев, нажмите Edit Squad в Canyon Conquest	Día de héroes: cuando termines las mejoras de héroes, pulsa Edit Squad en Canyon Conquest	英雄の日：英雄の強化が終わったらCanyon ConquestでEdit Squadを押す
+Vote in the truce poll	Проголосуйте в опросе о перемирии	Vota en la encuesta de la tregua	休戦の投票をする
+{n} {m} · Enhance Heroes · today	{n0} {m0} · Enhance Heroes · сегодня	{n0} {m0} · Enhance Heroes · hoy	{m0}{n0}日 · Enhance Heroes · 今日
+Training, Falcon Quests and leftover speedups score today.	Сегодня очки дают обучение, Falcon Quests и оставшиеся ускорения.	Hoy puntúan el entrenamiento, las Falcon Quests y los aceleradores que te sobren.	今日は訓練、Falcon Quests、残りのスピードアップがポイントになります。
+They score today too, but only use them if the alliance needs the points. Otherwise save them for {d}.	Сегодня они тоже дают очки, но используйте их, только если альянсу нужны очки. Иначе сохраните на день «{d0}».	Hoy también puntúan, pero úsalos solo si la alianza necesita los puntos. Si no, guárdalos para el {d0}.	今日もポイントになりますが、同盟がポイントを必要とする場合だけ使いましょう。それ以外は{d0}まで取っておきます。
+If needed	Если нужно	Si hace falta	必要なら
+Best day for them. Use them in Train Soldiers ({n}) so they count twice.	Лучший день для них. Используйте их в Train Soldiers ({n0}), чтобы они засчитались дважды.	El mejor día para ellos. Úsalos en Train Soldiers ({n0}) para que cuenten doble.	使うならこの日。Train Soldiers（{n0}）中に使うと2倍カウントされます。
+Train troops and use training speedups (inside a Train Soldiers round they count twice)	Обучайте войска и используйте ускорения обучения (в раунде Train Soldiers они считаются дважды)	Entrena tropas y usa aceleradores de entrenamiento (dentro de una ronda Train Soldiers cuentan doble)	兵士を訓練し訓練スピードアップを使う（Train Soldiersラウンド中は2倍）
+Tap any builds you held back	Нажмите все отложенные постройки	Toca las construcciones que guardaste	取っておいた建設をタップ
+Use leftover construction and research speedups in their own SB rounds	Используйте оставшиеся ускорения строительства и исследований в их раундах SB	Usa los aceleradores de construcción e investigación que te sobren en sus rondas de SB	残りの建設・研究スピードアップはそれぞれのSBラウンドで使う
+Train {n} Lv.{n} soldier	Обучить {n0} солдата ур. {n1}	Entrenar {n0} soldado nv. {n1}	Lv.{n1}の兵士を{n0}人訓練
+{n}-min training / research / construction speedup	{n0}-мин ускорение обучения / исследований / строительства	Acelerador de {n0} min de entrenamiento / investigación / construcción	{n0}分の訓練・研究・建設スピードアップ
+{d}: Raid Enemy	{d0}: Raid Enemy	{d0}: Raid Enemy	{d0}：Raid Enemy
+Raid day and KvK: shield up before reset if you’re not fighting.	День рейда и KvK: если не сражаетесь, включите щит до сброса.	Día de raid y KvK: si no vas a luchar, pon el escudo antes del reinicio.	レイドの日とKvK：戦わないならリセット前にシールドを。
+, for training speed and capacity.	, для скорости и вместимости обучения.	, para velocidad y capacidad de entrenamiento.	（訓練速度と訓練数アップ）。
+Train Soldiers round {n} apply at	Раунд Train Soldiers {n0}: подать заявку в	Ronda Train Soldiers {n0}: solicita a las	Train Soldiersラウンド{n0}：申請時刻
+in {n}m	через {n0} мин	en {n0} min	{n0}分後
+Train Soldiers round {d} {n} apply at	Раунд Train Soldiers {d0} {n0}: подать заявку в	Ronda Train Soldiers {d0} {n0}: solicita a las	Train Soldiersラウンド {d0} {n0}：申請時刻
+Push your might before {n} that’s when rankings are recorded	Поднимите мощь до {n0}: тогда фиксируется рейтинг	Sube tu poder antes de las {n0}: es cuando se registran las clasificaciones	{n0}までに戦力を上げよう（その時点でランキングが記録されます）
+{n} {m} · War Preparation · today	{n0} {m0} · War Preparation · сегодня	{n0} {m0} · War Preparation · hoy	{m0}{n0}日 · War Preparation · 今日
+PvP, UR covert ops, UR caravans and speedups score today.	Сегодня очки дают PvP, UR тайные операции, UR караваны и ускорения.	Hoy puntúan el PvP, las operaciones encubiertas UR, las caravanas UR y los aceleradores.	今日はPvP、URコバートオプス、URキャラバン、スピードアップがポイントになります。
+Best day for them.	Лучший день для них.	El mejor día para ellos.	使うならこの日。
+Fight if you’re strong enough, following alliance and King directions	Сражайтесь, если достаточно сильны, по указаниям альянса и короля	Lucha si eres lo bastante fuerte, siguiendo las indicaciones de la alianza y del rey	十分に強ければ、同盟と王の指示に従って戦う
+Not fighting? Stay shielded	Не сражаетесь? Держите щит	¿No luchas? Mantén el escudo	戦わないならシールドを維持
+Use speedups (healing too) if you need points	Используйте ускорения (и лечения тоже), если нужны очки	Usa aceleradores (también de curación) si necesitas puntos	ポイントが必要ならスピードアップ（治療も）を使う
+Defeat a Lv.{n} soldier of our AD opponent	Победить солдата ур. {n0} нашего соперника в AD	Derrotar a un soldado nv. {n0} de nuestro rival de AD	AD対戦相手のLv.{n0}兵士を倒す
+{n}-min speedup (any of the four)	{n0}-мин ускорение (любое из четырёх)	Acelerador de {n0} min (cualquiera de los cuatro)	{n0}分のスピードアップ（4種どれでも）
+Defeat any other Lv.{n} soldier	Победить любого другого солдата ур. {n0}	Derrotar a cualquier otro soldado nv. {n0}	その他のLv.{n0}兵士を倒す
+Lose a Lv.{n} soldier	Потерять солдата ур. {n0}	Perder un soldado nv. {n0}	Lv.{n0}の兵士を失う
+: Falcon Quests, Raven Essence and Raven Fruit, Stamina	: Falcon Quests, Raven Essence и Raven Fruit, выносливость	: Falcon Quests, Raven Essence y Raven Fruit, estamina	：Falcon Quests、Raven EssenceとRaven Fruit、スタミナ
+: Finished builds (leave the hammer untapped), Survivor recruits	: готовые постройки (не нажимайте молоток), вербовка выживших	: construcciones terminadas (no toques el martillo), reclutas de supervivientes	：完成した建設（ハンマーはタップしない）、生存者の募集
+: Raven gear chests, Study Scrolls, Finished research (tech might)	: сундуки снаряжения Raven, Study Scrolls, готовые исследования (мощь техник)	: cofres de equipo de Raven, Study Scrolls, investigación terminada (poder tecnológico)	：Raven装備チェスト、Study Scrolls、完了した研究（技術戦力）
+: Soldiers in training (let them finish)	: войска в обучении (дайте им завершиться)	: soldados en entrenamiento (déjalos terminar)	：訓練中の兵士（完了させる）
+{d}: Prep day	{d0}: День подготовки	{d0}: Día de preparación	{d0}：準備日
+, for healing speed and infirmary space if you’re fighting.	, для скорости лечения и места в лазарете, если сражаетесь.	, para velocidad de curación y espacio en la enfermería si vas a luchar.	（戦うなら治療速度と病院の容量アップ）。
+Not fighting? Keep your shield up until reset	Не сражаетесь? Держите щит до сброса	¿No luchas? Mantén el escudo hasta el reinicio	戦わないならリセットまでシールドを維持
+No double dip today, so score SB with things you’re not saving.	Сегодня нет двойной выгоды, так что набирайте очки SB тем, что не копите.	Hoy no hay doble beneficio, así que puntúa en SB con lo que no estés guardando.	今日は二重取りなし。取っておかないものでSBのポイントを稼ぎましょう。
+{n} {m} · Raid Enemy · today	{n0} {m0} · Raid Enemy · сегодня	{n0} {m0} · Raid Enemy · hoy	{m0}{n0}日 · Raid Enemy · 今日
+Prep day	День подготовки	Día de preparación	準備日
+No duel today. Set up the week.	Сегодня дуэли нет. Подготовьте неделю.	Hoy no hay duelo. Prepara la semana.	今日はデュエルなし。1週間の準備をしましょう。
+Queue builds you can tap on {d}, and hold the hammer when they finish	Поставьте в очередь постройки, которые можно нажать в день «{d0}», и не нажимайте молоток, когда они завершатся	Pon en cola construcciones que puedas tocar el {d0}, y no toques el martillo cuando terminen	{d0}にタップできる建設を予約し、完成してもハンマーはタップしない
+{d} (server) · No Alliance Duel · 🦠 Pandemic Week	{d0} (сервер) · Alliance Duel нет · 🦠 Pandemic Week	{d0} (servidor) · Sin Alliance Duel · 🦠 Pandemic Week	{d0}（サーバー）· Alliance Duelなし · 🦠 Pandemic Week
+Prep list	Список подготовки	Lista de preparación	準備リスト
+Score Survival Battle with things you’re not saving	Набирайте очки Survival Battle тем, что не копите	Puntúa en Survival Battle con lo que no estés guardando	取っておかないものでSurvival Battleのポイントを稼ぐ
+Check your AD research and queue the next node	Проверьте исследования AD и поставьте следующий узел	Revisa tu investigación de AD y pon en cola el siguiente nodo	AD研究を確認して次の項目を予約
+{d}: Enhance Raven	{d0}: Enhance Raven	{d0}: Enhance Raven	{d0}：Enhance Raven
+Enhance Raven: send squads out gathering before you log off, and stack your Falcon Quests.	Enhance Raven: отправьте отряды на сбор перед выходом и копите Falcon Quests.	Enhance Raven: manda escuadrones a recolectar antes de desconectarte y acumula tus Falcon Quests.	Enhance Raven：ログアウト前に部隊を採集に出し、Falcon Questsをためておきましょう。
+Double-dip rounds tomorrow: Enhance Raven {n} · Enhance Heroes {n} Enhance Heroes {n}	Раунды двойной выгоды завтра: Enhance Raven {n0} · Enhance Heroes {n1} Enhance Heroes {n2}	Rondas dobles mañana: Enhance Raven {n0} · Enhance Heroes {n1} Enhance Heroes {n2}	明日のダブル得点ラウンド：Enhance Raven {n0} · Enhance Heroes {n1} Enhance Heroes {n2}
+, for start the builds you’ll tap on {d}.	, чтобы начать постройки, которые нажмёте в день «{d0}».	, para empezar las construcciones que tocarás el {d0}.	（{d0}にタップする建設を始めるため）。
+Do the Shadow Blight or Wandering Phantom event, whichever is on (no Demon Blight on Sundays)	Пройдите событие Shadow Blight или Wandering Phantom, что идёт (по воскресеньям Demon Blight нет)	Haz el evento Shadow Blight o Wandering Phantom, el que esté activo (los domingos no hay Demon Blight)	Shadow BlightかWandering Phantomの開催中の方をプレイ（日曜はDemon Blightなし）
+Do the Shadow Blight or Wandering Phantom event (whichever is on)	Пройдите событие Shadow Blight или Wandering Phantom (что идёт)	Haz el evento Shadow Blight o Wandering Phantom (el que esté activo)	Shadow BlightかWandering Phantom（開催中の方）をプレイ
+🦠 Pandemic Week · {n} {m} – {n} {m} · ✨ = duel double-dip round	🦠 Pandemic Week · {n0} {m0} – {n1} {m1} · ✨ = раунд двойной выгоды для дуэли	🦠 Pandemic Week · {n0} {m0} – {n1} {m1} · ✨ = ronda de doble beneficio del duelo	🦠 Pandemic Week · {m0}{n0}日 – {m1}{n1}日 · ✨ = デュエル二重取りラウンド
+{n} {m} · Prep day · today	{n0} {m0} · День подготовки · сегодня	{n0} {m0} · Día de preparación · hoy	{m0}{n0}日 · 準備日 · 今日
+🧟 No Undead Siege · skipped on Mondays and Sundays	🧟 Undead Siege нет · по понедельникам и воскресеньям пропускается	🧟 No hay Undead Siege · no se juega los lunes ni los domingos	🧟 Undead Siegeなし · 月曜と日曜は休み
+Not done: {s}	Не сделано: {s}	Sin hacer: {s}	未完了：{s}
+Add {s} to my calendar	Добавить {s} в мой календарь	Añadir {s} a mi calendario	{s}をカレンダーに追加
+Hi {s}	Привет, {s}	Hola, {s}	こんにちは、{s}
+Logged in as {s}	Вы вошли как {s}	Sesión iniciada como {s}	{s}でログイン中
+Opening…	Открываем…	Abriendo…	開いています…
+That username and PIN don’t match. Check them against the message you got, or ask a leader.	Имя пользователя и PIN не совпадают. Сверьте их с полученным сообщением или спросите лидера.	Ese usuario y PIN no coinciden. Compruébalos con el mensaje que recibiste o pregunta a un líder.	ユーザー名とPINが一致しません。届いたメッセージと見比べるか、幹部に聞いてください。
+📲 Put Blue’s HQ on your Home Screen	📲 Добавьте Blue’s HQ на главный экран	📲 Pon Blue’s HQ en tu pantalla de inicio	📲 Blue’s HQをホーム画面に追加
+Install	Установить	Instalar	インストール
+❗ Urgent	❗ Срочно	❗ Urgente	❗ 緊急
+from Blue	от Blue	de Blue	Blueより
+{n} min ago	{n0} мин назад	hace {n0} min	{n0}分前
+{n} h ago	{n0} ч назад	hace {n0} h	{n0}時間前
+{n} d ago	{n0} дн. назад	hace {n0} d	{n0}日前
+· {n} min ago	· {n0} мин назад	· hace {n0} min	· {n0}分前
+· {n} h ago	· {n0} ч назад	· hace {n0} h	· {n0}時間前
+· {n} d ago	· {n0} дн. назад	· hace {n0} d	· {n0}日前
+📰 server news · {s}	📰 новости сервера · {s}	📰 noticias del servidor · {s}	📰 サーバーニュース · {s}
+📣 {s} · leader	📣 {s} · лидер	📣 {s} · líder	📣 {s} · 幹部
+Subs: {s}	Запасные: {s}	Suplentes: {s}	控え：{s}
+🏅 Top points: {s}	🏅 Больше всех очков: {s}	🏅 Más puntos: {s}	🏅 ポイント上位：{s}
+{d}	{d0}	{d0}	{d0}
+{d}, {d}, {d}, {d}	{d0}, {d1}, {d2}, {d3}	{d0}, {d1}, {d2}, {d3}	{d0}、{d1}、{d2}、{d3}
+{d} (server) · No Alliance Duel · 🪙 Thief Week	{d0} (сервер) · Alliance Duel нет · 🪙 Thief Week	{d0} (servidor) · Sin Alliance Duel · 🪙 Thief Week	{d0}（サーバー）· Alliance Duelなし · 🪙 Thief Week
+{d} {n} server · 🔔	{d0} {n0} по серверу · 🔔	{d0} {n0} servidor · 🔔	{d0} {n0} サーバー時間 · 🔔
+{d} {n} server	{d0} {n0} по серверу	{d0} {n0} servidor	{d0} {n0} サーバー時間
+📅 Add all to my calendar	📅 Добавить все в мой календарь	📅 Añadir todos a mi calendario	📅 すべてカレンダーに追加
+Leaders	Лидеры	Líderes	幹部
+Made by Blue. Tap one to open it, then pinch to zoom.	Автор — Blue. Нажмите на гайд, чтобы открыть, и увеличьте двумя пальцами.	Hechas por Blue. Toca una para abrirla y pellizca para ampliar.	Blue作。タップで開き、ピンチで拡大できます。
+🏛️ Alliance tech	🏛️ Технологии альянса	🏛️ Tecnología de alianza	🏛️ 同盟技術
+We’re researching ⭐	Сейчас исследуем ⭐	Estamos investigando ⭐	研究中 ⭐
+Everything on our plan is done 🎉	Всё по плану сделано 🎉	Todo nuestro plan está hecho 🎉	計画はすべて完了 🎉
+Donate to alliance tech every day: it all goes into the ⭐ one. Leaders pick the order.	Жертвуйте в технологии альянса каждый день: всё идёт в отмеченную ⭐. Порядок выбирают лидеры.	Dona a la tecnología de alianza cada día: todo va a la marcada con ⭐. Los líderes eligen el orden.	毎日同盟技術に寄付しましょう。すべて⭐の項目に入ります。順番は幹部が決めます。
+Picked by Blue from our R{n}s	Выбраны Blue из наших R{n0}	Elegidos por Blue entre nuestros R{n0}	R{n0}からBlueが選出
+💙 Help keep Blue’s HQ running	💙 Помочь Blue’s HQ работать дальше	💙 Ayuda a mantener Blue’s HQ	💙 Blue’s HQの運営を応援
+Blue’s HQ is made with love and will always be free 💙 If it’s helped you and you’d like to give back, tips go towards keeping it running. Never expected, always appreciated.	Blue’s HQ сделан с любовью и всегда будет бесплатным 💙 Если он вам помог и вы хотите отблагодарить, чаевые идут на его работу. Никто не обязан, но всегда приятно.	Blue’s HQ está hecho con cariño y siempre será gratis 💙 Si te ha ayudado y quieres devolver algo, las propinas ayudan a mantenerlo. Nunca se espera, siempre se agradece.	Blue’s HQは愛をこめて作られ、ずっと無料です 💙 役に立って、お返しをしたいと思ったら、チップは運営に使われます。義務ではありませんが、いつでも感謝しています。
+to Blue and the leaders	для Blue и лидеров	para Blue y los líderes	Blueと幹部へ
+Tell Blue what you’d like added or changed in the app or the alliance.	Расскажите Blue, что добавить или изменить в приложении или альянсе.	Dile a Blue qué te gustaría añadir o cambiar en la app o en la alianza.	アプリや同盟に追加・変更してほしいことをBlueに伝えましょう。
+Your alliance’s leaders see this and can reply here.	Это видят лидеры вашего альянса, и они могут ответить здесь.	Los líderes de tu alianza lo ven y pueden responder aquí.	同盟の幹部が見て、ここで返信できます。
+For a problem with another player. Leaders only see the topic, never your message. If it’s about a leader, tick the box and only Blue sees it.	Для проблемы с другим игроком. Лидеры видят только тему, но не ваше сообщение. Если дело в лидере, отметьте галочку, и это увидит только Blue.	Para un problema con otro jugador. Los líderes solo ven el tema, nunca tu mensaje. Si es sobre un líder, marca la casilla y solo lo verá Blue.	他のプレイヤーとの問題に。幹部には件名だけが見え、メッセージは見えません。幹部についての場合はチェックを入れると、Blueだけが見ます。
+Paste your guide or a link to it. Blue reviews it before it goes in.	Вставьте гайд или ссылку на него. Blue проверит его перед публикацией.	Pega tu guía o un enlace. Blue la revisa antes de añadirla.	ガイドかそのリンクを貼り付けてください。掲載前にBlueが確認します。
+Topic (leaders can see this)	Тема (её видят лидеры)	Tema (los líderes lo ven)	件名（幹部にも見えます）
+It’s about a leader (only Blue will see it)	Это о лидере (увидит только Blue)	Es sobre un líder (solo lo verá Blue)	幹部についての内容（Blueだけが見ます）
+What you’ve sent	Что вы отправили	Lo que has enviado	送信済み
+Sent	Отправлено	Enviado	送信済み
+Read	Прочитано	Leído	既読
+Being sorted	Решается	En curso	対応中
+Sorted ✓	Решено ✓	Resuelto ✓	解決済み ✓
+Reply	Ответить	Responder	返信
+❗ Urgent notices from Blue	❗ Срочные объявления от Blue	❗ Avisos urgentes de Blue	❗ Blueからの緊急のお知らせ
+Forgot your PIN? Ask Blue or the Recruiter for a new one.	Забыли PIN? Попросите новый у Blue или Recruiter.	¿Olvidaste tu PIN? Pide uno nuevo a Blue o al Recruiter.	PINを忘れたら、Blueか Recruiterに新しいPINをもらってください。
+Notifications are blocked. Allow them for Blue’s HQ in your phone’s settings, then try again.	Уведомления заблокированы. Разрешите их для Blue’s HQ в настройках телефона и попробуйте снова.	Las notificaciones están bloqueadas. Permítelas para Blue’s HQ en los ajustes del teléfono y vuelve a intentarlo.	通知がブロックされています。スマホの設定でBlue’s HQの通知を許可して、もう一度お試しください。
+On for this phone. Pick what you get:	Включено на этом телефоне. Выберите, что получать:	Activadas en este teléfono. Elige qué recibir:	このスマホでオン。受け取る通知を選んでください：
+This browser can’t get notifications.	Этот браузер не получает уведомления.	Este navegador no puede recibir notificaciones.	このブラウザは通知を受け取れません。
+This browser can’t get notifications. Try Chrome or Safari.	Этот браузер не получает уведомления. Попробуйте Chrome или Safari.	Este navegador no puede recibir notificaciones. Prueba Chrome o Safari.	このブラウザは通知を受け取れません。ChromeかSafariをお試しください。
+On iPhone and iPad, add Blue’s HQ to your Home Screen first (Safari:	На iPhone и iPad сначала добавьте Blue’s HQ на главный экран (Safari:	En iPhone y iPad, primero añade Blue’s HQ a tu pantalla de inicio (Safari:	iPhoneとiPadでは、先にBlue’s HQをホーム画面に追加してください（Safari：
+Share	Поделиться	Compartir	共有
+). Open it from there and turn notifications on here.	). Откройте его оттуда и включите уведомления здесь.	). Ábrelo desde allí y activa las notificaciones aquí.	）。そこから開いて、ここで通知をオンにしてください。
+Save	Сохранить	Guardar	保存
+Send a test	Отправить тест	Enviar una prueba	テスト送信
+Turn off	Выключить	Desactivar	オフにする
+in {n}h {n}m	через {n0} ч {n1} мин	en {n0} h {n1} min	{n0}時間{n1}分後
+in {n}h	через {n0} ч	en {n0} h	{n0}時間後
+The caravan and the Elixir teams.	Караван и команды Elixir.	La caravana y los equipos de Elixir.	キャラバンとElixirのチーム。
+Welcome, leader!	Добро пожаловать, лидер!	¡Te damos la bienvenida, líder!	ようこそ、幹部メンバー！
+This tab is where we run the alliance together. It’s shared live: what you change, the other leaders see. Your own role and jobs sit at the top.	Здесь мы вместе управляем альянсом. Всё общее и обновляется сразу: что меняешь ты, видят другие лидеры. Твоя роль и задачи — вверху.	Aquí dirigimos la alianza juntos. Todo se comparte al momento: lo que cambias, lo ven los demás líderes. Tu rol y tus tareas están arriba.	ここはみんなで同盟を運営する場所です。変更はすぐ共有され、ほかの幹部にも見えます。自分の役割とタスクは一番上にあります。
+✅ Today	✅ Сегодня	✅ Hoy	✅ 今日
+Today’s leader jobs and who’s on each one. Tick a job when it’s done. If you do someone else’s, it shows as you helping out, never as them falling behind.	Задачи лидеров на сегодня и кто чем занят. Отмечай задачу, когда она сделана. Если делаешь чужую, это видно как помощь, а не как чьё-то отставание.	Las tareas de líder de hoy y quién se encarga de cada una. Marca una tarea cuando esté hecha. Si haces la de otra persona, se ve como que estás ayudando, nunca como que se quedó atrás.	今日の幹部の仕事と担当者。終わったらチェックしてね。ほかの人の仕事をしたら「お手伝い」と表示され、その人が遅れているようには見えません。
+Help requests from members land here for you to answer. Ideas, guides and private Safe House reports go to Blue; you only see their topic.	Сюда приходят просьбы о помощи от участников — отвечай на них. Идеи, гайды и личные жалобы Safe House уходят Blue; ты видишь только тему.	Aquí llegan las peticiones de ayuda de los miembros para que las respondas. Las ideas, guías y reportes privados de Safe House van a Blue; tú solo ves el tema.	メンバーからのヘルプ依頼がここに届くので、返信してね。アイデア、ガイド、非公開のSafe House報告はBlueに届き、あなたには件名だけが見えます。
+🧭 Roles	🧭 Роли	🧭 Roles	🧭 役割
+Who does what in leadership. Only Blue changes roles, but you can suggest a change for Blue to sign off.	Кто чем занимается в руководстве. Менять роли может только Blue, но ты можешь предложить изменение на утверждение Blue.	Quién hace qué en el liderazgo. Solo Blue cambia los roles, pero puedes sugerir un cambio para que Blue lo apruebe.	幹部の役割分担。役割を変えられるのはBlueだけですが、変更を提案してBlueに承認してもらえます。
+Plan the coachmen for the week, re-pick if someone’s offline, mark no-shows and save the picture to post. Members see it on their Me and Today tabs straight away.	Планируй кучеров на неделю, выбирай заново, если кто-то не в сети, отмечай неявки и сохраняй картинку для поста. Участники сразу видят это во вкладках «Я» и «Сегодня».	Planifica los cocheros de la semana, elige otro si alguien no está conectado, marca las ausencias y guarda la imagen para publicarla. Los miembros lo ven al momento en sus pestañas Yo y Hoy.	1週間の御者を計画し、オフラインの人がいたら選び直し、不参加を記録して、投稿用の画像を保存します。メンバーの「マイページ」と「今日」タブにすぐ反映されます。
+🧪 Elixir	🧪 Elixir	🧪 Elixir	🧪 Elixir
+Team builder: sign-ups, poll votes and the best times, then Team A and B with positions. Games & results: team sheets to post, results and no-shows.	Сборка команд: записи, голоса в опросе и лучшее время, потом команды A и B с позициями. Игры и результаты: листы команд для поста, результаты и неявки.	Armar equipos: inscripciones, votos de la encuesta y los mejores horarios, luego los equipos A y B con posiciones. Partidas y resultados: hojas de equipo para publicar, resultados y ausencias.	チーム作成：参加登録、投票、最適な時間、そしてポジション付きのチームAとB。試合と結果：投稿用のチーム表、結果、不参加。
+✨ Team builder	✨ Сборка команд	✨ Armar equipos	✨ チーム作成
+🧪 Games & results	🧪 Игры и результаты	🧪 Partidas y resultados	🧪 試合と結果
+💾 Saving	💾 Сохранение	💾 Guardado	💾 保存
+Changes save for everyone a few seconds after your last tap. The bar at the bottom has Undo and Save now. If two leaders save at once, the app says so and loads the newer one.	Изменения сохраняются для всех через несколько секунд после последнего нажатия. Внизу есть кнопки Undo (отменить) и Save now (сохранить сейчас). Если два лидера сохраняют одновременно, приложение предупредит и загрузит более новую версию.	Los cambios se guardan para todos unos segundos después de tu último toque. La barra de abajo tiene Undo (deshacer) y Save now (guardar ya). Si dos líderes guardan a la vez, la app lo avisa y carga la versión más nueva.	変更は最後のタップから数秒後に全員分保存されます。下のバーにUndo（元に戻す）とSave now（今すぐ保存）があります。2人の幹部が同時に保存すると、アプリが知らせて新しい方を読み込みます。
+📣 Posts	📣 Посты	📣 Publicaciones	📣 投稿
+Today’s posts, ready to copy as a notice, a Discord message or a mail. Tick each one when it’s posted so nobody posts it twice.	Посты на сегодня, готовые к копированию: объявление, сообщение в Discord или письмо. Отмечай каждый после публикации, чтобы никто не выложил его дважды.	Las publicaciones de hoy, listas para copiar como aviso, mensaje de Discord o correo. Marca cada una cuando la publiques para que nadie la publique dos veces.	今日の投稿。お知らせ、Discordメッセージ、メールとしてすぐコピーできます。投稿したらチェックして、二重投稿を防ぎましょう。
+🧑‍🏫 Who needs help and Roster	🧑‍🏫 Кому нужна помощь и состав	🧑‍🏫 Quién necesita ayuda y lista de miembros	🧑‍🏫 サポートが必要な人と名簿
+Who’s falling behind, with real steps and a DM ready to send. Roster has everyone’s might, squads and activity.	Кто отстаёт — с конкретными шагами и готовым личным сообщением. В составе — мощь, отряды и активность каждого.	Quién se está quedando atrás, con pasos concretos y un mensaje privado listo para enviar. La lista tiene el poder, los escuadrones y la actividad de cada uno.	遅れている人と、具体的なステップ、すぐ送れるDM。名簿には全員の戦力、部隊、活動が載っています。
+📊 Stats and 🏛️ Tech	📊 Статистика и 🏛️ Технологии	📊 Estadísticas y 🏛️ Tecnología	📊 統計と🏛️ 技術
+How the alliance is growing, top donors, and the alliance tech to research next. Tap 🎓 Tour on this tab any time to see this again.	Как растёт альянс, лучшие доноры и какую технологию альянса исследовать дальше. Нажми 🎓 Тур на этой вкладке, чтобы посмотреть это снова.	Cómo crece la alianza, los mayores donantes y la tecnología de alianza que toca investigar. Toca 🎓 Recorrido en esta pestaña cuando quieras verlo otra vez.	同盟の成長、寄付の上位、次に研究する同盟技術。このタブの🎓 ツアーをタップすると、いつでもまた見られます。
+🎓 Tour	🎓 Тур	🎓 Recorrido	🎓 ツアー
+🔁 Repeating timers	🔁 Повторяющиеся таймеры	🔁 Temporizadores repetidos	🔁 繰り返しタイマー
+tap when you collect	нажми, когда соберёшь	toca cuando lo recojas	受け取ったらタップ
+twice a day, {n} h apart	дважды в день, с разницей {n0} ч	dos veces al día, con {n0} h de diferencia	1日2回、{n0}時間あけて
+about every {n} h	примерно каждые {n0} ч	más o menos cada {n0} h	約{n0}時間ごと
+cash in on {d}, {d} and {d}	сдавай в {d0}, {d1} и {d2}	canjéalas el {d0}, {d1} y {d2}	{d0}・{d1}・{d2}に完了させる
+idle rewards stop at {n} h	награды за простой копятся до {n0} ч	las recompensas pasivas se detienen a las {n0} h	放置報酬は{n0}時間で止まります
+collect resources every {n} h	собирай ресурсы каждые {n0} ч	recoge recursos cada {n0} h	{n0}時間ごとに資源を回収
+Ready now	Готово	Listo ya	受け取れます
+Collected	Собрано	Recogido	受け取った
+🔔 Ping my phone when each one is ready	🔔 Уведомлять, когда каждый будет готов	🔔 Avisarme en el móvil cuando cada uno esté listo	🔔 準備ができたらスマホに通知
+Couldn’t set the ping. The timer still counts down here.	Не удалось включить уведомление. Таймер всё равно идёт здесь.	No se pudo poner el aviso. El temporizador sigue contando aquí.	通知を設定できませんでした。タイマーはここで動き続けます。
+🧭 Alliance guides	🧭 Гайды альянса	🧭 Guías de la alianza	🧭 同盟ガイド
+Added by your alliance’s Guide. Tap one to open it.	Их добавляет Guide вашего альянса. Нажмите на гайд, чтобы открыть.	Las añade el Guide de tu alianza. Toca una para abrirla.	同盟のGuideが追加したガイドです。タップして開きます。
+Added by	Добавил(а)	Añadida por	追加：
+Main squad (Squad {n})	Основной отряд (отряд {n})	Escuadrón principal (escuadrón {n})	メイン部隊（部隊{n}）
+Your main:	Основной:	Tu principal:	メイン：
+Squad {n}	Отряд {n}	Escuadrón {n}	部隊{n}
+This squad’s heroes show up after the next full refresh. Its power and troops are already in.	Герои этого отряда появятся после следующего полного обновления. Мощь и войска уже есть.	Los héroes de este escuadrón aparecerán tras la próxima actualización completa. Su poder y tropas ya están.	この部隊の英雄は次の全体更新のあとに表示されます。戦力と兵はもう入っています。
+Tap what you’ll join so leaders can plan. Tap again to undo. Cheese Thief picks are for the next one only and clear once it’s over; the rest reset each {d}.	Отметьте, в чём будете участвовать, чтобы лидеры могли планировать. Нажмите ещё раз, чтобы отменить. Выбор для Cheese Thief — только на ближайший и сбрасывается после него; остальное сбрасывается каждую неделю в день «{d0}».	Toca en qué participarás para que los líderes puedan planificar. Toca otra vez para deshacer. Lo de Cheese Thief es solo para el próximo y se borra al terminar; lo demás se reinicia cada {d0}.	参加するものをタップして、リーダーが計画できるようにしましょう。もう一度タップで取り消し。Cheese Thiefは次の回だけが対象で、終わると消えます。ほかは毎週{d0}にリセットされます。
+: Falcon Quests (stay under your Falcon Tower limit so none go to waste), Raven Essence and Raven Fruit, Stamina	: Falcon Quests (не превышайте лимит Falcon Tower, чтобы ничего не пропало), Raven Essence и Raven Fruit, выносливость	: Falcon Quests (sin pasar el límite de tu Falcon Tower para que no se pierda ninguna), Raven Essence y Raven Fruit, estamina	：Falcon Quests（Falcon Towerの上限を超えないようにして、無駄にしない）、Raven EssenceとRaven Fruit、スタミナ
+: Finished builds (don’t press the hammer above your construction upgrades yet), UR covert ops and UR caravans, Survivor recruits	: готовые постройки (пока не нажимайте молоток над улучшениями построек), UR тайные операции и UR караваны, вербовка выживших	: construcciones terminadas (aún no toques el martillo sobre tus mejoras de construcción), operaciones encubiertas UR y caravanas UR, reclutas de supervivientes	：完成した建設（建設アップグレードの上のハンマーはまだ押さない）、URコバートオプスとURキャラバン、生存者の募集
+: Falcon Quests (stay under your Falcon Tower limit so none go to waste), Raven gear chests, Study Scrolls, Research speedups, Finished research (tech might)	: Falcon Quests (не превышайте лимит Falcon Tower, чтобы ничего не пропало), сундуки снаряжения Raven, Study Scrolls, ускорения исследований, готовые исследования (мощь техник)	: Falcon Quests (sin pasar el límite de tu Falcon Tower para que no se pierda ninguna), cofres de equipo de Raven, Study Scrolls, aceleradores de investigación, investigación terminada (poder tecnológico)	：Falcon Quests（Falcon Towerの上限を超えないようにして、無駄にしない）、Raven装備チェスト、Study Scrolls、研究スピードアップ、完了した研究（技術戦力）
+: Finished builds (don’t press the hammer above your construction upgrades yet), Training speedups, Soldiers in training (let them finish)	: готовые постройки (пока не нажимайте молоток над улучшениями построек), ускорения обучения, войска в обучении (дайте им завершиться)	: construcciones terminadas (aún no toques el martillo sobre tus mejoras de construcción), aceleradores de entrenamiento, soldados en entrenamiento (déjalos terminar)	：完成した建設（建設アップグレードの上のハンマーはまだ押さない）、訓練スピードアップ、訓練中の兵士（完了させる）
+: Falcon Quests (stay under your Falcon Tower limit so none go to waste), Finished builds (don’t press the hammer above your construction upgrades yet), Research speedups, Finished research (tech might), Training speedups, Soldiers in training (let them finish)	: Falcon Quests (не превышайте лимит Falcon Tower, чтобы ничего не пропало), готовые постройки (пока не нажимайте молоток над улучшениями построек), ускорения исследований, готовые исследования (мощь техник), ускорения обучения, войска в обучении (дайте им завершиться)	: Falcon Quests (sin pasar el límite de tu Falcon Tower para que no se pierda ninguna), construcciones terminadas (aún no toques el martillo sobre tus mejoras de construcción), aceleradores de investigación, investigación terminada (poder tecnológico), aceleradores de entrenamiento, soldados en entrenamiento (déjalos terminar)	：Falcon Quests（Falcon Towerの上限を超えないようにして、無駄にしない）、完成した建設（建設アップグレードの上のハンマーはまだ押さない）、研究スピードアップ、完了した研究（技術戦力）、訓練スピードアップ、訓練中の兵士（完了させる）
+: Finished builds (don’t press the hammer above your construction upgrades yet), Survivor recruits	: готовые постройки (пока не нажимайте молоток над улучшениями построек), вербовка выживших	: construcciones terminadas (aún no toques el martillo sobre tus mejoras de construcción), reclutas de supervivientes	：完成した建設（建設アップグレードの上のハンマーはまだ押さない）、生存者の募集
+Enhance Raven: send squads out gathering before you log off, and stack your Falcon Quests (stay under your Falcon Tower limit so none go to waste).	Enhance Raven: отправьте отряды на сбор перед выходом и копите Falcon Quests (не превышайте лимит Falcon Tower, чтобы ничего не пропало).	Enhance Raven: manda escuadrones a recolectar antes de desconectarte y acumula tus Falcon Quests (sin pasar el límite de tu Falcon Tower para que no se pierda ninguna).	Enhance Raven：ログアウト前に部隊を採集に出し、Falcon Questsをためておきましょう（Falcon Towerの上限を超えないようにして、無駄にしない）。
+Tech Research: time big research to finish after reset, and save your Raven gear chests, Study Scrolls and Falcon Quests (stay under your Falcon Tower limit so none go to waste).	Tech Research: рассчитайте большое исследование так, чтобы оно завершилось после сброса, и сохраните сундуки снаряжения Raven, Study Scrolls и Falcon Quests (не превышайте лимит Falcon Tower, чтобы ничего не пропало).	Tech Research: haz que una investigación grande termine después del reinicio y guarda tus cofres de equipo de Raven, Study Scrolls y Falcon Quests (sin pasar el límite de tu Falcon Tower para que no se pierda ninguna).	Tech Research：大きな研究はリセット後に終わるよう調整し、Raven装備チェスト、Study Scrolls、Falcon Questsを取っておきましょう（Falcon Towerの上限を超えないようにして、無駄にしない）。
+War Preparation: start training that finishes after reset, and stack your Falcon Quests (stay under your Falcon Tower limit so none go to waste).	War Preparation: начните обучение, которое завершится после сброса, и копите Falcon Quests (не превышайте лимит Falcon Tower, чтобы ничего не пропало).	War Preparation: empieza un entrenamiento que termine después del reinicio y acumula tus Falcon Quests (sin pasar el límite de tu Falcon Tower para que no se pierda ninguna).	War Preparation：リセット後に終わる訓練を始め、Falcon Questsをためておきましょう（Falcon Towerの上限を超えないようにして、無駄にしない）。
+Claim all your Falcon Quests	Заберите все Falcon Quests	Reclama todas tus Falcon Quests	Falcon Questsをすべて受け取る
+In the Enhance Heroes rounds today, only antitoxin counts for the duel	Сегодня в раундах Enhance Heroes для дуэли засчитывается только антитоксин	Hoy, en las rondas de Enhance Heroes, solo la antitoxina cuenta para el duelo	今日のEnhance Heroesラウンドでは、デュエルに入るのは抗毒素だけです
+In the Enhance Heroes rounds, only antitoxin counts for the duel.	В раундах Enhance Heroes для дуэли засчитывается только антитоксин.	En las rondas de Enhance Heroes, solo la antitoxina cuenta para el duelo.	Enhance Heroesラウンドでデュエルに入るのは抗毒素だけです。
+Start your builds, and don’t press the hammer above your construction upgrades until {d}	Запустите постройки и не нажимайте молоток над улучшениями построек до дня «{d0}»	Empieza tus construcciones y no toques el martillo sobre tus mejoras de construcción hasta el {d0}	建設を始めて、{d0}まで建設アップグレードの上のハンマーは押さないでください
+Territory Development: don’t press the hammer above your construction upgrades yet, and time a big upgrade to finish right after reset.	Territory Development: пока не нажимайте молоток над улучшениями построек и рассчитайте крупное улучшение так, чтобы оно завершилось сразу после сброса.	Territory Development: aún no toques el martillo sobre tus mejoras de construcción, y haz que una mejora grande termine justo después del reinicio.	Territory Development：建設アップグレードの上のハンマーはまだ押さず、大きな建設がリセット直後に終わるよう調整しましょう。
+Not today. Don’t press the hammer above your construction upgrades yet either.	Не сегодня. И пока не нажимайте молоток над улучшениями построек.	Hoy no. Y aún no toques el martillo sobre tus mejoras de construcción.	今日は使いません。建設アップグレードの上のハンマーもまだ押さないでください。
+They score today too, but only use them if the alliance needs the points.	Сегодня они тоже дают очки, но используйте их, только если альянсу нужны очки.	Hoy también puntúan, pero úsalos solo si la alianza necesita los puntos.	今日もポイントになりますが、同盟がポイントを必要とする場合だけ使いましょう。
+⚔️ Alliance Duel (League) plan after reset	⚔️ План Alliance Duel (League) после сброса	⚔️ Plan del Alliance Duel (League) tras el reinicio	⚔️ リセット後のAlliance Duel (League)プラン
+🎖️ Rank or leadership	🎖️ Ранг или лидерство	🎖️ Rango o liderazgo	🎖️ ランク・リーダー希望
+today · {n}	сегодня · {n0}	hoy · {n0}	今日 · {n0}
+today	сегодня	hoy	今日
+Slot {n} · {n}	Слот {n0} · {n1}	Turno {n0} · {n1}	枠{n0} · {n1}
+Slot {n}	Слот {n0}	Turno {n0}	枠{n0}
+{d} {n} {m} · {n} & {n}	{d0} {n0} {m0} · {n1} и {n2}	{d0} {n0} {m0} · {n1} y {n2}	{m0}{n0}日({d0}) · {n1}と{n2}
+moved from {n}	перенесено с {n0}	movido de las {n0}	{n0}から変更
+Alliance Duel (League) · {d}	Alliance Duel (League) · {d0}	Alliance Duel (League) · {d0}	Alliance Duel (League) · {d0}
