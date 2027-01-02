@@ -786,7 +786,7 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   const a = cal.indexOf('const esc = '), b = cal.indexOf("// ---------- Blue's daily list ----------"), pa = src.indexOf('// <plan>'), pb = src.indexOf('// </plan>');
   const ctx = { noKvk: () => false, window: {}, Intl, Date, Math, JSON, String, Number, Object, Array, Set, Map, console }; vm.createContext(ctx);
   let su = [], mo = [];
-  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip; globalThis.__M = mailParts; globalThis.__PM = planMail; globalThis.__PN = planNote;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
+  try { vm.runInContext(cal.slice(a, b) + '\n' + src.slice(pa, pb) + '\n;globalThis.__P = planDay; globalThis.__A = planAdTip; globalThis.__M = mailParts; globalThis.__PM = planMail; globalThis.__PN = planNote; globalThis.__L = planLinks;', ctx); su = ctx.__P('376', '2026-12-27').tasks; mo = ctx.__P('376', '2026-12-28').tasks; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(su.some(t => t.id === 'carweek' && t.role === 'goddess' && t.slot === 'eod') && !mo.some(t => t.id === 'carweek'), 'Sunday has the Goddess’s weekly caravan roster job');
   let fr = [], fr2 = [];
   try { fr = ctx.__P('376', '2026-12-25', { gl: { raid: 'https://discord.com/channels/1/2' } }).posts; fr2 = ctx.__P('402', '2026-12-25', { gl: {} }).posts; } catch (e) { console.log('  (planner: ' + e.message + ')'); }
@@ -951,6 +951,13 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     const rs = ph.posts.find(p => p.id === 'reset').b.join('\n'), wm = wa.mail.reset.join('\n'), nm = no.mail.reset.join('\n');
     ok(rs.includes('👻 {{sbl}} today. {{sbltip}}') && /👻 \{\{sbl\}\}/.test(rs.replace('👻 {{sbl}} today. {{sbltip}}', '')) && wm.includes('- Wandering Phantom today\n- Wandering Blights are all over the map') && nm.includes('- Blight event (Shadow Blight or Wandering Phantom) today') && !mo.posts.find(p => p.id === 'reset').b.join('\n').includes('{{sbl}}'), 'Sunday blight: the reset post leaves the name and tip for the server; the mail names the picked one, or both until it’s picked');
   } catch (e) { ok(false, 'Sunday blight: ' + e.message); }
+  // Blue, 2 Jan 2027: "i wanna be able to select whether either has been agreed to as peaceful": 🕊️ ticks in This week (adp = AD raid day, kvp = KvK)
+  try { const X = { kvs: '401', ado: '405', kside: 'defending', nkvs: '399' }, Y = { ...X, adp: true, kvp: true, nkvp: true }, D = ['2026-12-28', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+    const all = (d, x) => { const P = ctx.__P('376', d, x); return JSON.stringify([P.posts, P.mail, P.notices]); }, nt = (d, x, id) => ctx.__P('376', d, x).notices.find(n => n.id === id).text;
+    const ph = ctx.__P('376', '2027-01-02', { ph: 1 }).posts.find(q => q.id === 'reset').b.join('\n'), on = nt('2027-01-02', Y, 'kvkpts'), off = nt('2027-01-02', X, 'kvkpts');
+    ok(D.every(d => !/agreed/.test(all(d, X)) && /agreed/.test(all(d, Y))) && /\{\{\?adp\}\}🕊️ [^{]*\{\{ado\}\}[^{]*\{\{\/\}\}/.test(ph) && /\{\{\?kvp\}\} 🕊️ [^{]*\{\{kvs\}\}[^{]*\{\{\/\}\}/.test(ph), 'peaceful KvK or raid day: the posts, mails and notices say it only once it’s ticked');
+    ok(/Displace enemy/.test(off) && !/Displace enemy|enemy city’s defence|anywhere else/.test(on) && /Royal City or a turret/.test(on) && D.every(d => ctx.__P('376', d, Y).notices.every(n => Buffer.byteLength(ctx.__L(n.text)) <= 1000)), 'a peaceful KvK’s notice leaves out the points for hitting their cities, and every notice still fits');
+  } catch (e) { ok(false, 'peaceful ticks: ' + e.message); }
   let sat = null, satv = null, fri = null;
   try { sat = ctx.__P('402', '2027-01-02', { ph: 1 }); satv = ctx.__P('402', '2027-01-02', { kvs: '401', kside: 'defending' }); fri = ctx.__P('402', '2027-01-01', {}); } catch (e) { console.log('  (planner: ' + e.message + ')'); }
   ok(!!sat && sat.posts.find(p => p.id === 'reset').b.join('\n').includes('{{kw}}⚔️ KvK today{{?kside}}: we’re {{kside}}{{/}}{{?kvs}} against server {{kvs}}{{/}}') && satv.notices.some(n => n.id === 'kvkpts' && /and we’re defending 🩵/.test(n.text)) && !fri.tasks.some(t => t.id === 'kvkside') && satv.tasks.some(t => t.id === 'kvkside' && t.slot === 'reset') && /if \(d === 6 && !W\.nokvk && !W\.side\)/.test(src), 'Attacking or defending is only asked for from the Saturday reset (1 Jan: “we don’t know … til saturday reset”); the reset post, mail and KvK notice say it once it’s picked');
@@ -960,7 +967,11 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
   ok(satv.notices.some(n => n.id === 'kvkpts' && /KvK starts at 12:00 server time\n/.test(n.text) && !/one kingdom wins/.test(n.text) && !/goes until one kingdom/.test(src) && /Displace enemy players’ cities/.test(n.text) && /Cursed Land/.test(n.text) && !/stopped at reset|00:05|relocation|Follow the KvK plan|assault/.test(n.text)), 'KvK notice: starts at 12:00 (no run time), points list from the game, no relocation times or plan line');
   ok(!/2 × 2 h/.test(src) && /'promote', 'Train Soldiers round: start promotions[^']*not collecting'/.test(src), 'training tip: start, claim, start again (no 2 × 2 h)');
 }
-await p.fill('#plw-ado', '404'); await p.fill('#plw-kvs', '398'); await p.click('[data-plwsave]'); await p.waitForTimeout(400);
+{ const bx = await p.$$eval('#wkb .plck', l => l.map(x => { const i = x.querySelector('input').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(x.lastChild); return [Math.round(i.width), Math.round(t.getBoundingClientRect().left - i.right)]; }));
+  ok(bx.length === 3 && bx.every(([w, gap]) => w === 22 && gap < 16), 'the ticks in This week sit right beside their words (' + JSON.stringify(bx) + ')'); }
+await p.fill('#plw-ado', '404'); await p.fill('#plw-kvs', '398'); await p.check('#plw-kvp'); await p.click('[data-plwsave]'); await p.waitForTimeout(400);
+{ const wb = await p.textContent('#wkb'); ok(/KvK vs S398[^·]*🕊️ peaceful/.test(wb) && !/AD vs S404[^·]*peaceful/.test(wb), 'ticking 🕊️ Peaceful KvK shows on the card, for that opponent only');
+  await p.click('#wkb [data-plwk]'); await p.waitForTimeout(200); ok(await p.isChecked('#plw-kvp') && !(await p.isChecked('#plw-adp')), 'the tick is still there when the card opens again'); await p.uncheck('#plw-kvp'); await p.click('[data-plwsave]'); await p.waitForTimeout(400); ok(!/peaceful/.test(await p.textContent('#wkb')), 'and it comes off again'); }
 { const wb = await p.textContent('#wkb'); ok(/AD vs S404/.test(wb) && /KvK vs S398/.test(wb) && !(await p.isVisible('#plw-ado')), 'saving This week closes it and the top card shows the opponents'); }
 await p.click('[data-dhist]'); await p.waitForTimeout(400);
 ok(/Duty history/.test(await txt(p)) && /✅ /.test(await txt(p)), 'Blue sees the duty history');

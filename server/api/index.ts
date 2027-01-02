@@ -1261,7 +1261,7 @@ function dcFill(text: string, srv: string, k: string, C: DcCtx, tags: string[]) 
   const eli = Array.isArray(W.eli) && W.eli.length ? (W.eli as string[]).map(t => t + ':00').join(' and ') : '';
   const N = (C.week.w || {})[addD(monOf(k), 7)] || {}; // next week (Blue, 27 Dec: Sunday posts name next week's KvK opponent)
   const SB = SBL[String(N.sblight || '')] || SBL[''];
-  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', sbl: SB[0], sbltip: SB[1], royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `**${t}**`).join(' and '), undead }; // Blue, 28 Dec: "just bold the letters"
+  const V: Record<string, string> = { coach, coachtag: cid ? `<@${cid}>` : coach || '', ado: W.ado || '', kvs: W.kvs || '', nkvs: N.nokvk ? '' : N.kvs || '', adp: W.adp && W.ado ? '1' : '', kvp: W.kvp && W.kvs && !W.nokvk ? '1' : '', nkvp: N.kvp && N.kvs && !N.nokvk ? '1' : '', sbl: SB[0], sbltip: SB[1], royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', eli, elit: eli.split(' and ').filter(Boolean).map(t => `**${t}**`).join(' and '), undead }; // Blue, 28 Dec: "just bold the letters"
   const now = new Date().toISOString(), polls = ((C.week.polls || []) as J[]).filter(p => p && p.t && (!p.until || p.until > now));
   const hmI = (iso: string) => { const d = new Date(Date.parse(iso) - 2 * 3600e3); return `${DNS[d.getUTCDay()]} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const seen = new Set<string>(); // each guide's tag once a post (Blue's template, 23 Dec)
