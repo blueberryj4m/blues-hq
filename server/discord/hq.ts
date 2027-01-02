@@ -427,6 +427,18 @@ export async function hqOp(b: J, tok: string, db: J): Promise<J> {
     const out: J[] = []; for (const id of (b.ids as string[]).slice(0, 20)) { const m = await call(tok, 'GET', `/channels/${b.ch}/messages/${id}`); if (!m.ok) { out.push([id, m.status]); continue; } if (!m.j.author.bot) { out.push([id, 'a person wrote this, left alone']); continue; }
       out.push([id, m.j.author.username, m.j.content, b.go ? (await call(tok, 'DELETE', `/channels/${b.ch}/messages/${id}`, undefined, String(b.why || 'Out of date'))).status : 'would go']); }
     return { out }; }
+  if (b.a === 'hqdm') { // a personal message to the people Blue named: { key, list: [{ id, text, btn?: [[label, url]] }], go }. Once per person and key, noted before it's sent, slowly. { edit: true } changes what was sent. A dry run without go
+    const k = 'dm376:' + String(b.key), d = must<J>(await db.from('app_kv').select('v').eq('k', k).maybeSingle(), 'dm'), v: Record<string, J> = (d && d.v) || {}, t0 = Date.now(), out: J[] = [];
+    const save = async () => must(await db.from('app_kv').upsert({ k, v, updated_at: new Date().toISOString() }), 'dm not saved');
+    for (const x of b.list as J[]) { const id = String(x.id), w = v[id], text = String(x.text); if (!/^\d{5,25}$/.test(id) || !text || text.length > 2000) { out.push([id, 'bad text or id', text.length]); continue; }
+      if (b.edit ? !(w && w.mid) : w) { out.push([id, b.edit ? 'never got one' : 'already: ' + w.res]); continue; }
+      const m = await call(tok, 'GET', `/guilds/${GID}/members/${id}`); if (!m.ok || m.j.user.bot) { out.push([id, 'not here', m.status]); continue; } const name = m.j.nick || m.j.user.global_name || m.j.user.username;
+      if (!b.go) { out.push([id, name, text.length, 'would send']); continue; } if (Date.now() - t0 > 80e3) { out.push([id, 'next run']); continue; }
+      const body = { content: text, flags: 4, allowed_mentions: none, components: x.btn ? [{ type: 1, components: (x.btn as string[][]).map(([label, url]) => ({ type: 2, style: 5, label, url })) }] : [] };
+      if (b.edit) { const r = await call(tok, 'PATCH', `/channels/${w.ch}/messages/${w.mid}`, body); out.push([id, name, r.ok ? 'changed' : r.status]); await new Promise(z => setTimeout(z, 800)); continue; }
+      v[id] = { res: '?', at: new Date().toISOString() }; await save(); const c = await call(tok, 'POST', '/users/@me/channels', { recipient_id: id }), r = c.ok ? await call(tok, 'POST', `/channels/${c.j.id}/messages`, body) : c;
+      v[id] = { ...v[id], name, res: r.ok ? 'sent' : `no (${(r.j && r.j.code) || r.status})`, ...(r.ok ? { ch: c.j.id, mid: r.j.id } : {}) }; await save(); out.push([id, name, v[id].res]); await new Promise(z => setTimeout(z, 2500)); }
+    return { out }; }
   if (b.a === 'hqseed') { // the people already here, read from their names. b.allies = [[tag, rank, blocked?]], b.boss = { tag: discord_id }, b.said = { discord_id: messages }, b.fix = { discord_id: [tag, rank, name] } for names that can't be read. Says what it would do unless b.save
     const list: Ally[] = (b.allies as J[]).map(([tag, rank, blocked]) => ({ gid: GID, tag, rank, boss: (b.boss || {})[tag] || null, kvk: false, blocked: !!blocked })), P = '1553485742695776256', R = '1553483948309614773';
     const r = await call(tok, 'GET', `/guilds/${GID}/members?limit=1000`); if (!r.ok) throw new Error('members: ' + r.status);
