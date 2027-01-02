@@ -294,7 +294,7 @@ a.chip.tk{text-decoration:none;color:inherit}
 details.role .plpre{border:1px solid var(--line);border-radius:10px;margin:6px 0}
 .plnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}.plnav b{flex:1;text-align:center}
 .plf{display:flex;flex-direction:column;gap:8px}.plf label{display:flex;flex-direction:column;gap:3px;font-size:.85rem}.plf input,.plf select{width:100%;box-sizing:border-box}
-.plf label.plck{flex-direction:row;align-items:center;gap:8px}.plf label.plck input{width:auto}
+.plf label.plck{flex-direction:row;align-items:center;gap:8px}.plf label.plck input{flex:none;width:22px;height:22px;min-height:0;padding:0}
 .plrole{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px}
 .pstoth{margin-top:10px}.pstoth>summary{cursor:pointer;padding:4px 0}.pstoth .djl{margin-top:6px}
 .opl{list-style:none;margin:6px 0;padding:0}.opl li{padding:5px 0;border-bottom:1px dashed var(--line)}.opl label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.opl label b{overflow-wrap:anywhere}.opl input{width:20px;height:20px;min-height:auto;margin:0}.rar{font-weight:700;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;color:#fff}.rar.ur{background:#b97a12}.rar.ssr{background:#8a4fbf}.rar.sr{background:#3d6fbd}
@@ -321,7 +321,7 @@ html.app main{padding-bottom:20px}
 .ltile .ltn{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:700;background:var(--skyt);color:var(--skyd);border-radius:999px;padding:0 5px;line-height:16px}
 .ltile.on{background:var(--esp);color:var(--cream);border-color:var(--esp)}.ltile.on .ltn{background:rgba(255,255,255,.18);color:var(--cream)}
 .wkb{border:2px solid #b5835a}.wkb.warn{background:#fff3e2;border-color:#d0702b}.wkb.warn h2{color:#a4501a}
-.wkb .wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.wkb .ok{color:#3e7a46}
+.wkb .wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.wkrow>.btn{flex:none}.wkb .ok{color:#3e7a46}
 .gpk{margin-top:10px}.gpk>summary{list-style:none;display:inline-flex}.gpk>summary::-webkit-details-marker{display:none}
 .gpl{margin:8px 0 0;padding-left:24px}.gpl li{margin:2px 0}
 .role .rs{display:flex;align-items:center;gap:8px;min-height:36px}

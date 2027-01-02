@@ -183,6 +183,9 @@ function planDay(srv, k, X) {
   // an opponent shows only once a leader has filled it in (in the build: {{?kvs}}…{{:}}…{{/}}, which the server keeps or drops)
   const opt = (n, s, e = '') => X.ph ? `{{?${n}}}${s}${e ? `{{:}}${e}` : ''}{{/}}` : (X[n] ? s : e), has = n => !!(X.ph || X[n]);
   const kvSrv = opt('kvs', `server ${v('kvs', '')}`, 'the KvK server');
+  // Blue, 2 Jan 2027: "i wanna be able to select whether either has been agreed to as peaceful": the 🕊️ ticks in 🗓️ This week (kvp = KvK,
+  // adp = raid day with the AD opponent). On only when that opponent is filled in, so these lines can name the server
+  const noHit = 'so please don’t attack their sanctuaries', kvPeace = `We’ve agreed to keep KvK peaceful with server ${v('kvs', '')}, ${noHit}`, adPeace = `We’ve agreed to a peaceful raid day with our AD opponent (server ${v('ado', '')}), so please don’t attack them`;
   const post = (id, at, ch, t, b, o) => out.posts.push(Object.assign({ id, at, ch, t, b: b.filter(x => x != null && x !== ''), auto: true }, o || {}));
   const task = (slot, id, role, e, t, more, o) => out.tasks.push(Object.assign({ slot, id, role, e, t, more, copy: [] }, o || {}));
   const notice = (id, role, t, N, o) => { const n = Object.assign({ id, role, t, text: planNote(N) }, o || {}); out.notices.push(n); task('reset', 'n-' + id, role, '📌', 'Notice: ' + t, n.pic ? `Post this on notices with ${n.pic}.` : 'Post this on notices.', { copy: [{ k: 'notice', l: 'Notice', text: n.text }], need: n.need }); };
@@ -221,7 +224,7 @@ function planDay(srv, k, X) {
 
   // ================= RESET =================
   // Discord: one post with the day's list, need-to-knows and the coachman (Blue: "all the info to be in one post")
-  const epi = d === 1 && EPI_SRV.includes(srv), doNow = (A.doNow || []).concat(epi ? [EPI_TXT] : []);
+  const epi = d === 1 && EPI_SRV.includes(srv), doNow = (A.doNow || []).concat(epi ? [EPI_TXT] : [], d === 6 && X.adp ? [adPeace] : []);
   const onD = [];
   if (cheese.length) onD.push(`🧀 ${T('cheese', 'Cheese Thief')} at ${planList(cheese.map(r => tW(r.h)))}`);
   if (undead) onD.push(`🧟 ${T('undead', 'Undead Siege')} at ${tW(undead.h)}, right after Cheese Thief 1${v('undead', '')}`);
@@ -270,12 +273,13 @@ function planDay(srv, k, X) {
   // her KvK opponent notice (14 Dec) + her 21 Dec spec: KvK server with link, AD opponent with link, how to earn KvK points through the week
   const kvT = X.kvs ? `§S${X.kvs}§` : 'the KvK server';
   const kwPts = () => ['How to earn KvK points (Sunday to Friday)', ['Use all 10 Demon Blight attacks every day except Sunday', `Plunder caravans on ${kvT}. They’re the only plunders that count for KvK points`, 'Use all 4 of your caravan plunders there. Only unplundered caravans, once each', `Covert ops: you can plunder any server, but check ${kvT} first to weaken them`, 'Survival Battle: aim to win your group']];
-  const oppLead = () => [X.kvs ? `This week’s KvK opponent is:\n\n${planTele(X.kvs)}` : '', X.ado ? `This week’s Alliance Duel opponent is:\n\n${planTele(X.ado)}` : ''].filter(Boolean).join('\n\n');
+  const adNote = X.adp ? '\n\nWe’ve agreed to a peaceful raid day with them, so please don’t attack them on Saturday' : '';
+  const oppLead = () => [X.kvs ? `This week’s KvK opponent is:\n\n${planTele(X.kvs)}${X.kvp ? `\n\nWe’ve agreed to keep KvK peaceful, ${noHit}` : ''}` : '', X.ado ? `This week’s Alliance Duel opponent is:\n\n${planTele(X.ado)}${adNote}` : ''].filter(Boolean).join('\n\n');
   const kwNote = (t, extra) => ({ t, lead: oppLead(), secs: [...(extra || []), kwPts()], end: planEng('kw', k) });
   if (d === 1 && kw) {
-    const L = [`🏰 Kingdom War this week${opt('kvs', `: server ${v('kvs', '')}`)}.${opt('ado', ` Alliance Duel opponent: server ${v('ado', '')}.`)}`, `• Every day: ${blightL.replace(/^Hit/, 'hit')} and plunder caravans from ${kvSrv}`, G('kw'), G('blight')];
+    const L = [`🏰 Kingdom War this week${opt('kvs', `: server ${v('kvs', '')}`)}.${opt('ado', ` Alliance Duel opponent: server ${v('ado', '')}.`)}${opt('kvp', ` 🕊️ ${kvPeace}.`)}${opt('adp', ` 🕊️ ${adPeace}.`)}`, `• Every day: ${blightL.replace(/^Hit/, 'hit')} and plunder caravans from ${kvSrv}`, G('kw'), G('blight')];
     R.dc.push(...L.map(x => KW + x));
-    R.mail.push('', 'THIS WEEK', ...(has('kvs') ? [`- Kingdom War opponent: server ${v('kvs', '')}`] : []), ...(has('ado') ? [`- Alliance Duel opponent: server ${v('ado', '')}`] : []), '- See notices for how to earn Kingdom War points', `- Every day: ${blightL.toLowerCase()} and plunder caravans from ${kvSrv}`);
+    R.mail.push('', 'THIS WEEK', ...(has('kvs') ? [`- Kingdom War opponent: server ${v('kvs', '')}${X.kvp ? ' (peaceful KvK agreed)' : ''}`] : []), ...(has('ado') ? [`- Alliance Duel opponent: server ${v('ado', '')}${X.adp ? ' (peaceful raid day agreed)' : ''}`] : []), '- See notices for how to earn Kingdom War points', `- Every day: ${blightL.toLowerCase()} and plunder caravans from ${kvSrv}`);
     notice('kw', 'godofwar', 'Kingdom War and AD opponents', kwNote(X.kvs || X.ado ? '🏰 Kingdom War (KvK) and Alliance Duel opponents' : '🏰 Kingdom War (KvK) this week'), { pic: 'the Kingdom War guide picture (once it’s made)', need: ['kw'] });
   }
   if (kwDay) {
@@ -285,9 +289,9 @@ function planDay(srv, k, X) {
   // ---- Origin of the Curse (weeks with no KvK): the same drill ----
   const oocPic = 'the Origin of the Curse guide picture (once it’s made)';
   if (d === 1 && ooc) {
-    R.dc.push(...[`🌋 Origin of the Curse this week, instead of Kingdom War.${opt('ado', ` Alliance Duel opponent: server ${v('ado', '')}.`)}`, `• Preview Tuesday to Friday, ${OOC_R}.`, G('ooc'), G('blight')].map(x => OC + x));
-    R.mail.push('', 'THIS WEEK', '- Origin of the Curse instead of Kingdom War', ...(has('ado') ? [`- Alliance Duel opponent: server ${v('ado', '')}`] : []), `- Origin of the Curse ${OOC_R}`, '- See notices for how to earn points');
-    notice('ooc', 'godofwar', 'Origin of the Curse and AD opponent', { t: '🌋 Origin of the Curse and Alliance Duel opponent', lead: `There’s no KvK this week. We have Origin of the Curse instead 🩵${X.ado ? `\n\nThis week’s Alliance Duel opponent is:\n\n${planTele(X.ado)}` : ''}`, secs: [['When (server time)', ['Preview: Tuesday to Friday', 'Rounds: Saturday 00:10–00:40 and 12:30–13:00. Your best round counts']], ['How to earn points', OOC_HOW]], end: planEng('ooc', k) }, { pic: oocPic, need: ['ooc'] });
+    R.dc.push(...[`🌋 Origin of the Curse this week, instead of Kingdom War.${opt('ado', ` Alliance Duel opponent: server ${v('ado', '')}.`)}${opt('adp', ` 🕊️ ${adPeace}.`)}`, `• Preview Tuesday to Friday, ${OOC_R}.`, G('ooc'), G('blight')].map(x => OC + x));
+    R.mail.push('', 'THIS WEEK', '- Origin of the Curse instead of Kingdom War', ...(has('ado') ? [`- Alliance Duel opponent: server ${v('ado', '')}${X.adp ? ' (peaceful raid day agreed)' : ''}`] : []), `- Origin of the Curse ${OOC_R}`, '- See notices for how to earn points');
+    notice('ooc', 'godofwar', 'Origin of the Curse and AD opponent', { t: '🌋 Origin of the Curse and Alliance Duel opponent', lead: `There’s no KvK this week. We have Origin of the Curse instead 🩵${X.ado ? `\n\nThis week’s Alliance Duel opponent is:\n\n${planTele(X.ado)}${adNote}` : ''}`, secs: [['When (server time)', ['Preview: Tuesday to Friday', 'Rounds: Saturday 00:10–00:40 and 12:30–13:00. Your best round counts']], ['How to earn points', OOC_HOW]], end: planEng('ooc', k) }, { pic: oocPic, need: ['ooc'] });
   }
   if (oocDay) {
     if (d <= 5) R.mail.push('', 'ORIGIN OF THE CURSE', '- Preview is open. Rounds on Saturday at 00:10 and 12:30 server time');
@@ -296,18 +300,20 @@ function planDay(srv, k, X) {
   }
   if (d === 6) {
     R.dc.push('🛡️ Bubble up and set timers. Blue’s HQ → Today → My timers has 🛡️ shield timers.', G('raid'));
-    R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)');
+    R.mail.push('', 'RAID DAY', '- Bubble up and set timers (Blue’s HQ: Today, My timers, shield buttons)', ...(X.adp ? ['- ' + adPeace] : []));
+    if (X.ph || X.adp) R.dc.push(opt('adp', `🕊️ ${adPeace}.`));
     if (kw) {
       // Blue, 1 Jan: "we don’t know if we’re attacking or defending til saturday reset", so the side is its own bit and the line still goes out without it
-      R.dc.push(KW + `⚔️ KvK today{{?kside}}: we’re {{kside}}{{/}}${opt('kvs', ` against server ${v('kvs', '')}`)}.`, KW + '🏰 How to earn points during KvK: see the notice. On our server, only mud tile attacks are allowed while KvK is on.', KW + G('kvk'));
-      R.mail.push('- KvK today{{?kside}}: we’re {{kside}}{{/}}', '- How to earn points during KvK: see notices');
+      R.dc.push(KW + `⚔️ KvK today{{?kside}}: we’re {{kside}}{{/}}${opt('kvs', ` against server ${v('kvs', '')}`)}.${opt('kvp', ` 🕊️ ${kvPeace}.`)}`, KW + '🏰 How to earn points during KvK: see the notice. On our server, only mud tile attacks are allowed while KvK is on.', KW + G('kvk'));
+      R.mail.push('- KvK today{{?kside}}: we’re {{kside}}{{/}}', ...(X.kvp ? ['- ' + kvPeace] : []), '- How to earn points during KvK: see notices');
       task('reset', 'kvkside', 'godofwar', '⚔️', 'Pick whether we’re attacking or defending in KvK', 'It’s decided at the Saturday reset. Once you can see it in game, pick it in 🗓️ This week first, then the KvK notice and the mail say it. Not picked = the mail leaves it out.', { need: ['kw'] });
-      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `Today is ${X.kvs ? `the battle against §S${X.kvs}§` : 'KvK battle day'} and we’re ${v('kside', '✏️ attacking or defending')} 🩵\n\nKvK starts at 12:00 server time`, secs: [
+      notice('kvkpts', 'godofwar', 'How to earn points during KvK', { t: '🏰 KvK today', lead: `Today is ${X.kvs ? `the battle against §S${X.kvs}§` : 'KvK battle day'} and we’re ${v('kside', '✏️ attacking or defending')} 🩵\n\nKvK starts at 12:00 server time${X.kvp ? `\n\nWe’ve agreed to keep it peaceful, ${noHit}` : ''}`, secs: [
         // Blue, 1 Jan: "royal city scramble and kvk- don’t say how long they run for", so only the start time
         // Blue, 26 Dec: "take out the points stopped at reset / 00:05 relocation - that whole bit. just say kvk starts at 12:00 and goes until one
         // kingdom wins", "take out follow the kvk plan (bc sometimes there isn’t one)", and her screenshot of the game's Points Acquisition list
         // (most points first; no numbers, her "no one needs the stats" rule)
-        ['How to earn points during KvK', ['Displace enemy players’ cities (by far the most points)', 'Beat enemy soldiers in the Royal City or a turret (most points per soldier)', 'Beat enemy soldiers in the Cursed Land. Losing soldiers to the enemy there counts too', 'Stay garrisoned in the Royal City or a turret (points every second)', 'Beat enemy soldiers anywhere else', 'Lower an enemy city’s defence', 'Turret kills count while you’re garrisoned in it']], ['On our server', ['Only mud tile attacks between us while KvK is on']], ['Troops', ['Only lose as many troops as you can realistically train back in a week']]], end: planEng('kvkpts', k) }, { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
+        // a peaceful KvK leaves out the lines about hitting their cities
+        ['How to earn points during KvK', [X.kvp ? '' : 'Displace enemy players’ cities (by far the most points)', 'Beat enemy soldiers in the Royal City or a turret (most points per soldier)', 'Beat enemy soldiers in the Cursed Land. Losing soldiers to the enemy there counts too', 'Stay garrisoned in the Royal City or a turret (points every second)', ...(X.kvp ? [] : ['Beat enemy soldiers anywhere else', 'Lower an enemy city’s defence']), 'Turret kills count while you’re garrisoned in it']], ['On our server', ['Only mud tile attacks between us while KvK is on']], ['Troops', ['Only lose as many troops as you can realistically train back in a week']]], end: planEng('kvkpts', k) }, { pic: 'the KvK points guide picture (once it’s made)', need: ['kw'] });
     }
     if (ooc) {
       R.dc.push(OC + '🌋 Origin of the Curse: each round lasts 30 minutes and your best round counts. How to earn points: see the notice.', OC + G('ooc'));
@@ -351,7 +357,7 @@ function planDay(srv, k, X) {
   }
   // Blue, 22 Dec: "i have a raid day guide on discord if you wanna do an automatic discord post an hour before saturday reset. add it where relevant" (DEN's guide;
   // the post only goes where the alliance has a raid day guide link in 📘 Guide links)
-  if (d === 5 && (X.ph || (X.gl && X.gl.raid))) post('raid', 23, 'ann', '💥 Raid day starts at reset, in 1 hour', ['Have a read of the raid day guide so you’re ready. If you’re not fighting, bubble up before reset.', G('raid')], { need: ['g:raid'] });
+  if (d === 5 && (X.ph || (X.gl && X.gl.raid))) post('raid', 23, 'ann', '💥 Raid day starts at reset, in 1 hour', ['Have a read of the raid day guide so you’re ready. If you’re not fighting, bubble up before reset.' + opt('adp', ` 🕊️ ${adPeace}.`), G('raid')], { need: ['g:raid'] });
   if (d === 5) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Plans are posted today. Please read yours before your game time');
     post('eliplans', 0.05, 'ann', '🧪 Elixir Scramble plans', [`Each team’s plan is up in ${T('elixirplan', 'the team plan thread')}. Please read yours before your game time 🩵`], { auto: false, role: 'goddess' });
@@ -451,9 +457,9 @@ function planDay(srv, k, X) {
   // the start of the new week", then "kvk opponent ... should say kvk opponent this week, from today": on Sundays 🗓️ This week edits the new week, the 17:00 post and mail name the opponent ({{nkvs}}: left out
   // until a leader fills it in) and the God of War posts the notice. Weeks marked No KvK get none of it.
   if (d === 0 && !X.nnokvk) {
-    R.dcE.push('🏰 This week’s KvK opponent: server {{nkvs}}');
-    R.mailE.push('', 'This week’s KvK opponent: server {{nkvs}}');
-    notice('kvknext', 'godofwar', 'This week’s KvK opponent', { t: '🏰 This week’s KvK opponent', lead: `This week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in this week’s KvK opponent in This week first'}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
+    R.dcE.push(`🏰 This week’s KvK opponent: server {{nkvs}}${opt('nkvp', `. 🕊️ We’ve agreed to keep KvK peaceful, ${noHit}`)}`);
+    R.mailE.push('', `This week’s KvK opponent: server {{nkvs}}${X.nkvp ? `. We’ve agreed to keep KvK peaceful, ${noHit}` : ''}`);
+    notice('kvknext', 'godofwar', 'This week’s KvK opponent', { t: '🏰 This week’s KvK opponent', lead: `This week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in this week’s KvK opponent in This week first'}${X.nkvp ? `\n\nWe’ve agreed to keep KvK peaceful, ${noHit}` : ''}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
   }
   // Blue, 28 Dec: "before the end of the day, remind people to go collect" (Shadow Blight Sundays only; the server checks the week's pick)
   if (d === 0) post('sblcollect', 22, 'ann', '👹 Shadow Blight ends in 2 hours', ['Go collect your Shadow Blight rewards before reset 🩵'], { need: ['shadow'] });
@@ -501,13 +507,13 @@ function planDay(srv, k, X) {
   if (d === 2) task('reset', 'truce', 'diplomat', '🕊️', 'Post the AD truce poll (24 hours)', 'Post the Alliance Duel truce poll in game (a truce with our AD opponent on raid day). Poll settings: Single choice, Public (not anonymous), open for 24 hours. We need 75% or more to agree before asking them.', { post: 1, copy: [
     { k: 'poll', l: 'In-game poll', text: 'Raid day truce with our Alliance Duel opponent{{?ado}} (server {{ado}}){{/}}\n\n' + ['Yes, a truce all day', 'Yes, but only for the duration of KvK', 'No, we want to burn them'].map(o => '○ ' + o).join('\n') }] });
   if (d === 3) task('reset', 'trucefu', 'diplomat', '🕊️', 'Follow up with the AD opponents', 'Follow up with our Alliance Duel opponents depending on the truce poll results.');
-  if (d === 3) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
+  if (d === 3) task('eod', 'truceok', 'diplomat', '🕊️', 'Post the truce agreement', 'If we went with a truce, tick 🕊️ Peaceful raid day agreed in 🗓️ This week so the posts and mails say it too, then post the agreement to Discord, mail and notices.', { post: 1, carry: 2 });
   // Blue, 24 Dec: "we need a post on thursdays from gow explaining how important kvk is, and then a poll about participation" (KvK weeks only),
   // then her wording: "if u can’t play u must shield. kvk is the event that starts at 12", "we want as many den team members in the top 100 as possible ...",
   // "should only be 2 options for the poll", "don’t say poll below, there is no poll below", and "fuck sorry kick is saturday at 12:00" (KvK is Saturday, not Friday)
 // The poll moved to Tuesday for 48 hours (Blue, 28 Dec), so Thursday is the notice only
   if (d === 4 && kw) {
-    const kvkWhy = ['KvK is the biggest event of the week for our server, and every player who shows up makes a real difference', `\nWe want as many ${al} members in the top 100 as possible. Even if you’re not the strongest, you’ll make a big impact garrisoning or rallying with others`, '\nAim to get as many points as you can during the event 🩷', '\nIf you can’t play, you must shield before it starts on Saturday'];
+    const kvkWhy = ['KvK is the biggest event of the week for our server, and every player who shows up makes a real difference', `\nWe want as many ${al} members in the top 100 as possible. Even if you’re not the strongest, you’ll make a big impact garrisoning or rallying with others`, '\nAim to get as many points as you can during the event 🩷', '\nIf you can’t play, you must shield before it starts on Saturday', ...(X.kvp ? ['\n' + kvPeace] : [])];
     post('kvkwhy', 0.05, 'ann', '⚔ KvK starts Saturday at 12:00 server time 🩵', kvkWhy, { auto: false, role: 'godofwar', need: ['kw'] });
     task('reset', 'kvkwhy', 'godofwar', '⚔️', 'Post the KvK notice', 'Post the KvK notice below in game (and on Discord if you like).', { dc: 'kvkwhy', need: ['kw'], copy: [
       { k: 'n', l: 'In-game notice', text: ['⚔ KvK starts Saturday at 12:00 server time 🩵', '', ...kvkWhy.map(x => x.replace(/^\n/, '')).flatMap((x, n) => n ? ['', x] : [x])].join('\n') }] });
@@ -557,7 +563,7 @@ function undeadTxt(srv, k) {
 }
 function planX(srv, k) {
   const W = planWeek(srv, k), N = planWeek(srv, add(planMon(k), 7)), car = ((LIVE[srv] || {}).al || {}).car || [], c = (car.find(x => x[0] === k) || [])[1] || '';
-  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), elit: eliTxt(W.eli).split(' and ').filter(Boolean).map(t => `**${t}**`).join(' and '), undead: undeadTxt(srv, k), gl: gLinks(srv).v, nkvs: N.nokvk ? '' : N.kvs || '', nnokvk: !!N.nokvk, sbl: N.sblight && SBL[N.sblight] ? SBL[N.sblight][0] : '', sbltip: N.sblight && SBL[N.sblight] ? SBL[N.sblight][1] : '' };
+  return { coach: c, coachtag: c ? `${c}` : '', ado: W.ado || '', kvs: W.kvs || '', adp: !!(W.adp && W.ado), kvp: !!(W.kvp && W.kvs && !W.nokvk), nkvp: !!(N.kvp && N.kvs && !N.nokvk), royal: W.royal || '', kside: W.side === 'att' ? 'attacking' : W.side === 'def' ? 'defending' : '', nokvk: !!W.nokvk, eli: eliTxt(W.eli), elit: eliTxt(W.eli).split(' and ').filter(Boolean).map(t => `**${t}**`).join(' and '), undead: undeadTxt(srv, k), gl: gLinks(srv).v, nkvs: N.nokvk ? '' : N.kvs || '', nnokvk: !!N.nokvk, sbl: N.sblight && SBL[N.sblight] ? SBL[N.sblight][0] : '', sbltip: N.sblight && SBL[N.sblight] ? SBL[N.sblight][1] : '' };
 }
 // the Sunday blight event leaders picked for that Sunday ('' = not picked); the Events tab and Today use it
 const sunBl = (srv, k) => { try { const s = planWeek(srv, add(planMon(k), 7)).sblight; return s && SBL[s] ? SBL[s][0] : ''; } catch (e) { return ''; } };
@@ -681,7 +687,9 @@ function weekCard() {
   if (!plWk) return '';
   const sbK = planSbK(k), SB = sbK ? planWeek(srv, sbK).sblight || '' : '';
   return `<section class="card wkb" id="wkb"><h2>🗓️ This week <small>from ${fd(m)} · fills in the posts and mails</small></h2>
-<div class="evf plf"><label>AD opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
+<div class="evf plf"><label>AD opponent server<input id="plw-ado" inputmode="numeric" maxlength="5" value="${esc(W.ado || '')}" placeholder="e.g. 404"></label>
+<label class="plck"><input type="checkbox" id="plw-adp"${W.adp ? ' checked' : ''}> 🕊️ Peaceful raid day agreed</label><label>Kingdom War opponent server<input id="plw-kvs" inputmode="numeric" maxlength="5" value="${esc(W.kvs || '')}" placeholder="e.g. 398"></label>
+<label class="plck"><input type="checkbox" id="plw-kvp"${W.kvp ? ' checked' : ''}> 🕊️ Peaceful KvK agreed</label>
 <label class="plck"><input type="checkbox" id="plw-nokvk"${W.nokvk ? ' checked' : ''}> No KvK this week (Origin of the Curse instead)</label><label>Saturday’s KvK: we’re<select id="plw-side"><option value="">not known yet</option><option value="att"${W.side === 'att' ? ' selected' : ''}>attacking</option><option value="def"${W.side === 'def' ? ' selected' : ''}>defending</option></select></label><label>Alliance taking the Royal City (Friday)<input id="plw-royal" maxlength="40" value="${esc(W.royal || '')}"></label>
 ${sbK ? `<label>${dow(k) === 0 ? 'Today’s' : 'Tomorrow’s'} blight event (Sunday)<select id="plw-sbl"><option value="">not known yet</option>${['wander', 'shadow'].map(x => `<option value="${x}"${SB === x ? ' selected' : ''}>${SBL[x][0]}</option>`).join('')}</select></label>` : ''}
 <div><span class="small muted">Elixir times (Friday)</span><div class="chips">${['09', '18', '23'].map(s => `<button class="chip gbtn${(W.eli || []).includes(s) ? ' on' : ''}" data-plweli="${s}">${s}:00</button>`).join('')}</div></div></div>
@@ -705,7 +713,7 @@ function weekBanner() {
   if (plWk) return weekCard();
   const srv = SET.srv, k = today(), W = planWeek(srv, planWkM(k)), miss = weekNeeds(srv, k), wn = 'This week';
   const sbK = planSbK(k), sb = sbK ? planWeek(srv, sbK).sblight : '';
-  const have = [sb && SBL[sb] ? `👻 ${dow(k) === 0 ? 'Today' : 'Tomorrow'}: ${SBL[sb][0]}` : '', W.ado ? `⚔️ AD vs S${esc(W.ado)}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
+  const have = [sb && SBL[sb] ? `👻 ${dow(k) === 0 ? 'Today' : 'Tomorrow'}: ${SBL[sb][0]}` : '', W.ado ? `⚔️ AD vs S${esc(W.ado)}${W.adp ? ', 🕊️ peaceful' : ''}` : '', W.nokvk ? '🌀 Origin of the Curse (no KvK)' : W.kvs ? `🎖️ KvK vs S${esc(W.kvs)}${W.side === 'att' ? ', attacking' : W.side === 'def' ? ', defending' : ''}${W.kvp ? ', 🕊️ peaceful' : ''}` : '', W.eli && W.eli.length ? `🧪 Elixir ${W.eli.map(s => s + ':00').join(' and ')}` : '', W.royal ? `👑 Royal City: ${esc(W.royal)}` : ''].filter(Boolean);
   if (miss.length) return `<section class="card wkb warn" id="wkb"><h2>🗓️ Fill in ${wn}${dow(k) === 1 ? ' <small>it’s Monday</small>' : ''}</h2><p class="small" style="margin:4px 0">The notices, mails and Discord posts use it, so they’re wrong until it’s done. Still missing: <b>${miss.map(esc).join(', ')}</b>.</p>${have.length ? `<p class="small" style="margin:4px 0">${have.join(' · ')}</p>` : ''}<button class="btn wide" data-plwk>🗓️ Fill in ${wn}</button></section>`;
   return `<section class="card wkb" id="wkb"><div class="wkrow"><div><b>🗓️ ${wn}</b> ${have.length ? `<span class="small ok">✓ ${plWkOk ? 'Saved, the posts use it now' : 'All set'}</span>` : ''}<p class="small" style="margin:2px 0 0">${have.join(' · ') || 'Fill it in on Monday for the new week.'}</p></div><button class="btn alt sm" data-plwk>Edit</button></div></section>`;
 }
@@ -752,7 +760,7 @@ function onClick10(b) {
   if ('plwsave' in d) {
     const wd = weekDoc(), m = planWkM(today()), v = JSON.parse(JSON.stringify(wd.v)), g = id => (document.getElementById(id) || {}).value || '';
     v.w = v.w || {}; const W = v.w[m] = v.w[m] || {};
-    W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked; W.side = ['att', 'def'].includes(g('plw-side')) ? g('plw-side') : '';
+    W.ado = g('plw-ado').replace(/\D/g, '').slice(0, 5); W.kvs = g('plw-kvs').replace(/\D/g, '').slice(0, 5); W.royal = g('plw-royal').trim().slice(0, 40); W.nokvk = !!(document.getElementById('plw-nokvk') || {}).checked; W.adp = !!(document.getElementById('plw-adp') || {}).checked; W.kvp = !!(document.getElementById('plw-kvp') || {}).checked; W.side = ['att', 'def'].includes(g('plw-side')) ? g('plw-side') : '';
     const sbK = planSbK(today()); if (sbK && document.getElementById('plw-sbl')) { const B = v.w[sbK] = v.w[sbK] || {}; B.sblight = ['wander', 'shadow'].includes(g('plw-sbl')) ? g('plw-sbl') : ''; }
     for (const x of Object.keys(v.w)) if (x < add(m, -21)) delete v.w[x];
     act(async () => { await planPut('week', v, wd.rev); plMsg = ''; plWk = false; plWkOk = true; }, e => { plMsg = e; }); return true;
