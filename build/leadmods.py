@@ -438,6 +438,8 @@ PATCH += [
     ("  else if (a === 'force') { const pr = v.split(','); change(",
      "  else if (a === 'tnum') setTeams(+v);\n  else if (a === 'tset') setTime(v, b.dataset.s);\n  else if (a === 'tmopen') { tmOpen = !tmOpen; render(); }\n"
      "  else if (a === 'force' && wR(W).tlock) setTimes(v.split(','));\n  else if (a === 'force') { const pr = v.split(','); change("),
+    # Blue, 2 Jan: "maybe put the 1/2 at the end of the msg, not the start" (same as the daily mail, p10 mailParts)
+    ("out.map((c, i) => `(${i + 1}/${out.length})\\n` + c.join('\\n').trim());", "out.map((c, i) => c.join('\\n').trim() + `\\n\\n(${i + 1}/${out.length})`);"),
 ]
 for a, b in PATCH:
     if m2.count(a) != 1: sys.exit(f'STOP: tool text changed, check PATCH: {a[:50]}')
