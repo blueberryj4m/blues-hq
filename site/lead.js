@@ -1494,7 +1494,7 @@ function mailParts(k, P) {
   const len = a => [...a.join('\n')].length;
   for (const l of lines) { if (cur.length && len([...cur, l]) > 960) { out.push(cur); cur = []; } cur.push(l); }
   if (cur.length) out.push(cur);
-  return out.length === 1 ? [out[0].join('\n').trim()] : out.map((c, i) => `(${i + 1}/${out.length})\n` + c.join('\n').trim());
+  return out.length === 1 ? [out[0].join('\n').trim()] : out.map((c, i) => c.join('\n').trim() + `\n\n(${i + 1}/${out.length})`);
 }
 function playerText(k, P) {
   const one = !!P && TM(P).length < 2;

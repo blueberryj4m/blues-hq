@@ -854,12 +854,14 @@ ok(/This week/.test(await txt(p)) && await p.isVisible('#plw-ado'), 'This week c
     ok(!/Undead|Cheese/.test(prsm) && /If you did Cheese Thief 1 today, rate the level/.test(mon.replace(/\s+/g, ' ')) && !/Undead/.test(mon), 'no Undead or Cheese part when they didn’t run (PRSM 22 Dec), and a Cheese-only ask on a Cheese day without Undead'); }
   // Blue, 23 Dec: "don’t forget to remind people to donate to alliance tech at reset as part of mail"; and a mail part never starts
   // in the middle of a section (a heading stays with its bullets, a wrapped bullet stays whole)
-  { const bad = []; let tech = 0, n = 0;
+  { const bad = []; let tech = 0, n = 0, split = 0;
     for (const srv of ['376', '402']) for (let i = 0; i < 14; i++) { const k = new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10); let P = null;
       try { P = ctx.__P(srv, k, { kvs: '381', ado: '405', eli: '09:00 and 18:00' }); } catch (e) { bad.push(k + ' crashed: ' + e.message); continue; }
       const ps = ctx.__M(P.mail.reset); n++; if (/» ALLIANCE TECH\n・ Don’t forget to donate to\n  alliance tech today/.test(ps.join('\n'))) tech++;
-      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^\(\d\/\d\)\n(  |・ )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`); }); }
-    ok(tech === n && !bad.length, `every reset mail reminds people to donate to alliance tech (${tech}/${n}), and mail parts stay whole and under 1,000` + (bad.length ? ' · ' + bad[0] : '')); }
+      for (const m of ['reset', 'eod']) ctx.__M(P.mail[m]).forEach((x, j, all) => { if (x.length > 1000) bad.push(`${srv} ${k} ${m} part ${j + 1} is ${x.length}`); if (j > 0 && /^(  |・ )/.test(x)) bad.push(`${srv} ${k} ${m} part ${j + 1} starts mid-section`);
+        // Blue, 2 Jan: the (1/2) goes at the end of the mail, not the start
+        if (/^\(\d/.test(x) || (all.length > 1 ? !x.endsWith(`\n\n(${j + 1}/${all.length})`) : /\(\d\/\d\)/.test(x))) bad.push(`${srv} ${k} ${m} part ${j + 1} of ${all.length} doesn’t end with its number`); if (all.length > 1) split++; }); }
+    ok(tech === n && split && !bad.length, `every reset mail reminds people to donate to alliance tech (${tech}/${n}), and mail parts stay whole, under 1,000 and end with their number (${split})` + (bad.length ? ' · ' + bad[0] : '')); }
   // Blue, 23 Dec: her text symbols. "remove any invisible spacer characters (like the blank space before your ♡) first, as the notice
   // filter is stricter than alliance chat" and "stay consistent ... subheadings should always look the same. dot points etc."
   { const bad = [], SP = /[\u3164\u115F\u1160\uFFA0\u2800\u200B\u200C\u2060\uFEFF\u00AD]/, BOX = /[✧✦✩✰❥꒰꒱ᐟ૮ა]/;
