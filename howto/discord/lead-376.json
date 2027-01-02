@@ -32,24 +32,24 @@
   },
   {
    "id": "l-job",
-   "text": "## 📋 ᴛᴏᴅᴀʏ: ᴅᴏ ᴀ ᴊᴏʙ\n-# ⭐ Leaders → ✅ Today → tap a job\n1️⃣ **Copy** the ready-made notice or mail, then paste it in game\n2️⃣ Tap **I’ll do it** so nobody else starts it too\n3️⃣ Tap **Done** when it’s posted\n4️⃣ If someone else did it, tap **Another leader did it** and pick them, so they get the credit\n5️⃣ Discord jobs have a button that posts it in announcements for you\n- Polls have a **Copy** for the question and each option, because the game takes them one box at a time\n- Use **@everyone** only when it’s urgent\n- Guide links go in by themselves and open the guide in our guides forum. To use your own post instead, paste its link in **📘 Guide links for Discord** at the bottom\n- Long mails come in parts that fit the game’s limit. Send them in order\n- If you ticked the wrong one, open it again and tap **Not done yet**\n- The words are only there to make it easier, so change them however you like",
+   "text": "## 📋 ᴛᴏᴅᴀʏ: ᴅᴏ ᴀ ᴊᴏʙ\n-# ⭐ Leaders → ✅ Today → tap a job\n1️⃣ **Copy** the ready-made notice or mail, then paste it in game\n2️⃣ Tap **I’ll do it** so nobody else starts it too\n3️⃣ Tap **Done** when it’s posted\n4️⃣ If someone else did it, tap **Another leader did it** and pick them, so they get the credit\n5️⃣ Discord jobs have a button that posts it in the right channel for you\n- Polls have a **Copy** for the question and each option, because the game takes them one box at a time\n- Use **@everyone** only when it’s urgent\n- Guide links go in by themselves and open the guide in our guides forum. To use your own post instead, paste its link in **📘 Guide links for Discord** at the bottom\n- Long mails come in parts that fit the game’s limit. Send them in order\n- If you ticked the wrong one, open it again and tap **Not done yet**\n- The words are only there to make it easier, so change them however you like",
    "pic": "site/howto/lead/376/l-job.webp",
    "alt": "Blue’s HQ: Today: do a job",
-   "sum": "af5bdb005d43"
+   "sum": "4a376e1f4bf2"
   },
   {
    "id": "l-preview",
    "text": "## 👀 ᴛᴏᴅᴀʏ: ꜱᴇᴇ ᴡʜᴀᴛ’ꜱ ɴᴇxᴛ\n-# ⭐ Leaders → ✅ Today → 👀 Preview the next reset\n1️⃣ Move between days with the arrows\n2️⃣ **✋** means a leader posts it, **🤖** means it goes out by itself\n3️⃣ Tap a mail or a notice to read it before the day comes\n4️⃣ The jobs for that day and who has them\n- Good to check before you log off, so you know if you’re needed at reset",
    "pic": "site/howto/lead/376/l-preview.webp",
    "alt": "Blue’s HQ: Today: see what’s next",
-   "sum": "e896a85a1138"
+   "sum": "db8945d0d440"
   },
   {
    "id": "l-posts",
-   "text": "## 📣 ᴘᴏꜱᴛꜱ\n-# ⭐ Leaders → 📣 Posts\n1️⃣ The post you need right now, already open\n2️⃣ Copy it, or post it to Discord from here\n3️⃣ Tick it when it’s up, so nobody posts it twice\n4️⃣ What the other leaders are posting today\n- These are the same jobs as in **✅ Today**, just the posts, so a tick shows in both\n- Automatic Discord posts aren’t in here because nobody needs to send them. The Daily Mail at reset and End of Day at 17:00 go in **ᴅᴀɪʟʏ・ᴍᴀɪʟ**, and event alerts go in announcements",
+   "text": "## 📣 ᴘᴏꜱᴛꜱ\n-# ⭐ Leaders → 📣 Posts\n1️⃣ The post you need right now, already open\n2️⃣ Copy it, or post it to Discord from here\n3️⃣ Tick it when it’s up, so nobody posts it twice\n4️⃣ What the other leaders are posting today\n- These are the same jobs as in **✅ Today**, just the posts, so a tick shows in both\n- Automatic Discord posts aren’t in here because nobody needs to send them. The Daily Mail at reset and End of Day at 17:00 go in **ᴅᴀɪʟʏ・ᴍᴀɪʟ**, event alerts, Elixir Scramble and the caravan go in **ᴇᴠᴇɴᴛ・ᴀɴɴᴏᴜɴᴄᴇᴍᴇɴᴛꜱ**, and raid day and KvK posts go in **ᴀɴɴᴏᴜɴᴄᴇᴍᴇɴᴛꜱ**",
    "pic": "site/howto/lead/376/l-posts.webp",
    "alt": "Blue’s HQ: Posts",
-   "sum": "fdd36caeeaa3"
+   "sum": "e074cd13def6"
   },
   {
    "id": "l-mail",
