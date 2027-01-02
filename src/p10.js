@@ -341,7 +341,7 @@ function planDay(srv, k, X) {
   }
   if (d === 3) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Last day to sign up', '- The game times are chosen and posted on notices today, keep an eye out', '- Teams are finalised at 17:00');
-    post('eli3', 0.05, 'ann', '🧪 Elixir Scramble: last day to sign up', [`The time poll is closed. This week’s times: ${v('eli', '…')} (server time).`, 'To change your availability or sign up for one of these times, do it before 17:00, when teams are finalised.', G('elixir')], { auto: false, role: 'goddess' });
+    post('eli3', 0.05, 'evt', '🧪 Elixir Scramble: last day to sign up', [`The time poll is closed. This week’s times: ${v('eli', '…')} (server time).`, 'To change your availability or sign up for one of these times, do it before 17:00, when teams are finalised.', G('elixir')], { auto: false, role: 'goddess' });
     task('reset', 'elitimes', 'goddess', '🧪', 'Pick the Elixir times', 'Open 🧪 Elixir → ✨ Team builder, check the poll and sign-ups, then 🔒 lock the times. Not enough people for two teams? Tap 1 team there. You can also choose which time Team A and Team B get. Post the times on Discord and notices.', { eli: 1, dc: 'eli3' });
     notice('elitimes', 'goddess', 'Elixir Scramble times', { t: '🧪 Elixir Scramble times', lead: `This week’s times: ${v('eli', '…')} (server time) 🩵`, secs: [['Changes', ['To change your availability or sign up for one of these times, do it before 17:00 today', 'Teams are finalised at 17:00']]], end: planEng('elitimes', k) });
     R.mailE.push('', 'Elixir Scramble teams are set! Teams and plans go up at reset. If you need a change before then, message our Goddess and we’ll do our best to fit you in');
@@ -351,7 +351,7 @@ function planDay(srv, k, X) {
   }
   if (d === 4) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Teams are posted today. Check notices to see your team');
-    post('eliteams', 0.05, 'ann', '🧪 Elixir Scramble teams', ['✏️ Paste the team list (text and picture).'], { auto: false, role: 'goddess' });
+    post('eliteams', 0.05, 'evt', '🧪 Elixir Scramble teams', ['✏️ Paste the team list (text and picture).'], { auto: false, role: 'goddess' });
     task('reset', 'eliteams', 'goddess', '🧪', 'Post the Elixir teams', 'Post the team list (text and picture) on Discord and notices.', { dc: 'eliteams' });
     notice('eliteams', 'goddess', 'Elixir Scramble teams', { t: '🧪 Elixir Scramble teams', lead: `For ${planDd(add(k, 1))} 🩵`, secs: [['Times (server)', [v('eli', '…')]], ['Teams', ['✏️ Paste the team list (and add the picture)']], ['Before you play', ['Your team and position are on the team sheet', 'Go everywhere in pairs', 'When the Elixir Castle opens, everyone heads there']]], end: 'If you can’t make it anymore, message our Goddess or an R4' }, { pic: 'the team list picture' });
   }
@@ -360,7 +360,7 @@ function planDay(srv, k, X) {
   if (d === 5 && (X.ph || (X.gl && X.gl.raid))) post('raid', 23, 'ann', '💥 Raid day starts at reset, in 1 hour', ['Have a read of the raid day guide so you’re ready. If you’re not fighting, bubble up before reset.' + opt('adp', ` 🕊️ ${adPeace}.`), G('raid')], { need: ['g:raid'] });
   if (d === 5) {
     R.mail.push('', 'ELIXIR SCRAMBLE', '- Plans are posted today. Please read yours before your game time');
-    post('eliplans', 0.05, 'ann', '🧪 Elixir Scramble plans', [`Each team’s plan is up in ${T('elixirplan', 'the team plan thread')}. Please read yours before your game time 🩵`], { auto: false, role: 'goddess' });
+    post('eliplans', 0.05, 'evt', '🧪 Elixir Scramble plans', [`Each team’s plan is up in ${T('elixirplan', 'the team plan thread')}. Please read yours before your game time 🩵`], { auto: false, role: 'goddess' });
     task('reset', 'eliplans', 'goddess', '🧪', 'Post the Elixir plans', 'The plan pictures post themselves in the team plan thread on Discord once the teams are saved in 🧪 Elixir. Post the plans in notices in game, and the short Discord post below. The 1-hour and 10-minute game alerts go out by themselves, tagging the players who linked Discord.', { dc: 'eliplans' });
   }
 
@@ -462,7 +462,7 @@ function planDay(srv, k, X) {
     notice('kvknext', 'godofwar', 'This week’s KvK opponent', { t: '🏰 This week’s KvK opponent', lead: `This week’s KvK opponent is:\n\n${X.ph || X.nkvs ? planTele(v('nkvs', '…')) : '✏️ Fill in this week’s KvK opponent in This week first'}${X.nkvp ? `\n\nWe’ve agreed to keep KvK peaceful, ${noHit}` : ''}`, secs: [kwPts(v('nkvs', '…'))], end: planEng('kvknext', k) }, { pic: 'the Kingdom War guide picture (once it’s made)' });
   }
   // Blue, 28 Dec: "before the end of the day, remind people to go collect" (Shadow Blight Sundays only; the server checks the week's pick)
-  if (d === 0) post('sblcollect', 22, 'ann', '👹 Shadow Blight ends in 2 hours', ['Go collect your Shadow Blight rewards before reset 🩵'], { need: ['shadow'] });
+  if (d === 0) post('sblcollect', 22, 'evt', '👹 Shadow Blight ends in 2 hours', ['Go collect your Shadow Blight rewards before reset 🩵'], { need: ['shadow'] });
   if (d === 0) { R.dcE.push('📅 Get ready for Monday’s AD (gathering), and don’t forget to claim your blight rewards 🩵'); R.mailE.push('', 'Tomorrow is Monday’s AD (gathering), so get ready for it and don’t forget to claim your blight rewards'); }
 
   // ---- Discord posts with times ----
@@ -473,12 +473,14 @@ function planDay(srv, k, X) {
   const dcB = x => /^\{\{G:/.test(x) ? x : '• ' + x, e19 = R.dcE.filter(x => /press Edit Troop/.test(x)), eRs = R.dcE.filter(x => !/press Edit Troop/.test(x)); // the Canyon battle is at 19:00, before reset
   if (R.dcE.length) post('eod', 17, 'mail', '# ‧˚ʚ End of Day ɞ˚‧｡', [`📅 · ${planDd(k)}`, ...(e19.length ? ['\n**Before 19:00 server time**', ...e19.map(dcB)] : []), ...(eRs.length ? ['\n**Before reset**', ...eRs.map(dcB)] : [])]);
   const pick = pickH(cfg);
-  post('coach', pick - 0.25, 'ann', '🐪 Caravan in 15 minutes', [`Hey ${v('coachtag', '…')}, the caravan gets picked in 15 minutes, so please hop online 🩵`], { need: ['coach'] });
-  post('car', Math.max(18, pick + 0.25), 'ann', '🐪 The caravan is set up', ['Jump on whenever you’re ready 🩵']); // Blue's spec: "caravan is set up, jump on" (members join it, they don't send their own)
+  post('coach', pick - 0.25, 'evt', '🐪 Caravan in 15 minutes', [`Hey ${v('coachtag', '…')}, the caravan gets picked in 15 minutes, so please hop online 🩵`], { need: ['coach'] });
+  post('car', Math.max(18, pick + 0.25), 'evt', '🐪 The caravan is set up', ['Jump on whenever you’re ready 🩵']); // Blue's spec: "caravan is set up, jump on" (members join it, they don't send their own)
   // event alerts: 1 hour and 10 minutes before (Blue: Cheese, Crystal, Royal City, Hunt Battle; Elixir games are added by the server from the locked times)
-  // Blue, 25 Dec: "@everyone for event announcements" + "i meant in prsm and den": these ping @everyone in both alliances' #announcements
+  // Blue, 25 Dec: "@everyone for event announcements" + "i meant in prsm and den": these ping @everyone in both alliances
+  // Blue, 2 Jan 2027: "make a separate channel for event announcements, have the announcements channel be for important stuff": event alerts, Elixir Scramble,
+  // the caravan and the Shadow Blight reminder go to ᴇᴠᴇɴᴛ・ᴀɴɴᴏᴜɴᴄᴇᴍᴇɴᴛꜱ ('evt'; #announcements if it isn't set up); raid day, bubble checks, KvK and the AD update stay in #announcements
   for (const r of [...cheese, ...crystal, ...(royal ? [royal] : []), ...(hunt ? [hunt] : [])]) for (const m of [60, 10])
-    out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'ann', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time, ${m === 60 ? 'see you there' : 'time to jump on'} 🩵`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ping: true, ev: { n: r.n, h: r.h, m } });
+    out.posts.push({ id: `ev${m}-${r.n}-${r.h}`, at: r.h - m / 60, ch: 'evt', t: `${r.e} ${r.n} in ${m === 60 ? '1 hour' : '10 minutes'}`, b: [`Starts at ${planHm(r.h)} server time, ${m === 60 ? 'see you there' : 'time to jump on'} 🩵`, ...(m === 60 ? [G(/Cheese/.test(r.n) ? 'cheese' : /Crystal/.test(r.n) ? 'crystal' : /Royal/.test(r.n) ? 'royal' : 'hunt')] : [])], auto: true, ping: true, ev: { n: r.n, h: r.h, m } });
   // manual Alliance Duel status at 17:00 (the leader picks one)
   if (d >= 1 && d <= 6) {
     post('adst', 17, 'ann', '⚔️ AD UPDATE 🩵', ['\n**{{adst}}**', '{{adtip}}', `\n*${d === 6 ? 'No AD tomorrow, so get ready for Survival Battle: score it with things you’re not saving.' : `Tomorrow: ${AN.theme}${keep.length ? `. Hold your ${planList(keep)}` : ''}.`}*`], { auto: false, role: 'manager', ad: 1 });
@@ -496,7 +498,7 @@ function planDay(srv, k, X) {
   task('eod', 'eodmail', 'manager', '🌇', 'Post the end-of-day mail', 'Post it at 17:00. It’s ready below.', { mail: 'eod' });
   task('eod', 'car', 'goddess', '🐪', 'Assign the caravan and update the app', 'Pick tomorrow’s coachman in 🐪 Caravan, for both alliances.');
   // Blue, 21 Dec: "sundays is where goddess does the weekly caravan roster. posting it and the pic to discord announcements and notices."
-  if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #announcements and to notices.', { post: 1, carpic: 1 });
+  if (d === 0) task('eod', 'carweek', 'goddess', '🐪', 'Post the weekly caravan roster', 'Make next week’s caravan roster in 🐪 Caravan, then post it with its picture to Discord #event announcements and to notices.', { post: 1, carpic: 1 });
   // Blue, 27 Dec: "add a post for sunday about alliance duel results": the duel week ends at Sunday's reset, so the Manager posts how
   // it went (win or lose) on Discord and in a mail. {{ado}} is the AD opponent from This week (Sunday belongs to the week before)
   if (d === 0) task('reset', 'adres', 'manager', '🏆', 'Post the Alliance Duel results', 'Check how this week’s Alliance Duel ended, then post the result and thank everyone on Discord and in a mail (separate from the daily mail).', { copy: [
@@ -637,7 +639,7 @@ function planTaskRow(t, srv, k, ro) {
       const p = P.posts.find(x => x.id === t.dc);
       if (p && (!t.ad || plAd[t.day])) {
         const ex = t.ad ? { adst: PLAN_AD[plAd[t.day]], adtip: planAdTip(plAd[t.day], dow(t.day)) } : {}, txt = planDcText(p, srv, t.day, ex);
-        bits.push(pBox(txt, `Discord (#${p.ch === 'mail' ? 'daily mail' : 'announcements'})`));
+        bits.push(pBox(txt, `Discord (#${planCh(p.ch)})`));
         if (t.ad) { const m = mailParts(['AD UPDATE', ...planFill(p.b.join('\n'), srv, t.day, ex).split('\n').filter(x => x.trim()).map(x => '- ' + x.replace(/\*/g, '').replace(/\.$/, ''))]); m.forEach(x => bits.push(pBox(x, 'Mail'))); }
         if (!ro) bits.push(`<div class="chips"><button class="chip gbtn" data-pldc="${t.day}|${t.dc}">📤 Post to Discord</button><button class="chip gbtn" data-pldc="${t.day}|${t.dc}|1">📤 Post with @everyone (urgent)</button></div>`);
       }
@@ -672,9 +674,10 @@ function planBoard(k, ro) {
   const n = tasks.filter(done).length;
   return { P, n, total: tasks.length, html: sec('reset', '🌅 At reset (00:00)') + sec('eod', '🌇 End of day (17:00)') };
 }
+const planCh = c => ({ ann: 'announcements', evt: 'event announcements', mail: 'daily mail', chat: 'alliance chat', lead: 'leader tasks' })[c] || 'announcements';
 function planPreview(k) {
   const srv = SET.srv, B = planBoard(k, true), P = B.P;
-  const posts = P.posts.slice().sort((a, b) => a.at - b.at).map(p => `<details class="role"><summary><b>${hm(p.at)}</b> <span class="plt">${esc(p.t.replace(/^#+\s*/, ''))}</span> <span class="rn">${p.auto ? '🤖 automatic' : '✋ a leader posts it'} · #${p.ch === 'ann' ? 'announcements' : p.ch === 'mail' ? 'daily mail' : p.ch === 'chat' ? 'alliance chat' : 'leader tasks'}${p.ping ? ' · @everyone' : ''}</span></summary><pre class="plpre">${esc(planDcText(p, srv, k, p.ad ? { adst: '(the leader picks: winning / push / gap too big)' } : {}))}</pre></details>`).join('');
+  const posts = P.posts.slice().sort((a, b) => a.at - b.at).map(p => `<details class="role"><summary><b>${hm(p.at)}</b> <span class="plt">${esc(p.t.replace(/^#+\s*/, ''))}</span> <span class="rn">${p.auto ? '🤖 automatic' : '✋ a leader posts it'} · #${planCh(p.ch)}${p.ping ? ' · @everyone' : ''}</span></summary><pre class="plpre">${esc(planDcText(p, srv, k, p.ad ? { adst: '(the leader picks: winning / push / gap too big)' } : {}))}</pre></details>`).join('');
   const mails = ['reset', 'eod'].map(s => { const parts = mailParts(planFill(P.mail[s].join('\n'), srv, k).split('\n')); return `<details class="role"><summary><b>${s === 'reset' ? '00:00 daily mail' : '17:00 end-of-day mail'}</b> <span class="rn">${parts.length} part${parts.length > 1 ? 's' : ''}</span></summary>${parts.map(x => `<pre class="plpre">${esc(x)}</pre>`).join('')}</details>`; }).join('');
   const nots = P.notices.map(x => `<details class="role"><summary><b>📌 ${esc(x.t)}</b> <span class="rn">${esc(PL_ROLE[x.role] || x.role)}${x.pic ? ' · with ' + esc(x.pic) : ''}</span></summary><pre class="plpre">${esc(planFill(x.text, srv, k))}</pre></details>`).join('');
   return `<section class="card"><div class="plnav"><button class="chip gbtn" data-plprev="${add(k, -1)}" aria-label="Day before">‹</button><b>👀 ${fd(k)}</b><button class="chip gbtn" data-plprev="${add(k, 1)}" aria-label="Day after">›</button><button class="chip gbtn" data-plprev="">✕ Close</button></div>
